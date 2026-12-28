@@ -62,9 +62,8 @@ describe('CalendarView (F10 school dates)', () => {
     const first = shown[0]!;
     expect(first.get('.sr-only').text()).toBe(CALENDAR_MESSAGES.vi.kinds.registration);
     expect(first.find('.icon').exists()).toBe(true);
-    expect(first.get('.room').text()).toBe('10/11 – 20/11 · HK2');
-    expect(first.text()).toContain('Đăng ký học phần học kỳ 2');
-    
+    expect(first.get('.event-title').text()).toBe('Đăng ký học phần học kỳ 2');
+    expect(first.text()).not.toMatch(/\d\/\d|HK2/);
     expect(first.classes()).toContain('action');
     expect(first.classes()).toContain('runs-on');
     expect(first.classes()).not.toContain('cont');
@@ -221,7 +220,7 @@ describe('CalendarView (F10 school dates)', () => {
     const friday = w.findAll('.cal-dh')[4]!;
     expect(friday.get('[aria-hidden="true"]').text()).toBe('T6');
     expect(friday.get('.sr-only').text()).toBe('thứ Sáu');
-    await w.findAll('[data-test="upcoming-item"]')[0]!.trigger('click');
+    await eventsOn(w, '2026-11-10')[0]!.trigger('click');
     const when = w.get('[data-test="detail"] .fact dd');
     expect(when.get('[aria-hidden="true"]').text()).toBe('T3, 10/11/2026 – T6, 20/11/2026');
     expect(when.get('.sr-only').text()).toBe('thứ Ba, 10/11/2026 – thứ Sáu, 20/11/2026');
@@ -235,38 +234,77 @@ describe('CalendarView (F10 school dates)', () => {
     expect(w.findAll('.cal-mh')[6]!.get('.sr-only').text()).toBe('Sunday');
   });
 
-  it('lists what is still to come, the date now on first, and opens one in the detail drawer', async () => {
+  it('lists only what comes after the days of the grid, so no date is on the screen twice', async () => {
     const { w } = await render();
-    const items = w.findAll('[data-test="upcoming-item"]');
-    expect(items.map((i) => i.get('.t b').text())).toEqual([REGISTRATION.title, HOLIDAY.title, EXAMS.title, TERM_END.title]);
-    expect(items[0]!.text()).toContain('Đang diễn ra');
-    expect(items[0]!.get('.d').text()).toBe('20Th11');
+    const listed = () => w.findAll('[data-test="upcoming-item"]').map((i) => i.get('.t').text());
+    expect(listed()).toEqual([HOLIDAY.title, EXAMS.title, TERM_END.title]);
+    expect(w.get('[data-test="upcoming-item"] .d').text()).toBe('20Th11');
+    await w.get('[data-test="next"]').trigger('click');
+    expect(eventsOn(w, '2026-11-20')).toHaveLength(2);
+    expect(listed()).toEqual([EXAMS.title, TERM_END.title]);
+    await w.get('[data-test="tab-month"]').trigger('click');
+    expect(listed()).toEqual([EXAMS.title, TERM_END.title]);
+    await w.get('[data-test="next"]').trigger('click');
+    expect(listed()).toEqual([TERM_END.title]);
+  });
 
-    await items[0]!.trigger('click');
+  it('never calls a date that is over upcoming, in a week of the past', async () => {
+    const { w } = await render();
+    for (let week = 0; week < 10; week++) await w.get('[data-test="prev"]').trigger('click');
+    expect(text(w, 'range')).toBe('31/8 – 6/9');
+    expect(w.findAll('[data-test="upcoming-item"]').map((i) => i.get('.t').text())).toEqual([REGISTRATION.title, HOLIDAY.title, EXAMS.title, TERM_END.title]);
+  });
+
+  it('says so when no date comes after the grid', async () => {
+    const { w } = await render(calendar([TERM_START, REGISTRATION]));
+    expect(w.find('[data-test="upcoming"]').exists()).toBe(false);
+    expect(w.get('.cal-up').text()).toContain(CALENDAR_MESSAGES.vi.noUpcoming);
+  });
+
+  it('names in the key each kind on the grid, once, with the look its bar has', async () => {
+    const { w } = await render();
+    const key = () => w.findAll('[data-test="key"] li').map((kind) => [kind.text(), kind.get('.swatch').classes().at(-1)]);
+    expect(key()).toEqual([[CALENDAR_MESSAGES.vi.kinds.registration, 'action']]);
+    await w.get('[data-test="next"]').trigger('click');
+    expect(key()).toEqual([[CALENDAR_MESSAGES.vi.kinds.registration, 'action'], [CALENDAR_MESSAGES.vi.kinds.holiday, 'off']]);
+  });
+
+  it('writes the title of a date that runs over several weeks of the month once, on its longest bar', async () => {
+    const { w } = await render(calendar([event({ id: 'zz-runs', kind: 'exam_period', startsOn: '2026-11-08', endsOn: '2026-11-24', title: 'Thi thử' })]));
+    await w.get('[data-test="tab-month"]').trigger('click');
+    const bars = w.findAll('[data-test="event"]');
+    expect(bars.map((bar) => bar.classes().includes('untitled'))).toEqual([true, false, true, true]);
+    expect(bars.map((bar) => bar.get('.event-title').text())).toEqual(Array(4).fill('Thi thử'));
+  });
+
+  it('opens a date in the detail drawer with its days, term, notes and source', async () => {
+    const { w } = await render();
+    const [bar] = eventsOn(w, '2026-11-10');
+    await bar!.trigger('click');
     const detail = drawer(w);
     expect(detail.get('h2').text()).toBe('Đăng ký học phần học kỳ 2');
     expect(detail.text()).toContain('Term 2 course registration');
     expect(detail.text()).toContain('T3, 10/11/2026 – T6, 20/11/2026');
-    expect(detail.text()).toContain('11 ngày · Đang diễn ra');
+    expect(detail.text()).toContain('11 ngày · Đang diễn ra, còn 8 ngày');
     expect(detail.text()).toContain('Học kỳ 2, 2026–2027');
     expect(detail.get('.notes').text()).toBe('Đăng ký trên cổng.\nKiểm tra lịch thi trước.');
     const source = detail.get('a[target="_blank"]');
     expect(source.attributes('href')).toBe(REGISTRATION.sourceUrl);
     expect(source.attributes('rel')).toBe('noopener noreferrer');
-    expect(eventsOn(w, '2026-11-10')[0]!.classes()).toContain('on');
+    expect(bar!.classes()).toContain('on');
 
     await closeDrawer(w);
     expect(w.find('[data-test="detail"]').exists()).toBe(false);
-    expect(document.activeElement).toBe(items[0]!.element);
+    expect(document.activeElement).toBe(bar!.element);
   });
 
   it('leads from a registration period to the plans, and from no other date', async () => {
     const { w } = await render();
-    const [registration, holiday] = w.findAll('[data-test="upcoming-item"]');
-    await registration!.trigger('click');
+    await eventsOn(w, '2026-11-10')[0]!.trigger('click');
     expect(drawer(w).get('[data-test="open-plans"]').attributes('href')).toBe('/plans');
     await closeDrawer(w);
-    await holiday!.trigger('click');
+    await w.get('[data-test="upcoming-item"]').trigger('click');
+    expect(drawer(w).get('h2').text()).toBe(HOLIDAY.title);
     expect(drawer(w).find('[data-test="open-plans"]').exists()).toBe(false);
   });
 
@@ -276,39 +314,34 @@ describe('CalendarView (F10 school dates)', () => {
     ['its only day', { startsOn: '2026-11-12' }, 'Hôm nay', 'Today'],
   ])('says when a date now on ends, on %s', async (_when, days, vi, en) => {
     const { w, pinia } = await render(calendar([event({ id: 'zz-now', kind: 'other', title: 'Mốc thử', endsOn: '2026-11-12', ...days })]));
-    const line = () => w.get('[data-test="upcoming-item"] .t small').text();
+    await w.get('[data-test="event"]').trigger('click');
+    const line = () => w.get('[data-test="detail"] .fact small').text().split(' · ')[1];
     expect(line()).toBe(vi);
     useLocale(pinia).set('en');
     await flushPromises();
     expect(line()).toBe(en);
   });
 
-  it('says how soon each date starts, and the dates only of one that lasts, before the grid', async () => {
+  it('puts the grid before the list, and says how soon a date starts in its details', async () => {
     const { w } = await render();
-    expect(w.findAll('[data-test="upcoming-item"] .t small').map((line) => line.text())).toEqual([
-      'Đang diễn ra, còn 8 ngày',
-      'Còn 8 ngày',
-      'Còn 39 ngày · 21/12 – 3/1',
-      'Còn 59 ngày',
-    ]);
     const [upcoming, grid] = [w.get('[data-test="upcoming"]').element, w.get('[data-test="week"]').element];
-    expect(upcoming.compareDocumentPosition(grid) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(grid.compareDocumentPosition(upcoming) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await w.findAll('[data-test="upcoming-item"]')[1]!.trigger('click');
+    expect(w.get('[data-test="detail"] .fact small').text()).toBe('14 ngày · Còn 39 ngày');
   });
 
-  it('jumps the week view to a date picked from the list that is not on screen', async () => {
+  it('moves the grid to a date picked from the list, and the focus to its bar once the details close', async () => {
     const { w } = await render();
-    await w.findAll('[data-test="upcoming-item"]')[2]!.trigger('click');
+    await w.findAll('[data-test="upcoming-item"]')[1]!.trigger('click');
     expect(text(w, 'range')).toBe('21/12 – 27/12');
     expect(text(w, 'subtitle')).toBe('HK1 2026–2027 · Tuần 16');
-  });
+    await closeDrawer(w);
+    expect(document.activeElement).toBe(eventsOn(w, '2026-12-21')[0]!.element);
 
-  it('keeps the week on screen when a date picked from the list is already in it', async () => {
-    const { w } = await render();
-    await w.get('[data-test="next"]').trigger('click');
-    expect(text(w, 'range')).toBe('16/11 – 22/11');
-    await w.findAll('[data-test="upcoming-item"]')[0]!.trigger('click');
-    expect(text(w, 'range')).toBe('16/11 – 22/11');
-    expect(drawer(w).get('h2').text()).toBe('Đăng ký học phần học kỳ 2');
+    await w.get('[data-test="tab-month"]').trigger('click');
+    await w.get('[data-test="upcoming-item"]').trigger('click');
+    expect(text(w, 'range')).toBe('Tháng 1, 2027');
+    expect(drawer(w).get('h2').text()).toBe(TERM_END.title);
   });
 
   it('does not call a date that has ended ongoing', async () => {
@@ -319,7 +352,7 @@ describe('CalendarView (F10 school dates)', () => {
     const detail = drawer(w);
     expect(detail.text()).toContain('Điều chỉnh đăng ký HK1');
     expect(detail.text()).toContain('5 ngày');
-    expect(detail.text()).not.toContain('Đang diễn ra');
+    expect(detail.get('.fact small').text()).toBe('5 ngày');
   });
 
   it('uses the English title in English, and the Vietnamese one when there is none', async () => {
@@ -328,9 +361,8 @@ describe('CalendarView (F10 school dates)', () => {
     await flushPromises();
     const [registration] = eventsOn(w, '2026-11-10');
     expect(registration!.text()).toContain('Term 2 course registration');
-    expect(registration!.get('.room').text()).toContain('T2');
     expect(text(w, 'subtitle')).toBe('Term 1 2026–2027 · Week 10');
-    await w.findAll('[data-test="upcoming-item"]')[1]!.trigger('click');
+    await w.get('[data-test="upcoming-item"]').trigger('click');
     expect(drawer(w).get('h2').text()).toBe(HOLIDAY.title);
     expect(text(w, 'detail')).toContain('Whole year 2026–2027');
   });

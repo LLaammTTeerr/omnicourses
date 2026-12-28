@@ -68,14 +68,13 @@ describe('CalendarView in a real browser: where focus goes when the pressed cont
     await expect.poll(() => document.activeElement).toBe(opener);
   });
 
-  it('gives focus back to an upcoming date once its details close, though the week moved to it', async () => {
+  it('gives focus to the bar of an upcoming date once its details close, since the week moved to it', async () => {
     const w = await render();
-    const opener = w.get('[data-test="upcoming-item"]').element;
-    await pressEnterOn(opener);
+    await pressEnterOn(w.get('[data-test="upcoming-item"]').element);
     await expect.poll(() => detailShown(w)).toBe(true);
     await pressEnterOn(closeButton(w));
     await expect.poll(() => detailShown(w)).toBe(false);
-    await expect.poll(() => document.activeElement).toBe(opener);
+    await expect.poll(() => document.activeElement).toBe(w.get('[data-test="event"]').element);
   });
 
   it('closes the details on Escape and gives focus back to the date in the month', async () => {

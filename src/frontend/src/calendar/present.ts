@@ -22,8 +22,18 @@ export const EVENT_KIND_ICONS: Record<CalendarEventKind, IconName> = {
   other: 'calendar',
 };
 
-const STUDENT_ACTION_KINDS: ReadonlySet<CalendarEventKind> = new Set(['registration', 'add_drop']);
-export const isStudentAction = (kind: CalendarEventKind): boolean => STUDENT_ACTION_KINDS.has(kind);
+type EventPaint = 'action' | 'exam' | 'off' | 'plain';
+export const EVENT_KIND_PAINTS: Record<CalendarEventKind, EventPaint> = {
+  term_start: 'plain',
+  term_end: 'plain',
+  registration: 'action',
+  add_drop: 'action',
+  exam_period: 'exam',
+  holiday: 'off',
+  other: 'plain',
+};
+
+export const isStudentAction = (kind: CalendarEventKind): boolean => EVENT_KIND_PAINTS[kind] === 'action';
 
 export const eventTitle = (event: Titled, lang: Lang): string => (lang === 'en' && event.titleEn ? event.titleEn : event.title);
 

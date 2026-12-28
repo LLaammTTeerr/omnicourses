@@ -35,10 +35,10 @@ describe('calendar colour pairs', () => {
     vi.useRealTimers();
   });
 
-  it.each(THEMES)('keeps the title and the days of every school date at 4.5:1 in the week (%s)', async (theme) => {
+  it.each(THEMES)('keeps the title of every school date at 4.5:1 in the week (%s)', async (theme) => {
     const w = await render(theme);
-    const labels = w.findAll('.cal-ev :is(.event-title, .room)');
-    expect(labels).toHaveLength(CALENDAR_EVENT_KINDS.length * 2);
+    const labels = w.findAll('.cal-ev .event-title');
+    expect(labels).toHaveLength(CALENDAR_EVENT_KINDS.length);
     for (const label of labels) expect(textContrast(label.element), label.text()).toBeGreaterThanOrEqual(TEXT_CONTRAST_MIN);
   });
 
