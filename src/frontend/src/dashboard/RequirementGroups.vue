@@ -86,5 +86,5 @@ const barOf = ({ row, d, c }: RowState): BarSegment[] => [
   .db-g::details-content { height: 0; overflow: clip; transition: height var(--dur-medium) var(--ease-move), content-visibility var(--dur-medium) allow-discrete; }
   .db-g[open]::details-content { height: auto; }
 }
-@media (max-width: 760px) { .db-spoil { margin-inline: 0; } }
+@media (max-width: 760px) { .db-spoil { margin-inline: 4px; } }
 </style>

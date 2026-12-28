@@ -5,12 +5,13 @@ import Skeleton from '../components/Skeleton.vue';
 import StatusRegion from '../components/StatusRegion.vue';
 import { courseNamesByCode } from '../curriculum/present.js';
 import { runThenFocus } from '../focus.js';
+import { groupClass } from '../groups.js';
 import { useLocale, useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
 import { sameTerm, termKey, termName } from '../terms.js';
 import type { DegreeAudit } from './api.js';
 import { AUDIT_MESSAGES } from './messages.js';
-import { formatAverage } from './present.js';
+import { formatAverage, shownGroups } from './present.js';
 import { courseKey, useWhatIf } from './what-if.js';
 
 const NO_VALUE = '–';
@@ -24,9 +25,10 @@ const askAgain = runThenFocus(retry, heading);
 
 const terms = computed(() => {
   const names = courseNamesByCode(props.audit.groups, locale.lang);
+  const badges = new Map(shownGroups(props.audit).flatMap(({ group, colour }) => group.courses.map(({ code }) => [code, `c ${groupClass(colour)}`])));
   return props.audit.terms.flatMap(({ term, attempts }) => {
     const inProgress = new Map(attempts.filter((attempt) => attempt.inProgress).map(({ code, name }) => [code, names.get(code) ?? name]));
-    const courses = [...inProgress].map(([code, name]) => ({ key: courseKey(term, code), code, name }));
+    const courses = [...inProgress].map(([code, name]) => ({ key: courseKey(term, code), code, name, badge: badges.get(code) }));
     return courses.length ? [{ term, label: termName(term, locale.lang), courses }] : [];
   });
 });
@@ -56,8 +58,8 @@ const figures = computed(() => {
         <template v-for="{ term, label, courses } in terms" :key="termKey(term)">
           <h3 v-if="severalTerms">{{ label }}</h3>
           <ul>
-            <li v-for="{ key, code, name } in courses" :key="key">
-              <label :for="`what-if-${key}`"><span class="sr-only">{{ m.grade }}</span> <span class="code">{{ code }}</span> {{ name }}</label>
+            <li v-for="{ key, code, name, badge } in courses" :key="key">
+              <label :for="`what-if-${key}`"><span class="sr-only">{{ m.grade }}</span> <span class="badge"><span :class="['code', badge]">{{ code }}</span></span> <span class="course-name">{{ name }}</span></label>
               <input
                 :id="`what-if-${key}`"
                 v-model="typed[key]"
@@ -72,30 +74,30 @@ const figures = computed(() => {
             </li>
           </ul>
         </template>
+        <div class="form-msg"><LoadFailed v-if="status === 'failed'" :text="m.whatIfFailed" @retry="askAgain" /></div>
       </div>
 
       <div class="figures">
-        <table class="table">
+        <div class="table-panel"><table class="panel-table">
           <thead>
             <tr>
               <td></td>
-              <th scope="col" class="r">{{ m.whatIfNow }}</th>
-              <th scope="col" class="r">{{ m.whatIfProjected }}</th>
+              <th scope="col" class="num">{{ m.whatIfNow }}</th>
+              <th scope="col" class="num">{{ m.whatIfProjected }}</th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="{ label, now, then } in figures" :key="label" data-test="what-if-figure">
               <th scope="row">{{ label }}</th>
-              <td class="r">{{ now }}</td>
-              <td class="r">
+              <td class="num">{{ now }}</td>
+              <td class="num">
                 <b v-if="then">{{ then }}</b>
                 <Skeleton v-else-if="status === 'loading'" class="awaited" width="44px" />
                 <template v-else>{{ NO_VALUE }}</template>
               </td>
             </tr>
           </tbody>
-        </table>
-        <div class="form-msg"><LoadFailed v-if="status === 'failed'" :text="m.whatIfFailed" @retry="askAgain" /></div>
+        </table></div>
       </div>
     </div>
 
@@ -106,29 +108,27 @@ const figures = computed(() => {
 </template>
 
 <style scoped>
-.what-if { display: grid; grid-template-columns: minmax(0, 1fr) min(400px, 50%); gap: 16px 48px; align-items: start; padding: 8px 22px 18px; }
+.what-if { display: grid; grid-template-columns: minmax(0, 1fr) min(400px, 50%); gap: 16px 48px; align-items: start; padding: 0 var(--inset) 18px; }
 .courses h3 { padding-block: 8px; font-size: var(--fs-md); }
 .courses ul { list-style: none; margin: 0; padding: 0; }
-.courses li { display: grid; grid-template-columns: minmax(0, 1fr) 80px; gap: 4px 16px; align-items: center; padding-top: 4px; }
-.courses label { font-size: var(--fs-md); overflow-wrap: anywhere; }
+.courses li { display: grid; grid-template-columns: minmax(0, 1fr) 80px; gap: 4px 16px; align-items: center; }
+.courses label { display: grid; grid-template-columns: 92px minmax(0, 1fr); align-items: center; font-size: var(--fs-md); overflow-wrap: anywhere; }
 .courses .input { text-align: right; }
 .courses .field-msg { grid-column: 1 / -1; }
 .field-msg span { display: flex; justify-content: flex-end; gap: 6px; }
 .figures { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; font-variant-numeric: tabular-nums; }
-.figures :is(th, td):first-child { padding-left: 0; }
-.figures :is(th, td):last-child { padding-right: 0; }
-.figures thead td { padding-block: 0; border-bottom-color: var(--edge); }
-.figures td { white-space: nowrap; }
-.figures .form-msg { min-height: 76px; }
-.figures .form-msg :deep(.load-failed-text) { flex-basis: 100px; }
+.figures thead > tr > :first-child { width: 44%; }
+.figures .num { white-space: normal; }
+.courses .form-msg { min-height: 76px; }
+.courses .form-msg :deep(.load-failed-text) { flex-basis: 100px; }
 .awaited { justify-items: end; }
 @media (max-width: 760px) {
-  .what-if { grid-template-columns: minmax(0, 1fr); padding: 8px 16px 16px; }
+  .what-if { grid-template-columns: minmax(0, 1fr); padding: 0 var(--inset) 16px; }
   .courses .field-msg { min-height: 2lh; }
-  .figures .form-msg { min-height: 88px; }
+  .courses .form-msg { min-height: 88px; }
 }
 @media (max-width: 380px) {
-  .figures .table :is(th, td) { padding-inline: 8px 0; font-size: var(--fs-sm); }
-  .figures .table :is(th, td):first-child { padding-left: 0; }
+  .courses label { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .figures .panel-table { font-size: var(--fs-sm); }
 }
 </style>

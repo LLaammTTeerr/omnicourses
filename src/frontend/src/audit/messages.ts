@@ -28,6 +28,7 @@ interface AuditMessages {
   gradesSearch: string;
   gradesNoResults: string;
   gradesAttempts: (n: number) => string;
+  attemptsOf: (code: string) => string;
   whatIf: string;
   whatIfNow: string;
   whatIfProjected: string;
@@ -61,6 +62,8 @@ interface AuditMessages {
   overflowIn: (n: number) => string;
   overflowOut: (n: number, target: string | null) => string;
   course: string;
+  code: string;
+  creditUnit: string;
   courses: string;
   credits: string;
   status: string;
@@ -126,6 +129,7 @@ export const AUDIT_MESSAGES: Record<Lang, AuditMessages> = {
     gradesSearch: 'Tìm môn học',
     gradesNoResults: 'Không tìm thấy môn nào',
     gradesAttempts: (n) => `${n} lượt học`,
+    attemptsOf: (code) => `Các lần học ${code}`,
     whatIf: 'Thử điểm',
     whatIfNow: 'Hiện tại',
     whatIfProjected: 'Dự kiến',
@@ -159,6 +163,8 @@ export const AUDIT_MESSAGES: Record<Lang, AuditMessages> = {
     overflowIn: (n) => `+${n} TC dư từ nhóm khác`,
     overflowOut: (n, target) => (target ? `${n} TC dư tính cho ${target}` : `${n} TC dư tính cho nhóm khác`),
     course: 'Môn học',
+    code: 'Mã',
+    creditUnit: 'TC',
     courses: 'Các môn học',
     credits: 'Tín chỉ',
     status: 'Kết quả',
@@ -235,6 +241,7 @@ export const AUDIT_MESSAGES: Record<Lang, AuditMessages> = {
     gradesSearch: 'Find a course',
     gradesNoResults: 'No courses found',
     gradesAttempts: (n) => `${n} attempts`,
+    attemptsOf: (code) => `Attempts at ${code}`,
     whatIf: 'Try grades',
     whatIfNow: 'Now',
     whatIfProjected: 'Projected',
@@ -268,6 +275,8 @@ export const AUDIT_MESSAGES: Record<Lang, AuditMessages> = {
     overflowIn: (n) => `+${n} surplus ${n === 1 ? 'credit' : 'credits'} from another group`,
     overflowOut: (n, target) => `${n} surplus ${n === 1 ? 'credit counts' : 'credits count'} for ${target ?? 'another group'}`,
     course: 'Course',
+    code: 'Code',
+    creditUnit: 'cr',
     courses: 'Courses',
     credits: 'Credits',
     status: 'Result',
