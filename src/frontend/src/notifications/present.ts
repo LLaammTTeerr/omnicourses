@@ -8,6 +8,12 @@ export const LINK_ROUTES: Record<NotificationLink, RouteLocationRaw> = {
   audit: { name: 'audit' },
 };
 
+export const LINK_ICONS: Record<NotificationLink, IconName> = {
+  calendar: 'calendar',
+  planner: 'columns',
+  audit: 'cap',
+};
+
 export const KIND_ICONS: Record<NotificationKind, IconName> = {
   registration_soon: 'clock',
   registration_open: 'edit',

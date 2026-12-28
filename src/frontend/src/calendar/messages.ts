@@ -26,10 +26,8 @@ interface CalendarMessages {
   kinds: Record<CalendarEventKind, string>;
   term: (n: 1 | 2 | 3, year: number) => string;
   wholeYear: (year: number) => string;
-  termShort: (n: 1 | 2 | 3) => string;
   academicYear: (year: number) => string;
   upcoming: string;
-  ongoing: string;
   endsIn: (days: number) => string;
   openPlans: string;
   startsIn: (days: number) => string;
@@ -109,10 +107,8 @@ export const CALENDAR_MESSAGES: Record<Lang, CalendarMessages> = {
     kinds: CALENDAR_EVENT_KIND_NAMES.vi,
     term: (n, year) => `Học kỳ ${n}, ${year}–${year + 1}`,
     wholeYear: (year) => `Cả năm học ${year}–${year + 1}`,
-    termShort: (n) => `HK${n}`,
     academicYear: (year) => `Năm học ${year}–${year + 1}`,
     upcoming: 'Sắp tới',
-    ongoing: 'Đang diễn ra',
     endsIn: (days) => (days === 0 ? 'Hôm nay là ngày cuối' : `Đang diễn ra, còn ${days} ngày`),
     openPlans: 'Mở lộ trình',
     startsIn: (days) => (days === 1 ? 'Ngày mai' : `Còn ${days} ngày`),
@@ -155,10 +151,8 @@ export const CALENDAR_MESSAGES: Record<Lang, CalendarMessages> = {
     kinds: CALENDAR_EVENT_KIND_NAMES.en,
     term: (n, year) => `Term ${n}, ${year}–${year + 1}`,
     wholeYear: (year) => `Whole year ${year}–${year + 1}`,
-    termShort: (n) => `T${n}`,
     academicYear: (year) => `Academic year ${year}–${year + 1}`,
     upcoming: 'Coming up',
-    ongoing: 'On now',
     endsIn: (days) => (days === 0 ? 'Last day today' : days === 1 ? 'On now, ends tomorrow' : `On now, ends in ${days} days`),
     openPlans: 'Open plans',
     startsIn: (days) => (days === 1 ? 'Tomorrow' : `In ${days} days`),

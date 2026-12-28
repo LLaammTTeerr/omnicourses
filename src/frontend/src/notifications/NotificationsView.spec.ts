@@ -32,40 +32,38 @@ describe('NotificationsView (F10, UC-12)', () => {
   it('words each kind in Vietnamese, with the date it announces, and marks the unread ones', async () => {
     const { w } = await render({ 'GET /notifications': list() });
     const [soon, term, transcript] = items(w);
-    expect(soon!.get('h2').text()).toBe(`Chưa đọc: ${NOTIFICATION_MESSAGES.vi.kinds.registration_soon}`);
-    expect(soon!.get('.note-detail').text()).toBe('Đăng ký học phần học kỳ 2 · 09/12/2026 – 20/12/2026');
+    expect(soon!.get('h2').text()).toBe('Chưa đọc: Đăng ký học phần học kỳ 2');
+    expect(soon!.get('.note-due').text()).toBe('Mở ngày 9/12');
     expect(soon!.classes()).toContain('unread');
-    expect(term!.get('h2').text()).toBe('Ngày đầu học kỳ');
-    expect(term!.get('.note-detail').text()).toBe('Bắt đầu học kỳ 2 · 04/01/2027');
+    expect(term!.get('h2').text()).toBe('Bắt đầu học kỳ 2');
+    expect(term!.get('.note-due').text()).toBe('4/1');
     expect(term!.classes()).not.toContain('unread');
     expect(transcript!.get('h2').text()).toBe('Chưa đọc: Bảng điểm đã thay đổi');
-    expect(transcript!.get('.note-detail').text()).toBe('Bảng điểm mới khác bản trước. Hãy xem lại kết quả xét tốt nghiệp.');
+    expect(transcript!.get('.note-due').text()).toBe('');
     expect(soon!.get('time').attributes('datetime')).toBe(SOON.createdAt);
-    expect(w.get('[data-test="subtitle"]').text()).toBe('2 thông báo chưa đọc');
   });
 
   it('words each kind in English, with the English title when the date has one', async () => {
     localStorage.setItem(LANG_STORAGE_KEY, 'en');
     const { w } = await render({ 'GET /notifications': list([SOON, TERM, notification({ id: 'zz-open', kind: 'registration_open', event: SOON.event }), TRANSCRIPT]) });
     expect(items(w).map((item) => item.get('h2').text())).toEqual([
-      'Unread: Reminder: course registration',
-      'First day of the term',
-      'Unread: First day of course registration',
+      'Unread: Term 2 course registration',
+      'Bắt đầu học kỳ 2',
+      'Unread: Term 2 course registration',
       'Unread: Your transcript changed',
     ]);
-    expect(items(w)[0]!.get('.note-detail').text()).toBe('Term 2 course registration · 9 Dec 2026 – 20 Dec 2026');
-    expect(items(w)[1]!.get('.note-detail').text()).toBe('Bắt đầu học kỳ 2 · 4 Jan 2027');
+    expect(items(w).map((item) => item.get('.note-due').text())).toEqual(['Opens 9 Dec', '4 Jan', 'Closes 20 Dec', '']);
   });
 
   it('links each notification to its pages by key, with no loud button on every row', async () => {
     const { w } = await render({ 'GET /notifications': list() });
     const links = (i: number) => items(w)[i]!.findAll('a').map((a) => [a.text(), a.attributes('href'), a.classes().includes('primary')]);
     expect(links(0)).toEqual([
-      ['Mở lịch', '/calendar', false],
+      ['Đăng ký học phần học kỳ 2', '/calendar', false],
       ['Mở lộ trình', '/plans', false],
     ]);
-    expect(links(1)).toEqual([['Mở lịch', '/calendar', false]]);
-    expect(links(2)).toEqual([['Mở xét tốt nghiệp', '/audit', false]]);
+    expect(links(1)).toEqual([['Bắt đầu học kỳ 2', '/calendar', false]]);
+    expect(links(2)).toEqual([['Bảng điểm đã thay đổi', '/audit', false]]);
   });
 
   it('marks one notification read with its own button, and updates the bell', async () => {
@@ -74,7 +72,7 @@ describe('NotificationsView (F10, UC-12)', () => {
       [`POST /notifications/${SOON.id}/read`]: { ...SOON, readAt: '2026-12-02T04:00:00.000Z' },
     });
     const button = items(w)[0]!.get('[data-test="mark-read"]');
-    expect(button.attributes('aria-label')).toBe(NOTIFICATION_MESSAGES.vi.markReadOf(NOTIFICATION_MESSAGES.vi.kinds.registration_soon));
+    expect(button.attributes('aria-label')).toBe(NOTIFICATION_MESSAGES.vi.markReadOf('Đăng ký học phần học kỳ 2'));
     expect(items(w)[1]!.find('[data-test="mark-read"]').exists()).toBe(false);
     await button.trigger('click');
     await flushPromises();
@@ -235,7 +233,6 @@ describe('NotificationsView (F10, UC-12)', () => {
     expect(w.findAll('.note.unread')).toHaveLength(0);
     expect(useUnread().count).toBe(0);
     expect(useToast().message).toBe(NOTIFICATION_MESSAGES.vi.allRead);
-    expect(w.get('[data-test="subtitle"]').text()).toBe('Bạn đã đọc hết thông báo');
     expect(w.get('[data-test="read-all"]').attributes('disabled')).toBeDefined();
     expect(document.activeElement).toBe(w.get('h1').element);
   });
@@ -274,7 +271,7 @@ describe('NotificationsView (F10, UC-12)', () => {
     await flushPromises();
 
     expect(items(w).map((item) => item.get('h2').attributes('id'))).toEqual([`notification-${arrived.id}`]);
-    expect(w.get('[data-test="subtitle"]').text()).toBe('1 thông báo chưa đọc');
+    expect(useUnread().count).toBe(1);
   });
 
   it('shows a notification that arrived during mark all as unread when the page opens again', async () => {
@@ -298,14 +295,7 @@ describe('NotificationsView (F10, UC-12)', () => {
   it('offers mark all while the bell counts unread ones beyond this page', async () => {
     const { w } = await render({ 'GET /notifications': list([TERM], TERM.id) });
     expect(w.findAll('.note.unread')).toHaveLength(0);
-    expect(w.get('[data-test="subtitle"]').text()).toBe('2 thông báo chưa đọc');
     expect(w.get('[data-test="read-all"]').attributes('disabled')).toBeUndefined();
-  });
-
-  it('says one unread notification in the singular in English', async () => {
-    localStorage.setItem(LANG_STORAGE_KEY, 'en');
-    const { w } = await render({ 'GET /notifications': list(), 'GET /notifications/unread-count': { unread: 1 } });
-    expect(w.get('[data-test="subtitle"]').text()).toBe('1 unread notification');
   });
 
   it('puts new notifications on top when the bell count rises', async () => {
@@ -490,14 +480,14 @@ describe('NotificationsView (F10, UC-12)', () => {
     await items(w)[0]!.get('[data-test="mark-read"]').trigger('click');
     await flushPromises();
     expect(items(w)[0]!.classes()).not.toContain('unread');
-    expect(w.get('[data-test="subtitle"]').text()).toBe('1 thông báo chưa đọc');
+    expect(useUnread().count).toBe(1);
     expect(document.activeElement).toBe(items(w)[0]!.get('[data-test="link-calendar"]').element);
   });
 
   it('says when there is nothing yet, with nothing to mark', async () => {
     const { w } = await render({ 'GET /notifications': list([]), 'GET /notifications/unread-count': { unread: 0 } });
     expect(w.get('[data-test="empty"]').text()).toBe('Chưa có thông báo');
-    for (const control of ['read-all', 'subtitle', 'filter-all']) expect(w.find(`[data-test="${control}"]`).exists()).toBe(false);
+    for (const control of ['read-all', 'filter-all']) expect(w.find(`[data-test="${control}"]`).exists()).toBe(false);
   });
 
   it.each([

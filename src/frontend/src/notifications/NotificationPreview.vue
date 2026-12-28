@@ -8,10 +8,10 @@ import LoadSwap from '../components/LoadSwap.vue';
 import Skeleton from '../components/Skeleton.vue';
 import StatusRegion from '../components/StatusRegion.vue';
 import { runThenFocus } from '../focus.js';
-import { formatDateTime, useLocale, useMessages } from '../locale.js';
+import { useLocale, useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
 import { fetchNotifications, type Notification } from './api.js';
-import { eventLine, NOTIFICATION_MESSAGES } from './messages.js';
+import { age, dueLine, headline, NOTIFICATION_MESSAGES } from './messages.js';
 import { KIND_ICONS, LINK_ROUTES, opensElsewhere } from './present.js';
 import { asRead, useUnread } from './store.js';
 import UnreadBadge from './UnreadBadge.vue';
@@ -35,7 +35,6 @@ const linkClicks = newestOnly();
 onScopeDispose(linkClicks.drop);
 const retry = runThenFocus(load, heading);
 
-const detail = (item: Notification) => (item.event ? eventLine(item.event, locale.lang) : m.value.transcriptDetail);
 const destination = (item: Notification) => (item.links[0] ? LINK_ROUTES[item.links[0]] : { name: 'notifications' });
 
 async function load(): Promise<void> {
@@ -133,7 +132,7 @@ async function follow(event: MouseEvent, item: Notification, navigate: () => Pro
       <h2 :id="`${id}-title`" ref="heading" tabindex="-1" autofocus>{{ m.recent }}</h2>
       <button
         v-if="status === 'loaded' && (unread.count > 0 || items.some(unread.isUnread))"
-        class="btn sm"
+        class="btn action sm"
         type="button"
         :disabled="unread.markingAll"
         @click="readAll"
@@ -148,9 +147,9 @@ async function follow(event: MouseEvent, item: Notification, navigate: () => Pro
             <a :href="href" :class="{ unread: unread.isUnread(item) }" @click="follow($event, item, navigate)" @auxclick.middle="follow($event, item, navigate)">
               <span class="preview-icon"><Icon :name="KIND_ICONS[item.kind]" size="sm" /></span>
               <span class="preview-detail">
-                <strong><span v-if="unread.isUnread(item)" class="sr-only">{{ m.unread }}: </span>{{ m.kinds[item.kind] }}</strong>
-                <span>{{ detail(item) }}</span>
-                <time :datetime="item.createdAt">{{ formatDateTime(item.createdAt, locale.lang) }}</time>
+                <strong><span v-if="unread.isUnread(item)" class="sr-only">{{ m.unread }}: </span>{{ headline(item, locale.lang) }}</strong>
+                <span class="preview-due">{{ dueLine(item, locale.lang) }}</span>
+                <time :datetime="item.createdAt">{{ age(item.createdAt, locale.lang) }}</time>
               </span>
             </a>
           </RouterLink>
@@ -190,25 +189,27 @@ async function follow(event: MouseEvent, item: Notification, navigate: () => Pro
 }
 @media (max-width: 960px) { .notification-preview:not(.preview-mobile) { display: none; } }
 @media (min-width: 961px) { .preview-mobile { display: none; } }
-.preview-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; justify-content: space-between; padding: 12px 14px; }
+.preview-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; justify-content: space-between; min-height: 56px; padding: 12px 16px; }
 .preview-head h2 { margin: 0; font-size: var(--fs-lg); }
 .preview-head h2:focus { outline: none; }
-.preview-content:has(> .load-failed) { padding: 0 14px 12px; }
-.preview-skeleton { padding: 0 14px 12px; }
-.preview-icon { display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--r-xs); background: var(--surface-3); color: var(--ink-2); }
+.preview-content:has(> .load-failed) { padding: 0 16px 12px; }
+.preview-skeleton { padding: 0 16px 12px; }
+.preview-icon { position: relative; display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--r-xs); background: var(--surface-3); color: var(--ink-2); }
 .preview-list { list-style: none; margin: 0; padding: 0; }
 .preview-list a {
-  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; padding: 10px 14px;
+  display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; min-height: 64px; padding: 10px 16px;
   color: var(--ink); text-decoration: none; border-top: 1px solid var(--line);
 }
 .preview-list a.unread { background: color-mix(in oklab, var(--acc) 6%, var(--surface)); }
-.preview-list a.unread strong::before {
-  content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: var(--r-pill); background: var(--acc); vertical-align: middle;
+.preview-list a.unread .preview-icon::after {
+  content: ''; position: absolute; top: -4px; right: -4px; width: 10px; height: 10px; border: 2px solid var(--surface); border-radius: var(--r-pill); background: var(--info);
 }
-.preview-detail { display: grid; gap: 3px; font-size: var(--fs-sm); overflow-wrap: anywhere; }
-.preview-detail span, .preview-detail time { color: var(--ink-3); }
+.preview-detail { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.preview-detail strong { grid-column: 1 / -1; font-weight: 600; font-size: var(--fs-md); line-height: var(--label-line); }
+.preview-due { color: var(--ink-2); }
+.preview-detail time { color: var(--ink-3); }
 .preview-all {
-  display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 14px;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 16px;
   color: var(--ink); font-weight: 600; text-decoration: none; border-top: 1px solid var(--line);
 }
 @media (hover: hover) { .preview-list a:hover, .preview-all:hover { background: var(--surface-2); } }

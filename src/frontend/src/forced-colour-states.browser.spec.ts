@@ -224,7 +224,6 @@ describe.skipIf(!browserForcesColours)('forced-colours states and indicators', (
     first.click();
     await selected(first, unselected);
     expect(getComputedStyle(first.querySelector('.icon')!).color).toBe(systemColour('HighlightText'));
-    expect(getComputedStyle(first.querySelector('.room')!).color).toBe(systemColour('HighlightText'));
     calendarLabelFits(first);
     month.click();
     await selected(month, week);

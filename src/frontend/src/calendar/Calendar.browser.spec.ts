@@ -1,14 +1,20 @@
 import { mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
+import '../fonts.css';
 import '../styles.css';
+import { capitalsCentre, centre, loadLabelFont } from '../testing/alignment.js';
 import '../forced-colours.css';
 import { setup } from '../testing/signed-in.js';
 import { applyTextSpacing } from '../testing/text-spacing.js';
 import CalendarView from './CalendarView.vue';
-import { calendar, event, REGISTRATION, TERM_END, TERM_START } from './testing/fixtures.js';
+import { calendar, event, HOLIDAY, REGISTRATION, TERM_END, TERM_START } from './testing/fixtures.js';
 
 const THURSDAY_12_NOV_10AM_IN_VIETNAM = new Date('2026-11-12T03:00:00Z');
+const DAYS_IN_WEEK = 7;
+const OFF_AXIS_MAX_PX = 0.5;
+const WIDTHS_OF_BOTH_WEEK_FORMS = [360, 1000];
+const VIEWPORT = { width: 1280, height: 800 };
 const SUNDAY_15_NOV_10AM_IN_VIETNAM = new Date('2026-11-15T03:00:00Z');
 
 const LONG = event({
@@ -23,7 +29,8 @@ describe('CalendarView layout in a real browser', () => {
   let host: HTMLDivElement;
   let wrapper: VueWrapper | undefined;
 
-  beforeEach(() => {
+  beforeEach(async () => {
+    await page.viewport(VIEWPORT.width, VIEWPORT.height);
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(THURSDAY_12_NOV_10AM_IN_VIETNAM);
     host = document.createElement('div');
@@ -49,7 +56,8 @@ describe('CalendarView layout in a real browser', () => {
       const w = await render(width);
       const cards = w.findAll('[data-test="event"]').filter((card) => card.attributes('title') === LONG.title);
       expect(cards).toHaveLength(1);
-      const card = cards[0]!.element.getBoundingClientRect();
+      const painted = cards[0]!.get<HTMLElement>('.stretch').element;
+      const card = (painted.offsetWidth ? painted : cards[0]!.element).getBoundingClientRect();
       const [first, last] = ['2026-11-11', '2026-11-12'].map((day) => w.get(`[data-day="${day}"]`).element.getBoundingClientRect());
       expect(card.left).toBeGreaterThanOrEqual(first!.left);
       expect(card.left).toBeLessThan(first!.right);
@@ -74,33 +82,81 @@ describe('CalendarView layout in a real browser', () => {
     expect(w.get('.cal-cell.today').attributes('data-day')).toBe('2026-11-15');
   });
 
-  it('scrolls the week to today on a phone, where the seven days do not fit', async () => {
+  it.each(WIDTHS_OF_BOTH_WEEK_FORMS)('shows seven days of one width with no sideways scroll at %i px, today among them', async (width) => {
+    vi.setSystemTime(SUNDAY_15_NOV_10AM_IN_VIETNAM);
+    const w = await render(width);
+    const scroll = w.get('.cal-scroll').element;
+    expect(scroll.scrollWidth).toBeLessThanOrEqual(scroll.clientWidth);
+    const days = w.findAll('.cal-cell').map(({ element }) => element.getBoundingClientRect());
+    expect(days).toHaveLength(DAYS_IN_WEEK);
+    for (const day of days) expect(day.width).toBeCloseTo(days[0]!.width, 0);
+    expect(days.at(-1)!.right).toBeLessThanOrEqual(scroll.getBoundingClientRect().right + 1);
+  });
+
+  it.each(WIDTHS_OF_BOTH_WEEK_FORMS)('changes the box of nothing in the week or the month when a date is hovered or opened at %i px', async (width) => {
+    await page.viewport(width, VIEWPORT.height);
+    const w = await render(width, [REGISTRATION, HOLIDAY]);
+    const boxes = () => w.findAll('.cal-wrap *').map(({ element }) => {
+      const { x, y, width: across, height } = element.getBoundingClientRect();
+      return [x, y, across, height].map(Math.round).join(' ');
+    });
+    for (const mode of ['week', 'month']) {
+      await w.get(`[data-test="tab-${mode}"]`).trigger('click');
+      await userEvent.hover(w.get('h1').element);
+      const still = boxes();
+      for (const target of w.findAll('[data-test="event"], [data-test="upcoming-item"], .cal-md .n').slice(0, DAYS_IN_WEEK)) {
+        await userEvent.hover(target.element);
+        expect(boxes()).toEqual(still);
+      }
+      const bar = w.get('[data-test="event"]');
+      await bar.trigger('click');
+      expect(bar.classes()).toContain('on');
+      expect(boxes()).toEqual(still);
+      await userEvent.keyboard('{Escape}');
+      await vi.waitFor(() => expect(w.find('dialog[open]').exists()).toBe(false));
+    }
+  });
+
+  it.each(WIDTHS_OF_BOTH_WEEK_FORMS)('puts every icon on one axis with its label, in the week, the month and the key at %i px', async (width) => {
+    await loadLabelFont();
+    await page.viewport(width, VIEWPORT.height);
+    const w = await render(width, [REGISTRATION]);
+    const offAxis = (pair: string, label: string) => {
+      const box = w.get(pair);
+      return Math.abs(centre(box.get('.icon').element) - capitalsCentre(box.get<HTMLElement>(label).element));
+    };
+    expect(offAxis('.cal-ev', '.event-title')).toBeLessThanOrEqual(OFF_AXIS_MAX_PX);
+    expect(offAxis('.cal-key li', 'span:last-child')).toBeLessThanOrEqual(OFF_AXIS_MAX_PX);
+    await w.get('[data-test="tab-month"]').trigger('click');
+    expect(offAxis('.cal-chip:not(.untitled)', '.event-title')).toBeLessThanOrEqual(OFF_AXIS_MAX_PX);
+  });
+
+  it('ends the title of a date late in a phone week above the end of its bar, on one line where it fits', async () => {
+    const w = await render(360, [event({ id: 'zz-late', kind: 'holiday', startsOn: '2026-11-13', title: 'Nghỉ Tết Dương lịch' })]);
+    const title = w.get<HTMLElement>('.event-title').element;
+    const lines = document.createRange();
+    lines.selectNodeContents(title);
+    expect(lines.getClientRects()).toHaveLength(1);
+    expect(title.getBoundingClientRect().right).toBeCloseTo(w.get('.stretch').element.getBoundingClientRect().right, 0);
+  });
+
+  it('scrolls the month to today where the seven days do not fit, back on Next, and to today again on Previous', async () => {
     vi.setSystemTime(SUNDAY_15_NOV_10AM_IN_VIETNAM);
     const w = await render(360);
-    const scroll = w.get('[data-test="week"]').element.parentElement!;
+    await w.get('[data-test="tab-month"]').trigger('click');
+    const scroll = w.get('.cal-scroll').element;
     expect(scroll.scrollWidth).toBeGreaterThan(scroll.clientWidth);
-    await vi.waitFor(() => {
+    const todayInView = () => vi.waitFor(() => {
       const box = scroll.getBoundingClientRect();
       const today = w.get('[data-day="2026-11-15"]').element.getBoundingClientRect();
       expect(today.left).toBeGreaterThanOrEqual(box.left);
       expect(today.right).toBeLessThanOrEqual(box.right + 1);
     });
-  });
-
-  it('scrolls a phone week back to its Monday on Previous and Next, and to today on the way back', async () => {
-    vi.setSystemTime(SUNDAY_15_NOV_10AM_IN_VIETNAM);
-    const w = await render(360);
-    const scroll = w.get('[data-test="week"]').element.parentElement!;
-    await vi.waitFor(() => expect(scroll.scrollLeft).toBeGreaterThan(0));
+    await todayInView();
     await w.get('[data-test="next"]').trigger('click');
     await vi.waitFor(() => expect(scroll.scrollLeft).toBe(0));
     await w.get('[data-test="prev"]').trigger('click');
-    await vi.waitFor(() => {
-      const box = scroll.getBoundingClientRect();
-      const today = w.get('[data-day="2026-11-15"]').element.getBoundingClientRect();
-      expect(today.left).toBeGreaterThanOrEqual(box.left);
-      expect(today.right).toBeLessThanOrEqual(box.right + 1);
-    });
+    await todayInView();
   });
 
   it('keeps the focus ring on the pressed Week button', async () => {
@@ -153,16 +209,6 @@ describe('CalendarView layout in a real browser', () => {
     expect(document.activeElement).toBe(w.get('[data-test="prev"]').element);
     expect(trigger.getAttribute('aria-expanded')).toBe('false');
     expect(w.find('[role="listbox"]').exists()).toBe(false);
-  });
-
-  it('keeps the title of a long event on the screen while a phone scrolls along the week', async () => {
-    const w = await render(360, [REGISTRATION]);
-    const scroll = w.get('[data-test="week"]').element.parentElement!;
-    const title = w.get('.cal-ev .event-title').element;
-    scroll.scrollLeft = scroll.scrollWidth;
-    const frame = scroll.getBoundingClientRect();
-    await vi.waitFor(() => expect(title.getBoundingClientRect().left).toBeGreaterThanOrEqual(frame.left));
-    expect(title.getBoundingClientRect().right).toBeLessThanOrEqual(frame.right);
   });
 
   it('keeps events that share days apart, in the week and in the month', async () => {
