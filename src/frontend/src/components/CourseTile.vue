@@ -76,7 +76,7 @@ const badgeClass = computed(() => (props.group && !props.vacant ? ['c', groupCla
   position: relative; display: flex; flex-direction: column; gap: 8px; width: 100%; min-width: 0; height: 100%; padding: 12px;
   background: var(--surface); color: var(--ink); border: 1px solid var(--edge); border-radius: var(--r-sm); box-shadow: var(--shadow-sm);
   text-align: left; text-decoration: none; font-size: var(--fs-md);
-  transition: transform var(--dur-small) var(--ease-out), border-color var(--dur-small) var(--ease-out), box-shadow var(--dur-small) var(--ease-out);
+  transition: transform var(--dur-small) var(--ease-spring), border-color var(--dur-small) var(--ease-out), box-shadow var(--dur-small) var(--ease-out);
 }
 .course-tile.compact { gap: 4px; padding: 8px 12px; }
 .course-tile.vacant { border-style: dashed; border-color: var(--edge-strong); background: var(--surface-2); box-shadow: none; }
@@ -105,7 +105,7 @@ const badgeClass = computed(() => (props.group && !props.vacant ? ['c', groupCla
 .course-tile.stated {
   --line-height: var(--tile-line); display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 22px minmax(2lh, 1fr) var(--line-height); gap: 8px; line-height: round(1.35em, 1px);
   padding: 12px 0 0; overflow: hidden;
-  transition: transform var(--dur-small) var(--ease-out), border-color var(--dur-small) var(--ease-out), box-shadow var(--dur-small) var(--ease-out), background-color var(--dur-small) var(--ease-out), opacity var(--dur-small) var(--ease-out);
+  transition: transform var(--dur-small) var(--ease-spring), border-color var(--dur-small) var(--ease-out), box-shadow var(--dur-small) var(--ease-out), background-color var(--dur-small) var(--ease-out), opacity var(--dur-small) var(--ease-out);
 }
 .stated.in-tray { --line-height: 40px; }
 .stated.in-board { --line-height: var(--tile-line-board); }
@@ -134,7 +134,7 @@ const badgeClass = computed(() => (props.group && !props.vacant ? ['c', groupCla
 .course-controls { flex: none; display: flex; align-items: center; gap: 4px; margin-left: auto; }
 .course-controls :deep(.tile-control) {
   display: grid; place-items: center; width: var(--tile-control); height: var(--tile-control); padding: 0; border: 0; border-radius: var(--r-xs);
-  background: var(--surface-3); color: var(--ink); cursor: pointer; transition: background-color var(--dur-small) var(--ease-out), transform var(--dur-small) var(--ease-out);
+  background: var(--surface-3); color: var(--ink); cursor: pointer; transition: background-color var(--dur-small) var(--ease-out), transform var(--dur-small) var(--ease-spring);
 }
 .course-controls :deep(.tile-control:active:not(:disabled)) { transform: scale(var(--press-scale)); transition-duration: var(--dur-press); }
 .course-controls :deep(.tile-control:disabled) { opacity: 0.4; cursor: not-allowed; }
@@ -145,7 +145,7 @@ const badgeClass = computed(() => (props.group && !props.vacant ? ['c', groupCla
 .course-mini {
   display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; height: var(--control-row); padding: 0 8px 0 4px;
   border: 1px solid var(--edge); border-radius: var(--r-sm); background: var(--surface); color: var(--ink-2); text-decoration: none;
-  transition: transform var(--dur-small) var(--ease-out), border-color var(--dur-small) var(--ease-out), background-color var(--dur-small) var(--ease-out);
+  transition: transform var(--dur-small) var(--ease-spring), border-color var(--dur-small) var(--ease-out), background-color var(--dur-small) var(--ease-out);
 }
 .course-mini .course-say { font-size: var(--fs-sm); }
 .course-mini.tone-failed { background: color-mix(in oklab, var(--bad) 11%, var(--surface)); border-color: color-mix(in oklab, var(--bad) 40%, var(--edge)); }

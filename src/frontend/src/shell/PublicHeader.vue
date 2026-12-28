@@ -99,9 +99,9 @@ onBeforeUnmount(() => {
     position: absolute; top: calc(100% + 6px); right: 10px; display: grid; gap: 2px; min-width: 210px; padding: 6px;
     background: var(--surface); border: 1px solid var(--edge); border-radius: var(--r); box-shadow: var(--shadow-lg);
     opacity: 0; visibility: hidden; transform: translateY(-4px) scale(0.95); transform-origin: 100% 0;
-    transition: opacity var(--dur-press) var(--ease-out), transform var(--dur-press) var(--ease-out), visibility 0s var(--dur-press);
+    transition: opacity var(--dur-press) var(--ease-out), transform var(--dur-press) var(--ease-spring), visibility 0s var(--dur-press);
   }
-  .menu.open { opacity: 1; visibility: visible; transform: none; transition: opacity var(--dur-small) var(--ease-out), transform var(--dur-small) var(--ease-out), visibility 0s; }
+  .menu.open { opacity: 1; visibility: visible; transform: none; transition: opacity var(--dur-small) var(--ease-out), transform var(--dur-small) var(--ease-spring), visibility 0s; }
   .pub-nav { display: grid; margin: 0; }
   .pub-nav a, .menu-row { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; line-height: var(--label-line); border: 0; border-radius: var(--r-sm); background: none; color: var(--ink); font-size: var(--fs-md); font-weight: 600; text-align: left; }
   .nav-icon { display: block; }

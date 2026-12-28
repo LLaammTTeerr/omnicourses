@@ -61,7 +61,7 @@ defineExpose({ focus: () => input.value?.focus() });
 .password-toggle {
   position: absolute; inset: 1px 1px 1px auto; width: 44px; display: grid; place-items: center; padding: 0;
   border: 0; border-radius: var(--r-sm); background: none; color: var(--ink-3); cursor: pointer;
-  transition: color var(--dur-small) var(--ease-out), transform var(--dur-small) var(--ease-out);
+  transition: color var(--dur-small) var(--ease-out), transform var(--dur-small) var(--ease-spring);
 }
 .password-toggle[aria-pressed='true'] { color: var(--ink); }
 .password-toggle:active { transform: scale(var(--press-scale)); transition-duration: var(--dur-press); }

@@ -184,7 +184,7 @@ const NO_PLANS = new Map<string, string>();
 .body { position: relative; display: grid; grid-template-rows: auto minmax(0, 1fr); padding: 24px 28px 0; min-width: 0; }
 .page-title { font: 700 var(--fs-3xl)/1.1 var(--display); letter-spacing: -0.03em; padding-bottom: 16px; }
 .screens { position: relative; overflow: hidden; margin: 0 -28px; }
-.screen { position: absolute; inset: 0; padding: 2px 28px; opacity: 0; transform: translateY(34px); visibility: hidden; transition: opacity var(--dur-large) var(--ease-out), transform var(--dur-scene) var(--ease-out), visibility 0s var(--dur-large); }
+.screen { position: absolute; inset: 0; padding: 2px 28px; opacity: 0; transform: translateY(34px); visibility: hidden; transition: opacity var(--dur-large) var(--ease-out), transform var(--dur-scene) var(--ease-spring), visibility 0s var(--dur-large); }
 .screen.on { opacity: 1; transform: none; visibility: visible; transition-delay: 0s; }
 .phone .body { padding: 20px 14px 0; }
 .phone .page-title { font-size: var(--fs-2xl); padding: 0 4px 12px; }
@@ -204,7 +204,7 @@ const NO_PLANS = new Map<string, string>();
 .tiles { display: flex; gap: var(--gap); }
 .board .tile { flex: none; width: var(--tile); height: var(--tile-height); transition: none; }
 .board .moved { position: absolute; left: 0; top: 0; }
-.rail { list-style: none; margin: 0; padding: 0 16px; align-self: start; opacity: 0; transform: translateY(16px); transition: opacity var(--dur-medium) var(--ease-out), transform var(--dur-large) var(--ease-out); }
+.rail { list-style: none; margin: 0; padding: 0 16px; align-self: start; opacity: 0; transform: translateY(16px); transition: opacity var(--dur-medium) var(--ease-out), transform var(--dur-large) var(--ease-spring); }
 .rail :deep(.vitem) { border-top: 0; }
 .phone .planner { grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .phone .trow { grid-template-columns: minmax(0, 1fr); align-content: start; padding: 9px 8px; gap: 7px; }
@@ -219,7 +219,7 @@ const NO_PLANS = new Map<string, string>();
 .chat { height: 100%; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 16px; padding-bottom: 24px; max-width: 760px; margin: 0 auto; }
 .talk { overflow: hidden; display: grid; align-content: start; gap: 18px; padding-top: 12px; }
 .question { justify-self: end; max-width: 85%; padding: 10px 14px; border-radius: var(--r) var(--r) var(--r-xs) var(--r); background: var(--hi); font: inherit; letter-spacing: inherit; }
-.reply { opacity: 0; transform: translateY(24px); transition: opacity var(--dur-large) var(--ease-out), transform var(--dur-scene) var(--ease-out); }
+.reply { opacity: 0; transform: translateY(24px); transition: opacity var(--dur-large) var(--ease-out), transform var(--dur-scene) var(--ease-spring); }
 .show { opacity: 1; transform: none; }
 .composer { display: flex; gap: 8px; }
 .composer .input { display: flex; align-items: center; }

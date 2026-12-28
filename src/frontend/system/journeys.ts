@@ -72,9 +72,17 @@ export function degreeAuditLink(page: Page): Locator {
 
 export const PASSED_COURSE = '2024-1\tCS251\tSynthetic programming course\t4\t8.7';
 
+export async function editSavedTranscript(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Update transcript' }).click();
+}
+
 export async function previewTranscript(page: Page, text: string): Promise<void> {
   await page.goto('/transcript');
-  await page.getByRole('button', { name: 'Paste grades table' }).click();
+  const update = page.getByRole('button', { name: 'Update transcript' });
+  const paste = page.getByRole('button', { name: 'Paste grades table' });
+  await expect(update.or(paste)).toBeVisible();
+  if (await update.isVisible()) await update.click();
+  await paste.click();
   await page.getByLabel('Grades table text').fill(text);
 }
 

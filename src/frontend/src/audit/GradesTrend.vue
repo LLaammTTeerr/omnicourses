@@ -55,7 +55,7 @@ li { display: grid; justify-items: center; gap: 8px; transition: opacity var(--d
 ol:has(li:hover, li:focus-visible) li:not(:hover, :focus-visible) { opacity: 0.35; }
 li:is(:hover, :focus-visible) .point { transform: scale(1.4); }
 .plot { position: relative; width: 100%; height: var(--plot); }
-.point { position: absolute; left: 50%; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: var(--info); box-shadow: 0 0 0 2px var(--surface-2); z-index: 1; transition: transform var(--dur-small) var(--ease-out); }
+.point { position: absolute; left: 50%; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: var(--info); box-shadow: 0 0 0 2px var(--surface-2); z-index: 1; transition: transform var(--dur-small) var(--ease-spring); }
 .point b { position: absolute; bottom: calc(100% + 4px); left: 50%; transform: translateX(-50%); font-size: var(--fs-sm); font-weight: 600; font-variant-numeric: tabular-nums; }
 .valley b { bottom: auto; top: calc(100% + 4px); }
 .tick { font-size: var(--fs-xs); color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }

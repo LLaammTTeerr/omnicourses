@@ -238,8 +238,8 @@ usePageTitle(() => m.value.title);
 .step-panel { grid-area: 1 / 1; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; }
 .step-panel.forward { --travel: 16px; }
 .step-panel.back { --travel: -16px; }
-.step-panel.swap-enter-active { transition: opacity var(--dur-medium) var(--ease-out), filter var(--dur-medium) var(--ease-out), transform var(--dur-medium) var(--ease-out); }
-.step-panel.swap-leave-active { pointer-events: none; transition: opacity var(--dur-press) var(--ease-out), filter var(--dur-press) var(--ease-out), transform var(--dur-press) var(--ease-out); }
+.step-panel.swap-enter-active { transition: opacity var(--dur-medium) var(--ease-out), filter var(--dur-medium) var(--ease-out), transform var(--dur-medium) var(--ease-spring); }
+.step-panel.swap-leave-active { pointer-events: none; transition: opacity var(--dur-press) var(--ease-out), filter var(--dur-press) var(--ease-out), transform var(--dur-press) var(--ease-spring); }
 .step-panel.swap-enter-from { transform: translateX(var(--travel)); }
 .step-panel.swap-leave-to { transform: translateX(calc(var(--travel) * -1)); }
 h1:focus { outline: none; }

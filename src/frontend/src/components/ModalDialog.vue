@@ -165,7 +165,7 @@ function release(event: MouseEvent): void {
 .modal {
   opacity: 0; transform: scale(0.96);
   transition:
-    opacity var(--dur-small) var(--ease-out), transform var(--dur-small) var(--ease-out),
+    opacity var(--dur-small) var(--ease-out), transform var(--dur-small) var(--ease-spring),
     display var(--dur-small) allow-discrete, overlay var(--dur-small) allow-discrete;
 }
 .modal[open] { opacity: 1; transform: none; transition-duration: var(--dur-medium); }

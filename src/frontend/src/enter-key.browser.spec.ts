@@ -176,6 +176,7 @@ describe('Enter starts the main action of a screen', () => {
 
   it('adds the pasted transcript rows, and makes a line in the paste box', async () => {
     await show('/transcript');
+    (await found<HTMLButtonElement>('[data-test="update-transcript"]')).click();
     (await found<HTMLButtonElement>('[data-test="open-paste"]')).click();
     const box = await found<HTMLTextAreaElement>('[data-test="paste-input"]');
     await userEvent.fill(box, PASTE);

@@ -175,7 +175,7 @@ async function follow(event: MouseEvent, item: Notification, navigate: () => Pro
   background: var(--surface); color: var(--ink); border-radius: var(--r); box-shadow: var(--shadow-lg);
   opacity: 0; transform: scale(0.95); transform-origin: bottom left;
   transition:
-    opacity var(--dur-press) var(--ease-out), transform var(--dur-press) var(--ease-out),
+    opacity var(--dur-press) var(--ease-out), transform var(--dur-press) var(--ease-spring),
     display var(--dur-press) allow-discrete, overlay var(--dur-press) allow-discrete;
 }
 .notification-preview:popover-open { opacity: 1; transform: none; transition-duration: var(--dur-small); }

@@ -215,7 +215,7 @@ function leftOutText({ reason, courseCode, requirementGroupId }: LeftOut): strin
 .nothing { margin: 0; color: var(--ink-2); }
 summary { display: flex; align-items: center; gap: 8px; list-style: none; cursor: pointer; font-size: var(--fs-md); font-weight: 600; }
 summary::-webkit-details-marker { display: none; }
-summary .icon { transition: transform var(--dur-small) var(--ease-out); }
+summary .icon { transition: transform var(--dur-small) var(--ease-spring); }
 details[open] summary .icon { transform: rotate(90deg); }
 details[open] { display: grid; gap: 8px; }
 @media (max-width: 960px) { .answer { top: var(--topbar-height, 55px); } }

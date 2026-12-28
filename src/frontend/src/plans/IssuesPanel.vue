@@ -162,7 +162,7 @@ button.line { cursor: pointer; }
 .none .icon.ok { color: var(--ok); }
 summary { display: flex; align-items: center; gap: 8px; list-style: none; cursor: pointer; font-size: var(--fs-sm); color: var(--ink-3); padding: 4px 0; }
 summary::-webkit-details-marker { display: none; }
-summary .icon { transition: transform var(--dur-small) var(--ease-out); }
+summary .icon { transition: transform var(--dur-small) var(--ease-spring); }
 details[open] summary .icon { transform: rotate(90deg); }
 details[open] { display: grid; gap: 8px; }
 .coverage { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); }

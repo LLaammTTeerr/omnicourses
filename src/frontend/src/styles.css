@@ -103,6 +103,9 @@
   :root {
     --ease-spring: linear(0, 0.047, 0.154, 0.287, 0.422, 0.548, 0.658, 0.749, 0.821, 0.878, 0.92, 0.951, 0.972, 0.987, 0.996, 1.002, 1.005, 1.006, 1.006, 1.006, 1.005, 1.004, 1.003, 1.003, 1);
     --dur-spring: 640ms;
+    --ease-move: var(--ease-spring);
+    --ease-sheet: var(--ease-spring);
+    --ease-fill: var(--ease-spring);
   }
 }
 
@@ -348,7 +351,7 @@ label:is(.check, .radio, .switch):has(:disabled) { cursor: not-allowed; }
   background: var(--surface); border: 1.5px solid var(--field-edge);
   transition: background-color var(--dur-press) var(--ease-out), border-color var(--dur-press) var(--ease-out);
 
-  &::before { content: ''; opacity: 0; transition: opacity var(--dur-press) var(--ease-out), transform var(--dur-small) var(--ease-out); }
+  &::before { content: ''; opacity: 0; transition: opacity var(--dur-press) var(--ease-out), transform var(--dur-small) var(--ease-spring); }
   &:checked { background: var(--acc-bg); border-color: var(--acc-bg); }
   &:checked::before { opacity: 1; }
   &:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; }
@@ -526,12 +529,12 @@ html:has(.frame-public) {
   .form-foot > .form-msg { order: 1; }
   .form-foot > .btn { justify-self: end; }
 }
-.pop-enter-active { transition: opacity var(--dur-small) var(--ease-out), transform var(--dur-small) var(--ease-out); }
-.pop-leave-active { transition: opacity var(--dur-press) var(--ease-out), transform var(--dur-press) var(--ease-out); }
+.pop-enter-active { transition: opacity var(--dur-small) var(--ease-out), transform var(--dur-small) var(--ease-spring); }
+.pop-leave-active { transition: opacity var(--dur-press) var(--ease-out), transform var(--dur-press) var(--ease-spring); }
 .pop-enter-from, .pop-leave-to { opacity: 0; transform: scale(0.95) translateY(-4px); }
 
-.modal-enter-active { transition: opacity var(--dur-medium) var(--ease-out), transform var(--dur-medium) var(--ease-out); }
-.modal-leave-active { transition: opacity var(--dur-small) var(--ease-out), transform var(--dur-small) var(--ease-out); }
+.modal-enter-active { transition: opacity var(--dur-medium) var(--ease-out), transform var(--dur-medium) var(--ease-spring); }
+.modal-leave-active { transition: opacity var(--dur-small) var(--ease-out), transform var(--dur-small) var(--ease-spring); }
 .modal-enter-from { opacity: 0; transform: scale(0.96) translateY(8px); }
 .modal-leave-to { opacity: 0; transform: scale(0.96); }
 
@@ -543,13 +546,13 @@ html:has(.frame-public) {
 .swap-enter-from, .swap-leave-to { opacity: 0; filter: blur(2px); }
 
 .swap-blur-enter-active, .swap-blur-leave-active {
-  transition: opacity var(--dur-small) var(--ease-out), filter var(--dur-small) var(--ease-out), transform var(--dur-small) var(--ease-out);
+  transition: opacity var(--dur-small) var(--ease-out), filter var(--dur-small) var(--ease-out), transform var(--dur-small) var(--ease-spring);
 }
 .swap-blur-enter-from { opacity: 0; filter: blur(4px); }
 .swap-blur-leave-to { opacity: 0; filter: blur(4px); transform: scale(0.94); }
 
 .list-enter-active {
-  transition: opacity var(--dur-medium) var(--ease-out), transform var(--dur-medium) var(--ease-out);
+  transition: opacity var(--dur-medium) var(--ease-out), transform var(--dur-medium) var(--ease-spring);
   transition-delay: calc(min(var(--i, 0), 7) * 40ms);
 }
 .list-leave-active { transition: opacity var(--dur-press) var(--ease-out); }
@@ -557,8 +560,8 @@ html:has(.frame-public) {
 .list-enter-from { opacity: 0; transform: translateY(8px); }
 .list-leave-to { opacity: 0; }
 
-.toast-enter-active { transition: opacity var(--dur-medium) var(--ease-out), transform var(--dur-medium) var(--ease-out); }
-.toast-leave-active { transition: opacity var(--dur-small) var(--ease-out), transform var(--dur-small) var(--ease-out); }
+.toast-enter-active { transition: opacity var(--dur-medium) var(--ease-out), transform var(--dur-medium) var(--ease-spring); }
+.toast-leave-active { transition: opacity var(--dur-small) var(--ease-out), transform var(--dur-small) var(--ease-spring); }
 .toast-enter-from, .toast-leave-to { opacity: 0; transform: translateY(100%); }
 
 .collapse { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 0fr; transition: grid-template-rows var(--dur-medium) var(--ease-move); }

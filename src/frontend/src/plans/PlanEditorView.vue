@@ -956,7 +956,7 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
 .next-place { --place-height: calc(90px + var(--tile-line-board)); display: grid; grid-template-rows: minmax(0, 1fr); grid-auto-rows: auto; gap: 8px; min-width: 0; min-height: var(--place-height); }
 .empty-term { display: grid; place-items: center; font-size: var(--fs-sm); color: var(--ink-2); }
 
-.pcourse, .ptile { position: relative; min-width: 0; border-radius: var(--r-sm); user-select: none; -webkit-user-select: none; cursor: grab; transition: opacity var(--dur-small) var(--ease-out), transform var(--dur-small) var(--ease-out); }
+.pcourse, .ptile { position: relative; min-width: 0; border-radius: var(--r-sm); user-select: none; -webkit-user-select: none; cursor: grab; transition: opacity var(--dur-small) var(--ease-out), transform var(--dur-small) var(--ease-spring); }
 .ptile:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; }
 .ptile.locked, .is-locked .ptile, .is-locked .pcourse { cursor: default; }
 .ptile.lifted { z-index: 1; }
@@ -982,7 +982,7 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
 .add-here, .add-row { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 8px 12px; border: 1px dashed var(--edge-strong); border-radius: var(--r-sm); background: var(--bg); color: var(--ink-2); font: inherit; font-size: var(--fs-sm); font-weight: 600; cursor: pointer; user-select: none; -webkit-user-select: none; transition: background-color var(--dur-small) var(--ease-out), color var(--dur-small) var(--ease-out); }
 .add-row { min-height: 56px; border-radius: var(--r); scroll-margin-bottom: calc(var(--tabbar-reserve, 0px) + 16px); }
 .add-row:disabled { opacity: 0.5; cursor: not-allowed; }
-.row-enter-active { transition: opacity var(--dur-medium) var(--ease-out), transform var(--dur-medium) var(--ease-out); }
+.row-enter-active { transition: opacity var(--dur-medium) var(--ease-out), transform var(--dur-medium) var(--ease-spring); }
 .row-enter-from { opacity: 0; transform: translateX(16px); }
 
 .trow.ok-drop { border-color: color-mix(in oklab, var(--ok) 50%, var(--edge)); }
@@ -997,7 +997,7 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
 .past { padding: 0; }
 .past summary { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; padding: 16px; list-style: none; cursor: pointer; font-size: var(--fs-sm); color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .past summary::-webkit-details-marker { display: none; }
-.past summary .icon { margin-right: -8px; transition: transform var(--dur-small) var(--ease-out); }
+.past summary .icon { margin-right: -8px; transition: transform var(--dur-small) var(--ease-spring); }
 .past[open] summary .icon { transform: rotate(90deg); }
 .past summary h3 { font-size: var(--fs-md); font-weight: 600; color: var(--ink); }
 .taken-list { list-style: none; margin: 0; padding: 0 16px 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 8px; }
@@ -1019,11 +1019,11 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
 .drop-bin {
   position: fixed; left: 50%; bottom: 24px; z-index: 96; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; padding: 16px 22px; white-space: nowrap;
   border-radius: var(--r-lg); background: var(--surface); border: 2px dashed var(--edge-strong); box-shadow: var(--shadow-lg); color: var(--ink-2);
-  transition: transform var(--dur-small) var(--ease-out), background-color var(--dur-small) var(--ease-out), border-color var(--dur-small) var(--ease-out), color var(--dur-small) var(--ease-out);
+  transition: transform var(--dur-small) var(--ease-spring), background-color var(--dur-small) var(--ease-out), border-color var(--dur-small) var(--ease-out), color var(--dur-small) var(--ease-out);
 }
 .drop-bin b { font-weight: 600; }
 .drop-bin.over { transform: translateX(-50%) scale(1.03); border-color: var(--bad); border-style: solid; color: color-mix(in oklab, var(--bad) 85%, var(--ink)); }
-.bin-enter-active, .bin-leave-active { transition: opacity var(--dur-small) var(--ease-out), transform var(--dur-small) var(--ease-out); }
+.bin-enter-active, .bin-leave-active { transition: opacity var(--dur-small) var(--ease-out), transform var(--dur-small) var(--ease-spring); }
 .bin-enter-from, .bin-leave-to { opacity: 0; transform: translate(-50%, 24px); }
 
 @media screen and (max-width: 1100px) {

@@ -186,7 +186,7 @@ function pickByPointer(i: number): void {
 .ui-select { position: relative; min-width: 0; }
 .ui-select-trigger {
   display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; cursor: pointer;
-  transition: border-color var(--dur-small) var(--ease-out), box-shadow var(--dur-small) var(--ease-out), background-color var(--dur-small) var(--ease-out), transform var(--dur-small) var(--ease-out);
+  transition: border-color var(--dur-small) var(--ease-out), box-shadow var(--dur-small) var(--ease-out), background-color var(--dur-small) var(--ease-out), transform var(--dur-small) var(--ease-spring);
 }
 @media (hover: hover) {
   .ui-select-trigger:hover:not(:disabled) { border-color: var(--ink-3); }

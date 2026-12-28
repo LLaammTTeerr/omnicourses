@@ -238,7 +238,7 @@ function follow(code: string): void {
 .group .band-mark { margin-top: 0.4em; }
 .rule summary { list-style: none; cursor: pointer; }
 .rule summary::-webkit-details-marker { display: none; }
-.rule summary .icon { margin: 0.2em 0 0 auto; color: var(--ink-3); transition: transform var(--dur-small) var(--ease-out); }
+.rule summary .icon { margin: 0.2em 0 0 auto; color: var(--ink-3); transition: transform var(--dur-small) var(--ease-spring); }
 .rule[open] summary .icon { transform: rotate(180deg); }
 .school-text { margin: 6px 0 0 20px; font-size: var(--fs-sm); line-height: 1.5; color: var(--ink-2); }
 

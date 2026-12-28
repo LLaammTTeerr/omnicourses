@@ -37,7 +37,7 @@ const m = useMessages(PLANNER_MESSAGES);
 .side-head h2 { min-width: 0; font-size: var(--fs-lg); }
 .side-head .btn { margin-left: auto; }
 .side-scroll { position: relative; min-height: 0; overflow-y: auto; padding: 4px 16px 16px; }
-.panel-enter-active { transition: opacity var(--dur-medium) var(--ease-out), transform var(--dur-medium) var(--ease-out); }
+.panel-enter-active { transition: opacity var(--dur-medium) var(--ease-out), transform var(--dur-medium) var(--ease-spring); }
 .panel-enter-from { opacity: 0; transform: translateX(16px); }
 @media print {
   .side-panel { display: none; }
