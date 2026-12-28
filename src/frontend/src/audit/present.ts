@@ -1,5 +1,6 @@
 import { computed } from 'vue';
 import { useAsyncLoad } from '../async-load.js';
+import type { BarSegment } from '../components/ProgressBar.vue';
 import { groupColour, localGroupName, orderGroups } from '../curriculum/present.js';
 import type { GroupId } from '../groups.js';
 import { LANGUAGES, type Lang } from '../locale.js';
@@ -62,6 +63,11 @@ export function hasPassedCreditsLeftOut(term: TermSummary): boolean {
   return passingAttemptCredits > term.passedCredits;
 }
 
+export function pendingNote({ remainingCredits, inProgressCredits }: Pick<GroupCoverage, 'remainingCredits' | 'inProgressCredits'>, m: Messages): string | null {
+  if (inProgressCredits) return remainingCredits ? m.inProgress(inProgressCredits) : m.waiting(inProgressCredits);
+  return remainingCredits ? null : m.unmetTitle;
+}
+
 export function groupName(audit: DegreeAudit, id: string | null, lang: Lang): string | null {
   const group = audit.groups.find((g) => g.id === id);
   return group ? localGroupName(group, lang) : null;
@@ -92,18 +98,30 @@ export const withoutOwnCondition = (audit: DegreeAudit, group: GroupCoverage): b
 const COURSE_ORDER: readonly CourseStatus[] = ['failed', 'in_progress', 'not_taken', 'passed', 'counted_in_other_group'];
 
 export function coursesOf(group: GroupCoverage): { open: CourseCoverage[]; rest: CourseCoverage[] } {
-  const sorted = [...group.courses].sort((a, b) => COURSE_ORDER.indexOf(a.status) - COURSE_ORDER.indexOf(b.status));
+  const sorted = [...group.courses].sort((a, b) => Number(b.countsTowardTotal) - Number(a.countsTowardTotal) || COURSE_ORDER.indexOf(a.status) - COURSE_ORDER.indexOf(b.status));
   const needsWork = ({ status }: CourseCoverage) => status === 'failed' || status === 'in_progress' || (status === 'not_taken' && group.kind === 'compulsory');
   return { open: sorted.filter(needsWork), rest: sorted.filter((course) => !needsWork(course)) };
 }
 
-const OWN_ROW: Partial<Record<GraduationConditionKind, (audit: DegreeAudit, id: string) => boolean>> = {
+const SHOWN_ELSEWHERE: Partial<Record<GraduationConditionKind, (audit: DegreeAudit, id: string | null) => boolean>> = {
+  total_credits: (audit) => audit.credits.totalRequired !== null,
   requirement_group: (audit, id) => audit.groups.some((group) => group.id === id),
   combined_minimum: (audit, id) => audit.combinedMinimums.some((combined) => combined.id === id),
 };
 
 export const withoutOwnRow = (audit: DegreeAudit, conditions: readonly GraduationCondition[]): GraduationCondition[] =>
-  conditions.filter((condition) => !(condition.subjectId && OWN_ROW[condition.kind]?.(audit, condition.subjectId)));
+  conditions.filter((condition) => !SHOWN_ELSEWHERE[condition.kind]?.(audit, condition.subjectId));
+
+const SCHOOL_CHECK_ORDER: readonly GraduationConditionKind[] = ['foreign_language_standard', 'it_standard', 'defence_education_certificate', 'study_time_limit', 'no_prosecution_or_suspension'];
+const schoolCheckPlace = ({ kind }: GraduationCondition): number => (SCHOOL_CHECK_ORDER.includes(kind) ? SCHOOL_CHECK_ORDER.indexOf(kind) : SCHOOL_CHECK_ORDER.length);
+
+export const inSchoolCheckOrder = (conditions: readonly GraduationCondition[]): GraduationCondition[] => [...conditions].sort((a, b) => schoolCheckPlace(a) - schoolCheckPlace(b));
+
+export function passedByGroup(audit: DegreeAudit): BarSegment[] {
+  const parts = shownGroups(audit).map(({ group, colour }): BarSegment => ({ key: group.id, value: group.passedCredits, tone: colour }));
+  const addsUp = parts.reduce((total, part) => total + part.value, 0) === audit.credits.towardTotal;
+  return addsUp ? parts : [{ key: 'passed', value: audit.credits.towardTotal, tone: 'neutral' }];
+}
 
 const SHORT_YEAR_FROM = 2;
 export const termTick = ({ year, number }: Term, lang: Lang): string => `${lang === 'vi' ? 'HK' : 'T'}${number} ${String(year).slice(SHORT_YEAR_FROM)}–${String(year + 1).slice(SHORT_YEAR_FROM)}`;

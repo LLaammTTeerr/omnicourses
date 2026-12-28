@@ -13,6 +13,7 @@ import { SHELL_MESSAGES } from './shell/messages.js';
 import MobileBars from './shell/MobileBars.vue';
 import PublicFooter from './shell/PublicFooter.vue';
 import PublicHeader from './shell/PublicHeader.vue';
+import RouteSkeleton from './shell/RouteSkeleton.vue';
 import { useSidebar } from './shell/sidebar.js';
 import { CONTENT_ID, MAIN_ID } from './shell/skip.js';
 import { useTheme } from './shell/theme.js';
@@ -29,6 +30,7 @@ const m = useMessages(SHELL_MESSAGES);
 useTheme();
 
 const routeResolved = computed(() => route.matched.length > 0);
+const routeOnItsWay = computed(() => !routeResolved.value && arrivingRoute() !== null);
 const layout = computed(() => {
   const wanted = (routeResolved.value ? route : arrivingRoute())?.meta.layout ?? 'public';
   if (wanted !== 'auto') return wanted;
@@ -59,9 +61,8 @@ useUnreadPolling();
     <div class="column">
       <MobileBars v-if="layout === 'app'" part="top" />
       <main :id="MAIN_ID" tabindex="-1">
-        <StatusRegion>
-          <p v-if="!routeResolved && arrivingRoute()" class="route-loading t3">{{ m.pageLoading }}</p>
-        </StatusRegion>
+        <StatusRegion class="sr-only">{{ routeOnItsWay ? m.pageLoading : '' }}</StatusRegion>
+        <RouteSkeleton v-if="routeOnItsWay && layout === 'app'" />
         <RestoredAccountNotice />
         <RouterView v-slot="{ Component, route: shown }">
           <KeepAlive><component :is="Component" v-if="shown.meta.keepAlive" :key="shown.name ?? shown.path" /></KeepAlive>
@@ -78,7 +79,6 @@ useUnreadPolling();
 
 <style>
 #main:focus { outline: none; }
-.frame-bare .route-loading { padding: 24px 16px; }
 @media screen {
   .frame-public { display: flex; flex-direction: column; min-height: 100vh; }
   .frame-public .column { flex: 1; }

@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { API_URL } from './environment.mjs';
 import { expect, test } from './fixtures.ts';
-import { addCourse, importTranscript, openPlan, sharePlan, signOut, signUpAndOnboard } from './journeys.ts';
+import { addCourse, importTranscript, openCourses, openPlan, sharePlan, signOut, signUpAndOnboard } from './journeys.ts';
 
 async function openPublicPlan(page: Page, url: string): Promise<unknown> {
   const token = new URL(url).pathname.replace(/^\/shared\//, '');
@@ -101,6 +101,7 @@ sharingTest('a student creates a second plan and deletes it from the plan list',
 sharingTest('a student opts in to sharing transcript-derived checks without sharing grades', async ({ page, ownerEmail }) => {
   await importTranscript(page);
   await page.goto('/plans');
+  await openCourses(page);
   await page.getByTestId('pool-group-retake').click();
   await addCourse(page, 'CS251');
   const url = await sharePlan(page);

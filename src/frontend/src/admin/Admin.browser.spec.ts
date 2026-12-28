@@ -335,6 +335,32 @@ describe('the groups table with long printed rules', () => {
     expect(height(note)).toBeCloseTo(before, 1);
   });
 
+  it('edits the rules of a course only in its drawer, and shows every sort mark whole', async () => {
+    await page.viewport(1280, 900);
+    await open('/admin/curriculum');
+    await showCourses();
+    for (const row of document.querySelectorAll('[data-test="course-row"]')) expect(row.querySelector('[data-test^="edit-"]')).toBeNull();
+    for (const mark of document.querySelectorAll('.sort-mark')) {
+      const heading = mark.closest('th')!.getBoundingClientRect();
+      const { left, right } = mark.getBoundingClientRect();
+      expect(left).toBeGreaterThanOrEqual(heading.left);
+      expect(right).toBeLessThanOrEqual(heading.right);
+    }
+    document.querySelector<HTMLElement>('[data-test="course-open"]')!.click();
+    await expect.poll(() => document.querySelectorAll('dialog[open] [data-test^="edit-"]').length).toBe(3);
+  });
+
+  it.each([400, 1280])('keeps Save of the school date form on screen from the start at %i px', async (width) => {
+    await page.viewport(width, 720);
+    await open('/admin/calendar', CALENDAR_ROUTES);
+    await expect.poll(() => q('add-event')).not.toBeNull();
+    q('add-event')!.click();
+    const save = () => document.querySelector('dialog[open] button[type="submit"]');
+    await expect.poll(save).not.toBeNull();
+    await expect.poll(() => Math.round(save()!.getBoundingClientRect().bottom)).toBeLessThanOrEqual(720);
+    expect(save()!.getBoundingClientRect().top).toBeGreaterThan(0);
+  });
+
   it('shows each course of the open group as a card on a phone, with its rules named and their controls on screen', async () => {
     await page.viewport(400, 844);
     await open('/admin/curriculum');
@@ -802,7 +828,7 @@ describe('where focus goes when a Try again or Reload button of administration r
     await page.viewport(1280, 800);
     let offline = false;
     await open('/admin/curriculum', {
-      'GET /programs/ZZPROG/curricula/2024': () => (offline ? lost() : Response.json(WIDE)),
+      'GET /programs/ZZPROG/curricula/2024': () => (offline ? lost() : Response.json(curriculum([{ ...BASE_GROUP, courses: [] }]))),
       [`DELETE ${COHORT}/requirement-groups/${GROUP_BASE_ID}`]: () => {
         offline = true;
         return status(204)();
@@ -824,7 +850,7 @@ describe('where focus goes when a Try again or Reload button of administration r
   it('moves focus from Reload on a stale catalog course to the catalog heading', async () => {
     let offline = false;
     await open('/admin/catalog', {
-      'GET /courses/ZZ101': () => (offline ? lost() : Response.json(SHARED_COURSE)),
+      'GET /courses/ZZ101': () => (offline ? lost() : Response.json({ ...SHARED_COURSE, memberships: [] })),
       'DELETE /admin/catalog/courses/ZZ101': () => {
         offline = true;
         return lost();
@@ -856,7 +882,7 @@ describe('where focus goes when a Try again or Reload button of administration r
   it('moves focus from Reload in a dialog to the problem it rewrote, once the reload button goes', async () => {
     let offline = false;
     await open('/admin/catalog', {
-      'GET /courses/ZZ101': () => (offline ? lost() : Response.json(SHARED_COURSE)),
+      'GET /courses/ZZ101': () => (offline ? lost() : Response.json({ ...SHARED_COURSE, memberships: [] })),
       'DELETE /admin/catalog/courses/ZZ101': () => {
         offline = true;
         return lost();

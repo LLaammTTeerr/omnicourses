@@ -18,13 +18,13 @@ const props = defineProps<{
   status: 'loading' | 'failed' | 'idle';
   ctx: IssueContext;
   preview: { label: string; attached: AttachedIssues | null } | null;
+  earned: ReadonlyMap<string, number> | null;
 }>();
-const emit = defineEmits<{ retry: []; focusTile: [key: number]; close: [] }>();
+const emit = defineEmits<{ retry: []; focusTile: [key: number] }>();
 const locale = useLocale();
 const m = useMessages(PLANNER_MESSAGES);
-const heading = ref<HTMLHeadingElement | null>(null);
-const retry = runThenFocus(() => emit('retry'), heading);
-defineExpose({ focus: () => heading.value?.focus() });
+const body = ref<HTMLElement | null>(null);
+const retry = runThenFocus(() => emit('retry'), body);
 
 const ofKind = (kind: PlanIssueKind) => placedIssues(props.attached).filter((issue) => issue.kind === kind);
 const unknowns = computed(() => ofKind('unknown'));
@@ -51,71 +51,62 @@ const icon = (c: { issue: PlanIssue; state: string }) => (c.state === 'gone' ? '
 </script>
 
 <template>
-  <aside id="plan-check" class="card issues-panel" aria-labelledby="issues-title" :aria-busy="status === 'loading'" data-test="issues-panel">
-    <div class="side-head">
-      <h2 id="issues-title" ref="heading" tabindex="-1">{{ m.issuesTitle }}</h2>
-      <button class="btn ghost sm icon-only" type="button" :aria-label="m.closePanel" :title="m.closePanel" data-test="close-check" @click="emit('close')"><Icon name="x" size="sm" /></button>
-    </div>
-    <div class="side-body">
-      <p v-if="preview" class="live"><Icon name="refresh" size="sm" class="spin" /><span role="status" data-test="issues-preview">{{ preview.label }} · {{ previewDelta !== null ? m.previewDelta(previewDelta) : m.dropChecking }}<span class="sr-only"><span v-for="c in previewNew" :key="c.id" data-test="preview-new">{{ m.issueTitle[c.issue.code] }}{{ m.issue[c.issue.code](c.issue, ctx) }}</span></span></span></p>
-      <p v-else-if="status === 'loading'" class="live"><Icon name="refresh" size="sm" class="spin" /><span role="status" data-test="checking">{{ m.checking }}</span></p>
-      <IssueCounts v-else-if="attached" :count="(kind) => ofKind(kind).length" />
+  <div ref="body" class="side-body" tabindex="-1">
+    <p v-if="preview" class="live"><Icon name="refresh" size="sm" class="spin" /><span role="status" data-test="issues-preview">{{ preview.label }} · {{ previewDelta !== null ? m.previewDelta(previewDelta) : m.dropChecking }}<span class="sr-only"><span v-for="c in previewNew" :key="c.id" data-test="preview-new">{{ m.issueTitle[c.issue.code] }}{{ m.issue[c.issue.code](c.issue, ctx) }}</span></span></span></p>
+    <p v-else-if="status === 'loading'" class="live"><Icon name="refresh" size="sm" class="spin" /><span role="status" data-test="checking">{{ m.checking }}</span></p>
+    <IssueCounts v-else-if="attached" :count="(kind) => (kind === 'unknown' ? 0 : ofKind(kind).length)" />
 
-      <div v-if="status === 'failed'" class="callout bad" role="alert" data-test="issues-failed">
-        <Icon name="alert" size="sm" />
-        <div>
-          <p>{{ m.checkFailed }} <template v-if="attached">{{ m.previousCheckShown }}</template></p>
-          <button class="btn sm" type="button" @click="retry">{{ m.retry }}</button>
-        </div>
+    <div v-if="status === 'failed'" class="callout bad" role="alert" data-test="issues-failed">
+      <Icon name="alert" size="sm" />
+      <div>
+        <p>{{ m.checkFailed }} <template v-if="attached">{{ m.previousCheckShown }}</template></p>
+        <button class="btn sm" type="button" @click="retry">{{ m.retry }}</button>
+      </div>
+    </div>
+
+    <template v-if="attached">
+      <TransitionGroup v-if="cards.length" tag="ul" name="list" class="issue-list">
+        <IssueCard
+          v-for="(c, i) in cards"
+          :key="c.id"
+          :class="c.state"
+          :style="{ '--i': i }"
+          :issue="c.issue"
+          :text="m.issue[c.issue.code](c.issue, ctx)"
+          :place="c.issue.term ? termName(c.issue.term, locale.lang) : null"
+          :icon="icon(c)"
+          :data-test="c.state === 'gone' ? 'issue-gone' : `issue-${c.issue.kind}`"
+        >
+          <template v-if="!preview && tileOf(c.issue) !== undefined" #default>
+            <button class="btn sm" type="button" data-test="go-to" @click="emit('focusTile', tileOf(c.issue)!)">{{ m.goTo }}</button>
+            <slot name="issue-action" :issue="c.issue" />
+          </template>
+        </IssueCard>
+      </TransitionGroup>
+      <div v-else class="none" data-test="no-issues">
+        <Icon :name="short || unknowns.length ? 'info' : 'check'" size="sm" :class="{ ok: !short && !unknowns.length }" />
+        <span>{{ m.nothingToFix }}</span>
       </div>
 
-      <template v-if="attached">
-        <TransitionGroup v-if="cards.length" tag="ul" name="list" class="issue-list">
-          <IssueCard
-            v-for="(c, i) in cards"
-            :key="c.id"
-            :class="c.state"
-            :style="{ '--i': i }"
-            :issue="c.issue"
-            :text="m.issue[c.issue.code](c.issue, ctx)"
-            :place="c.issue.term ? termName(c.issue.term, locale.lang) : null"
-            :icon="icon(c)"
-            :data-test="c.state === 'gone' ? 'issue-gone' : `issue-${c.issue.kind}`"
-          >
-            <template v-if="!preview && tileOf(c.issue) !== undefined" #default>
-              <button class="btn sm" type="button" data-test="go-to" @click="emit('focusTile', tileOf(c.issue)!)">{{ m.goTo }}</button>
-              <slot name="issue-action" :issue="c.issue" />
-            </template>
-          </IssueCard>
-        </TransitionGroup>
-        <div v-else class="none" data-test="no-issues">
-          <Icon :name="short || unknowns.length ? 'info' : 'check'" size="sm" :class="{ ok: !short && !unknowns.length }" />
-          <span>{{ m.nothingToFix }}<small v-if="unknowns.length">{{ m.unknownsLeft(unknowns.length) }}</small></span>
-        </div>
+      <details v-if="unknowns.length" class="unknowns" data-test="unknowns">
+        <summary><Icon name="chev" size="sm" />{{ m.kinds.unknown }} ({{ unknowns.length }})</summary>
+        <UnknownIssueList :issues="unknowns" />
+      </details>
 
-        <details v-if="unknowns.length" class="unknowns" data-test="unknowns">
-          <summary><Icon name="chev" size="sm" />{{ m.kinds.unknown }} ({{ unknowns.length }})</summary>
-          <UnknownIssueList :issues="unknowns" />
-        </details>
-
-        <section v-if="coverage" class="coverage" data-test="coverage">
-          <h3>{{ m.coverage }}<span v-if="short" class="short" data-test="groups-short">{{ m.groupsShort(short) }}</span></h3>
-          <CoverageList :groups="coverage.groups" :minimums="coverage.combinedMinimums" />
-        </section>
-      </template>
-    </div>
-  </aside>
+      <section v-if="coverage" class="coverage" data-test="coverage">
+        <h3>{{ m.coverage }}<span v-if="short" class="short" data-test="groups-short">{{ m.groupsShort(short) }}</span></h3>
+        <CoverageList :groups="coverage.groups" :minimums="coverage.combinedMinimums" :earned="earned" />
+      </section>
+    </template>
+  </div>
 </template>
 
 <style scoped>
-.issues-panel { display: flex; flex-direction: column; min-width: 0; padding: 0; overflow: hidden; }
-.side-head { display: flex; align-items: center; gap: 8px; padding: 16px 12px 12px 16px; }
-.side-head h2 { flex: 1; min-width: 0; font-size: var(--fs-lg); }
-.side-body { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 16px; padding: 0 16px 16px; overflow-y: auto; min-height: 0; }
+.side-body { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 16px; min-width: 0; }
+.side-body:focus { outline: none; }
 .live { display: flex; align-items: center; gap: 8px; min-height: 26px; margin: 0; font-size: var(--fs-sm); color: var(--ink-2); }
 .issue-list { list-style: none; margin: 0; padding: 0; }
 .none { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: var(--fs-md); }
-.none small { display: block; font-size: var(--fs-sm); font-weight: 400; color: var(--ink-2); }
 .none .icon { flex: none; color: var(--ink-3); }
 .none .icon.ok { color: var(--ok); }
 summary { display: flex; align-items: center; gap: 8px; list-style: none; cursor: pointer; font-weight: 600; font-size: var(--fs-md); padding: 4px 0; }

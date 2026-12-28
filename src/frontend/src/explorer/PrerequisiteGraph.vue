@@ -34,21 +34,40 @@ const NODE_HEIGHT = 100;
 const COLUMN_GAP = 68;
 const ROW_GAP = 26;
 const INSET = 16;
+const STACK_BELOW_WIDTH = 600;
+const STACK_GAP = 48;
+const GUTTER = 28;
+const ARROW_ROOM = 3;
 
-const nodes = computed(() => columns.value.flatMap((column, x) => column.map((code, y) => ({
+const scrollArea = useTemplateRef<HTMLDivElement>('scrollArea');
+const areaWidth = ref(Infinity);
+const stacked = computed(() => areaWidth.value < STACK_BELOW_WIDTH);
+const stack = computed(() => columns.value.flat());
+const followsInStack = ({ from, to }: { from: string; to: string }) => stack.value.indexOf(to) === stack.value.indexOf(from) + 1;
+const gutter = computed(() => (graph.value.edges.every(followsInStack) ? 0 : GUTTER));
+const nodeWidth = computed(() => (stacked.value ? areaWidth.value - INSET * 2 - gutter.value : NODE_WIDTH));
+const place = (column: number, row: number, code: string) =>
+  stacked.value
+    ? { x: INSET + gutter.value, y: INSET + stack.value.indexOf(code) * (NODE_HEIGHT + STACK_GAP) }
+    : { x: INSET + column * (NODE_WIDTH + COLUMN_GAP), y: INSET + row * (NODE_HEIGHT + ROW_GAP) };
+
+const nodes = computed(() => columns.value.flatMap((codes, column) => codes.map((code, row) => ({
   code,
   entry: graph.value.courses.get(code),
-  x: INSET + x * (NODE_WIDTH + COLUMN_GAP),
-  y: INSET + y * (NODE_HEIGHT + ROW_GAP),
+  ...place(column, row, code),
 }))));
-const width = computed(() => columns.value.length * (NODE_WIDTH + COLUMN_GAP) + INSET * 2);
-const height = computed(() => Math.max(1, ...columns.value.map((column) => column.length)) * (NODE_HEIGHT + ROW_GAP) - ROW_GAP + INSET * 2);
-const scrollArea = useTemplateRef<HTMLDivElement>('scrollArea');
+const width = computed(() => (stacked.value ? areaWidth.value : columns.value.length * (NODE_WIDTH + COLUMN_GAP) - COLUMN_GAP + INSET * 2));
+const height = computed(() =>
+  stacked.value
+    ? stack.value.length * (NODE_HEIGHT + STACK_GAP) - STACK_GAP + INSET * 2
+    : Math.max(1, ...columns.value.map((column) => column.length)) * (NODE_HEIGHT + ROW_GAP) - ROW_GAP + INSET * 2,
+);
 const scrollable = ref(false);
 
 watch([scrollArea, width, height], ([element], _previous, cleanup) => {
   if (!element) return;
   const measure = () => {
+    if (element.clientWidth) areaWidth.value = element.clientWidth;
     scrollable.value = element.scrollWidth > element.clientWidth || element.scrollHeight > element.clientHeight;
   };
   measure();
@@ -59,17 +78,32 @@ watch([scrollArea, width, height], ([element], _previous, cleanup) => {
 }, { flush: 'post' });
 
 const positions = computed(() => new Map(nodes.value.map((node) => [node.code, node])));
-const lines = computed(() => graph.value.edges.map((edge) => {
-  const from = positions.value.get(edge.from)!;
-  const to = positions.value.get(edge.to)!;
+type Point = { x: number; y: number };
+
+function stackedPath(from: Point, to: Point, adjacent: boolean): string {
+  if (adjacent) {
+    const x = from.x + nodeWidth.value / 2;
+    return `M ${x} ${from.y + NODE_HEIGHT} L ${x} ${to.y - ARROW_ROOM}`;
+  }
+  const startY = from.y + NODE_HEIGHT / 2;
+  const endY = to.y + NODE_HEIGHT / 2;
+  return `M ${from.x} ${startY} C ${from.x - gutter.value} ${startY} ${to.x - gutter.value} ${endY} ${to.x - ARROW_ROOM} ${endY}`;
+}
+
+function sidewaysPath(from: Point, to: Point): string {
   const startX = from.x + NODE_WIDTH;
   const startY = from.y + NODE_HEIGHT / 2;
   const endY = to.y + NODE_HEIGHT / 2;
   const bend = COLUMN_GAP / 2;
-  const path = from.x === to.x
-    ? `M ${startX} ${startY} C ${startX + bend} ${startY + ROW_GAP} ${startX + bend} ${endY - ROW_GAP} ${startX + 3} ${endY}`
-    : `M ${startX} ${startY} C ${startX + bend} ${startY} ${to.x - bend} ${endY} ${to.x - 3} ${endY}`;
-  return { edge, path };
+  return from.x === to.x
+    ? `M ${startX} ${startY} C ${startX + bend} ${startY + ROW_GAP} ${startX + bend} ${endY - ROW_GAP} ${startX + ARROW_ROOM} ${endY}`
+    : `M ${startX} ${startY} C ${startX + bend} ${startY} ${to.x - bend} ${endY} ${to.x - ARROW_ROOM} ${endY}`;
+}
+
+const lines = computed(() => graph.value.edges.map((edge) => {
+  const from = positions.value.get(edge.from)!;
+  const to = positions.value.get(edge.to)!;
+  return { edge, path: stacked.value ? stackedPath(from, to, followsInStack(edge)) : sidewaysPath(from, to) };
 }));
 
 const drawing = ref(props.draw === true);
@@ -122,7 +156,7 @@ function openDetails(trigger: HTMLElement): void {
             :key="code"
             class="graph-node"
             :class="{ related: chain?.nodes.has(code) }"
-            :style="{ left: x + 'px', top: y + 'px', width: NODE_WIDTH + 'px', height: NODE_HEIGHT + 'px' }"
+            :style="{ left: x + 'px', top: y + 'px', width: nodeWidth + 'px', height: NODE_HEIGHT + 'px' }"
           >
             <CourseTile
               v-if="entry"
@@ -144,9 +178,9 @@ function openDetails(trigger: HTMLElement): void {
         <div class="graph-chain-text" aria-live="polite" aria-atomic="true">
           <template v-if="selected && chain">
             <h2>{{ selected }}</h2>
-            <p v-if="chain.upstream.size" class="small t2">{{ m.graphUpstream([...chain.upstream].sort().join(', ')) }}</p>
-            <p v-else class="small t2">{{ m.prerequisites }}: {{ selectedCourse?.course.prerequisites === null ? m.notRecorded : m.noPrerequisite }}</p>
-            <p v-if="chain.downstream.size" class="small t2">{{ m.graphDownstream([...chain.downstream].sort().join(', ')) }}</p>
+            <p v-if="chain.upstream.size" class="sr-only">{{ m.graphUpstream([...chain.upstream].sort().join(', ')) }}</p>
+            <p v-else :class="selectedCourse?.course.prerequisites === null ? 'small t2' : 'sr-only'">{{ m.prerequisites }}: {{ selectedCourse?.course.prerequisites === null ? m.notRecorded : m.noPrerequisite }}</p>
+            <p v-if="chain.downstream.size" class="sr-only">{{ m.graphDownstream([...chain.downstream].sort().join(', ')) }}</p>
           </template>
         </div>
         <button v-if="selectedCourse" class="btn sm" type="button" @click="openDetails($event.currentTarget as HTMLElement)">{{ m.graphDetails }}</button>

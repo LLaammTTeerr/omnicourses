@@ -86,7 +86,7 @@ async function confirm(): Promise<void> {
         :aria-describedby="wrongPassword || error ? 'delete-error' : undefined"
       >
         <div class="form-msg answer-space">
-          <p v-if="wrongPassword" id="delete-error" class="field-msg" role="alert">{{ m.wrongPassword }}</p>
+          <p v-if="wrongPassword" id="delete-error" class="field-msg" role="alert"><Icon name="alert" size="sm" />{{ m.wrongPassword }}</p>
           <p v-else-if="error" id="delete-error" class="callout bad" role="alert"><Icon name="alert" size="sm" /><span>{{ error }}</span></p>
         </div>
       </PasswordField>
@@ -102,6 +102,7 @@ async function confirm(): Promise<void> {
 .consequences { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; font-size: var(--fs-md); color: var(--ink-2); }
 .consequences li { display: flex; gap: 8px; }
 .consequences .icon { margin-top: 3px; color: var(--ink-3); }
+.field-msg .icon { margin-right: 6px; vertical-align: text-bottom; }
 .answer-space { align-content: start; }
 .delete-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 </style>

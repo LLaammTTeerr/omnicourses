@@ -121,7 +121,7 @@ interface PlannerMessages {
   addSlot: (group: string, term: string) => string;
   pastTitle: string;
   pastTerms: (n: number, first: string, last: string) => string;
-  accumulated: string;
+  accumulated: (n: number) => string;
   inProgress: string;
   locked: string;
   takenBefore: (grade: string) => string;
@@ -136,12 +136,10 @@ interface PlannerMessages {
   kinds: Record<PlanIssueKind, string>;
   kindsPlural: Record<PlanIssueKind, (n: number) => string>;
   unknownWhat: (codes: PlanIssueCode[]) => string;
-  source: string;
   coverage: string;
   graduation: Record<'done' | 'not_yet', string>;
   groupCredits: (credits: number, required: number | null) => string;
   met: string;
-  completeOption: (options: string[][]) => string;
   nothingToFix: string;
   unknownNote: string;
   retake: string;
@@ -154,6 +152,14 @@ interface PlannerMessages {
   closePanel: string;
   earned: (n: number) => string;
   planned: (n: number) => string;
+  earnedOrPlanned: (n: number) => string;
+  together: string;
+  noMinimum: string;
+  optionCounts: (options: string[][]) => string;
+  coursesTab: string;
+  takenCourses: (n: number) => string;
+  countTowardGraduation: (n: number) => string;
+  seeRule: string;
   missing: (n: number) => string;
   creditsLabel: string;
   minimum: (n: number) => string;
@@ -174,6 +180,8 @@ const code = (issue: WordedIssue) => issue.courseCode ?? '?';
 const joinOptions = (options: string[][], separator: string) => options.map((codes) => codes.join(' + ')).join(separator);
 const completeOptionVi = (options: string[][]) => `Hoàn thành một phương án: ${joinOptions(options, ' hoặc ')}`;
 const completeOptionEn = (options: string[][]) => `Complete one option: ${joinOptions(options, ' or ')}`;
+const optionCountsVi = (options: string[][]) => `Chỉ tính tín chỉ khi đủ một phương án: ${joinOptions(options, ' hoặc ')}`;
+const optionCountsEn = (options: string[][]) => `Credits count once one option is complete: ${joinOptions(options, ' or ')}`;
 const missing = (issue: WordedIssue) => issue.missingCourseCodes ?? [];
 const required = (issue: WordedIssue, lang: Lang) => (issue.requiredTerm ? termName(issue.requiredTerm, lang) : '?');
 const after = (issue: WordedIssue) => issue.afterCourseCode ?? '?';
@@ -244,7 +252,7 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
     addGradeImprovement: (course, term) => `Học lại ${course} vào ${term}`,
     goTo: 'Đến môn',
     sourceTitle: (c) => `Mở quy chế: ${c}`,
-    unknownsLeft: (n) => `${n} mục chưa kiểm tra được`,
+    unknownsLeft: (n) => `${n} mục chưa có dữ liệu để kiểm tra`,
     showInExplorer: (c) => `Xem ${c} trong chương trình`,
     addTerm: (term) => `Thêm ${term}`,
     termsLabel: 'Các học kỳ',
@@ -295,7 +303,7 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
     addSlot: (g, term) => `Giữ chỗ cho ${g} ở ${term}`,
     pastTitle: 'Đã học',
     pastTerms: (n, first, last) => (n === 1 ? first : `${first} đến ${last}`),
-    accumulated: 'tín chỉ tích lũy',
+    accumulated: (n) => `${n} tín chỉ tích lũy`,
     inProgress: 'Đang học',
     locked: 'Đang học',
     takenBefore: (g) => `Lần trước ${g} điểm`,
@@ -329,21 +337,19 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
       registration_credits_below_minimum: 'Chưa đủ tín chỉ để đăng ký',
     },
     issuesTitle: 'Kiểm tra',
-    kinds: { violation: 'Cần sửa', flag: 'Nên xem lại', unknown: 'Chưa kiểm tra' },
+    kinds: { violation: 'Cần sửa', flag: 'Nên xem lại', unknown: 'Chưa có dữ liệu' },
     kindsPlural: {
       violation: (n) => `${n} cần sửa`,
       flag: (n) => `${n} nên xem lại`,
-      unknown: (n) => `${n} chưa kiểm tra`,
+      unknown: (n) => `${n} chưa có dữ liệu`,
     },
     unknownWhat: (codes) => `Chưa có dữ liệu ${codes.map((c) => UNKNOWN_WHAT.vi[c] ?? c).join(', ')}`,
-    source: 'Nguồn',
     coverage: 'Tiến độ theo nhóm',
     graduation: { done: 'Đủ các yêu cầu đã kiểm tra được', not_yet: 'Chưa đủ để tốt nghiệp' },
     groupCredits: (credits, required) => (required === null ? `${credits} tín chỉ` : `${credits}/${required} tín chỉ`),
     met: 'Đủ',
-    completeOption: completeOptionVi,
     nothingToFix: 'Không có gì cần sửa',
-    unknownNote: 'Chưa có dữ liệu, nên không tính là đạt hay trượt.',
+    unknownNote: 'OmniCourse chưa có những thông tin này. Bạn hỏi lại trường trước khi đăng ký.',
     retake: 'Học lại',
     addCourses: 'Thêm môn',
     addCoursesTo: (term) => `Thêm môn vào ${term}`,
@@ -354,8 +360,16 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
     closePanel: 'Đóng',
     earned: (n) => `${n} đã đạt`,
     planned: (n) => `${n} đã xếp`,
+    earnedOrPlanned: (n) => `${n} đã đạt hoặc đã xếp`,
+    together: 'Cộng chung',
+    noMinimum: 'không yêu cầu tối thiểu',
+    optionCounts: optionCountsVi,
+    coursesTab: 'Môn học',
+    takenCourses: (n) => `${n} môn`,
+    countTowardGraduation: (n) => `${n} tính vào tốt nghiệp`,
+    seeRule: 'Xem quy định',
     missing: (n) => `${n} còn thiếu`,
-    creditsLabel: 'Tín chỉ để tốt nghiệp',
+    creditsLabel: 'Tín chỉ tính vào tốt nghiệp',
     minimum: (n) => `tối thiểu ${n}`,
     allPlansLink: 'Mọi lộ trình',
     lockedNote: 'Lộ trình đang khóa.',
@@ -451,7 +465,7 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
     addGradeImprovement: (course, term) => `Retake ${course} in ${term}`,
     goTo: 'Go to course',
     sourceTitle: (c) => `Open the regulation: ${c}`,
-    unknownsLeft: (n) => `${n} ${n === 1 ? 'rule' : 'rules'} not checked yet`,
+    unknownsLeft: (n) => `${n} ${n === 1 ? 'check has' : 'checks have'} no data yet`,
     showInExplorer: (c) => `Show ${c} in the curriculum`,
     addTerm: (term) => `Add ${term}`,
     termsLabel: 'Terms',
@@ -505,7 +519,7 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
     addSlot: (g, term) => `Hold a slot for ${g} in ${term}`,
     pastTitle: 'Taken',
     pastTerms: (n, first, last) => (n === 1 ? first : `${first} to ${last}`),
-    accumulated: 'credits accumulated',
+    accumulated: (n) => `${n} ${n === 1 ? 'credit' : 'credits'} accumulated`,
     inProgress: 'In progress',
     locked: 'In progress',
     takenBefore: (g) => `Last grade ${g}`,
@@ -539,21 +553,19 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
       registration_credits_below_minimum: 'Not enough credits to register',
     },
     issuesTitle: 'Plan check',
-    kinds: { violation: 'To fix', flag: 'Worth a look', unknown: 'Not recorded yet' },
+    kinds: { violation: 'To fix', flag: 'Worth a look', unknown: 'No data yet' },
     kindsPlural: {
       violation: (n) => `${n} to fix`,
       flag: (n) => `${n} worth a look`,
-      unknown: (n) => `${n} not recorded yet`,
+      unknown: (n) => `${n} with no data yet`,
     },
-    unknownWhat: (codes) => `Not recorded yet: ${codes.map((c) => UNKNOWN_WHAT.en[c] ?? c).join(', ')}`,
-    source: 'Source',
+    unknownWhat: (codes) => `No data yet: ${codes.map((c) => UNKNOWN_WHAT.en[c] ?? c).join(', ')}`,
     coverage: 'Progress by group',
     graduation: { done: 'Every requirement that can be checked is met', not_yet: 'Not enough to graduate yet' },
     groupCredits: (credits, required) => (required === null ? `${credits} credits` : `${credits}/${required} credits`),
     met: 'Met',
-    completeOption: completeOptionEn,
     nothingToFix: 'Nothing to fix',
-    unknownNote: 'No data yet, so this counts as neither a pass nor a fail.',
+    unknownNote: 'OmniCourse does not have this information yet. Ask the school before you register.',
     retake: 'Retake',
     addCourses: 'Add courses',
     addCoursesTo: (term) => `Add courses to ${term}`,
@@ -564,8 +576,16 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
     closePanel: 'Close',
     earned: (n) => `${n} earned`,
     planned: (n) => `${n} planned`,
+    earnedOrPlanned: (n) => `${n} earned or planned`,
+    together: 'Together',
+    noMinimum: 'no minimum',
+    optionCounts: optionCountsEn,
+    coursesTab: 'Courses',
+    takenCourses: (n) => `${n} ${n === 1 ? 'course' : 'courses'}`,
+    countTowardGraduation: (n) => `${n} count toward graduation`,
+    seeRule: 'See the rule',
     missing: (n) => `${n} missing`,
-    creditsLabel: 'Credits to graduate',
+    creditsLabel: 'Credits toward graduation',
     minimum: (n) => `minimum ${n}`,
     allPlansLink: 'All plans',
     lockedNote: 'This plan is locked.',

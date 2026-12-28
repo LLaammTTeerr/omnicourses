@@ -50,10 +50,19 @@ describe('PlansView (F5, UC-05 A6)', () => {
     await flushPromises();
   });
 
-  it('starts the first plan from the one button of an empty list', async () => {
+  it('leaves the number of terms out when the span already names the one term', async () => {
+    const [term] = [MAIN.preview.firstTerm];
+    const { w } = await render({ 'GET /plans': { plans: [listItem({ preview: { ...MAIN.preview, termCount: 1, firstTerm: term, lastTerm: term } })] } });
+    expect(card(w, 0).get('[data-test="plan-span"]').text()).toBe('HK1 2026–2027');
+    expect(card(w, 0).findAll('[data-test="plan-counts"] li').map((count) => count.text())).toEqual(['2 môn', '1 chỗ tự chọn']);
+  });
+
+  it('starts the first plan from an empty list, with the generator beside it', async () => {
     const { w } = await render({ 'GET /plans': { plans: [] } });
     expect(w.get('[data-test="empty"]').text()).toContain('Chưa có lộ trình nào');
     expect(w.findAll('[data-test="new-plan"]')).toHaveLength(1);
+    expect(w.findAll('[data-test="generate-plan"]')).toHaveLength(1);
+    expect(w.get('[data-test="empty"] [data-test="generate-plan"]').attributes('href')).toBe('/plans/generate');
     await w.get('[data-test="empty"] [data-test="new-plan"]').trigger('click');
     await flushPromises();
     expect(w.get('dialog[open] h2').text()).toBe('Tạo lộ trình');

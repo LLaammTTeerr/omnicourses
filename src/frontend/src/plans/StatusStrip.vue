@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import ProgressBar, { type BarSegment } from '../components/ProgressBar.vue';
 import { useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
 import type { AttachedIssues } from './board.js';
+import CreditBar from './CreditBar.vue';
 import { PLANNER_MESSAGES } from './messages.js';
 import type { SaveState } from './session.js';
 
@@ -19,12 +19,6 @@ const m = useMessages(PLANNER_MESSAGES);
 const report = computed(() => props.attached?.report ?? null);
 const coverage = computed(() => report.value?.coverage ?? null);
 const unknowns = computed(() => report.value?.issues.filter((i) => i.kind === 'unknown').length ?? 0);
-const earned = computed(() => Math.min(props.earned ?? 0, coverage.value?.totalCredits ?? 0));
-const planned = computed(() => (coverage.value?.totalCredits ?? 0) - earned.value);
-const segments = computed<BarSegment[]>(() => [
-  { key: 'earned', value: earned.value, tone: 'neutral' },
-  { key: 'planned', value: planned.value, tone: 'planned' },
-]);
 const SAVE_LOOK = {
   saving: { icon: 'refresh', tone: '' },
   saved: { icon: 'check', tone: '' },
@@ -49,22 +43,7 @@ const saveText = computed(() => ({ saving: m.value.saving, saved: m.value.saved,
     <span class="chip save" :class="SAVE_LOOK[saveState].tone" role="status" data-test="save-state">
       <Icon :name="SAVE_LOOK[saveState].icon" size="sm" />{{ saveText }}
     </span>
-    <div v-if="coverage" class="credits" data-test="strip-credits">
-      <ProgressBar
-        v-if="coverage.totalRequired"
-        :label="m.creditsLabel"
-        :max="coverage.totalRequired"
-        :value="coverage.totalCredits"
-        :segments="segments"
-        size="large"
-        amount="none"
-      />
-      <ul class="legend">
-        <li v-if="earned > 0" class="earned">{{ m.earned(earned) }}</li>
-        <li v-if="planned > 0" class="planned">{{ m.planned(planned) }}</li>
-        <li v-if="coverage.totalRemaining" class="missing">{{ m.missing(coverage.totalRemaining) }}</li>
-      </ul>
-    </div>
+    <CreditBar v-if="coverage" class="credits" :coverage="coverage" :earned="earned" data-test="strip-credits" />
     <div v-else-if="checkStatus === 'loading'" class="credits" aria-hidden="true" data-test="strip-placeholder">
       <span class="sk bar" />
       <p class="legend"><span class="sk line" /></p>
@@ -80,12 +59,8 @@ const saveText = computed(() => ({ saving: m.value.saving, saved: m.value.saved,
 .est.failed { align-items: center; }
 .save { justify-self: end; }
 .credits { grid-column: 1 / -1; display: grid; gap: 8px; }
-.legend { min-height: 1.5em; list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0 16px; font-size: var(--fs-sm); line-height: 1.5; color: var(--ink-2); font-variant-numeric: tabular-nums; }
-.legend li { display: inline-flex; align-items: center; gap: 8px; }
-.legend li::before { content: ''; flex: none; width: 10px; height: 10px; border-radius: 2px; background: var(--surface-3); box-shadow: inset 0 0 0 1px var(--edge-strong); }
-.legend .earned::before { background: var(--ink); }
-.legend .planned::before { background: var(--edge-strong); }
-@media (max-width: 620px) { .status-strip { gap: 8px 12px; padding: 12px; } .credits { gap: 4px; } }
+.legend { min-height: 1.5em; margin: 0; font-size: var(--fs-sm); line-height: 1.5; }
+@media (max-width: 620px) { .status-strip { gap: 8px 12px; padding: 12px; } .credits { gap: 4px; } .legend { min-height: 3em; } }
 .sk.line { display: inline-block; width: 200px; max-width: 100%; height: 1em; vertical-align: middle; }
 .sk.bar { display: block; height: 14px; border-radius: var(--r-pill); }
 </style>

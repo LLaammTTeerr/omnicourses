@@ -42,6 +42,6 @@ describe('the rows of a shared plan', () => {
 describe('the curriculum line of a shared plan', () => {
   it('reads a program with no English name', () => {
     const noEnglish = { ...CURRICULUM, program: { ...CURRICULUM.program, nameEn: null } };
-    expect(curriculumMeta(noEnglish, 'en', sharing)).toBe(['Chương trình thử (ZZP)', sharing.cohort(2024), sharing.curriculumCode('ZZ2024')].join(' · '));
+    expect(curriculumMeta(noEnglish, 'en', sharing)).toBe(['Chương trình thử (ZZP)', sharing.cohort(2024)].join(' · '));
   });
 });

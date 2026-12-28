@@ -4,9 +4,9 @@ import { RouterLink } from 'vue-router';
 import EmptyState from '../components/EmptyState.vue';
 import GroupGlyph from '../components/GroupGlyph.vue';
 import type { RequirementGroup } from '../curriculum/api.js';
-import { groupColour } from '../curriculum/present.js';
+import { groupColour, localGroupName } from '../curriculum/present.js';
 import { groupClass } from '../groups.js';
-import { useMessages } from '../locale.js';
+import { useLocale, useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
 import type { CohortRef } from './api.js';
 import { ADMIN_MESSAGES } from './messages.js';
@@ -14,10 +14,12 @@ import { isRowClick } from './table.js';
 
 const props = defineProps<{ groups: RequirementGroup[]; openId: string | null; cohortRef: CohortRef | null; stale: boolean }>();
 const emit = defineEmits<{ open: [groupId: string]; add: [from: Event] }>();
+const locale = useLocale();
 const m = useMessages(ADMIN_MESSAGES);
 const text = computed(() => m.value.curriculum);
 const hasOpenGroup = computed(() => props.groups.some((group) => group.id === props.openId));
 
+const nameOf = (group: RequirementGroup) => localGroupName(group, locale.lang);
 const credits = (group: RequirementGroup) =>
   group.creditsTotal !== null ? text.value.creditsTotal(group.creditsTotal) : group.creditsTotalMin !== null ? text.value.creditsMin(group.creditsTotalMin) : m.value.notRecorded;
 
@@ -48,7 +50,7 @@ function openRow(group: RequirementGroup, event: MouseEvent): void {
         <tbody role="rowgroup">
           <tr v-for="group in groups" role="row" :key="group.id" :class="['clickable', groupClass(groupColour(group)), { on: group.id === openId }]" data-test="group-row" :data-group-id="group.id" :data-group-name="group.name" @click="openRow(group, $event)">
             <th scope="row" role="rowheader">
-              <span class="group-name"><GroupGlyph :group="groupColour(group)" size="sm" />{{ group.name }}</span>
+              <span class="group-name"><GroupGlyph :group="groupColour(group)" size="sm" />{{ nameOf(group) }}</span>
             </th>
             <td class="fact" role="cell" data-test="group-credits">{{ credits(group) }}</td>
             <td class="fact" role="cell">{{ text.courseCount(group.courses.length) }}</td>
@@ -58,7 +60,7 @@ function openRow(group: RequirementGroup, event: MouseEvent): void {
                 type="button"
                 :aria-expanded="group.id === openId"
                 :aria-controls="hasOpenGroup ? 'group-panel' : undefined"
-                :aria-label="group.id === openId ? text.openedLabel(group.name) : text.openLabel(group.name)"
+                :aria-label="group.id === openId ? text.openedLabel(nameOf(group)) : text.openLabel(nameOf(group))"
                 data-test="group-open"
                 @click="emit('open', group.id)"
               >

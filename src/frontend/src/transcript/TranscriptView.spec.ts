@@ -62,6 +62,7 @@ async function render(routes: Record<string, unknown> = {}) {
   const fetch = mockApi({
     'GET /users/me/transcript': { rows: SAVED },
     'GET /programs/APCS/curricula/2024': CURRICULUM,
+    'GET /programs/APCS/curricula/2024/standing': { courses: [] },
     ...routes,
   });
   const app = await setup('/transcript');
@@ -112,7 +113,7 @@ describe('TranscriptView (F2, UC-02)', () => {
     await saveButton(w).trigger('click');
     await flushPromises();
     expect(displayedCodes()).toEqual(reviewed);
-    expect(saveButton(w).attributes('disabled')).toBeDefined();
+    expect(saveButton(w)).toBeUndefined();
   });
 
   it('shows the saved rows for review, and nothing to save until something changes', async () => {
@@ -123,7 +124,7 @@ describe('TranscriptView (F2, UC-02)', () => {
     expect(row(w, 1).text()).toContain(TRANSCRIPT_MESSAGES.vi.noGrade);
     expect(w.find('[data-test^="problems-"]').exists()).toBe(false);
     expect(summary(w)).toBe('2 môn · chưa có thay đổi');
-    expect(saveButton(w).attributes('disabled')).toBeDefined();
+    expect(saveButton(w)).toBeUndefined();
   });
 
   it('lets a course name be typed past 255 UTF-16 units, since the API counts characters (#179)', async () => {
@@ -201,19 +202,19 @@ describe('TranscriptView (F2, UC-02)', () => {
     expect(fetch).toHaveBeenCalledTimes(initialCalls);
     expect(fetch).not.toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ method: 'PUT' }));
     expect(useToast().message).toBe('Đã xóa ZZ101');
-    expect(document.activeElement).toBe(removeButton(w, 0));
+    expect(document.activeElement).toBe(row(w, 0).get('[data-test="edit-0"]').element);
     expect(saveButton(w).attributes('disabled')).toBeUndefined();
     useToast().action?.run();
     await flushPromises();
     expect(w.findAll<HTMLInputElement>('input.code-input').map((input) => input.element.value)).toEqual(['ZZ101', 'ZZ102']);
-    expect(saveButton(w).attributes('disabled')).toBeDefined();
+    expect(saveButton(w)).toBeUndefined();
   });
 
   it('moves focus to the row above when the last row is removed', async () => {
     const { w } = await render();
     await row(w, 1).get('button.icon-only').trigger('click');
     await flushPromises();
-    expect(document.activeElement).toBe(removeButton(w, 0));
+    expect(document.activeElement).toBe(row(w, 0).get('[data-test="edit-0"]').element);
   });
 
   it('moves focus to "Add row" when the only row is removed', async () => {
@@ -418,7 +419,7 @@ describe('TranscriptView (F2, UC-02)', () => {
       await save();
       expect(alertText(w)).toBe(TRANSCRIPT_MESSAGES.vi.changedElsewhere);
       await gradeOf(w).setValue('7.0');
-      expect(saveButton(w).attributes('disabled')).toBeDefined();
+      expect(saveButton(w)).toBeUndefined();
       expect(w.find('[data-test="save-error"]').exists()).toBe(false);
     });
 
@@ -545,6 +546,23 @@ describe('TranscriptView (F2, UC-02)', () => {
     await w.get('[data-test="open-paste"]').trigger('click');
     expect(w.get('#paste-transcript-hint').text()).toContain('Chưa đọc được file PDF');
     expect(w.find('input[type="file"]').exists()).toBe(false);
+    await w.get('[data-test="paste-input"]').setValue('2025-1\tZZ102\tMôn thử hai\t3\t8,0');
+    expect(w.find('#paste-transcript-hint').exists()).toBe(false);
+  });
+
+  it('shows the credits of each course on its line, and which one the student has failed', async () => {
+    const failing: TranscriptRow = { ...SAVED[0]!, courseCode: 'ZZ104', grade: 3.5 };
+    const { w } = await render({
+      'GET /users/me/transcript': { rows: [...SAVED, failing, { ...SAVED[1]!, courseCode: 'ZZ105', result: 'fail' }] },
+      'GET /programs/APCS/curricula/2024/standing': { courses: [{ code: 'ZZ104', transcriptStatus: 'failed', readiness: 'available', missingPrerequisites: [] }] },
+    });
+    const line = (i: number) => w.get(`[data-test="edit-${i}"]`);
+    expect(line(0).get('.line-credits').text()).toBe('4 TC');
+    expect([0, 1, 2, 3].map((i) => line(i).get('.line-result').text())).toEqual(['8.5', 'Đang học', 'Chưa đạt 3.5', 'Chưa đạt']);
+    expect([0, 1, 2, 3].map((i) => line(i).find('.chip.bad .icon').exists())).toEqual([false, false, true, true]);
+
+    await row(w, 0).get('input.code-input').setValue('ZZ103');
+    expect(line(2).get('.line-result').text()).toBe('3.5');
   });
 
   it('shows a load error with a way to try again', async () => {
@@ -714,7 +732,7 @@ describe('TranscriptView (F2, UC-02)', () => {
     expect(summary(w)).toBe('2 môn · chưa có thay đổi');
     expect(w.find('[data-test="cancel-edits"]').exists()).toBe(false);
     expect(w.find('[data-test="diff-summary"]').exists()).toBe(false);
-    expect(saveButton(w).attributes('disabled')).toBeDefined();
+    expect(saveButton(w)).toBeUndefined();
   });
 
   it('auto-fills course name and credits on a blank row and flags valid codes outside the curriculum without blocking save (UC-02 step 5, A4)', async () => {

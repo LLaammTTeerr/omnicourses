@@ -52,16 +52,15 @@ describe('GuidesView (UC-10 steps 1–3)', () => {
     expect(titles(w)).toEqual(['Đăng ký học phần', 'Hướng dẫn thử zz-vi-only', 'Đóng học phí']);
   });
 
-  it('shows the portal, the account and a direct link that opens in a new tab (A1)', async () => {
+  it('names the portal and the account on a row that leads only to its guide (A1)', async () => {
     const w = await render();
     const entry = w.get('[data-test="guide-register-courses"]');
     expect(entry.text()).toContain('Cổng thử · Tài khoản: Tài khoản thử');
-    const link = entry.get('[data-test="portal"]');
-    expect(link.attributes('href')).toBe('https://example.com/portal?x=1');
-    expect(link.text()).toBe('Mở cổng: Cổng thử (mở ở tab mới)');
+    expect(entry.findAll('a').map((link) => link.attributes('href'))).toEqual(['/guides/register-courses']);
+    const link = portalDirectory(w).get('a[href="https://example.com/portal?x=1"]');
+    expect(link.text()).toBe('Cổng thử (mở ở tab mới)');
     expect(link.attributes('target')).toBe('_blank');
     expect(link.attributes('rel')).toContain('noopener');
-    expect(entry.get('[data-test="title"]').attributes('href')).toBe('/guides/register-courses');
   });
 
   it('lists each checked portal address once for guests and prefers the current language', async () => {

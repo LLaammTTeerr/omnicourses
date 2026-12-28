@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, reactive, ref } from 'vue';
+import { computed, nextTick, reactive, ref, watch } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { codePoints, failureKind } from '../api.js';
 import ExternalLink from '../components/ExternalLink.vue';
@@ -13,7 +13,6 @@ import AuthField from './AuthField.vue';
 import AuthFrame from './AuthFrame.vue';
 import FieldMessage from './FieldMessage.vue';
 import { AUTH_MESSAGES, looksLikeEmail } from './messages.js';
-import { passwordStrength, strengthFill } from './password-strength.js';
 import { afterSignIn } from './redirect.js';
 import { useAuth } from './store.js';
 import SubmitButton from './SubmitButton.vue';
@@ -40,8 +39,8 @@ function displayNameProblem(): string | undefined {
 }
 
 function passwordProblem(): string | undefined {
-  const { length } = answers.password;
-  if (length === 0) return m.value.passwordRule;
+  const length = codePoints(answers.password);
+  if (length === 0) return m.value.passwordNeeded;
   if (length < PASSWORD_MIN_LENGTH) return m.value.passwordShort(PASSWORD_MIN_LENGTH - length);
   return length > PASSWORD_MAX_LENGTH ? m.value.passwordTooLong : undefined;
 }
@@ -54,10 +53,16 @@ const problems = computed<Record<Field, string | undefined>>(() => ({
 }));
 const errorOf = (field: Field) => (refused.value.includes(field) ? problems.value[field] : undefined);
 
-const passwordText = computed(() => {
-  const strength = passwordStrength(answers.password);
-  return problems.value.password ?? (strength === 'short' ? '' : m.value.strength[strength]);
-});
+const passwordFits = computed(() => problems.value.password === undefined);
+const emailTaken = computed(() => failure.value === 'emailTaken');
+const signInLink = computed(() => ({ name: 'sign-in', query: route.query.redirect ? { redirect: route.query.redirect } : {} }));
+
+watch(
+  () => answers.email,
+  () => {
+    if (emailTaken.value) failure.value = null;
+  },
+);
 
 async function refuse(field: Field | null): Promise<void> {
   shake(form.value);
@@ -95,10 +100,12 @@ usePageTitle(() => m.value.signUp);
 </script>
 
 <template>
-  <AuthFrame :title="m.signUp" :failed="failure !== null">
+  <AuthFrame :title="m.signUp">
     <form ref="form" novalidate :aria-busy="busy" @submit.prevent="submit">
       <AuthField id="sign-up-displayName" v-model="answers.displayName" :label="m.displayName" :error="errorOf('displayName')" autocomplete="nickname" />
-      <AuthField id="sign-up-email" v-model="answers.email" :label="m.email" :error="errorOf('email')" type="email" autocomplete="email" />
+      <AuthField id="sign-up-email" v-model="answers.email" :label="m.email" :error="emailTaken ? m.emailTaken : errorOf('email')" :alert="emailTaken" type="email" autocomplete="email">
+        <RouterLink v-if="emailTaken" class="link" :to="signInLink">{{ m.signIn }}</RouterLink>
+      </AuthField>
       <PasswordField
         id="sign-up-password"
         v-model="answers.password"
@@ -106,12 +113,12 @@ usePageTitle(() => m.value.signUp);
         autocomplete="new-password"
         required
         :aria-invalid="errorOf('password') ? 'true' : undefined"
-        aria-describedby="sign-up-password-strength"
+        :aria-describedby="errorOf('password') ? 'sign-up-password-error' : 'sign-up-password-rule'"
       >
-        <div class="password-state">
-          <p id="sign-up-password-strength" :class="errorOf('password') ? 'field-msg' : 'hint'" data-test="strength">{{ passwordText }}</p>
-          <span v-show="answers.password" class="meter" aria-hidden="true"><i :style="{ width: `${strengthFill(answers.password) * 100}%` }" /></span>
-        </div>
+        <FieldMessage v-if="errorOf('password')" id="sign-up-password-error" :text="errorOf('password')" />
+        <p v-else id="sign-up-password-rule" :class="['hint rule', { met: passwordFits }]" data-test="password-rule">
+          <Icon :name="passwordFits ? 'check' : 'info'" size="sm" /><span>{{ m.passwordRule }}<span v-if="passwordFits" class="sr-only"> ({{ m.passwordRuleMet }})</span></span>
+        </p>
       </PasswordField>
       <div class="consent">
         <label class="check">
@@ -123,35 +130,26 @@ usePageTitle(() => m.value.signUp);
             :aria-invalid="errorOf('consent') ? 'true' : undefined"
             :aria-describedby="errorOf('consent') ? 'sign-up-consent-error sign-up-consent-detail' : 'sign-up-consent-detail'"
           />
-          <span><b>{{ m.consent }}</b><span id="sign-up-consent-detail" class="small t2">{{ m.consentDetail }}</span></span>
+          <span>{{ m.consent }}</span>
         </label>
         <p class="small beside-check">
-          <ExternalLink class="link" :href="router.resolve({ name: 'privacy' }).href" data-test="privacy-link">{{ m.privacyLink }}</ExternalLink>
+          <span id="sign-up-consent-detail" class="t2">{{ m.consentDetail }}</span> <ExternalLink class="link" :href="router.resolve({ name: 'privacy' }).href" data-test="privacy-link">{{ m.privacyLink }}</ExternalLink>
         </p>
-        <FieldMessage id="sign-up-consent-error" class="beside-check" :text="errorOf('consent')" />
+        <FieldMessage v-if="failure && !emailTaken" id="sign-up-failure" :text="m[failure]" alert />
+        <FieldMessage v-else id="sign-up-consent-error" class="beside-check" :text="errorOf('consent')" />
       </div>
       <SubmitButton :busy="busy">{{ m.signUp }}</SubmitButton>
     </form>
-    <template #failure>
-      <p v-if="failure" class="callout bad small" role="alert" data-test="failure">
-        <Icon name="alert" size="sm" />
-        <span>
-          {{ m[failure] }}
-          <RouterLink v-if="failure === 'emailTaken'" class="link" :to="{ name: 'sign-in', query: route.query.redirect ? { redirect: route.query.redirect } : {} }">{{ m.signIn }}</RouterLink>
-        </span>
-      </p>
-    </template>
     <template #other>
-      {{ m.haveAccount }} <RouterLink class="link" :to="{ name: 'sign-in', query: route.query.redirect ? { redirect: route.query.redirect } : {} }">{{ m.signIn }}</RouterLink>
+      {{ m.haveAccount }} <RouterLink class="link" :to="signInLink">{{ m.signIn }}</RouterLink>
     </template>
   </AuthFrame>
 </template>
 
 <style scoped>
-.password-state { display: grid; grid-template-columns: minmax(0, 1fr) 96px; align-items: center; gap: 12px; height: 20px; }
-.password-state .hint { line-height: 1.4; }
-.password-state .meter > i { background: var(--ink-2); }
-.consent { margin-top: 8px; }
-.check b, #sign-up-consent-detail { display: block; }
-.beside-check { margin: 4px 0 0 30px; }
+.rule { display: flex; align-items: flex-start; gap: 6px; min-height: 1lh; line-height: 1.4; }
+.rule .icon { flex: none; margin-top: 1px; }
+.rule.met .icon { color: var(--ok); }
+.consent { display: grid; gap: 4px; margin-top: 8px; }
+.beside-check { margin-left: 30px; }
 </style>

@@ -26,7 +26,7 @@ import {
   type ImportResult,
   type ImportRowError,
 } from './api.js';
-import { hasSampleRows, headerLine, overLimit, readCsvFile, templateHref, templateName, type OverLimit } from './csv-file.js';
+import { hasSampleRows, overLimit, readCsvFile, templateHref, templateName, type OverLimit } from './csv-file.js';
 import { readFailure, type Failure } from './errors.js';
 import { ADMIN_MESSAGES } from './messages.js';
 import { describeProblem, wordedImportRowError } from './problem.js';
@@ -90,7 +90,7 @@ const wordFileProblem = shallowRef<(() => string) | null>(null);
 const fileProblem = computed(() => wordFileProblem.value?.() ?? null);
 const newestFile = newestOnly();
 
-const size = (bytes: number) => (bytes < BYTES_PER_MIB ? `${Math.max(1, Math.round(bytes / BYTES_PER_KIB))} KiB` : `${(bytes / BYTES_PER_MIB).toFixed(1)} MiB`);
+const size = (bytes: number) => (bytes < BYTES_PER_MIB ? `${Math.max(1, Math.round(bytes / BYTES_PER_KIB))} KB` : `${(bytes / BYTES_PER_MIB).toFixed(1)} MB`);
 
 function overLimitText(over: OverLimit): string {
   switch (over.limit) {
@@ -262,19 +262,6 @@ async function cancel(): Promise<void> {
 
 const confirmProblem = computed(() => describeProblem(writes.problem.value, m.value));
 
-const header = computed(() => (type.value ? headerLine(type.value) : ''));
-const headerBox = ref<HTMLInputElement | null>(null);
-async function copyHeader(): Promise<void> {
-  try {
-    await navigator.clipboard.writeText(header.value);
-    toast.show(text.value.headerCopied);
-  } catch (e) {
-    console.error('Copying the header failed:', e);
-    headerBox.value?.select();
-    toast.show(text.value.headerNotCopied);
-  }
-}
-
 const catalogRows = computed(() => (preview.value?.result.fileType === 'catalog_courses' ? preview.value.result.rows : []));
 const linkRows = computed(() => (preview.value?.result.fileType === 'group_links' ? preview.value.result.rows : []));
 const affected = computed(() => (preview.value?.result.fileType === 'catalog_courses' ? preview.value.result.affectedCurricula : []));
@@ -300,6 +287,7 @@ function pickCohort(curriculumId: string): void {
     <div class="card flush">
       <div class="card-head">
         <h2 id="import-admin-title" ref="heading" tabindex="-1">{{ text.heading }}</h2>
+        <a v-if="type" class="btn sm" :href="templateHref(type)" :download="templateName(type)" data-test="import-template"><Icon name="download" size="sm" />{{ text.downloadTemplate }}</a>
       </div>
       <div class="admin-tools import-tools">
         <fieldset v-if="offered.length > 1" class="field admin-choices" :disabled="writes.busy.value">
@@ -343,14 +331,6 @@ function pickCohort(curriculumId: string): void {
           <p v-if="fileProblem" id="import-file-problem" class="callout bad" role="alert" data-test="import-file-problem"><Icon name="alert" /><span>{{ fileProblem }}</span></p>
           <button class="btn primary" type="submit" :disabled="!draft || !target || previewing || writes.busy.value" data-test="import-preview">{{ previewing ? text.previewing : text.preview }}</button>
         </form>
-        <div v-if="type" class="field">
-          <a class="link import-template" :href="templateHref(type)" :download="templateName(type)" data-test="import-template">{{ text.downloadTemplate }}</a>
-          <label for="import-header">{{ text.template }}</label>
-          <div class="import-header">
-            <input id="import-header" ref="headerBox" class="input mono" readonly :value="header" data-test="import-header" />
-            <button class="btn sm" type="button" data-test="import-copy-header" @click="copyHeader"><Icon name="copy" size="sm" />{{ text.copyHeader }}</button>
-          </div>
-        </div>
 
         <StatusRegion>
           <p v-if="notice" class="callout ok" data-test="admin-notice"><Icon name="check" /><span>{{ m.problem.confirmed }}</span></p>
@@ -467,9 +447,6 @@ function pickCohort(curriculumId: string): void {
 .import-tools { gap: 14px; }
 .import-target { display: flex; flex-wrap: wrap; gap: 14px; }
 .import-target .field { min-width: 180px; }
-.import-template { justify-self: start; }
-.import-header { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.import-header .input { flex: 1 1 320px; min-width: 0; }
 .import-file { display: grid; gap: 8px; justify-items: start; }
 .import-file > :first-child, .import-file > .callout { justify-self: stretch; }
 .import-preview { border-top: 1px solid var(--edge); padding: 18px 22px 22px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }

@@ -107,6 +107,8 @@ const sameTermNotes = computed(() => {
   return new Map(warnings.map((warning) => [warning.courseCode, m.value.warnings.same_term_attempts(warning)]));
 });
 
+const outside = computed(() => new Set(audit.value?.unmatchedCourses.map((course) => course.code)));
+
 const average = (value: number | null) => formatAverage(value, locale.lang);
 const termLabel = (term: Term) => termName(term, locale.lang);
 </script>
@@ -120,7 +122,7 @@ const termLabel = (term: Term) => termName(term, locale.lang);
       </div>
     </header>
 
-    <AuditGate :status="status" :data="data" transcript-first @retry="retry">
+    <AuditGate :status="status" :data="data" transcript-first :no-transcript-title="m.gradesNoTranscript" @retry="retry">
       <template #skeleton>
         <div class="stack">
           <Skeleton shape="block" height="190px" />
@@ -159,7 +161,8 @@ const termLabel = (term: Term) => termName(term, locale.lang);
               </tr>
               <tr v-for="course in section.courses" :key="course.code" data-test="grade-course">
                 <td class="course">
-                  <h3><span class="code">{{ course.code }}</span> {{ course.name }}</h3>
+                  <h3><span>{{ course.name }}</span> <span class="code">{{ course.code }}</span></h3>
+                  <p v-if="outside.has(course.code)"><span class="chip" data-test="grade-outside">{{ m.gradesOutside }}</span></p>
                   <p v-if="!section.summary" class="small t3">{{ termLabel(course.shown.term) }}</p>
                   <p v-if="sameTermNotes.has(course.code)" class="small t2">{{ sameTermNotes.get(course.code) }}</p>
                   <details v-if="course.attempts.length > 1">
@@ -195,9 +198,10 @@ const termLabel = (term: Term) => termName(term, locale.lang);
 .grades :is(th, td):last-child { padding-right: 22px; }
 .grades td { vertical-align: top; font-variant-numeric: tabular-nums; }
 .term :is(th, td) { padding-block: 8px; background: var(--surface-2); color: var(--ink); font-weight: 600; font-size: var(--fs-md); vertical-align: middle; white-space: nowrap; }
-.course h3 { font-size: var(--fs-md); font-weight: 500; overflow-wrap: anywhere; }
-.course .code { margin-right: 8px; }
+.course h3 { display: grid; grid-template-columns: minmax(0, 1fr) 110px; align-items: center; gap: 12px; font-size: var(--fs-md); font-weight: 500; overflow-wrap: anywhere; }
+.course h3 .code { justify-self: start; }
 .course p { margin-top: 4px; }
+.course .chip { white-space: normal; }
 summary { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; list-style: none; cursor: pointer; font-size: var(--fs-sm); color: var(--ink-2); border-radius: var(--r-xs); }
 summary::-webkit-details-marker { display: none; }
 summary .icon { transition: transform var(--dur-small) var(--ease-move); }
@@ -208,7 +212,8 @@ li + li { border-top: 1px solid var(--edge); }
 @media (max-width: 680px) {
   .overview { grid-template-columns: minmax(0, 1fr); }
   .filters { padding: 16px 16px 8px; grid-template-columns: minmax(0, 1fr); }
-  .course .code { display: block; width: fit-content; margin: 0 0 4px; }
+  .course h3 { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .grades .outcome { flex-wrap: wrap; gap: 4px 8px; }
   .grades :is(th, td) { padding-inline: 8px; }
   .grades :is(th, td):first-child { padding-left: 16px; }
   .grades :is(th, td):last-child { padding-right: 16px; }

@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import SelectMenu from '../components/SelectMenu.vue';
 import { useLocale, useMessages, type Lang } from '../locale.js';
 import { parseTermKey, termKey, termName } from '../terms.js';
+import Icon from '../shell/Icon.vue';
 import { NO_INTERNSHIP } from './api.js';
 import { creditsProblem, goalTermChoices } from './answers.js';
 import { GOAL_MESSAGES } from './messages.js';
@@ -30,7 +31,7 @@ const describedBy = (field: Field, errors: string[]) => (errors.length ? `${id(f
 </script>
 
 <template>
-  <div :class="['goal-fields', { alone: labelledByHeading }]">
+  <div class="goal-fields">
     <div v-if="shows('graduation')" class="field">
       <span class="label">{{ m.graduation }}</span>
       <SelectMenu
@@ -41,7 +42,7 @@ const describedBy = (field: Field, errors: string[]) => (errors.length ? `${id(f
         :aria-invalid="errorsOf('graduation').length > 0 || undefined"
         :aria-describedby="describedBy('graduation', errorsOf('graduation'))"
       />
-      <p class="field-msg"><span v-if="errorsOf('graduation').length" :id="`${id('graduation')}-error`" role="alert" :lang="errorsLang">{{ errorsOf('graduation').join(' ') }}</span></p>
+      <p class="field-msg"><span v-if="errorsOf('graduation').length" :id="`${id('graduation')}-error`" role="alert" :lang="errorsLang"><Icon name="alert" size="sm" />{{ errorsOf('graduation').join(' ') }}</span></p>
     </div>
 
     <div v-if="shows('credits')" class="field">
@@ -59,7 +60,7 @@ const describedBy = (field: Field, errors: string[]) => (errors.length ? `${id(f
         />
         <span class="t2">{{ m.creditsUnit }}</span>
       </div>
-      <p class="field-msg"><span v-if="creditsErrors.length" :id="`${id('credits')}-error`" role="alert" :lang="creditsCheck ? undefined : errorsLang" data-test="credits-error">{{ creditsErrors.join(' ') }}</span></p>
+      <p class="field-msg"><span v-if="creditsErrors.length" :id="`${id('credits')}-error`" role="alert" :lang="creditsCheck ? undefined : errorsLang" data-test="credits-error"><Icon name="alert" size="sm" />{{ creditsErrors.join(' ') }}</span></p>
     </div>
 
     <div v-if="shows('internship')" class="field">
@@ -72,19 +73,15 @@ const describedBy = (field: Field, errors: string[]) => (errors.length ? `${id(f
         :aria-invalid="errorsOf('internship').length > 0 || undefined"
         :aria-describedby="describedBy('internship', errorsOf('internship'))"
       />
-      <p class="field-msg"><span v-if="errorsOf('internship').length" :id="`${id('internship')}-error`" role="alert" :lang="errorsLang">{{ errorsOf('internship').join(' ') }}</span></p>
+      <p class="field-msg"><span v-if="errorsOf('internship').length" :id="`${id('internship')}-error`" role="alert" :lang="errorsLang"><Icon name="alert" size="sm" />{{ errorsOf('internship').join(' ') }}</span></p>
     </div>
   </div>
 </template>
 
 <style scoped>
 .goal-fields { display: grid; gap: 8px; }
+.field-msg .icon { margin-right: 6px; vertical-align: text-bottom; }
 .credits-row { display: flex; align-items: center; gap: 12px; }
 .credits-row .input { width: 140px; }
 .credits-row .t2 { font-size: var(--fs-md); }
-.alone { align-content: center; justify-items: center; }
-.alone .field { justify-items: center; text-align: center; }
-.alone .credits-row { flex-direction: column; gap: 8px; }
-.alone .credits-row .input { width: 200px; height: 72px; text-align: center; font-size: var(--fs-2xl); font-weight: 600; }
-.alone .credits-row .input::placeholder { font-size: var(--fs-lg); font-weight: 400; }
 </style>

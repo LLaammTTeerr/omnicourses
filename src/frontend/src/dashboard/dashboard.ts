@@ -1,4 +1,5 @@
 import type { CalendarEvent } from '../calendar/api.js';
+import type { BarTone } from '../components/ProgressBar.vue';
 import type { GroupId } from '../groups.js';
 import type { Lang } from '../locale.js';
 import type { Plan } from '../plans/api.js';
@@ -8,19 +9,29 @@ import { groupBlocks, type ShownGroup } from '../audit/present.js';
 
 export type Colour = GroupId | 'none';
 
-export interface Row {
+export const colourClass = (colour: Colour): string => `g-${colour}`;
+export const barTone = (colour: Colour): BarTone => (colour === 'none' ? 'neutral' : colour);
+
+interface RowFields {
   key: string;
   hash: string;
   name: string;
   nameEn: string | null;
-  colour: GroupId;
   required: number | null;
-  kind: 'group' | 'together';
   compulsory: boolean;
   block: string;
   groupIds: string[];
   codes: string[];
 }
+export interface GroupRow extends RowFields {
+  kind: 'group';
+  colour: GroupId;
+}
+export interface TogetherRow extends RowFields {
+  kind: 'together';
+  colour: 'none';
+}
+export type Row = GroupRow | TogetherRow;
 
 export interface CourseLine {
   code: string;
@@ -272,12 +283,10 @@ function coverageOf<C extends TermCourseCoverage>(standing: { groups: readonly {
   return null;
 }
 
-const FALLBACK_COMBINED_COLOUR: GroupId = 'elec';
-
 function rowsOf(audit: DegreeAudit): Row[] {
   const codesOf = (ids: readonly string[]) =>
     audit.groups.filter((g) => ids.includes(g.id)).flatMap((g) => g.courses.filter((c) => c.status !== 'counted_in_other_group').map((c) => c.code));
-  const groupRow = ({ group, colour }: ShownGroup, block: string): Row => ({
+  const groupRow = ({ group, colour }: ShownGroup, block: string): GroupRow => ({
     key: group.id,
     hash: `#group-${group.id}`,
     name: group.name,
@@ -290,12 +299,12 @@ function rowsOf(audit: DegreeAudit): Row[] {
     groupIds: [group.id],
     codes: codesOf([group.id]),
   });
-  const togetherRow = (combined: CombinedMinimumCoverage, block: string, colour: GroupId): Row => ({
+  const togetherRow = (combined: CombinedMinimumCoverage, block: string): TogetherRow => ({
     key: combined.id,
     hash: `#combined-${combined.id}`,
     name: combined.name,
     nameEn: null,
-    colour,
+    colour: 'none',
     required: combined.creditsMin,
     kind: 'together',
     compulsory: false,
@@ -305,7 +314,7 @@ function rowsOf(audit: DegreeAudit): Row[] {
   });
   return groupBlocks(audit).flatMap(({ key, groups, combined }) => [
     ...groups.map((shown) => groupRow(shown, key)),
-    ...combined.map((c) => togetherRow(c, key, groups[0]?.colour ?? FALLBACK_COMBINED_COLOUR)),
+    ...combined.map((c) => togetherRow(c, key)),
   ]);
 }
 

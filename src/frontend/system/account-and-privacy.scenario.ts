@@ -9,7 +9,7 @@ async function requestDeletion(page: Page, password: string): Promise<void> {
   await expect(dialog).toContainText('30 days');
   await dialog.getByLabel('Enter your password to confirm').fill(password);
   await dialog.getByRole('button', { name: 'Delete account', exact: true }).click();
-  await expect(page.getByText(/Your account will be deleted for good after/)).toBeVisible();
+  await expect(page.getByText(/Your account will be deleted after/)).toBeVisible();
 }
 
 test('a student saves their class in the account profile', async ({ page }) => {

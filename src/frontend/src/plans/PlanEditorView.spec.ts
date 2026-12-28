@@ -187,8 +187,8 @@ describe('PlanEditorView (F5, UC-05)', () => {
     expect(term.get('[data-test="row-issue-flag"]').classes()).toContain('sr-only');
     expect(term.get('[data-test="row-issue-flag"]').text()).toContain('8 tín chỉ, dưới mức tối thiểu 10 tín chỉ. Đăng ký dưới mức tối thiểu cần có văn bản chấp thuận của trường. QĐ 1175/QĐ-KHTN Điều 7.2.a');
 
-    const panel = w.get('.issues-panel');
-    expect(panel.get('[data-test="issue-counts"]').text()).toBe('1 cần sửa1 nên xem lại1 chưa kiểm tra');
+    const panel = w.get('[data-test="issues-panel"]');
+    expect(panel.get('[data-test="issue-counts"]').text()).toBe('1 cần sửa1 nên xem lại');
     const card = panel.get('[data-test="issue-violation"]');
     expect(panel.findAll('[data-test="issue-violation"]')).toHaveLength(1);
     expect(card.get('b').text()).toBe('Cần sửa: Thiếu môn tiên quyết');
@@ -197,15 +197,15 @@ describe('PlanEditorView (F5, UC-05)', () => {
     const source = card.get('[data-test="citation"]');
     expect(source.attributes('href')).toContain('Quy-che-dao-tao');
     expect(source.attributes('title')).toBe('Mở quy chế: QĐ 1175/QĐ-KHTN Điều 3.1.c');
-    expect(source.text()).toBe('Nguồn: QĐ 1175/QĐ-KHTN Điều 3.1.cĐiều 3.1.c');
+    expect(source.text()).toBe('Xem quy định: QĐ 1175/QĐ-KHTN Điều 3.1.c');
     expect(card.get('[data-test="go-to"]').text()).toBe('Đến môn');
     expect(panel.get('[data-test="groups-short"]').text()).toBe('1 nhóm còn thiếu');
     const strip = w.get('[data-test="status-strip"]');
     expect(strip.get('[data-test="estimate"]').text()).toBe('Chưa đủ để tốt nghiệp');
-    expect(strip.get('.legend').text()).toBe('8 đã xếp12 còn thiếu');
+    expect(strip.get('.legend').text()).toBe('Tín chỉ tính vào tốt nghiệp8 đã đạt hoặc đã xếp12 còn thiếu');
     expect(w.get('[data-test="issues-mini-count"]').text()).toBe('1');
-    expect(panel.get('[data-test="unknowns"] summary').text()).toBe('Chưa kiểm tra (1)');
-    expect(panel.get('[data-test="unknowns"]').text()).toContain('không tính là đạt hay trượt');
+    expect(panel.get('[data-test="unknowns"] summary').text()).toBe('Chưa có dữ liệu (1)');
+    expect(panel.get('[data-test="unknowns"]').text()).toContain('Bạn hỏi lại trường trước khi đăng ký');
     expect(panel.get('[data-test="coverage"] h3').text()).toBe('Tiến độ theo nhóm1 nhóm còn thiếu');
     expect(panel.get('[data-test="coverage-group"]').text()).toContain('0/4 tín chỉ');
   });
@@ -227,7 +227,7 @@ describe('PlanEditorView (F5, UC-05)', () => {
     const term = row(w, '2026-1');
     expect(term.get('[data-test="load"]').text()).toBe('Ít nhất 4 / 22 tín chỉ · từ 10 đến 22 tín chỉ');
     expect(term.get('[data-test="row-issue-unknown"] .sr-only').text()).toBe(
-      'Chưa kiểm tra: Có môn chưa rõ số tín chỉ, nên học kỳ này có ít nhất 4 tín chỉ; chưa kiểm tra giới hạn tín chỉ. QĐ 1175/QĐ-KHTN Điều 7.2',
+      'Chưa có dữ liệu: Có môn chưa rõ số tín chỉ, nên học kỳ này có ít nhất 4 tín chỉ; chưa kiểm tra giới hạn tín chỉ. QĐ 1175/QĐ-KHTN Điều 7.2',
     );
     expect(tile(w, 'ZZ101').get('[data-test="tile-issue-flag"]').text()).toContain(
       'ZZ101 đang học ở học kỳ trước và lộ trình coi như sẽ đạt: học lại để cải thiện điểm, hoặc học lại nếu trượt.',
@@ -245,7 +245,7 @@ describe('PlanEditorView (F5, UC-05)', () => {
       ],
     });
     expect(tile(w, 'ZZ101').get('[data-test="tile-issue-flag"]').text()).toContain('ZZ101 xếp ở học kỳ đã qua nhưng bảng điểm không có lần học nào từ học kỳ đó trở đi, nên lần xếp này không được tính là đã đạt.');
-    expect(w.get('.issues-panel').text()).toContain('Học kỳ đã qua, chưa có kết quả');
+    expect(w.get('[data-test="issues-panel"]').text()).toContain('Học kỳ đã qua, chưa có kết quả');
   });
 
   it('shows no load, cap or issue the rule engine did not report', async () => {
@@ -266,13 +266,45 @@ describe('PlanEditorView (F5, UC-05)', () => {
     wrapper!.unmount();
     const unknown = issue({ code: 'offering_terms_not_recorded', kind: 'unknown', term: { year: 2026, number: 1 }, position: 0, courseCode: 'ZZ101' });
     const again = await render({ reports: [report({ issues: [unknown] })] });
-    expect(again.w.get('[data-test="no-issues"]').text()).toBe('Không có gì cần sửa1 mục chưa kiểm tra được');
+    expect(again.w.get('[data-test="no-issues"]').text()).toBe('Không có gì cần sửa');
+    expect(again.w.get('[data-test="unknowns"] summary').text()).toBe('Chưa có dữ liệu (1)');
     expect(again.w.get('[data-test="no-issues"] .icon').classes()).not.toContain('ok');
   });
 
+  describe('credits already earned beside credits only planned', () => {
+    const group = { id: 'g-elec', name: 'Tự chọn thử', nameEn: null, kind: 'elective' as const, requiredCredits: 16, credits: 14, remainingCredits: 2, met: false };
+    const open = { ...group, id: 'g-open', name: 'Tự do thử', requiredCredits: null, credits: 3, remainingCredits: null, met: true };
+    const checked = report({ coverage: { ...REPORT.coverage, groups: [group, open], totalRequired: 40, totalCredits: 26, totalRemaining: 14 } });
+    const audited = { ...group, passedCredits: 8, overflowInCredits: 2 };
+    const audit = (curriculumCode: string) => ({ curriculumCode, credits: { towardTotal: 10 }, terms: [], groups: [{ ...audited, courses: [] }], combinedMinimums: [] });
+    const code = plan().curriculum.code;
+
+    it.each([
+      ['vi', '10 đã đạt16 đã xếp14 còn thiếu', '4 đã xếp', 'không yêu cầu tối thiểu'],
+      ['en', '10 earned16 planned14 missing', '4 planned', 'no minimum'],
+    ] as const)('draws the two apart from the audit and the plan check (%s)', async (lang, legend, planned, noMinimum) => {
+      const { w } = await render({ reports: [checked], routes: { 'GET /users/me/audit': audit(code) } });
+      useLocale().set(lang);
+      await flushPromises();
+      expect(w.get('[data-test="strip-credits"] ul').text()).toBe(legend);
+      const [row, free] = w.findAll('[data-test="coverage-group"]');
+      expect(row!.text()).toContain('14/16');
+      expect(row!.get('.note').text()).toBe(planned);
+      expect(row!.findAll('.progress-part').map((part) => part.attributes('style'))).toEqual(['width: 62.5%;', 'width: 25%;']);
+      expect(free!.get('.note').text()).toBe(noMinimum);
+      expect(free!.find('.icon.sm').exists()).toBe(false);
+    });
+
+    it('does not call credits earned when the audit is of another curriculum', async () => {
+      const { w } = await render({ reports: [checked], routes: { 'GET /users/me/audit': audit('ZZ-OTHER') } });
+      expect(w.get('[data-test="strip-credits"] ul').text()).toBe('26 đã đạt hoặc đã xếp14 còn thiếu');
+      expect(w.get('[data-test="coverage-group"]').find('.note').exists()).toBe(false);
+    });
+  });
+
   it.each([
-    { lang: 'en', name: 'Graduation knowledge', action: 'Complete one option: ZZT1 or ZZT2 + ZZT3', oldAction: '10 cr short' },
-    { lang: 'vi', name: 'Kiến thức tốt nghiệp', action: 'Hoàn thành một phương án: ZZT1 hoặc ZZT2 + ZZT3', oldAction: 'Thiếu 10 TC' },
+    { lang: 'en', name: 'Graduation knowledge', action: 'Credits count once one option is complete: ZZT1 or ZZT2 + ZZT3', oldAction: '10 cr short' },
+    { lang: 'vi', name: 'Kiến thức tốt nghiệp', action: 'Chỉ tính tín chỉ khi đủ một phương án: ZZT1 hoặc ZZT2 + ZZT3', oldAction: 'Thiếu 10 TC' },
   ] as const)('names unfinished graduation options in $lang when a slot covers the credits', async ({ lang, name, action, oldAction }) => {
     const missingOptions = [['ZZT1'], ['ZZT2', 'ZZT3']];
     const requirementGroupId = 'tn';
@@ -864,16 +896,14 @@ describe('PlanEditorView (F5, UC-05)', () => {
     expect(w.find('[data-test="checking"]').exists()).toBe(false);
   });
 
-  it('scrolls the board by the width of a term it adds, so the button stays under the pointer', async () => {
+  it('keeps the button that adds a term in view after each term it adds', async () => {
     const { w } = await render();
     const button = w.get('[data-test="add-row"]');
-    const lefts = [500, 748];
-    button.element.getBoundingClientRect = () => ({ left: lefts.shift() ?? 748 }) as DOMRect;
     const scroll = vi.fn();
-    w.get('.board-strip').element.scrollBy = scroll;
+    button.element.scrollIntoView = scroll;
     await button.trigger('click');
     await flushPromises();
-    expect(scroll).toHaveBeenCalledWith(expect.objectContaining({ left: 248 }));
+    expect(scroll).toHaveBeenCalledWith(expect.objectContaining({ block: 'nearest' }));
   });
 
   it('takes the student from an issue to its course, which glows and takes the focus', async () => {
@@ -1050,7 +1080,7 @@ describe('PlanEditorView (F5, UC-05)', () => {
     expect(tile(w, 'ZZ102').classes()).toContain('has-violation');
     expect(w.find('[data-test="checking"]').exists()).toBe(false);
     expect(w.findAll('.trow.stale')).toHaveLength(0);
-    expect(w.get('.issues-panel').attributes('aria-busy')).toBe('false');
+    expect(w.get('[data-test="issues-panel"]').attributes('aria-busy')).toBe('false');
   });
 
   it('identifies the previous results when a re-check fails and clears the label after retry', async () => {
@@ -1060,7 +1090,7 @@ describe('PlanEditorView (F5, UC-05)', () => {
     await flushPromises();
     expect(w.get('[data-test="issues-failed"]').text()).toContain('Chưa kiểm tra được lộ trình.');
     expect(w.find('[data-test="checking"]').exists()).toBe(false);
-    expect(w.get('.issues-panel').attributes('aria-busy')).toBe('false');
+    expect(w.get('[data-test="issues-panel"]').attributes('aria-busy')).toBe('false');
     expect(w.get('[data-test="estimate"]').text()).toContain('Kết quả lần kiểm tra trước');
     expect(w.get('[data-test="issues-failed"]').text()).toContain('kết quả lần trước');
 
@@ -1549,7 +1579,7 @@ describe('PlanEditorView (F5, UC-05)', () => {
         ],
       });
       const strip = w.get('[data-test="status-strip"]');
-      expect(strip.get('[data-test="estimate"]').text()).toBe('Đủ các yêu cầu đã kiểm tra được1 mục chưa kiểm tra được');
+      expect(strip.get('[data-test="estimate"]').text()).toBe('Đủ các yêu cầu đã kiểm tra được1 mục chưa có dữ liệu để kiểm tra');
       expect(w.get('[data-test="coverage-group"] .v').text()).toBe('8/8 tín chỉ · Đủ');
       expect(strip.get('[data-test="save-state"]').text()).toBe('Đã lưu');
       expect(strip.get('[data-test="estimate"]').classes()).not.toContain('bad');
@@ -1860,9 +1890,9 @@ describe('PlanEditorView (F5, UC-05)', () => {
       const audit = {
         credits: { accumulated: 9, towardTotal: 8, inProgressTowardTotal: 4, totalRequired: 20, remaining: 12, yearLevel: 1 },
         terms: [
-          { term: { year: 2025, number: 1 }, cumulativeAccumulatedCredits: 4, inProgressCourseCodes: [], attempts: [{ code: 'ZZ414', passed: true }] },
-          { term: { year: 2025, number: 2 }, cumulativeAccumulatedCredits: 9, inProgressCourseCodes: [], attempts: [{ code: 'ZZ102', passed: false }] },
-          { term: t1, cumulativeAccumulatedCredits: 9, inProgressCourseCodes: ['ZZ201'], attempts: [{ code: 'ZZ201', passed: false }] },
+          { term: { year: 2025, number: 1 }, cumulativeAccumulatedCredits: 4, cumulativeTowardTotal: 4, inProgressCourseCodes: [], attempts: [{ code: 'ZZ414', passed: true }] },
+          { term: { year: 2025, number: 2 }, cumulativeAccumulatedCredits: 9, cumulativeTowardTotal: 8, inProgressCourseCodes: [], attempts: [{ code: 'ZZ102', passed: false }] },
+          { term: t1, cumulativeAccumulatedCredits: 9, cumulativeTowardTotal: 8, inProgressCourseCodes: ['ZZ201'], attempts: [{ code: 'ZZ201', passed: false }] },
         ],
         groups: [
           {
@@ -1876,7 +1906,7 @@ describe('PlanEditorView (F5, UC-05)', () => {
       };
       const { w } = await render({ routes: { 'GET /users/me/audit': audit } });
       const past = w.get('[data-test="past"]');
-      expect(past.text()).toBe('Đã học9 tín chỉ tích lũyHK1 2025–2026 đến HK2 2025–2026ZZ414');
+      expect(past.text()).toBe('Đã học1 môn9 tín chỉ tích lũy, 8 tính vào tốt nghiệpHK1 2025–2026 đến HK2 2025–2026ZZ414Học máy thửTự chọn');
       expect(row(w, '2026-1').get('[data-test="current"]').text()).toBe('Hiện tại');
       expect(row(w, '2026-1').get('[data-test="now-ZZ201"]').text()).toBe('ZZ2013 tín chỉGiải thuật thửCốt lõiĐang học');
       expect(row(w, '2026-1').find('[data-test="now-ZZ201"]').attributes('draggable')).toBeUndefined();
@@ -1901,8 +1931,8 @@ describe('PlanEditorView (F5, UC-05)', () => {
       const audit = {
         credits: { accumulated: 17, towardTotal: 17, inProgressTowardTotal: 0, totalRequired: 20, remaining: 3, yearLevel: 1 },
         terms: [
-          { term: { year: 2025, number: 1 }, cumulativeAccumulatedCredits: 4, inProgressCourseCodes: [], attempts: [{ code: 'ZZ414', passed: true }] },
-          { term: { year: 2025, number: 2 }, cumulativeAccumulatedCredits: 9, inProgressCourseCodes: [], attempts: [{ code: 'ZZ102', passed: true }] },
+          { term: { year: 2025, number: 1 }, cumulativeAccumulatedCredits: 4, cumulativeTowardTotal: 4, inProgressCourseCodes: [], attempts: [{ code: 'ZZ414', passed: true }] },
+          { term: { year: 2025, number: 2 }, cumulativeAccumulatedCredits: 9, cumulativeTowardTotal: 8, inProgressCourseCodes: [], attempts: [{ code: 'ZZ102', passed: true }] },
           { term: t1, cumulativeAccumulatedCredits: 13, inProgressCourseCodes: [], attempts: [{ code: 'ZZ300', passed: true }] },
           { term: { year: 2026, number: 2 }, cumulativeAccumulatedCredits: 17, inProgressCourseCodes: [], attempts: [{ code: 'ZZ500', passed: true }] },
         ],
@@ -1918,12 +1948,12 @@ describe('PlanEditorView (F5, UC-05)', () => {
         ],
       };
       const { w } = await render({ routes: { 'GET /users/me/audit': audit } });
-      expect(w.get('[data-test="past"]').text()).toBe('Đã học9 tín chỉ tích lũyHK1 2025–2026 đến HK2 2025–2026ZZ414ZZ102');
+      expect(w.get('[data-test="past"]').text()).toBe('Đã học2 môn9 tín chỉ tích lũy, 8 tính vào tốt nghiệpHK1 2025–2026 đến HK2 2025–2026ZZ414Học máy thửTự chọnZZ102Cấu trúc thửCốt lõi');
     });
 
     it('labels each tile with its group, names the problem on one with a violation, and filters the tray by group', async () => {
       const { w } = await render();
-      expect(tile(w, 'ZZ101').get('[data-test="tile-group"]').text()).toBe('Cốt lõi');
+      expect(tile(w, 'ZZ101').get('[data-test="tile-group"]').text()).toBe('Kiến thức Computer Science (A): bắt buộc');
       expect(tile(w, 'ZZ101').find('[data-test="tile-warning"]').exists()).toBe(false);
       expect(tile(w, 'ZZ102').get('[data-test="tile-warning"]').text()).toContain('Thiếu môn tiên quyết');
       expect(w.findAll('.pcourse:not(.slot) .course-code').map((k) => k.text())).toEqual(['ZZ201', 'ZZ414']);
@@ -1950,7 +1980,7 @@ describe('PlanEditorView (F5, UC-05)', () => {
       const { w, sent } = await render();
       const lock = w.get('[data-test="lock"]');
       await lock.trigger('click');
-      expect(lock.attributes('aria-pressed')).toBe('true');
+      expect(lock.text()).toBe('Mở khóa');
       expect(w.get('[data-test="locked-note"]').text()).toBe('Lộ trình đang khóa.');
       await press(tile(w, 'ZZ101'));
       await hover(row(w, '2026-2'));
@@ -1964,7 +1994,7 @@ describe('PlanEditorView (F5, UC-05)', () => {
       expect(w.get('[data-test="undo"]').attributes('disabled')).toBeDefined();
       wrapper!.unmount();
       const again = await render();
-      expect(again.w.get('[data-test="lock"]').attributes('aria-pressed')).toBe('true');
+      expect(again.w.get('[data-test="lock"]').text()).toBe('Mở khóa');
       await again.w.get('[data-test="lock"]').trigger('click');
       await tile(again.w, 'ZZ101').trigger('keydown', { key: 'Delete' });
       await flushPromises();

@@ -1,6 +1,6 @@
 import type { Lang } from '../../locale.js';
 import type { ImportFileType } from '../api.js';
-import { MAX_MIB, maxAllRecords, maxRecords } from './shared.js';
+import { MAX_SIZE, maxAllRecords, maxRecords } from './shared.js';
 
 export interface ImportMessages {
   heading: string;
@@ -10,10 +10,6 @@ export interface ImportMessages {
   programsFailed: string;
   noPrograms: string;
   noCohort: string;
-  template: string;
-  copyHeader: string;
-  headerCopied: string;
-  headerNotCopied: string;
   downloadTemplate: string;
   file: string;
   fileHint: string;
@@ -56,18 +52,14 @@ export const IMPORT_MESSAGES: Record<Lang, ImportMessages> = {
     programsFailed: 'Chưa tải được các chương trình bạn quản trị.',
     noPrograms: 'Bạn chưa quản trị chương trình nào.',
     noCohort: 'Chương trình này chưa có khóa nào để nhập vào.',
-    template: 'Dòng đầu của tệp',
-    copyHeader: 'Chép tiêu đề',
-    headerCopied: 'Đã chép tiêu đề.',
-    headerNotCopied: 'Chưa chép được. Tiêu đề đã được chọn: bấm Ctrl+C để chép.',
     downloadTemplate: 'Tải tệp mẫu',
     file: 'Thả tệp CSV vào đây hoặc chọn tệp',
-    fileHint: `CSV UTF-8, tối đa ${MAX_MIB}`,
+    fileHint: `CSV, tối đa ${MAX_SIZE}`,
     notUtf8: 'Tệp này không phải văn bản UTF-8. Lưu lại tệp dưới dạng “CSV UTF-8” rồi chọn lại. Chưa gửi gì.',
     sampleRows: 'Tệp vẫn còn các dòng ví dụ (ZZ101, ZZ102). Xóa chúng rồi chọn lại tệp.',
     notCsv: 'Đây không phải tệp CSV. Hãy chọn tệp có đuôi .csv.',
     unreadable: 'Chưa đọc được tệp này. Chọn lại tệp. Chưa gửi gì.',
-    tooBig: (size) => `Tệp nặng ${size}, quá ${MAX_MIB}. Chia thành nhiều tệp nhỏ hơn. Chưa gửi gì.`,
+    tooBig: (size) => `Tệp nặng ${size}, quá ${MAX_SIZE}. Chia thành nhiều tệp nhỏ hơn. Chưa gửi gì.`,
     tooMany: (count) => `Tệp có ${count} bản ghi, quá ${maxRecords('vi')}. Chia thành nhiều tệp nhỏ hơn. Chưa gửi gì.`,
     tooManyInAll: (count) => `Tệp có ${count} bản ghi, kể cả bản ghi trống, quá ${maxAllRecords('vi')}. Xóa các bản ghi trống, như các dòng chỉ có dấu phẩy hoặc dấu cách. Chưa gửi gì.`,
     preview: 'Xem trước',
@@ -100,18 +92,14 @@ export const IMPORT_MESSAGES: Record<Lang, ImportMessages> = {
     programsFailed: 'Could not load the programs you administer.',
     noPrograms: 'You administer no program yet.',
     noCohort: 'This program has no cohort to import into yet.',
-    template: 'First line of the file',
-    copyHeader: 'Copy the header',
-    headerCopied: 'Copied the header.',
-    headerNotCopied: 'Could not copy it. The header is selected: press Ctrl+C to copy it.',
     downloadTemplate: 'Download a template',
     file: 'Drop a CSV file here or choose one',
-    fileHint: `UTF-8 CSV, up to ${MAX_MIB}`,
+    fileHint: `CSV, up to ${MAX_SIZE}`,
     notUtf8: 'This file is not UTF-8 text. Save it again as “CSV UTF-8”, then choose it again. Nothing was sent.',
     sampleRows: 'The file still has the example rows (ZZ101, ZZ102). Delete them and choose the file again.',
     notCsv: 'This is not a CSV file. Choose a file that ends in .csv.',
     unreadable: 'Could not read this file. Choose it again. Nothing was sent.',
-    tooBig: (size) => `The file is ${size}, over ${MAX_MIB}. Split it into smaller files. Nothing was sent.`,
+    tooBig: (size) => `The file is ${size}, over ${MAX_SIZE}. Split it into smaller files. Nothing was sent.`,
     tooMany: (count) => `The file has ${count} records, over ${maxRecords('en')}. Split it into smaller files. Nothing was sent.`,
     tooManyInAll: (count) => `The file has ${count} records, empty ones included, over ${maxAllRecords('en')}. Delete the empty records, such as lines of only commas or spaces. Nothing was sent.`,
     preview: 'Preview',

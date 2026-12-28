@@ -3,7 +3,7 @@ import type { Locator, Page, ViewportSize } from '@playwright/test';
 import { createAccessRecipient, makeAdmin, withFixtureDatabase } from './admin-journeys.ts';
 import { API_URL } from './environment.mjs';
 import { expect, test } from './fixtures.ts';
-import { addCourse, importTranscript, openPlan, saveTranscript, settle, sharePlan, signUp, signUpAndOnboard, syntheticAccount } from './journeys.ts';
+import { addCourse, csvHeader, importTranscript, openPlan, saveTranscript, settle, sharePlan, signUp, signUpAndOnboard, syntheticAccount } from './journeys.ts';
 
 const WCAG_21_AA_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 const BEST_PRACTICE_RULES = [
@@ -220,7 +220,7 @@ async function toStep(page: Page, target: number): Promise<void> {
 }
 
 async function uploadCsv(page: Page, rows: string[]): Promise<void> {
-  const header = await page.getByTestId('import-header').inputValue();
+  const header = await csvHeader(page);
   await page.getByTestId('import-file').setInputFiles({ name: 'synthetic.csv', mimeType: 'text/csv', buffer: Buffer.from(`${[header, ...rows].join('\n')}\n`) });
 }
 
@@ -280,6 +280,7 @@ test('onboarding steps', async ({ page }) => {
   await checkScreens(page, [
     { name: 'onboarding step 1', url: '/onboarding', ready: onboarding },
     { name: 'onboarding step 1, other programs open', url: '/onboarding', ready: onboarding, open: async (p) => {
+      await p.getByTestId('not-listed-choice').click();
       await p.locator('[data-test="not-offered"] summary').click();
       await expect(p.getByTestId('not-offered')).toHaveAttribute('open', '');
     } },
@@ -287,6 +288,7 @@ test('onboarding steps', async ({ page }) => {
     { name: 'onboarding step 1, program not listed', url: '/onboarding', ready: onboarding, open: async (p) => { await p.getByTestId('not-listed-choice').click(); await shows(p.getByTestId('not-listed')); } },
     { name: 'onboarding step 2', url: '/onboarding', ready: onboarding, open: (p) => toStep(p, 2) },
     { name: 'onboarding step 2, no answer', url: '/onboarding', ready: onboarding, open: async (p) => { await toStep(p, 2); await wizardNext(p).click(); await missing(p); } },
+    { name: 'onboarding step 2, year not listed', url: '/onboarding', ready: onboarding, open: async (p) => { await toStep(p, 2); await p.getByTestId('year-not-listed-choice').click(); await shows(p.getByTestId('not-listed')); } },
     { name: 'onboarding step 3', url: '/onboarding', ready: onboarding, open: (p) => toStep(p, 3) },
     { name: 'onboarding step 3, term list open', url: '/onboarding', ready: onboarding, open: async (p) => { await toStep(p, 3); await p.getByRole('combobox').first().click(); await shows(p.getByRole('listbox')); } },
     { name: 'onboarding step 4', url: '/onboarding', ready: onboarding, open: (p) => toStep(p, 4) },
@@ -317,7 +319,7 @@ test('student screens', async ({ page }) => {
     await p.getByRole('button', { name: 'Generate plan', exact: true }).click();
     await shows(p.getByTestId('generated-preview'));
   };
-  const retakeHeading = (p: Page) => p.getByRole('heading', { level: 3, name: /^CS251\b/ });
+  const retakeHeading = (p: Page) => p.getByRole('heading', { level: 3, name: /\bCS251$/ });
   const retakeAttempts = (p: Page) => p.getByTestId('grade-course').filter({ has: retakeHeading(p) }).locator('details');
   const grades: Screen = {
     name: 'grades with a retake',
@@ -360,7 +362,7 @@ test('student screens', async ({ page }) => {
       await p.getByLabel('Grades table text').fill('2024-1\tCS252\tSynthetic course\t4\t7.5');
     } },
     { name: 'explorer', url: '/explorer', ready: byTestId('group') },
-    { name: 'explorer course drawer', url: '/explorer', ready: byTestId('group'), open: async (p) => { await p.getByTestId('course-CS251').first().click(); await shows(dialog(p)); } },
+    { name: 'explorer course drawer', url: '/explorer', ready: byTestId('group'), open: async (p) => { await p.getByLabel('Search courses').fill('CS251'); await p.getByTestId('course-CS251').first().click(); await shows(dialog(p)); } },
     PLAN_LIST,
     { name: 'plan editor', url: planUrl, ready: byTestId('share-plan') },
     { name: 'plan share dialog', url: planUrl, ready: byTestId('share-plan'), open: opens('share-plan') },
@@ -374,6 +376,7 @@ test('student screens', async ({ page }) => {
     { name: 'advisor', url: '/advisor', ready: byTestId('consent') },
     { name: 'guides, signed in', url: '/guides', ready: byTestId('guide-zz-six-months') },
     { name: 'settings', url: '/settings', ready: byTestId('sessions') },
+    { name: 'settings, staff access open', url: '/settings', ready: byTestId('sessions'), open: async (p) => { await p.locator('[data-test="staff-access"] summary').click(); await shows(p.getByTestId('user-id')); } },
     { name: 'settings delete dialog', url: '/settings', ready: byTestId('sessions'), open: async (p) => {
       await p.getByRole('button', { name: 'Delete account', exact: true }).click();
       await shows(alertDialog(p));
@@ -437,10 +440,11 @@ test('program admin: curriculum and group-link import', async ({ page }) => {
   const group = (p: Page) => p.locator(`[data-test="group-row"][data-group-name="${attributeValue(groupName)}"]`);
   const panel = (p: Page) => p.getByTestId('group-panel');
   const openGroup = async (p: Page) => { await group(p).getByTestId('group-open').click(); await shows(panel(p).getByTestId('course-row')); };
-  const inPanel = (testId: string) => async (p: Page) => {
+  const inPanel = (testId: string, ruleDialog: string) => async (p: Page) => {
     await openGroup(p);
-    await panel(p).getByTestId('course-row').first().getByTestId(testId).click();
-    await shows(dialog(p));
+    await panel(p).getByTestId('course-open').first().click();
+    await p.getByTestId('course-drawer').getByTestId(testId).click();
+    await shows(p.getByTestId(ruleDialog));
   };
 
   await checkScreens(page, [
@@ -464,20 +468,22 @@ test('program admin: curriculum and group-link import', async ({ page }) => {
       await shows(panel(p).getByRole('alert'));
     } },
     { name: 'admin curriculum group options dialog', url: CURRICULUM, ready: curriculumSection, open: async (p) => { await openGroup(p); await panel(p).getByTestId('edit-options').click(); await shows(dialog(p)); } },
-    { name: 'admin curriculum prerequisites dialog', url: CURRICULUM, ready: curriculumSection, open: inPanel('edit-prerequisites') },
+    { name: 'admin curriculum prerequisites dialog', url: CURRICULUM, ready: curriculumSection, open: inPanel('edit-prerequisites', 'prerequisites-dialog') },
     { name: 'admin curriculum prerequisites dialog, error', url: CURRICULUM, ready: curriculumSection, open: async (p) => {
-      await inPanel('edit-prerequisites')(p);
-      await dialog(p).getByTestId('prerequisite-state-list').check();
-      await dialog(p).getByTestId('prerequisite-codes').fill('');
-      await dialog(p).getByTestId('dialog-save').click();
-      await shows(invalidIn(dialog(p)));
+      await inPanel('edit-prerequisites', 'prerequisites-dialog')(p);
+      const rule = p.getByTestId('prerequisites-dialog');
+      await rule.getByTestId('prerequisite-state-list').check();
+      await rule.getByTestId('prerequisite-codes').fill('');
+      await rule.getByTestId('dialog-save').click();
+      await shows(invalidIn(rule));
     } },
-    { name: 'admin curriculum offering terms dialog', url: CURRICULUM, ready: curriculumSection, open: inPanel('edit-terms') },
+    { name: 'admin curriculum offering terms dialog', url: CURRICULUM, ready: curriculumSection, open: inPanel('edit-terms', 'terms-dialog') },
     { name: 'admin curriculum registration rule dialog', url: CURRICULUM, ready: curriculumSection, open: async (p) => {
-      await inPanel('edit-registration')(p);
-      await dialog(p).getByTestId('has-earliest').check();
-      await dialog(p).getByTestId('has-credit-minimum').check();
-      await shows(dialog(p).getByTestId('credits'));
+      await inPanel('edit-registration', 'registration-dialog')(p);
+      const rule = p.getByTestId('registration-dialog');
+      await rule.getByTestId('has-earliest').check();
+      await rule.getByTestId('has-credit-minimum').check();
+      await shows(rule.getByTestId('credits'));
     } },
     { name: 'admin curriculum remove-course confirmation', url: CURRICULUM, ready: curriculumSection, open: async (p) => {
       await openGroup(p);
@@ -554,10 +560,10 @@ test('catalog maintainer: course dialogs and catalog import', async ({ page }) =
       await shows(dialog(p).getByTestId('impact-review'));
     } },
     { name: 'admin catalog delete confirmation', url: CATALOG, ready: catalogSection, open: async (p) => { await course(p); await p.getByTestId('catalog-delete').click(); await shows(alertDialog(p)); } },
-    { name: 'admin import, catalog', url: IMPORT, ready: byTestId('import-header') },
-    { name: 'admin import catalog preview, valid rows', url: IMPORT, ready: byTestId('import-header'), open: (p) =>
+    { name: 'admin import, catalog', url: IMPORT, ready: byTestId('import-template') },
+    { name: 'admin import catalog preview, valid rows', url: IMPORT, ready: byTestId('import-template'), open: (p) =>
       previewCsv(p, [`PA5A11Y01,${csvCell('Học phần thử a11y')},${csvCell('Synthetic a11y course')},3,30,0,0,0`, updateRow], 'import-row') },
-    { name: 'admin import catalog preview, row errors', url: IMPORT, ready: byTestId('import-header'), open: (p) =>
+    { name: 'admin import catalog preview, row errors', url: IMPORT, ready: byTestId('import-template'), open: (p) =>
       previewCsv(p, ['PA5INVALID,Synthetic course,,minus one,30,0,0,0', 'bad code!,Synthetic course,,3,0,0,0,0'], 'import-error') },
   ]);
 });

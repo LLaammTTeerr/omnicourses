@@ -15,6 +15,7 @@ interface TranscriptMessages {
   leaveDiscard: string;
   loadFailed: string;
   rowsCount: (rows: number) => string;
+  credits: (credits: string) => string;
   toFix: (rows: number) => string;
   ready: string;
   unchanged: string;
@@ -72,6 +73,7 @@ export const TRANSCRIPT_MESSAGES: Record<Lang, TranscriptMessages> = {
     leaveDiscard: 'Bỏ và rời trang',
     loadFailed: 'Chưa tải được bảng điểm.',
     rowsCount: (rows) => `${rows} môn`,
+    credits: (credits) => `${credits} TC`,
     toFix: (rows) => `${rows} môn cần sửa`,
     ready: 'chưa lưu',
     unchanged: 'chưa có thay đổi',
@@ -135,6 +137,7 @@ export const TRANSCRIPT_MESSAGES: Record<Lang, TranscriptMessages> = {
     leaveDiscard: 'Discard and leave',
     loadFailed: 'Could not load your transcript.',
     rowsCount: (rows) => `${rows} course${rows === 1 ? '' : 's'}`,
+    credits: (credits) => `${credits} cr`,
     toFix: (rows) => `${rows} to fix`,
     ready: 'not saved yet',
     unchanged: 'no changes',
@@ -154,7 +157,7 @@ export const TRANSCRIPT_MESSAGES: Record<Lang, TranscriptMessages> = {
     full: 'A transcript has at most 300 rows.',
     columns: { term: 'Term', courseCode: 'Code', courseName: 'Course', credits: 'Credits', result: 'Result', grade: 'Grade (out of 10)', remove: 'Remove' },
     term: (year, number) => termName({ year, number }, 'en'),
-    results: { graded: 'Graded', in_progress: 'In progress', exempt: 'Exempt', pass: 'Pass', fail: 'Fail' },
+    results: { graded: 'Graded', in_progress: 'In progress', exempt: 'Exempt', pass: 'Pass', fail: 'Failed' },
     pickResult: 'Pick a result',
     rowLabel: (n, code) => `row ${n}${code ? ` (${code})` : ''}`,
     fieldLabel: (field, row) => `${field}, ${row}`,

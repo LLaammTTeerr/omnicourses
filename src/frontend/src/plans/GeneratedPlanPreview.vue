@@ -1,25 +1,26 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useAsyncLoad } from '../async-load.js';
+import type { DegreeAudit } from '../audit/api.js';
 import { fetchCurriculum } from '../curriculum/api.js';
 import { courseName, groupColour, localGroupName } from '../curriculum/present.js';
-import { groupShort } from '../groups.js';
 import { useLocale, useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
 import { termKey, termName, weekOneOf, type Term } from '../terms.js';
 import type { GeneratedPlacement, GeneratedPlan, GeneratePlanBody, GoalNotMet, LeftOut, PlacementReasonCode, PlanIssue } from './api.js';
 import { GENERATOR_MESSAGES } from './generator-messages.js';
 import { compareTerms } from './board.js';
+import CreditBar from './CreditBar.vue';
 import { termsAfterTarget } from './generator.js';
 import IssueCard from './IssueCard.vue';
 import IssueCounts from './IssueCounts.vue';
 import { capOf, meter } from './issue-view.js';
 import { PLANNER_MESSAGES, type IssueContext } from './messages.js';
 import PlanBoard, { type BoardTerm, type BoardTile } from './PlanBoard.vue';
-import { courseMap } from './present.js';
+import { courseMap, earnedCredits } from './present.js';
 import UnknownIssueList from './UnknownIssueList.vue';
 
-const props = defineProps<{ plan: GeneratedPlan; goal: GeneratePlanBody }>();
+const props = defineProps<{ plan: GeneratedPlan; goal: GeneratePlanBody; audit?: DegreeAudit | null }>();
 const locale = useLocale();
 const m = useMessages(GENERATOR_MESSAGES);
 const planner = useMessages(PLANNER_MESSAGES);
@@ -30,13 +31,14 @@ const { data: curriculum } = useAsyncLoad(
 const catalog = computed(() => courseMap(curriculum.value?.requirementGroups ?? []));
 const nameOf = (term: Term) => termName(term, locale.lang);
 const groupNames = computed(() => new Map(props.plan.check.coverage.groups.map((group) => [group.id, localGroupName(group, locale.lang)])));
-const minimumNames = computed(() => new Map(props.plan.check.coverage.combinedMinimums.map((minimum) => [minimum.id, minimum.name])));
+const earned = computed(() => (props.audit && props.audit.curriculumCode === curriculum.value?.code ? earnedCredits(props.audit).total : null));
 const groupName = (id: string | null) => groupNames.value.get(id ?? '') ?? planner.value.slotGroupUnknown;
 const late = computed(() => termsAfterTarget(props.goal.targetGraduationTerm, props.plan.estimatedGraduationTerm));
 
 const loads = computed(() => new Map(props.plan.check.terms.map((load) => [termKey(load.term), load])));
 const ROUTINE_REASONS: ReadonlySet<PlacementReasonCode> = new Set(['compulsory', 'group_elective']);
 const heading = ref<HTMLHeadingElement | null>(null);
+const checkHeading = ref<HTMLHeadingElement | null>(null);
 defineExpose({ focus: () => heading.value?.focus() });
 
 const groups = computed(() => new Map(props.plan.check.coverage.groups.map((group) => [group.id, group])));
@@ -50,10 +52,11 @@ function boardTile(placement: GeneratedPlacement, position: number, term: Term):
   const issues = props.plan.check.issues.filter((issue) => issue.kind !== 'unknown' && issue.position === position && issue.term && compareTerms(issue.term, term) === 0);
   return {
     hook: 'generated-placement',
-    code: slot ? (group ? groupShort(group, locale.lang) : planner.value.electives) : (placement.courseCode ?? '?'),
+    code: slot ? planner.value.electives : (placement.courseCode ?? '?'),
     name: slot ? groupName(placement.requirementGroupId ?? null) : course ? courseName(course.course, locale.lang) : null,
     credits: slot ? (placement.credits ?? null) : (course?.course.credits ?? null),
     group,
+    groupName: slot || !course ? null : localGroupName(course.group, locale.lang),
     vacant: slot,
     issues,
     why,
@@ -94,7 +97,7 @@ const issues = computed(() => ({
 }));
 const listed = computed(() => [...issues.value.violation, ...issues.value.flag]);
 const issueContext: IssueContext = {
-  requirementName: (issue) => groupNames.value.get(issue.requirementGroupId ?? '') ?? minimumNames.value.get(issue.combinedMinimumId ?? '') ?? null,
+  requirementName: (issue) => groupNames.value.get(issue.requirementGroupId ?? '') ?? (issue.combinedMinimumId ? planner.value.together : null),
 };
 const issueText = (issue: PlanIssue) => planner.value.issue[issue.code](issue, issueContext);
 const issuePlace = (issue: PlanIssue) => issue.term ? nameOf(issue.term) : null;
@@ -139,6 +142,9 @@ function leftOutText({ reason, courseCode, requirementGroupId }: LeftOut): strin
           <li>{{ m.termsLeft(board.length) }}</li>
           <li v-if="filledLoads.length">{{ m.creditsPerTerm(Math.min(...filledLoads), Math.max(...filledLoads)) }}</li>
         </ul>
+        <button v-if="listed.length" class="attention press" type="button" data-test="generator-attention" @click="checkHeading?.focus()">
+          <IssueCounts :count="(kind) => (kind === 'unknown' ? 0 : issues[kind].length)" />
+        </button>
       </div>
       <div class="answer-acts"><slot name="actions" /></div>
     </header>
@@ -153,17 +159,14 @@ function leftOutText({ reason, courseCode, requirementGroupId }: LeftOut): strin
       </div>
     </section>
 
-    <p v-if="!board.length" class="nothing">{{ m.noPlacements }}</p>
-    <PlanBoard v-else :terms="board" id-prefix="generated" />
-
     <div class="details">
       <section class="card detail" aria-labelledby="generated-check">
-        <h3 id="generated-check">{{ m.checkHeading }}</h3>
+        <h3 id="generated-check" ref="checkHeading" tabindex="-1">{{ m.checkHeading }}</h3>
         <ul class="plain verdict">
           <li data-test="generator-verdict">{{ planner.graduation[plan.check.coverage.graduation] }}</li>
           <li v-if="plan.emptyTerms.length" data-test="empty-terms">{{ m.emptyTerms(plan.emptyTerms.map(nameOf)) }}</li>
         </ul>
-        <IssueCounts v-if="listed.length" :count="(kind) => issues[kind].length" />
+        <CreditBar :coverage="plan.check.coverage" :earned="earned" data-test="generated-credits" />
         <ul v-if="listed.length" class="issue-list">
           <IssueCard v-for="(issue, index) in listed" :key="index" :issue="issue" :text="issueText(issue)" :place="issuePlace(issue)" />
         </ul>
@@ -179,6 +182,9 @@ function leftOutText({ reason, courseCode, requirementGroupId }: LeftOut): strin
         </ul>
       </section>
     </div>
+
+    <p v-if="!board.length" class="nothing">{{ m.noPlacements }}</p>
+    <PlanBoard v-else :terms="board" id-prefix="generated" />
   </div>
 </template>
 
@@ -189,6 +195,10 @@ function leftOutText({ reason, courseCode, requirementGroupId }: LeftOut): strin
 .answer h2 { font-size: var(--fs-2xl); line-height: 1.25; }
 .answer h2:focus { outline: none; }
 .answer-acts { display: flex; gap: 8px; }
+.attention { margin-top: 8px; padding: 0; border: 0; border-radius: var(--r-pill); background: none; font: inherit; cursor: pointer; }
+.attention:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; }
+.detail h3 { scroll-margin-top: 140px; }
+.detail h3:focus { outline: none; }
 .figures { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0 16px; font-size: var(--fs-md); color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .plain { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: var(--fs-md); color: var(--ink-2); overflow-wrap: anywhere; }
 .plain small { font-size: var(--fs-sm); color: var(--ink-3); }

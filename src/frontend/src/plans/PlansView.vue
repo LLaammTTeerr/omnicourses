@@ -127,7 +127,7 @@ function focusAfterDelete(position: number): void {
 function previewOf(plan: PlanListItem): { span: string | null; counts: string[] } {
   const { firstTerm, lastTerm, termCount, courseCount, slotCount } = plan.preview;
   if (!firstTerm || !lastTerm) return { span: null, counts: [m.value.previewEmpty] };
-  const counts = [m.value.termCount(termCount), m.value.courseCount(courseCount), ...(slotCount ? [m.value.slotCount(slotCount)] : [])];
+  const counts = [...(termCount > 1 ? [m.value.termCount(termCount)] : []), m.value.courseCount(courseCount), ...(slotCount ? [m.value.slotCount(slotCount)] : [])];
   return { span: m.value.previewSpan(termName(firstTerm, locale.lang), termName(lastTerm, locale.lang)), counts };
 }
 
@@ -146,7 +146,7 @@ usePageTitle(() => m.value.title);
     <header class="page-head">
       <h1 ref="heading" tabindex="-1">{{ m.title }}</h1>
       <div class="head-actions">
-        <RouterLink v-if="program" class="btn" :to="{ name: 'plan-generate' }" data-test="generate-plan"><Icon name="flag" size="sm" />{{ m.generate }}</RouterLink>
+        <RouterLink v-if="program && !startsHere" class="btn" :to="{ name: 'plan-generate' }" data-test="generate-plan"><Icon name="flag" size="sm" />{{ m.generate }}</RouterLink>
         <button v-if="!startsHere" ref="newPlanButton" class="btn primary" type="button" :disabled="!program || status !== 'loaded' || busy" data-test="new-plan" @click="openNaming(null, $event)">
           <Icon name="plus" size="sm" />{{ m.newPlan }}
         </button>
@@ -176,6 +176,7 @@ usePageTitle(() => m.value.title);
         <div v-if="plans.length === 0" class="card" data-test="empty">
           <EmptyState icon="columns" :title="m.empty" as="h2">
             <button v-if="startsHere" ref="newPlanButton" class="btn primary" type="button" :disabled="busy" data-test="new-plan" @click="openNaming(null, $event)">{{ m.create }}</button>
+            <RouterLink v-if="startsHere" class="btn" :to="{ name: 'plan-generate' }" data-test="generate-plan"><Icon name="flag" size="sm" />{{ m.generate }}</RouterLink>
           </EmptyState>
         </div>
       </StatusRegion>

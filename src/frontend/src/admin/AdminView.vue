@@ -28,6 +28,8 @@ onMounted(check);
 const retryCheck = runThenFocus(check, title);
 
 const sections = computed(() => ADMIN_SECTIONS.filter((section) => opens(section, access.holds)));
+const TABS_IN_A_ROW = 3;
+const phoneColumns = computed(() => (sections.value.length === 4 ? 2 : Math.min(sections.value.length, TABS_IN_A_ROW)));
 const wanted = computed(() => ADMIN_SECTIONS.find((section) => section.route === route.name) ?? null);
 const denied = computed(() => (wanted.value && !opens(wanted.value, access.holds) ? wanted.value : null));
 const deniedNames = computed(() => (denied.value ? m.value.anyOf(denied.value.permissions.map((permission) => m.value.permissions[permission])) : ''));
@@ -98,7 +100,7 @@ usePageTitle(() => m.value.title);
         <RouterLink class="btn" :to="{ name: 'settings', hash: '#profile' }">{{ m.openSettings }}</RouterLink>
       </section>
       <template v-else>
-        <nav v-if="sections.length" class="seg admin-tabs" :aria-label="m.sections" data-test="admin-tabs" @focusin="showWholeSectionLink">
+        <nav v-if="sections.length" class="seg admin-tabs" :style="{ '--tab-columns': phoneColumns }" :aria-label="m.sections" data-test="admin-tabs" @focusin="showWholeSectionLink">
           <RouterLink v-for="section in sections" :key="section.id" :to="{ name: section.route }" :data-test="`admin-tab-${section.id}`">
             {{ m.sectionNames[section.id] }}
           </RouterLink>
@@ -145,9 +147,8 @@ usePageTitle(() => m.value.title);
   :deep(.link-form .field) { flex: 1 1 100%; }
 }
 @media (max-width: 760px) {
-  .admin-tabs { --touch-target: 44px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); justify-self: stretch; }
-  .admin-tabs a { min-height: var(--touch-target); justify-content: center; text-align: center; }
-  .admin-tabs a:only-child { grid-column: 1 / -1; }
+  .admin-tabs { --touch-target: 44px; display: grid; grid-template-columns: repeat(var(--tab-columns), minmax(0, 1fr)); justify-self: stretch; }
+  .admin-tabs a { min-height: var(--touch-target); padding-inline: 8px; justify-content: center; text-align: center; }
   :deep(.admin-cards thead) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   :deep(.admin-cards thead .sort) { visibility: hidden; }
   :deep(.admin-cards), :deep(.admin-cards tbody) { display: block; }

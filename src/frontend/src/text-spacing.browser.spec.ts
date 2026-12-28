@@ -6,6 +6,7 @@ import { ACCESS_MANAGER, accessPrograms, adminPrograms, curriculum, grants, NO_G
 import { createOmniCourseApp } from './app.js';
 import { course as auditCourse, degreeAudit, group } from './audit/testing/fixtures.js';
 import { ADVISOR_MESSAGES } from './advisor/messages.js';
+import { DASHBOARD_MESSAGES } from './dashboard/messages.js';
 import { CONSENTED } from './advisor/testing/fixtures.js';
 import { calendar, event } from './calendar/testing/fixtures.js';
 import { SESSION_STORAGE_KEY } from './auth/store.js';
@@ -187,7 +188,7 @@ describe('text spaced as wide as WCAG 2.2 SC 1.4.12 lets a reader set it', () =>
   describe.each(WIDTHS)('on the dashboard at %i px', (width) => {
     it.each(LANGS)('shows every attention title, group name and group key whole (%s)', async (lang) => {
       await open({ path: '/dashboard', lang, width, routes: STUDENT_ROUTES });
-      await expect.poll(() => document.querySelector('.db-attn .tl span')?.textContent).toBe(String(PLAN_VIOLATIONS));
+      await expect.poll(() => document.querySelector('.db-attn .tl span')?.textContent).toBe(DASHBOARD_MESSAGES[lang].problems(PLAN_VIOLATIONS));
       await expect.poll(() => all('[data-test="group"]').length).toBe(AUDIT.groups.length);
       await document.fonts.ready;
 
@@ -221,14 +222,14 @@ describe('text spaced as wide as WCAG 2.2 SC 1.4.12 lets a reader set it', () =>
     expectWhole(cohort.element().querySelector('.ui-select-value')!, cohort.element());
   });
 
-  it.each(WIDTHS)('fits the calendar event kind at %i px', async (width) => {
+  it.each(WIDTHS)('fits the calendar event title at %i px', async (width) => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-11-12T03:00:00Z'));
     const other = event({ id: 'zz-other', kind: 'other', startsOn: '2026-11-12', title: 'Synthetic event' });
     await open({ path: '/calendar', lang: 'en', width, routes: { ...STUDENT_ROUTES, 'GET /academic-calendar': calendar([other]) } });
     const card = page.getByRole('button', { name: /^Other Synthetic event/ });
     await expect.element(card).toBeVisible();
-    expectWhole(card.element().querySelector('.code span')!, card.element());
+    expectWhole(card.element().querySelector('.event-title')!, card.element());
   });
 
   it('fits the planner Add to term at desktop width', async () => {
@@ -352,7 +353,7 @@ describe('text spaced as wide as WCAG 2.2 SC 1.4.12 lets a reader set it', () =>
     expectNoSidewaysScroll();
   });
 
-  it('keeps whole words together in a Calendar week event kind on a phone', async () => {
+  it('keeps whole words together in a Calendar week event title on a phone', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-11-12T03:00:00Z'));
     const registration = event({ id: 'zz-week-registration', kind: 'registration', startsOn: '2026-11-12', title: 'Synthetic event' });
@@ -360,7 +361,7 @@ describe('text spaced as wide as WCAG 2.2 SC 1.4.12 lets a reader set it', () =>
     const card = page.getByRole('button', { name: /^Course registration Synthetic event/ });
     await expect.element(card).toBeVisible();
     await document.fonts.ready;
-    const label = card.element().querySelector('.code span')!;
+    const label = card.element().querySelector('.event-title')!;
     expectWhole(label, card.element());
     const word = document.createRange();
     for (const { 0: value, index } of label.textContent!.matchAll(/\S+/g)) {

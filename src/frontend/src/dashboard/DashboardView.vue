@@ -9,7 +9,6 @@ import ProgressBar, { type BarSegment } from '../components/ProgressBar.vue';
 import Skeleton from '../components/Skeleton.vue';
 import { localGroupName } from '../curriculum/present.js';
 import { focusOnceRendered, runThenFocus } from '../focus.js';
-import { groupClass } from '../groups.js';
 import { formatDate, LANGUAGES, useLocale, useMessages } from '../locale.js';
 import { fetchNotifications, type Notification } from '../notifications/api.js';
 import { prefersReducedMotion } from '../motion.js';
@@ -22,8 +21,9 @@ import Icon from '../shell/Icon.vue';
 import { currentTermNow, type Term } from '../terms.js';
 import { useAuth } from '../auth/store.js';
 import AuditGate from '../audit/AuditGate.vue';
+import CourseOutcome from '../audit/CourseOutcome.vue';
 import type { TermKind } from '../audit/api.js';
-import { blocksOf, calendarEnd, Dashboard, DONUT, scaleOf, segments, SPARK, SPARK_MIN_TERMS, sparkPoints, termShort, type CellState, type Colour, type CourseLine, type Row, type RowState, type SegmentKind } from './dashboard.js';
+import { barTone, blocksOf, calendarEnd, colourClass, Dashboard, DONUT, scaleOf, segments, SPARK, SPARK_MIN_TERMS, sparkPoints, termShort, type CellState, type Colour, type CourseLine, type Row, type RowState, type SegmentKind } from './dashboard.js';
 import { DASHBOARD_MESSAGES } from './messages.js';
 import { AUDIT_MESSAGES } from '../audit/messages.js';
 import { conditionAnchor, conditionLabel, useAudit } from '../audit/present.js';
@@ -128,7 +128,7 @@ const blocks = computed(() => blocksOf(snap.value?.rows ?? []));
 const rowName = (row: Row): string => (row.kind === 'together' ? m.value.together : localGroupName(row, locale.lang));
 const namesByColour = computed(() => new Map<Colour, string>((dash.value?.rows ?? []).filter((row) => row.kind === 'group').reverse().map((row) => [row.colour, localGroupName(row, locale.lang)])));
 const barOf = (state: RowState): BarSegment[] => [
-  { key: 'passed', value: state.d, tone: state.row.colour },
+  { key: 'passed', value: state.d, tone: barTone(state.row.colour) },
   { key: 'in-progress', value: state.c, tone: 'planned' },
 ];
 const creditsOf = (lines: readonly CourseLine[]): number => lines.reduce((total, line) => total + line.credits, 0);
@@ -332,9 +332,9 @@ const targetEnd = computed(() => (target.value && extras.value ? calendarEnd(ext
 const remaining = computed(() => (snap.value ? dash.value?.standingAt(snap.value.index).remaining ?? null : null));
 
 interface AttentionItem {
-  tone?: 'bad' | 'warn';
+  failedGrade?: number | null;
+  problems?: number;
   mark?: string;
-  count?: boolean;
   title: string;
   to: object;
 }
@@ -345,16 +345,16 @@ const attention = computed<AttentionItem[]>(() => {
   if (!a || !now) return [];
   const items: AttentionItem[] = [];
   const failed = now.snapshot(now.nowIndex, locale.lang).rows.filter((x) => x.row.kind === 'group').flatMap((x) => x.fail);
-  for (const c of failed) items.push({ tone: 'bad', ...(c.grade !== null && { mark: grade(c.grade) }), title: m.value.failedCourse(c.name), to: plannerTo.value });
+  for (const c of failed) items.push({ failedGrade: c.grade, title: c.name, to: plannerTo.value });
   const violations = extras.value?.issues?.issues.filter((i) => i.kind === 'violation').length ?? 0;
-  if (violations) items.push({ tone: 'bad', mark: String(violations), count: true, title: m.value.fixPlan, to: plannerTo.value });
+  if (violations) items.push({ problems: violations, title: m.value.fixPlan, to: plannerTo.value });
   const language = [...a.graduation.unmet, ...a.graduation.notChecked].find((c) => c.id === LANGUAGE_CONDITION);
   if (language) items.push({ title: language.status === 'not_met' ? m.value.noLanguageCertificate : m.value.checkLanguage, to: auditTo(conditionAnchor(language)) });
   for (const c of a.graduation.unmet.filter((c) => c.id !== LANGUAGE_CONDITION && !CHECKED_ELSEWHERE.test(c.id))) {
     items.push({ title: conditionLabel(a, c, am.value, locale.lang), to: auditTo(conditionAnchor(c)) });
   }
   const slots = now.slotCredits();
-  if (slots) items.push({ tone: 'warn', mark: m.value.cr(slots), title: m.value.chooseElectives, to: plannerTo.value });
+  if (slots) items.push({ mark: m.value.cr(slots), title: m.value.chooseElectives, to: plannerTo.value });
   for (const n of extras.value?.notifications ?? []) {
     if (n.readAt || n.links.length === 0) continue;
     const link = n.links[0]!;
@@ -413,9 +413,8 @@ onBeforeUnmount(() => {
       <div>
         <h1 ref="heading" tabindex="-1">{{ am.dashboardTitle }}</h1>
         <p v-if="auth.user" class="db-who" data-test="who">
-          <template v-for="(part, i) in [auth.user?.displayName, auth.user?.className, auth.user?.studentId].filter(Boolean)" :key="i">
-            <span v-if="i" class="sep" aria-hidden="true">·</span><span>{{ part }}</span>
-          </template>
+          <span class="person">{{ auth.user.displayName }}</span>
+          <span v-for="part in [auth.user.className, auth.user.studentId].filter(Boolean)" :key="part!">{{ part }}</span>
         </p>
       </div>
       <div v-if="dash && snap && hasTranscript" class="db-scrub-wrap">
@@ -452,7 +451,7 @@ onBeforeUnmount(() => {
                   <b>{{ short(dash.termAt(i)) }}</b>
                   <template v-if="h">
                     <span>{{ h.average !== null ? m.gpaOf(score(h.average)) : '—' }}</span>
-                    <span>{{ m.cr(h.passedCredits) }}</span>
+                    <span>{{ m.cr(h.credits) }}</span>
                   </template>
                   <span v-else class="db-now">{{ m.current }}</span>
                 </button>
@@ -490,7 +489,7 @@ onBeforeUnmount(() => {
                 <mask id="db-sweep"><circle class="sweep" cx="100" cy="100" :r="DONUT.sweepRadius" pathLength="100" transform="rotate(-90 100 100)" /></mask>
                 <g mask="url(#db-sweep)">
                   <template v-for="(s, i) in segs" :key="i">
-                    <g v-if="s.state" :class="['arc', groupClass(s.state.row.colour), { on: focus === s.state.row.key }]" :data-g="s.state.row.key">
+                    <g v-if="s.state" :class="['arc', colourClass(s.state.row.colour), { on: focus === s.state.row.key }]" :data-g="s.state.row.key">
                       <path :class="ARC_CLASS[s.kind]" :d="s.path" />
                       <path class="hit" :d="s.hit" aria-hidden="true" @click="$router.push(auditTo(s.state.row.hash))" />
                     </g>
@@ -503,7 +502,7 @@ onBeforeUnmount(() => {
                   <small>{{ rowName(centerRow.row) }}</small><b>{{ count(centerRow.d) }}</b><span>{{ centerRow.row.required === null ? m.creditUnit : m.ofCredits(centerRow.row.required) }}</span>
                 </template>
                 <template v-else>
-                  <b data-test="credits-toward-total">{{ count(snap.passed) }}</b><span>{{ m.ofCredits(a.credits.totalRequired) }}</span>
+                  <b data-test="credits-toward-total">{{ count(snap.passed) }}</b><span>{{ m.ofCredits(a.credits.totalRequired) }}</span><span v-if="remaining !== null" class="left" data-test="credits-remaining">{{ m.creditsLeft(count(remaining)) }}</span>
                 </template>
               </div>
             </div>
@@ -533,13 +532,6 @@ onBeforeUnmount(() => {
                   </svg>
                 </div>
               </div>
-              <div class="db-stat">
-                <div>
-                  <div class="k">{{ m.leftToGraduate }}</div>
-                  <div class="v"><span data-test="credits-remaining">{{ remaining === null ? '—' : count(remaining) }}</span><small v-if="remaining !== null">{{ m.creditUnit }}</small></div>
-                </div>
-                <span v-if="termCredits > 0" class="end small t3" data-test="credits-in-progress">{{ snap.live ? m.inProgressCredits(termCredits) : m.inTermCredits(termCredits) }}</span>
-              </div>
               <div v-if="snap.live && target" class="db-stat" :title="m.termSection(target, kindOf(target))" data-test="target-graduation">
                 <div>
                   <div class="k">{{ m.targetGraduation }}</div>
@@ -563,7 +555,9 @@ onBeforeUnmount(() => {
                 <div v-if="snap.live" class="db-attn">
                   <RouterLink v-for="(item, i) in attention" :key="i" :to="item.to">
                     <span class="copy"><b>{{ item.title }}</b></span>
-                    <span v-if="item.mark" :class="['chip', item.tone, { tl: item.count }]"><span>{{ item.mark }}</span></span>
+                    <CourseOutcome v-if="item.failedGrade !== undefined" status="failed" result="graded" :grade="item.failedGrade" />
+                    <span v-else-if="item.problems" class="chip bad tl"><Icon name="alert" size="sm" /><span>{{ m.problems(item.problems) }}</span></span>
+                    <span v-else-if="item.mark" class="chip">{{ item.mark }}</span>
                     <Icon name="chev" size="sm" class="chev" />
                   </RouterLink>
                 </div>
@@ -578,12 +572,14 @@ onBeforeUnmount(() => {
               <section class="card flush" aria-labelledby="db-term-title" data-test="term-card">
                 <div class="card-head">
                   <h2 id="db-term-title">{{ m.termSection(snap.term, kindOf(snap.term)) }}</h2>
-                  <span v-if="!snap.live || termCredits > 0" class="meta">{{ snap.live ? m.inProgressCredits(termCredits) : m.termMeta(snap.summary?.average == null ? '—' : score(snap.summary.average), termCredits) }}</span>
+                  <span v-if="snap.live && termCredits > 0" class="meta" data-test="credits-in-progress">{{ m.inProgressCredits(termCredits) }}</span>
+                  <span v-else-if="!snap.live" class="meta">{{ m.termMeta(snap.summary?.average == null ? '—' : score(snap.summary.average), termCredits) }}</span>
                 </div>
                 <div v-if="snap.courses.length" class="db-cur">
                   <RouterLink v-for="(c, i) in snap.courses" :key="`${c.code}-${i}`" class="row" :to="auditTo(c.rowHash)">
                     <span>{{ c.name }}</span><span class="cd">{{ c.code }}</span>
-                    <span v-if="!snap.live || !c.inProgress" :class="['gr', { chip: c.failed, bad: c.failed }]">{{ c.grade === null ? '—' : grade(c.grade) }}</span>
+                    <CourseOutcome v-if="c.failed" status="failed" result="graded" :grade="c.grade" class="gr" />
+                    <span v-else-if="!snap.live || !c.inProgress" class="gr">{{ c.grade === null ? '—' : grade(c.grade) }}</span>
                   </RouterLink>
                 </div>
                 <EmptyState v-else icon="calendar" :title="m.noCoursesThisTerm">
@@ -602,14 +598,14 @@ onBeforeUnmount(() => {
               <div class="db-groups" @mouseover="onGroupsOver" @mouseleave="onGroupsLeave">
                 <div v-for="block in blocks" :key="block[0]!.row.block" :class="{ 'db-block': block.length > 1 }">
                   <template v-for="x in block" :key="x.row.key">
-                    <div v-if="x.row.kind === 'together'" :class="['db-together', groupClass(x.row.colour), { on: focus === x.row.key }]" :data-g="x.row.key" data-test="together" :data-group="x.row.key">
+                    <div v-if="x.row.kind === 'together'" :class="['db-together', colourClass(x.row.colour), { on: focus === x.row.key }]" :data-g="x.row.key" data-test="together" :data-group="x.row.key">
                       <span class="nm">{{ m.together }}</span>
                       <ProgressBar class="bar" :label="m.together" :max="x.row.required!" :value="x.d" :segments="barOf(x)" :value-text="m.barLabel(x.d, x.c, x.left, x.row.required!)" amount="none" />
                       <span class="cnt" data-test="group-credits"><b>{{ count(x.d) }}</b>/{{ x.row.required }}</span>
                     </div>
                     <details
                       v-else
-                      :class="['db-g', groupClass(x.row.colour), { on: focus === x.row.key }]"
+                      :class="['db-g', colourClass(x.row.colour), { on: focus === x.row.key }]"
                       :data-g="x.row.key"
                       :open="open.has(x.row.key)"
                       data-test="group"
@@ -634,15 +630,15 @@ onBeforeUnmount(() => {
                       </summary>
                       <div class="db-spoil">
                         <div v-if="x.fail.length" class="db-sec">
-                          <h3><span>{{ m.failed }}</span><span>{{ m.credits(creditsOf(x.fail)) }}</span></h3>
+                          <h3><span class="chip bad"><Icon name="alert" size="sm" />{{ m.failed }}</span><span>{{ m.credits(creditsOf(x.fail)) }}</span></h3>
                           <div v-for="c in x.fail" :key="c.code" class="db-item">
-                            <span class="n">{{ c.name }}</span><span class="cd">{{ c.code }}</span><span class="v"><span class="chip bad">{{ c.grade === null ? '—' : grade(c.grade) }}</span></span>
+                            <span class="n">{{ c.name }}</span><span class="cd">{{ c.code }}</span><span class="v">{{ c.grade === null ? '—' : grade(c.grade) }}</span>
                           </div>
                         </div>
                         <div v-if="x.cur.length" class="db-sec">
                           <h3><span>{{ m.inProgress }}</span><span>{{ m.credits(x.c) }}</span></h3>
                           <div v-for="c in x.cur" :key="c.code" class="db-item">
-                            <span class="n">{{ c.name }}<span v-if="c.retaken" class="chip bad">{{ m.retake }}</span></span><span class="cd">{{ c.code }}</span><span class="v">{{ m.cr(c.credits) }}</span>
+                            <span class="n">{{ c.name }}<span v-if="c.retaken" class="chip">{{ m.retake }}</span></span><span class="cd">{{ c.code }}</span><span class="v">{{ m.cr(c.credits) }}</span>
                           </div>
                         </div>
                         <div v-for="t in x.todo" :key="`${t.term.year}-${t.term.number}`" class="db-sec">
@@ -650,14 +646,14 @@ onBeforeUnmount(() => {
                           <template v-for="(c, n) in t.lines" :key="n">
                             <div v-if="'slot' in c" class="db-item"><span class="n t3">{{ m.slot }}</span><span class="cd"></span><span class="v">{{ m.cr(c.credits) }}</span></div>
                             <div v-else class="db-item">
-                              <span class="n">{{ c.name }}<span v-if="c.retaken" class="chip bad">{{ m.retake }}</span></span><span class="cd">{{ c.code }}</span><span class="v">{{ m.cr(c.credits) }}</span>
+                              <span class="n">{{ c.name }}<span v-if="c.retaken" class="chip">{{ m.retake }}</span></span><span class="cd">{{ c.code }}</span><span class="v">{{ m.cr(c.credits) }}</span>
                             </div>
                           </template>
                         </div>
                         <div v-if="x.unplaced" class="db-sec">
                           <h3><span>{{ m.notInPlan }}</span><span>{{ m.credits(x.unplaced) }}</span></h3>
                           <div v-for="c in x.missing" :key="c.code" class="db-item" data-test="missing-course">
-                            <span class="n">{{ c.name }}<span v-if="c.retaken" class="chip bad">{{ m.retake }}</span></span><span class="cd">{{ c.code }}</span><span class="v">{{ m.cr(c.credits) }}</span>
+                            <span class="n">{{ c.name }}<span v-if="c.retaken" class="chip">{{ m.retake }}</span></span><span class="cd">{{ c.code }}</span><span class="v">{{ m.cr(c.credits) }}</span>
                           </div>
                           <RouterLink class="btn sm" :to="plannerTo" data-test="add-to-plan"><Icon name="plus" size="sm" />{{ m.addToPlan }}</RouterLink>
                         </div>
@@ -667,7 +663,7 @@ onBeforeUnmount(() => {
                             <span class="n">{{ c.name }}<span v-if="c.retaken" class="chip">{{ m.retake }}</span></span><span class="cd">{{ c.code }}</span><span class="v">{{ c.grade === null ? '—' : grade(c.grade) }}</span>
                           </div>
                         </div>
-                        <div class="db-key"><RouterLink class="link" :to="auditTo(x.row.hash)"><i></i><span>{{ localGroupName(x.row, locale.lang) }}</span><Icon name="right" size="sm" /></RouterLink></div>
+                        <div class="db-key"><RouterLink class="link" :to="auditTo(x.row.hash)"><i></i><span>{{ m.openInAudit }}</span><Icon name="right" size="sm" /></RouterLink></div>
                       </div>
                     </details>
                   </template>
@@ -699,7 +695,7 @@ onBeforeUnmount(() => {
                     </span>
                   </span>
                 </RouterLink>
-                <RouterLink class="db-term grad" :to="{ name: 'audit' }"><span class="cells"><Icon name="flag" /></span><span class="lb">{{ m.graduation }}</span></RouterLink>
+                <RouterLink class="db-term grad" :to="{ name: 'audit' }"><span class="cells"><Icon name="cap" /></span><span class="lb">{{ m.graduation }}</span></RouterLink>
               </div>
               <div v-if="unusualCells.length" class="db-terms-key">
                 <span v-for="state in unusualCells" :key="state"><i :class="state"></i>{{ m[CELL_STATUS[state]] }}</span>
@@ -713,7 +709,7 @@ onBeforeUnmount(() => {
 
     <Teleport to="body">
       <div ref="tipEl" :class="['db-tip', { show: tip.show && tipRow }]" role="tooltip" :aria-hidden="!tip.show" :style="{ transform: `translate(${tip.x}px,${tip.y}px)` }">
-        <div v-if="tipRow" :class="groupClass(tipRow.row.colour)">
+        <div v-if="tipRow" :class="colourClass(tipRow.row.colour)">
           <b><i></i>{{ rowName(tipRow.row) }}</b>
           <p><span>{{ m.passed }}</span><span>{{ m.cr(tipRow.d) }}</span></p>
           <p v-if="tipRow.c"><span>{{ m.inProgress }}</span><span>{{ m.cr(tipRow.c) }}</span></p>
@@ -725,9 +721,13 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.g-none { --c: var(--ink-3); --on: #fff; }
+.g-none { --c: var(--ink-3); --c-soft: var(--surface-2); --on: #fff; }
 .db-who { display: flex; flex-wrap: wrap; gap: 0 8px; }
-.db-who .sep { color: var(--ink-3); }
+.db-who > span + span::before { content: '· ' / ''; color: var(--ink-3); }
+@media (min-width: 961px) {
+  .db-who .person { display: none; }
+  .db-who .person + span::before { content: none; }
+}
 .db-loading { display: grid; gap: 22px; }
 
 .db-top { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 32px; align-items: center; }
@@ -770,11 +770,9 @@ onBeforeUnmount(() => {
 .db-tip p { display: flex; justify-content: space-between; gap: 16px; margin: 0; }
 .db-tip p span:last-child { font-variant-numeric: tabular-nums; font-weight: 600; }
 
-.db-main { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 22px; align-items: start; }
-.db-aside { grid-column: 2; }
-.db-main > .db-groups-card { grid-column: 1; grid-row: 1; }
+.db-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; }
 .db-main > * { min-width: 0; }
-.db-aside { display: grid; gap: 22px; }
+.db-aside { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 22px; }
 .db-legend, .db-terms-key { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: var(--fs-sm); color: var(--ink-2); }
 .db-legend span, .db-terms-key span { display: inline-flex; align-items: center; gap: 8px; }
 .db-legend i { width: 14px; height: 8px; border-radius: 2px; background: var(--ink-2); }
@@ -812,9 +810,9 @@ onBeforeUnmount(() => {
 
 .db-cur, .db-attn { display: grid; padding: 0 12px 12px; }
 .db-cur .row, .db-attn a { display: grid; align-items: center; gap: 12px; padding: 12px; border-radius: var(--r-sm); text-decoration: none; color: inherit; transition: background var(--dur-small) var(--ease-out); }
-.db-cur .row { grid-template-columns: minmax(0, 1fr) auto 44px; font-size: var(--fs-md); }
+.db-cur .row { grid-template-columns: minmax(0, 1fr) auto auto; font-size: var(--fs-md); }
 .db-cur .row > span:first-child { overflow-wrap: anywhere; }
-.db-cur .gr { justify-self: end; font-weight: 600; font-variant-numeric: tabular-nums; }
+.db-cur .gr { justify-self: end; min-width: 44px; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
 .db-attn a { grid-template-columns: minmax(0, 1fr) auto 18px; }
 .db-attn a > .chev { grid-column: 3; }
 .db-attn b { display: block; font-size: var(--fs-body); font-weight: 600; overflow-wrap: anywhere; }
@@ -830,7 +828,6 @@ onBeforeUnmount(() => {
 .db-terms { display: flex; gap: 4px; overflow-x: auto; padding: 4px 0 8px; }
 .db-term { flex: 1 0 auto; display: grid; grid-template-rows: 1fr auto auto; gap: 4px; padding: 8px; border-radius: var(--r-sm); text-decoration: none; color: var(--ink-2); }
 .db-term:hover { background: var(--surface-2); }
-.db-term.now { background: color-mix(in oklab, var(--info) 9%, var(--surface)); }
 .db-term.sel:not(:focus-visible) { outline: 2px solid var(--info); outline-offset: -2px; }
 .db-term .cells { display: grid; grid-template-columns: repeat(5, 11px); grid-auto-rows: 11px; gap: 4px; align-content: start; min-height: 72px; }
 .db-term .cells i { border-radius: 2px; background: var(--c); }
@@ -878,18 +875,12 @@ onBeforeUnmount(() => {
 .db-intro .sweep { animation: dbsweep var(--dur-large) var(--ease-out) both; }
 @keyframes dbsweep { from { stroke-dashoffset: 100; } }
 
-@media (max-width: 1180px) {
-  .db-main { grid-template-columns: minmax(0, 1fr); }
-  .db-aside, .db-main > .db-groups-card { grid-column: 1; grid-row: auto; }
-  .db-aside { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); align-items: start; }
-}
 @media (max-width: 760px) {
   .db-top { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 22px; }
   .db-stats { width: 100%; }
   .db-stats > .db-stat { flex: 1 1 100%; min-height: 0; }
   .db-scrub-wrap, .db-scrub-wrap.waiting { width: 100%; }
   .db-scrub { flex: 1; justify-content: space-between; }
-  .db-aside { grid-template-columns: minmax(0, 1fr); }
   .db-tpick { left: 0; width: auto; }
   .db-groups { padding: 0 4px 8px; }
   .db-g > summary, .db-together { grid-template-columns: 26px minmax(0, 1fr) auto 20px; gap: 8px 12px; }
@@ -901,5 +892,7 @@ onBeforeUnmount(() => {
   .db-item .v { grid-column: 2; grid-row: 1; }
   .db-cur, .db-attn { padding: 0 4px 8px; }
   .db-terms-wrap { padding: 0 16px 16px; }
+  .db-terms { scroll-snap-type: x mandatory; }
+  .db-term { scroll-snap-align: start; }
 }
 </style>

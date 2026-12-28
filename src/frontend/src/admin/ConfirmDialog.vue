@@ -5,7 +5,7 @@ import { ADMIN_MESSAGES } from './messages.js';
 import type { ProblemView } from './problem.js';
 import ProblemNote from './ProblemNote.vue';
 
-defineProps<{ open: boolean; title: string; body: string; confirm: string; busy: boolean; problem: ProblemView | null }>();
+defineProps<{ open: boolean; title: string; body: string; confirm: string | null; busy: boolean; problem: ProblemView | null }>();
 const emit = defineEmits<{ close: []; confirm: []; reload: [] }>();
 const m = useMessages(ADMIN_MESSAGES);
 </script>
@@ -15,8 +15,8 @@ const m = useMessages(ADMIN_MESSAGES);
     <p id="admin-confirm-body" class="t2">{{ body }}</p>
     <ProblemNote :problem="problem" @reload="emit('reload')" />
     <div class="acts">
-      <button class="btn" type="button" autofocus :disabled="busy" data-test="confirm-no" @click="emit('close')">{{ m.cancel }}</button>
-      <button class="btn danger" type="button" :disabled="busy || problem?.reload" data-test="confirm-yes" @click="emit('confirm')">{{ confirm }}</button>
+      <button class="btn" type="button" autofocus :disabled="busy" data-test="confirm-no" @click="emit('close')">{{ confirm === null ? m.close : m.cancel }}</button>
+      <button v-if="confirm !== null" class="btn danger" type="button" :disabled="busy || problem?.reload" data-test="confirm-yes" @click="emit('confirm')">{{ confirm }}</button>
     </div>
   </ModalDialog>
 </template>

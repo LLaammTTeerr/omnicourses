@@ -151,7 +151,10 @@ describe('the advisor in a real browser: where focus goes when a control removes
     await expect.poll(() => w.find('[data-test="turn"]').exists()).toBe(false);
     await expect.poll(focused).toBe('question');
 
+    await pressEnterOn(w.get('[data-test="history"]').element);
+    await expect.poll(() => w.get('[data-test="history"]').attributes('aria-expanded')).toBe('true');
     const first = w.findAll('[data-test="conversation"]')[0]!;
+    expect(first.element.getBoundingClientRect().left).toBeGreaterThanOrEqual(0);
     expect(first.element.getBoundingClientRect().right).toBeLessThanOrEqual(width);
     expect(first.element.getBoundingClientRect().height).toBeGreaterThanOrEqual(48);
     await pressEnterOn(first.element);
@@ -170,6 +173,7 @@ describe('the advisor in a real browser: where focus goes when a control removes
     await expect.poll(() => w.find('[data-test="new-conversation"]:enabled').exists()).toBe(true);
     await pressEnterOn(w.get('[data-test="new-conversation"]').element);
 
+    await pressEnterOn(w.get('[data-test="history"]').element);
     const preview = page.getByRole('button', { name: question, exact: true });
     await expect.element(preview).toBeEnabled();
     expect(preview.element().getBoundingClientRect().height).toBeLessThanOrEqual(CONVERSATION_PREVIEW_MAX_PX);

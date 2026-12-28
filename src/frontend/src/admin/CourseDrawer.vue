@@ -4,6 +4,7 @@ import ModalDialog from '../components/ModalDialog.vue';
 import type { CurriculumCourse } from '../curriculum/api.js';
 import { courseName } from '../curriculum/present.js';
 import { useLocale, useMessages } from '../locale.js';
+import Icon from '../shell/Icon.vue';
 import { ruleChips } from './forms.js';
 import { ADMIN_MESSAGES } from './messages.js';
 
@@ -47,11 +48,11 @@ function edit(rule: 'prerequisites' | 'terms' | 'registration', from: Event): vo
       <div v-for="rule in rules" :key="rule.id" class="rule" :data-test="`detail-${rule.id}`">
         <dt>{{ rule.label }}</dt>
         <dd>
-          <span v-if="rule.values === null" class="chip warn">{{ m.notRecorded }}</span>
+          <span v-if="rule.values === null" class="chip warn"><Icon name="alert" size="sm" />{{ m.notRecorded }}</span>
           <span v-else-if="rule.values.length === 0" class="t2">{{ rule.none }}</span>
           <template v-else><span v-for="value in rule.values" :key="value" class="chip">{{ value }}</span></template>
         </dd>
-        <dd><button class="btn sm" type="button" :disabled="stale" :aria-label="rule.edit" :data-test="`detail-edit-${rule.id}`" @click="edit(rule.id, $event)">{{ text.edit }}</button></dd>
+        <dd><button class="btn sm" type="button" :disabled="stale" :aria-label="rule.edit" :data-test="`edit-${rule.id}`" @click="edit(rule.id, $event)">{{ text.edit }}</button></dd>
       </div>
     </dl>
   </ModalDialog>

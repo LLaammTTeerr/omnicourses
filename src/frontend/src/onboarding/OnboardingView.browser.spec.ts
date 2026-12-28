@@ -43,7 +43,7 @@ describe('OnboardingView in a real browser: the brand in the top bar', () => {
 
 describe('OnboardingView in a real browser: the steps', () => {
   const PROGRAMS = {
-    programs: [{ code: 'APCS', nameVi: 'Chương trình Tiên tiến thử', nameEn: null, faculty: null, trainingType: 'advanced', cohortYears: [2024, 2025], offeredCohortYears: [2024, 2025] }],
+    programs: [{ code: 'APCS', nameVi: 'Chương trình Tiên tiến thử', nameEn: null, faculty: null, trainingType: 'advanced', cohortYears: [2024, 2025], offeredCohortYears: [2024, 2025] }, { code: 'ZZCLC', nameVi: 'Chương trình thử chưa hỗ trợ', nameEn: null, faculty: null, trainingType: null, cohortYears: [2025], offeredCohortYears: [] }],
   };
 
   it.each([DESKTOP_WIDTH, PHONE_WIDTH])('keeps the buttons at one height through all four steps and their errors at %i px', async (width) => {
@@ -60,9 +60,15 @@ describe('OnboardingView in a real browser: the steps', () => {
     await next.click();
     await expect.element(page.getByRole('alert')).toHaveTextContent(ONBOARDING_MESSAGES.vi.pickProgram);
     expect(top()).toBe(start);
+    await page.getByRole('radio', { name: ONBOARDING_MESSAGES.vi.programNotListed }).click();
+    await expect.element(page.getByText(ONBOARDING_MESSAGES.vi.notListedNote)).toBeVisible();
+    expect(top()).toBe(start);
     await page.getByRole('radio', { name: 'Chương trình Tiên tiến thử APCS' }).click();
     await next.click();
     await arrived(2);
+    expect(top()).toBe(start);
+    await page.getByRole('radio', { name: ONBOARDING_MESSAGES.vi.yearNotListed }).click();
+    await expect.element(page.getByText(ONBOARDING_MESSAGES.vi.yearNotListedNote)).toBeVisible();
     expect(top()).toBe(start);
     await page.getByRole('radio', { name: '2024' }).click();
     await next.click();

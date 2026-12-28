@@ -56,10 +56,17 @@ describe('SignUpView (F1, issue #13)', () => {
     expect(fetch).not.toHaveBeenCalled();
     expect(w.get('#sign-up-displayName-error').text()).toBe(AUTH_MESSAGES.vi.displayNameRequired);
     expect(w.get('#sign-up-email-error').text()).toBe(AUTH_MESSAGES.vi.emailInvalid);
-    expect(w.get('#sign-up-password-strength.field-msg').text()).toBe('Cần thêm 5 ký tự');
+    expect(w.get('#sign-up-password-error').text()).toBe('Cần thêm 5 ký tự.');
     expect(w.get('#sign-up-consent-error').text()).toBe(AUTH_MESSAGES.vi.consentRequired);
     expect(w.get('#sign-up-consent').attributes('aria-invalid')).toBe('true');
     expect(document.activeElement?.id).toBe('sign-up-displayName');
+  });
+
+  it('says how long a password must be when none was typed, and separates the privacy link from the sentence before it', async () => {
+    const { w } = await render();
+    await submit(w);
+    expect(w.get('#sign-up-password-error').text()).toBe('Nhập ít nhất 10 ký tự.');
+    expect(w.get('.consent').text()).toContain('muộn hơn. Đọc thông báo quyền riêng tư');
   });
 
   it('counts the display name in characters as the API does, so 100 emoji pass and 101 do not (#179)', async () => {
@@ -75,20 +82,40 @@ describe('SignUpView (F1, issue #13)', () => {
     expect(sentBody(fetch.mock.calls[0]![1])).toMatchObject({ displayName: '😀'.repeat(100) });
   });
 
-  it('rates the password as the student types, in words as well as colour', async () => {
+  it('shows the one rule the server has for a password, and ticks it when it is met', async () => {
     const { w } = await render();
-    const strength = () => w.get('[data-test="strength"]').text();
-    expect(strength()).toBe('Ít nhất 10 ký tự');
-    await w.get('#sign-up-password').setValue('abc');
-    expect(strength()).toBe('Cần thêm 7 ký tự');
-    await w.get('#sign-up-password').setValue('abcdefghij');
-    expect(strength()).toBe('Mật khẩu yếu');
-    await w.get('#sign-up-password').setValue('abcdefghijklm1!');
-    expect(strength()).toBe('Mật khẩu rất mạnh');
+    const rule = () => w.get('[data-test="password-rule"]');
+    const typed = async (password: string) => {
+      await w.get('#sign-up-password').setValue(password);
+      return [rule().text(), rule().classes('met')];
+    };
+    expect(rule().text()).toBe('Từ 10 đến 128 ký tự');
+    expect(await typed('Aa1!')).toEqual(['Từ 10 đến 128 ký tự', false]);
+    expect(await typed('Password1!')).toEqual(['Từ 10 đến 128 ký tự (đạt)', true]);
+    expect(await typed('z'.repeat(128))).toEqual(['Từ 10 đến 128 ký tự (đạt)', true]);
+    expect(await typed('z'.repeat(129))).toEqual(['Từ 10 đến 128 ký tự', false]);
+    useLocale().set('en');
+    expect(await typed('Password1!')).toEqual(['10 to 128 characters (met)', true]);
+    expect(w.text()).not.toMatch(/strong|weak/i);
+    expect(w.get('#sign-up-password').attributes('aria-describedby')).toBe('sign-up-password-rule');
+  });
+
+  it('counts password characters as the server does, so five emoji are not ten characters', async () => {
+    const fetch = mockApi({});
+    const { w } = await render();
+    await fill(w, { password: '😀'.repeat(5) });
+    expect(w.get('[data-test="password-rule"]').classes('met')).toBe(false);
+    await submit(w);
+    expect(fetch).not.toHaveBeenCalled();
+    expect(w.get('#sign-up-password-error').text()).toBe('Cần thêm 5 ký tự.');
+  });
+
+  it('says what will happen to the data in the words of the other places', async () => {
+    const { w } = await render();
+    expect(w.get('#sign-up-consent-detail').text()).toBe('Dữ liệu bị xóa 30 ngày sau khi bạn xóa tài khoản. Bản sao lưu bị xóa muộn hơn.');
     useLocale().set('en');
     await nextTick();
-    expect(strength()).toBe('Very strong password');
-    expect(w.get('#sign-up-password').attributes('aria-describedby')).toBe('sign-up-password-strength');
+    expect(w.get('#sign-up-consent-detail').text()).toBe('Your data is deleted 30 days after you delete your account. Backup copies are deleted later.');
   });
 
   it('links the privacy notice beside the consent box, in a new tab so the form keeps what was typed (TC-B1-USER-01p)', async () => {
@@ -116,7 +143,11 @@ describe('SignUpView (F1, issue #13)', () => {
     expect(document.activeElement?.id).toBe('sign-up-email');
     expect((w.get('#sign-up-password').element as HTMLInputElement).value).toBe('zz-password-1');
     expect(alert.get('a').attributes('href')).toBe('/sign-in?redirect=/settings');
+    expect(alert.element.closest('.field')).toBe(w.get('#sign-up-email').element.closest('.field'));
+    expect(w.get('#sign-up-email').attributes('aria-describedby')).toBe(alert.attributes('id'));
     expect(useAuth().signedIn).toBe(false);
+    await w.get('#sign-up-email').setValue('zz-other@example.com');
+    expect(w.find('[role="alert"]').exists()).toBe(false);
   });
 
   it.each([
@@ -127,6 +158,6 @@ describe('SignUpView (F1, issue #13)', () => {
     const { w } = await render();
     await fill(w);
     await submit(w);
-    expect(w.get('[role="alert"]').text()).toBe(message);
+    expect(w.get('form [role="alert"]').text()).toBe(message);
   });
 });

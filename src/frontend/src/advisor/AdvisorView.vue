@@ -4,6 +4,7 @@ import { RouterLink } from 'vue-router';
 import { reportFailure, useAsyncLoad } from '../async-load.js';
 import { useAuth } from '../auth/store.js';
 import EmptyState from '../components/EmptyState.vue';
+import { usePopover } from '../components/popover.js';
 import LoadSwap from '../components/LoadSwap.vue';
 import Skeleton from '../components/Skeleton.vue';
 import { focusOnceRendered, runThenFocus } from '../focus.js';
@@ -52,6 +53,8 @@ interface Conversation {
 }
 
 const MAX_CONVERSATIONS = 5;
+const HISTORY_HEIGHT_PX = 280;
+const HISTORY_WIDTH_PX = 320;
 const COUNT_SHOWN_FROM = 0.9 * ADVISOR_LIMITS.questionLength;
 const COURSE_CODE = /\b[A-Z]{2,4}\d{3,5}\b/i;
 
@@ -78,6 +81,17 @@ const chats = ref([chat.value]);
 const announcement = ref('');
 const planNames = ref<ReadonlyMap<string, string>>(new Map());
 const box = ref<HTMLTextAreaElement | null>(null);
+const historyRoot = ref<HTMLElement | null>(null);
+const historyButton = ref<HTMLButtonElement | null>(null);
+const { open: historyOpen, position: historyPosition, show: showHistory, hide: hideHistory } = usePopover(historyRoot, { heightPx: HISTORY_HEIGHT_PX, minWidthPx: HISTORY_WIDTH_PX });
+function closeHistory(): void {
+  if (!historyOpen.value) return;
+  hideHistory();
+  historyButton.value?.focus();
+}
+function leaveHistory(event: FocusEvent): void {
+  if (event.relatedTarget && !historyRoot.value?.contains(event.relatedTarget as Node)) hideHistory();
+}
 const heading = ref<HTMLHeadingElement | null>(null);
 const shareButton = ref<HTMLButtonElement | null>(null);
 const stopSharingButton = ref<HTMLButtonElement | null>(null);
@@ -209,6 +223,7 @@ async function answerTurn(current: Conversation, turn: Turn): Promise<void> {
   }
 }
 
+const canSend = computed(() => !savingConsent.value && !tooLong.value && Boolean(chat.value.draft.trim()));
 const cannotAsk = () => conversationLocked.value || !auth.user || !consent.data.value || choosing.value;
 
 async function send(): Promise<void> {
@@ -243,6 +258,7 @@ function useExample(question: string): void {
 }
 
 function openConversation(item: Conversation): void {
+  hideHistory();
   if (conversationLocked.value || chat.value.id === item.id) return;
   chat.value = item;
   announcement.value = '';
@@ -309,17 +325,34 @@ const courseAskedAbout = (question: string): string | undefined => COURSE_CODE.e
   <div class="page advisor">
     <header class="page-head">
       <h1 ref="heading" tabindex="-1">{{ m.title }}</h1>
-      <button
-        v-if="consent.data.value && !choosing && (chats.length > 1 || !isBlank(chat))"
-        class="btn"
-        type="button"
-        :disabled="conversationLocked || isBlank(chat)"
-        :aria-describedby="chats.length === MAX_CONVERSATIONS ? 'advisor-conversation-limit' : undefined"
-        data-test="new-conversation"
-        @click="newConversation"
-      >
-        <Icon name="plus" size="sm" /><span class="new-label">{{ m.newConversation }}</span>
-      </button>
+      <div v-if="consent.data.value && !choosing && (chats.length > 1 || !isBlank(chat))" class="head-actions">
+        <div v-if="chats.length > 1" ref="historyRoot" class="history" @keydown.esc="closeHistory" @focusout="leaveHistory">
+          <button ref="historyButton" class="btn history-trigger" type="button" :aria-label="m.conversations" :aria-expanded="historyOpen" aria-controls="advisor-history" data-test="history" @click="historyOpen ? hideHistory() : showHistory()">
+            <Icon name="clock" size="sm" /><span class="history-label">{{ m.history }}</span>
+          </button>
+          <div v-show="historyOpen" id="advisor-history" class="history-menu" :style="historyPosition">
+            <ul class="conversation-list" :aria-label="m.conversations">
+              <li v-for="item in chats" :key="item.id">
+                <button type="button" :aria-current="item.id === chat.id ? 'true' : undefined" :disabled="conversationLocked" data-test="conversation" @click="openConversation(item)">
+                  <span>{{ item.turns[0]?.question || m.conversationNumber(item.id) }}</span>
+                </button>
+              </li>
+            </ul>
+            <p v-if="chats.length === MAX_CONVERSATIONS" id="advisor-conversation-limit" class="hint">{{ m.conversationLimit }}</p>
+          </div>
+        </div>
+        <button
+          class="btn"
+          type="button"
+          :disabled="conversationLocked || isBlank(chat)"
+          :aria-label="m.newConversation"
+          :aria-describedby="chats.length === MAX_CONVERSATIONS ? 'advisor-conversation-limit' : undefined"
+          data-test="new-conversation"
+          @click="newConversation"
+        >
+          <Icon name="plus" size="sm" /><span class="new-label">{{ m.newConversation }}</span><span class="new-short">{{ m.newShort }}</span>
+        </button>
+      </div>
     </header>
 
     <LoadSwap :status="consent.status.value" :failed-text="m.consentLoadFailed" @retry="retryConsent">
@@ -336,14 +369,6 @@ const courseAskedAbout = (question: string): string | undefined => COURSE_CODE.e
             <button ref="shareButton" class="btn sm" type="button" :disabled="conversationLocked" data-test="toggle-sharing" @click="toggleSharing">{{ m.shareRecord }}</button>
           </div>
           <p v-if="consentError" class="callout bad" role="alert"><Icon name="alert" /><span>{{ consentError }}</span></p>
-          <ul v-if="chats.length > 1" class="conversation-list" :aria-label="m.conversations">
-            <li v-for="item in chats" :key="item.id">
-              <button class="btn sm wrap block" type="button" :aria-current="item.id === chat.id ? 'true' : undefined" :disabled="conversationLocked" data-test="conversation" @click="openConversation(item)">
-                <span>{{ item.turns[0]?.question || m.conversationNumber(item.id) }}</span>
-              </button>
-            </li>
-          </ul>
-          <p v-if="chats.length === MAX_CONVERSATIONS" id="advisor-conversation-limit" class="hint">{{ m.conversationLimit }}</p>
         </div>
 
         <section v-if="!chat.turns.length" class="card empty">
@@ -379,14 +404,14 @@ const courseAskedAbout = (question: string): string | undefined => COURSE_CODE.e
                     <p>{{ failureText(turn.failure).text }}</p>
                     <div class="manual">
                       <button class="btn sm" type="button" :disabled="conversationLocked" data-test="ask-again" @click="askAgain(turn)"><Icon name="refresh" size="sm" />{{ m.askAgain }}</button>
-                      <RouterLink class="link" :to="{ name: 'guides' }" data-test="manual-guides">{{ m.openGuides }}</RouterLink>
-                      <RouterLink class="link" :to="{ name: 'explorer', query: { course: courseAskedAbout(turn.question) } }" data-test="manual-explorer">
+                      <RouterLink v-if="!courseAskedAbout(turn.question)" class="btn sm" :to="{ name: 'guides' }" data-test="manual-guides">{{ m.openGuides }}</RouterLink>
+                      <RouterLink class="btn sm" :to="{ name: 'explorer', query: { course: courseAskedAbout(turn.question) } }" data-test="manual-explorer">
                         {{ courseAskedAbout(turn.question) ? m.openCourse(courseAskedAbout(turn.question)!) : m.openExplorer }}
                       </RouterLink>
                     </div>
                   </div>
                 </div>
-                <AnswerCard v-else-if="turn.answer" :answer="turn.answer" :sharing="conversationLocked" :plan-names="planNames" @share="shareFrom(turn)" />
+                <AnswerCard v-else-if="turn.answer" :answer="turn.answer" :sharing="conversationLocked" :plan-names="planNames" @share="shareFrom(turn)" @ask-again="askAgain(turn)" />
               </Transition>
             </div>
           </li>
@@ -411,7 +436,7 @@ const courseAskedAbout = (question: string): string | undefined => COURSE_CODE.e
               @keydown.enter="onEnter"
             />
             <button v-if="pending" class="btn icon-only" type="button" :aria-label="m.stop" :title="m.stop" data-test="stop" @click="$event.detail > 1 || stop()"><Icon name="stop" /></button>
-            <button v-else class="btn primary icon-only" type="submit" :aria-label="m.send" :title="m.send" :disabled="savingConsent || tooLong || !chat.draft.trim()" data-test="send"><Icon name="send" /></button>
+            <button v-else class="btn primary icon-only" type="submit" :aria-label="m.send" :title="canSend ? m.send : undefined" :disabled="!canSend" data-test="send"><Icon name="send" /></button>
           </div>
           <p id="advisor-caution" class="hint">
             <span v-if="tooLong" class="field-error" role="alert" data-test="too-long">{{ m.tooLong }}</span>
@@ -439,13 +464,25 @@ const courseAskedAbout = (question: string): string | undefined => COURSE_CODE.e
 .mode { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; }
 .mode .chip { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 
-.conversation-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
-.conversation-list li { min-width: 0; }
-.conversation-list .btn { min-height: var(--tap-height); justify-content: flex-start; text-align: left; }
-.conversation-list .btn span {
+.head-actions { flex: none; flex-wrap: nowrap; }
+.new-short { display: none; }
+.history-menu {
+  position: fixed; z-index: 120; width: min(320px, calc(100vw - 16px)); max-height: min(60dvh, var(--room, 100dvh)); padding: 4px; overflow-y: auto; overscroll-behavior: contain;
+  background: var(--surface); border: 1px solid var(--edge); border-radius: var(--r); box-shadow: var(--shadow-lg);
+}
+.history-menu .hint { margin: 0; padding: 8px 12px; }
+.conversation-list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.conversation-list button {
+  width: 100%; min-height: var(--tap-height); padding: 8px 12px; border: 0; border-radius: var(--r-sm); background: none; color: var(--ink);
+  font: inherit; font-size: var(--fs-md); text-align: left; cursor: pointer;
+}
+.conversation-list button:focus-visible { outline: 2px solid var(--info); outline-offset: -2px; }
+.conversation-list button:disabled { opacity: 0.5; cursor: not-allowed; }
+@media (hover: hover) { .conversation-list button:hover:not(:disabled) { background: var(--surface-2); } }
+.conversation-list button span {
   min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere;
 }
-.conversation-list .btn[aria-current='true'] { background: var(--hi); border-color: var(--info); }
+.conversation-list button[aria-current='true'] { background: var(--surface-3); font-weight: 600; }
 
 .examples { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 
@@ -472,11 +509,11 @@ const courseAskedAbout = (question: string): string | undefined => COURSE_CODE.e
   .advisor { --head-height: 48px; --above: calc(var(--topbar-height, 55px) + 20px); --below: max(110px, var(--tabbar-reserve, 0px)); }
   .advisor:has(:focus-visible) .composer:not(:focus-within) { position: static; }
   .chat .btn { min-height: var(--tap-height); }
-  .manual .link { display: inline-flex; align-items: center; min-height: var(--tap-height); }
 }
 @media (max-width: 620px) {
-  .page-head .new-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .page-head .btn { width: var(--tap-height); min-height: var(--tap-height); padding: 0; }
+  .new-label, .history-label { display: none; }
+  .new-short { display: inline; }
+  .page-head .btn { min-height: var(--tap-height); }
   .empty { padding: 0; }
   .examples { display: grid; justify-content: stretch; }
   .examples .btn { width: 100%; justify-content: flex-start; text-align: left; }

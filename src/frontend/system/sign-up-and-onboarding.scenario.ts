@@ -51,5 +51,5 @@ test('a new student who leaves while the dashboard is still loading opens the pa
   await page.goto('/settings');
 
   await expect(page).toHaveURL('/settings');
-  await expect(page.getByLabel('User ID', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
 });

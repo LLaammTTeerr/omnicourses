@@ -190,12 +190,11 @@ usePageTitle(() => m.value.title);
                 type="text"
                 inputmode="numeric"
                 autocomplete="off"
-                placeholder="24120000"
                 data-test="student-id"
                 :aria-invalid="studentIdInvalid"
                 :aria-describedby="studentIdInvalid ? 'student-id-error' : 'profile-note'"
               />
-              <p id="student-id-error" class="field-msg" :role="studentIdInvalid ? 'alert' : undefined">{{ studentIdInvalid ? m.studentIdInvalid : '' }}</p>
+              <p id="student-id-error" class="field-msg" :role="studentIdInvalid ? 'alert' : undefined"><template v-if="studentIdInvalid"><Icon name="alert" size="sm" />{{ m.studentIdInvalid }}</template></p>
             </div>
             <div class="field">
               <label class="label" for="class-name">{{ m.className }}</label>
@@ -205,12 +204,11 @@ usePageTitle(() => m.value.title);
                 class="input"
                 type="text"
                 autocomplete="off"
-                placeholder="24CTT0"
                 data-test="class-name"
                 :aria-invalid="classNameTooLong"
                 :aria-describedby="classNameTooLong ? 'class-name-error' : 'profile-note'"
               />
-              <p id="class-name-error" class="field-msg" :role="classNameTooLong ? 'alert' : undefined">{{ classNameTooLong ? m.classNameTooLong : '' }}</p>
+              <p id="class-name-error" class="field-msg" :role="classNameTooLong ? 'alert' : undefined"><template v-if="classNameTooLong"><Icon name="alert" size="sm" />{{ m.classNameTooLong }}</template></p>
             </div>
             <div class="form-foot profile-foot">
               <div class="form-msg">
@@ -220,13 +218,6 @@ usePageTitle(() => m.value.title);
               <button class="btn primary" type="submit" :aria-disabled="profileSaving || undefined">{{ m.saveProfile }}</button>
             </div>
           </form>
-          <div class="srow">
-            <div class="txt"><label class="label" for="user-id">{{ m.userId }}</label><p>{{ m.userIdNote }}</p></div>
-            <div class="user-id">
-              <input id="user-id" ref="userIdField" class="input mono" type="text" readonly :value="auth.user?.id" data-test="user-id" @focus="selectUserId" />
-              <button class="btn" type="button" data-test="copy-user-id" @click="copyUserId"><Icon name="copy" size="sm" />{{ m.copy }}</button>
-            </div>
-          </div>
         </section>
 
         <StudySettings />
@@ -302,6 +293,17 @@ usePageTitle(() => m.value.title);
             <button class="btn danger" type="button" @click="openDeletionDialog($event.currentTarget as HTMLButtonElement)"><Icon name="trash" size="sm" />{{ m.delete }}</button>
           </div>
         </section>
+
+        <details class="card flush staff" data-test="staff-access">
+          <summary><h2>{{ m.staff }}</h2><Icon name="chev" size="sm" /></summary>
+          <div class="srow">
+            <div class="txt"><label class="label" for="user-id">{{ m.userId }}</label><p>{{ m.userIdNote }}</p></div>
+            <div class="user-id">
+              <input id="user-id" ref="userIdField" class="input mono" type="text" readonly :value="auth.user?.id" data-test="user-id" @focus="selectUserId" />
+              <button class="btn" type="button" data-test="copy-user-id" @click="copyUserId"><Icon name="copy" size="sm" />{{ m.copy }}</button>
+            </div>
+          </div>
+        </details>
       </div>
     </div>
 
@@ -348,6 +350,14 @@ dd { margin: 4px 0 0; font-weight: 600; overflow-wrap: anywhere; }
 .user-id { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
 .user-id .input { flex: 1 1 calc(36ch + 28px); width: calc(36ch + 28px); min-width: 0; }
 
+.field-msg .icon { margin-right: 6px; vertical-align: text-bottom; }
+
+.staff summary { display: flex; align-items: center; justify-content: space-between; padding: 16px 22px; border-radius: var(--r); cursor: pointer; list-style: none; }
+.staff summary::-webkit-details-marker { display: none; }
+.staff h2 { font-size: var(--fs-body); color: var(--ink-2); }
+.staff summary .icon { color: var(--ink-3); transition: transform var(--dur-small) var(--ease-move); }
+.staff[open] summary .icon { transform: rotate(90deg); }
+
 .devices { padding: 0 8px; }
 .refresh-failed { margin: 8px 14px; }
 .device { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
@@ -359,7 +369,7 @@ dd { margin: 4px 0 0; font-weight: 600; overflow-wrap: anywhere; }
 }
 @media (max-width: 620px) {
   .identity, .profile-form { grid-template-columns: minmax(0, 1fr); padding-inline: 16px; }
-  .srow { padding: 16px; }
+  .srow, .staff summary { padding: 16px; }
   .devices { padding: 0; }
   .devices-note { padding: 8px 16px 16px; }
   .sessions thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

@@ -230,11 +230,9 @@ async function loadOlder(): Promise<void> {
 </template>
 
 <style scoped>
-.inbox-page > * { max-width: 860px; }
 .inbox-content { display: grid; grid-template-columns: minmax(0, 1fr); }
 .inbox-content .inbox-content { gap: 16px; }
-.inbox-filters { justify-self: start; max-width: 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-.inbox-filters button { flex: none; white-space: nowrap; }
+.inbox-filters { justify-self: start; }
 .inbox-list { list-style: none; margin: 0; overflow: hidden; }
 .inbox-list .note { transition: background-color var(--dur-small) var(--ease-out); }
 .inbox-list .note + .note { border-top: 1px solid var(--line); }

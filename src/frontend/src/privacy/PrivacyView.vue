@@ -53,13 +53,10 @@ usePageTitle(() => m.value.title);
 
     <section class="card flush" aria-labelledby="privacy-control">
       <div class="card-head"><h2 id="privacy-control">{{ m.controlTitle }}</h2></div>
-      <div class="choice" data-test="export">
+      <div class="control">
         <p>{{ m.exportHow }}</p>
-        <RouterLink class="btn" :to="YOUR_DATA"><Icon name="download" size="sm" />{{ settings.export }}</RouterLink>
-      </div>
-      <div class="choice" data-test="delete">
         <p>{{ m.deleteHow }}</p>
-        <RouterLink class="btn" :to="YOUR_DATA"><Icon name="trash" size="sm" />{{ settings.delete }}</RouterLink>
+        <RouterLink class="link" :to="YOUR_DATA" data-test="open-data">{{ m.openData(settings.data) }}<Icon name="right" size="sm" /></RouterLink>
       </div>
     </section>
 
@@ -84,10 +81,8 @@ usePageTitle(() => m.value.title);
 dt { font-weight: 600; }
 dd { margin: 0; color: var(--ink-2); }
 .facts { margin: 0; padding: 8px 22px 18px 40px; display: grid; gap: 12px; color: var(--ink-2); }
-.choice { display: flex; align-items: center; justify-content: space-between; gap: 12px 22px; padding: 16px 22px; border-top: 1px solid var(--line); }
-.card-head + .choice { border-top: 0; }
-.choice p { color: var(--ink-2); }
-.choice .btn { flex: none; }
+.control { display: grid; justify-items: start; gap: 12px; padding: 8px 22px 18px; color: var(--ink-2); }
+.control .link { display: inline-flex; align-items: center; gap: 6px; }
 p, li, dd { overflow-wrap: anywhere; }
 @media (max-width: 620px) {
   .promises { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 12px 16px 16px; }
@@ -95,6 +90,6 @@ p, li, dd { overflow-wrap: anywhere; }
   .stored { padding: 0 16px; }
   .stored > div { grid-template-columns: minmax(0, 1fr); }
   .facts { padding: 8px 16px 16px 36px; }
-  .choice { flex-direction: column; align-items: flex-start; padding: 16px; }
+  .control { padding: 8px 16px 16px; }
 }
 </style>

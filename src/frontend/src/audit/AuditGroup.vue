@@ -9,7 +9,7 @@ import Icon from '../shell/Icon.vue';
 import type { CourseCoverage, DegreeAudit } from './api.js';
 import CourseOutcome from './CourseOutcome.vue';
 import { AUDIT_MESSAGES } from './messages.js';
-import { coursesOf, groupName, withoutOwnCondition, type ShownGroup } from './present.js';
+import { coursesOf, groupName, pendingNote, withoutOwnCondition, type ShownGroup } from './present.js';
 
 const props = defineProps<{ audit: DegreeAudit; shown: ShownGroup; open: boolean }>();
 const emit = defineEmits<{ toggle: []; course: [course: CourseCoverage] }>();
@@ -26,11 +26,7 @@ const bar = computed<BarSegment[]>(() => [
   { key: 'passed', value: earned.value, tone: props.shown.colour },
   { key: 'in-progress', value: group.value.inProgressCredits, tone: 'planned' },
 ]);
-const lacking = computed(() => {
-  const { remainingCredits, inProgressCredits } = group.value;
-  if (remainingCredits) return m.value.remaining(remainingCredits);
-  return inProgressCredits ? m.value.waiting(inProgressCredits) : m.value.unmetTitle;
-});
+const pending = computed(() => pendingNote(group.value, m.value));
 const overflow = computed(() =>
   [
     group.value.overflowInCredits ? m.value.overflowIn(group.value.overflowInCredits) : null,
@@ -48,7 +44,7 @@ const overflow = computed(() =>
       <span class="amount" data-test="group-amount">{{ m.creditsOf(earned, group.requiredCredits) }}</span>
       <span v-if="!withoutOwnCondition(audit, group)" class="state" data-test="group-state">
         <template v-if="group.met"><Icon name="check" size="sm" class="tick" />{{ m.met }}</template>
-        <span v-else data-test="missing">{{ lacking }}</span>
+        <span v-else-if="pending" data-test="missing">{{ pending }}</span>
       </span>
       <Icon name="down" size="sm" :class="['chev', { up: open }]" />
     </div>
@@ -62,14 +58,15 @@ const overflow = computed(() =>
                 <button type="button" class="course" @click="emit('course', course)">
                   <span class="name">{{ courseName(course, locale.lang) }}</span>
                   <span class="code">{{ course.code }}</span>
-                  <span class="cr">{{ m.creditsShort(course.credits) }}</span>
-                  <CourseOutcome class="result" :status="course.status" :result="course.result" :grade="course.grade" />
+                  <span class="cr"><template v-if="course.countsTowardTotal">{{ m.creditsShort(course.credits) }}</template><span v-else class="chip">{{ m.notInTotal(audit.credits.totalRequired) }}</span></span>
+                  <CourseOutcome class="result" :status="course.status" :result="course.result" :grade="course.grade" quiet-not-taken />
+                  <Icon name="chev" size="sm" class="go" />
                 </button>
               </li>
             </ul>
           </div>
         </template>
-        <button v-if="lists.rest.length" type="button" class="btn sm ghost more" data-test="show-all" :aria-expanded="showsAll" @click="showsAll = !showsAll">
+        <button v-if="lists.rest.length" type="button" class="btn sm more" data-test="show-all" :aria-expanded="showsAll" @click="showsAll = !showsAll">
           {{ showsAll ? m.showFewer : m.showAll(group.courses.length) }}
         </button>
       </div>
@@ -96,13 +93,14 @@ h3 button:focus-visible::after { outline: 2px solid var(--info); outline-offset:
 .overflow { padding: 4px 12px 8px 54px; }
 ul { list-style: none; margin: 0; padding: 0; }
 li { border-top: 1px solid var(--line); }
-.course { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 100px 56px 150px; align-items: center; gap: 16px; padding: 12px 12px 12px 54px; border: 0; background: none; color: inherit; font: inherit; font-size: var(--fs-md); text-align: left; cursor: pointer; transition: background var(--dur-small) var(--ease-out); }
+.course { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 100px 150px 150px 18px; align-items: center; gap: 16px; padding: 12px 12px 12px 54px; border: 0; background: none; color: inherit; font: inherit; font-size: var(--fs-md); text-align: left; cursor: pointer; transition: background var(--dur-small) var(--ease-out); }
 .course:focus-visible { outline: 2px solid var(--info); outline-offset: -2px; }
 .name { min-width: 0; overflow-wrap: anywhere; }
 .course .code { justify-self: start; }
 .cr { text-align: right; color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .result { justify-self: end; }
-.more { margin: 8px 0 12px 42px; }
+.go { color: var(--ink-3); }
+.more { margin: 8px 0 12px 54px; }
 @media (max-width: 1000px) {
   .au-head { grid-template-columns: 26px minmax(0, 1fr) auto 18px; gap: 8px 12px; }
   .amount { grid-column: 3; grid-row: 1; }
@@ -111,12 +109,13 @@ li { border-top: 1px solid var(--line); }
   .state { grid-column: 3 / -1; grid-row: 2; justify-self: end; }
 }
 @media (max-width: 680px) {
-  .course { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 12px; }
+  .course { grid-template-columns: minmax(0, 1fr) auto 18px; gap: 4px 12px; padding: 12px; }
   .course .name { grid-column: 1; }
   .course .result { grid-column: 2; grid-row: 1 / span 2; }
   .course .code { grid-column: 1; }
-  .cr { display: none; }
+  .course .cr { grid-column: 1; justify-self: start; }
+  .course .go { grid-column: 3; grid-row: 1 / span 2; }
   .overflow { padding-left: 12px; }
-  .more { margin-left: 0; }
+  .more { margin-left: 12px; }
 }
 </style>

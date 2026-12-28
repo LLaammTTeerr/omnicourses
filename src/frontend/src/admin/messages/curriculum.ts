@@ -59,6 +59,8 @@ export interface CurriculumMessages {
   noChange: string;
   deleteGroupTitle: (group: string) => string;
   deleteGroupBody: string;
+  emptyGroupFirst: (count: number) => string;
+  emptyGroupFirstBody: (group: string) => string;
   coursesIn: (group: string, count: number) => string;
   linkLabel: string;
   linkSubmit: string;
@@ -179,7 +181,9 @@ export const CURRICULUM_MESSAGES: Record<Lang, CurriculumMessages> = {
     groupDeleted: (group) => `Đã xóa nhóm ${group}.`,
     noChange: 'Không có gì thay đổi.',
     deleteGroupTitle: (group) => `Xóa nhóm “${group}”?`,
-    deleteGroupBody: 'Nhóm sẽ mất khỏi khóa này. Chỉ xóa được khi nhóm không còn học phần nào.',
+    deleteGroupBody: 'Nhóm sẽ mất khỏi khóa này.',
+    emptyGroupFirst: (count) => `Bỏ ${count} học phần khỏi nhóm trước`,
+    emptyGroupFirstBody: (group) => `Chỉ xóa được nhóm “${group}” khi nhóm không còn học phần nào.`,
     coursesIn: (group, count) => `${group} · ${count} học phần`,
     linkLabel: 'Mã học phần',
     linkSubmit: 'Thêm học phần',
@@ -298,7 +302,9 @@ export const CURRICULUM_MESSAGES: Record<Lang, CurriculumMessages> = {
     groupDeleted: (group) => `Deleted the group ${group}.`,
     noChange: 'Nothing changed.',
     deleteGroupTitle: (group) => `Delete the group “${group}”?`,
-    deleteGroupBody: 'It disappears from this cohort. Only a group with no courses can be deleted.',
+    deleteGroupBody: 'It disappears from this cohort.',
+    emptyGroupFirst: (count) => (count === 1 ? 'Remove its course first' : `Remove its ${count} courses first`),
+    emptyGroupFirstBody: (group) => `The group “${group}” can be deleted once it has no courses.`,
     coursesIn: (group, count) => `${group} · ${count === 1 ? '1 course' : `${count} courses`}`,
     linkLabel: 'Course code',
     linkSubmit: 'Add course to group',

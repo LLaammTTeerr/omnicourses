@@ -34,6 +34,8 @@ export interface CatalogMessages {
   noChange: string;
   deleteTitle: (course: string) => string;
   deleteBody: string;
+  unlinkFirst: (count: number) => string;
+  unlinkFirstBody: (course: string) => string;
   reviewTitle: string;
   reviewChanged: string;
   reviewChanges: string;
@@ -86,7 +88,9 @@ export const CATALOG_MESSAGES: Record<Lang, CatalogMessages> = {
     deleted: (course) => `Đã xóa học phần ${course} khỏi danh mục.`,
     noChange: 'Không có gì thay đổi.',
     deleteTitle: (course) => `Xóa học phần ${course}?`,
-    deleteBody: 'Học phần sẽ mất khỏi danh mục chung. Chỉ xóa được khi không còn nơi nào dùng.',
+    deleteBody: 'Học phần sẽ mất khỏi danh mục chung.',
+    unlinkFirst: (count) => `Bỏ học phần khỏi ${count} nhóm trước`,
+    unlinkFirstBody: (course) => `Chỉ xóa được ${course} khi không còn nhóm nào dùng.`,
     reviewTitle: 'Xem lại ảnh hưởng trước khi lưu',
     reviewChanged: 'Học phần vừa được sửa ở nơi khác. Chưa lưu gì. Xem lại rồi xác nhận lần nữa.',
     reviewChanges: 'Thay đổi',
@@ -137,7 +141,9 @@ export const CATALOG_MESSAGES: Record<Lang, CatalogMessages> = {
     deleted: (course) => `Deleted the course ${course} from the catalog.`,
     noChange: 'Nothing changed.',
     deleteTitle: (course) => `Delete the course ${course}?`,
-    deleteBody: 'It disappears from the shared catalog. Only a course nothing uses can be deleted.',
+    deleteBody: 'It disappears from the shared catalog.',
+    unlinkFirst: (count) => (count === 1 ? 'Remove it from its group first' : `Remove it from its ${count} groups first`),
+    unlinkFirstBody: (course) => `${course} can be deleted once no group uses it.`,
     reviewTitle: 'Review the impact before saving',
     reviewChanged: 'The course was just changed elsewhere. Nothing was saved. Review it, then confirm again.',
     reviewChanges: 'Changes',

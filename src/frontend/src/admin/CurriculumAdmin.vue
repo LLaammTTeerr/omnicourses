@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef, watch } from 'vue';
 import { fetchCurriculum, type Curriculum, type CurriculumCourse, type RequirementGroup } from '../curriculum/api.js';
-import { useMessages } from '../locale.js';
+import { localGroupName } from '../curriculum/present.js';
+import { useLocale, useMessages } from '../locale.js';
 import EmptyState from '../components/EmptyState.vue';
 import LoadSwap from '../components/LoadSwap.vue';
 import ModalDialog from '../components/ModalDialog.vue';
@@ -65,6 +66,7 @@ import { reloadProgramsOnGrantChange, useProgramPicker } from './store.js';
 import { useAdminDialog, type WriteOutcome } from './write.js';
 
 const toast = useToast();
+const locale = useLocale();
 const m = useMessages(ADMIN_MESSAGES);
 const text = computed(() => m.value.curriculum);
 
@@ -118,10 +120,11 @@ const asking = useAdminDialog<Ask & { at: Scope }>({
 const { dialog, writes: dialogWrites, busy, close, cancel, recheck: recheckDialog } = asking;
 const onePane = useOnePane();
 const panelShown = ref(false);
+const openCourse = ref<string | null>(null);
 const drawer = computed(() => ({
   open: panelShown.value && openGroup.value !== null,
   variant: 'drawer' as const,
-  title: openGroup.value?.name ?? '',
+  title: openGroup.value ? localGroupName(openGroup.value, locale.lang) : '',
   labelledby: 'group-drawer-title',
   onClose: () => (panelShown.value = false),
 }));
@@ -223,7 +226,8 @@ async function removeGroup(): Promise<void> {
   const current = dialog.value;
   if (current?.type !== 'delete-group') return;
   const { at } = current;
-  const { id, name } = current.group;
+  const { id } = current.group;
+  const name = localGroupName(current.group, locale.lang);
   const result = await dialogWrites.send(
     () => deleteGroup(at.ref, id),
     async () => !(await readSaved(at)).requirementGroups.some((group) => group.id === id),
@@ -319,11 +323,12 @@ async function saveOptions(options: string[][]): Promise<void> {
   const current = dialog.value;
   if (current?.type !== 'options') return;
   const { at, group } = current;
+  const name = localGroupName(group, locale.lang);
   const result = await dialogWrites.send(
     () => setGroupOptions(at.ref, group.id, options, group.options),
     async () => sameOptions((await readSaved(at)).requirementGroups.find((saved) => saved.id === group.id)?.options, options),
   );
-  await finish(result, options.length ? text.value.optionsSaved(group.name) : text.value.optionsCleared(group.name));
+  await finish(result, options.length ? text.value.optionsSaved(name) : text.value.optionsCleared(name));
 }
 
 const {
@@ -359,9 +364,12 @@ const optionsProblem = computed(() => withSavedByOthers(describeProblem(dialogWr
 const confirmProblem = computed(() => describeProblem(dialogWrites.problem.value, m.value));
 const confirmText = computed(() => {
   const current = dialog.value;
-  if (current?.type === 'delete-group') return { title: text.value.deleteGroupTitle(current.group.name), body: text.value.deleteGroupBody, confirm: text.value.deleteGroupConfirm };
-  if (current?.type === 'unlink') return { title: text.value.unlinkTitle(current.course.code), body: text.value.unlinkBody(current.course.code, current.group.name), confirm: text.value.unlink };
-  return { title: '', body: '', confirm: '' };
+  if (current?.type !== 'delete-group' && current?.type !== 'unlink') return { title: '', body: '', confirm: null };
+  const name = localGroupName(current.group, locale.lang);
+  if (current.type === 'unlink') return { title: text.value.unlinkTitle(current.course.code), body: text.value.unlinkBody(current.course.code, name), confirm: text.value.unlink };
+  const left = current.group.courses.length;
+  if (left > 0) return { title: text.value.emptyGroupFirst(left), body: text.value.emptyGroupFirstBody(name), confirm: null };
+  return { title: text.value.deleteGroupTitle(name), body: text.value.deleteGroupBody, confirm: text.value.deleteGroupConfirm };
 });
 
 function pickProgram(programId: string): void {
@@ -383,11 +391,14 @@ watch(
   { immediate: true },
 );
 watch(openId, () => {
+  openCourse.value = null;
   linkCode.value = '';
   dropLinkProblem();
 });
 watch([stale, notice, late], (notes) => {
-  if (notes.some(Boolean)) panelShown.value = false;
+  if (!notes.some(Boolean)) return;
+  panelShown.value = false;
+  openCourse.value = null;
 });
 </script>
 
@@ -403,7 +414,6 @@ watch([stale, notice, late], (notes) => {
         :programs="programList ?? []"
         :program="program"
         :cohort="cohort"
-        :curriculum="curriculum"
         :busy="opening || programBusy"
         @pick-program="pickProgram"
         @pick-cohort="pickCohort"
@@ -442,6 +452,7 @@ watch([stale, notice, late], (notes) => {
               v-if="openGroup"
               :key="openGroup.id"
               v-model:link-code="linkCode"
+              v-model:open-code="openCourse"
               :group="openGroup"
               :in-drawer="onePane"
               :stale="stale"

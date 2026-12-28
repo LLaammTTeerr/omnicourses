@@ -35,9 +35,15 @@ const offered = computed(() => choices.value.filter((choice) => choice.offered))
 const notOffered = computed(() => choices.value.filter((choice) => !choice.offered));
 
 const notListed = ref(false);
-const noProgramToPick = computed(() => step.value === 'program' && (notListed.value || offered.value.length === 0));
+const yearNotListed = ref(false);
+const deadEnd = computed(() => {
+  if (step.value === 'program' && offered.value.length === 0) return m.value.noProgramOffered;
+  if (step.value === 'program' && notListed.value) return m.value.notListedNote;
+  return step.value === 'cohort' && yearNotListed.value ? m.value.yearNotListedNote : null;
+});
 
 function pickProgram(code: string): void {
+  if (program.value !== code) yearNotListed.value = false;
   program.value = code;
   notListed.value = false;
   if (cohort.value !== null && !cohorts.value.includes(cohort.value)) cohort.value = null;
@@ -52,6 +58,13 @@ function pickNotListed(): void {
 
 function pickCohort(year: number): void {
   cohort.value = year;
+  yearNotListed.value = false;
+  missing.value = null;
+}
+
+function pickYearNotListed(): void {
+  cohort.value = null;
+  yearNotListed.value = true;
   missing.value = null;
 }
 
@@ -83,7 +96,7 @@ function refuse(unanswered: 'program' | 'cohort'): void {
 }
 
 async function onNext(): Promise<void> {
-  if (saving.value || noProgramToPick.value) return;
+  if (saving.value || deadEnd.value) return;
   if (step.value === 'program' && program.value === null) return refuse('program');
   if (step.value === 'cohort' && cohort.value === null) return refuse('cohort');
   missing.value = null;
@@ -145,7 +158,7 @@ usePageTitle(() => m.value.title);
 
           <div class="steps">
             <Transition name="swap">
-              <div :key="step" :class="['step-panel', travel, { sole: step === 'load' }]">
+              <div :key="step" :class="['step-panel', travel, ]">
                 <h1 id="question" ref="heading" tabindex="-1">{{ m.headings[step] }}</h1>
 
                 <template v-if="step === 'program'">
@@ -159,7 +172,7 @@ usePageTitle(() => m.value.title);
                       <b>{{ m.programNotListed }}</b>
                     </label>
                   </div>
-                  <details v-if="notOffered.length" class="not-offered" data-test="not-offered">
+                  <details v-if="deadEnd && notOffered.length" class="not-offered" data-test="not-offered">
                     <summary><Icon name="chev" size="sm" />{{ m.otherPrograms(notOffered.length) }}</summary>
                     <ul>
                       <li v-for="choice in notOffered" :key="choice.code">{{ programName(choice) }} <span class="t3">· {{ choice.code }}</span></li>
@@ -171,6 +184,10 @@ usePageTitle(() => m.value.title);
                   <label v-for="year in cohorts" :key="year" class="opt radio press" :data-test="`cohort-${year}`">
                     <input type="radio" name="onboarding-cohort" :checked="cohort === year" @change="pickCohort(year)" />
                     <b>{{ year }}</b>
+                  </label>
+                  <label class="opt radio press" data-test="year-not-listed-choice">
+                    <input type="radio" name="onboarding-cohort" :checked="yearNotListed" @change="pickYearNotListed" />
+                    <b>{{ m.yearNotListed }}</b>
                   </label>
                 </div>
 
@@ -189,35 +206,26 @@ usePageTitle(() => m.value.title);
             </Transition>
           </div>
 
-          <StatusRegion>
-            <div v-if="noProgramToPick" class="callout info" data-test="not-listed">
-              <Icon name="info" />
-              <div class="way-out">
-                <p data-test="program-note">{{ offered.length ? m.notListedNote : m.noProgramOffered }}</p>
-                <RouterLink class="btn sm" :to="{ name: 'guides' }">{{ m.guides }}</RouterLink>
-                <RouterLink class="btn sm" :to="{ name: 'settings' }">{{ m.settings }}</RouterLink>
-                <button class="btn sm" type="button" data-test="sign-out" @click="signOut"><Icon name="logout" size="sm" />{{ m.signOut }}</button>
-              </div>
+          <div class="form-msg">
+            <StatusRegion>
+              <p v-if="deadEnd" class="callout info small" data-test="not-listed"><Icon name="info" size="sm" /><span data-test="program-note">{{ deadEnd }}</span></p>
+            </StatusRegion>
+            <p v-if="missing" id="missing" class="callout bad small" role="alert"><Icon name="alert" size="sm" /><span>{{ missing === 'program' ? m.pickProgram : m.pickCohort }}</span></p>
+            <div v-else-if="otherErrors.length && !deadEnd" class="callout bad small" role="alert" data-test="rejected">
+              <Icon name="alert" size="sm" />
+              <div><p>{{ m.rejected }}</p><p v-for="error in otherErrors" :key="error" lang="en">{{ error }}</p></div>
             </div>
-          </StatusRegion>
+            <p v-else-if="saveFailed && !deadEnd" class="callout bad small" role="alert" data-test="save-failed"><Icon name="alert" size="sm" /><span>{{ m.saveFailed }}</span></p>
+          </div>
 
-          <template v-if="!noProgramToPick">
-            <div class="form-msg">
-              <p v-if="missing" id="missing" class="callout bad small" role="alert"><Icon name="alert" size="sm" /><span>{{ missing === 'program' ? m.pickProgram : m.pickCohort }}</span></p>
-              <div v-else-if="otherErrors.length" class="callout bad small" role="alert" data-test="rejected">
-                <Icon name="alert" size="sm" />
-                <div><p>{{ m.rejected }}</p><p v-for="error in otherErrors" :key="error" lang="en">{{ error }}</p></div>
-              </div>
-              <p v-else-if="saveFailed" class="callout bad small" role="alert" data-test="save-failed"><Icon name="alert" size="sm" /><span>{{ m.saveFailed }}</span></p>
-            </div>
-
-            <div class="wizard-nav">
-              <button v-if="position > 0" class="btn" type="button" @click="show(STEPS[position - 1]!)"><Icon name="left" size="sm" />{{ m.back }}</button>
-              <button class="btn primary next" type="submit" :aria-disabled="saving ? 'true' : undefined">
-                {{ position === STEPS.length - 1 ? m.finish : m.next }}<Icon :name="position === STEPS.length - 1 ? 'check' : 'right'" size="sm" />
-              </button>
-            </div>
-          </template>
+          <div class="wizard-nav">
+            <button v-if="position > 0" class="btn" type="button" data-test="back" @click="show(STEPS[position - 1]!)"><Icon name="left" size="sm" />{{ m.back }}</button>
+            <button v-else-if="deadEnd" class="btn ghost" type="button" data-test="sign-out" @click="signOut"><Icon name="logout" size="sm" />{{ m.signOut }}</button>
+            <RouterLink v-if="deadEnd" class="btn primary next" :to="{ name: 'guides' }" data-test="way-out">{{ m.guides }}</RouterLink>
+            <button v-else class="btn primary next" type="submit" :aria-disabled="saving ? 'true' : undefined">
+              {{ position === STEPS.length - 1 ? m.finish : m.next }}<Icon :name="position === STEPS.length - 1 ? 'check' : 'right'" size="sm" />
+            </button>
+          </div>
         </form>
       </LoadSwap>
     </div>
@@ -237,7 +245,6 @@ usePageTitle(() => m.value.title);
 .marks .reached { background: var(--info); }
 .steps { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; }
 .step-panel { grid-area: 1 / 1; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; }
-.step-panel.sole { align-self: stretch; grid-template-rows: auto minmax(0, 1fr); }
 .step-panel.forward { --travel: 16px; }
 .step-panel.back { --travel: -16px; }
 .step-panel.swap-enter-active { transition: opacity var(--dur-medium) var(--ease-out), filter var(--dur-medium) var(--ease-out), transform var(--dur-medium) var(--ease-out); }
@@ -261,8 +268,7 @@ label.opt { align-items: center; gap: 12px; font-size: var(--fs-body); }
 .not-offered summary .icon { transition: transform var(--dur-small) var(--ease-move); }
 .not-offered[open] summary .icon { transform: rotate(90deg); }
 .not-offered ul { margin: 8px 0 0; padding: 0 0 0 24px; list-style: none; display: grid; gap: 4px; }
-.way-out { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-.way-out p { flex-basis: 100%; }
+.form-msg .callout { padding: 12px 14px; }
 .wizard-nav { display: flex; justify-content: space-between; gap: 12px; }
 .wizard-nav .next { margin-left: auto; min-width: 120px; }
 @media (max-width: 620px) {

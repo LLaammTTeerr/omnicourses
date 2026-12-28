@@ -81,7 +81,9 @@ describe('SignInView (F1, issue #13)', () => {
     mockApi({ 'POST /auth/sign-in': status(code) });
     const { w, router } = await render();
     await fill(w, 'zz-student@example.com', 'zz-password-1');
-    expect(w.get('[role="alert"]').text()).toBe(message);
+    const alert = w.get('form [role="alert"]');
+    expect(alert.text()).toBe(message);
+    expect(w.get('#sign-in-password').attributes('aria-describedby')).toBe(alert.attributes('id'));
     expect(useAuth().signedIn).toBe(false);
     expect(router.currentRoute.value.name).toBe('sign-in');
   });

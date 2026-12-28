@@ -3,7 +3,7 @@ import { computed, ref } from 'vue';
 import EmptyState from '../components/EmptyState.vue';
 import GroupGlyph from '../components/GroupGlyph.vue';
 import type { CurriculumCourse, RequirementGroup } from '../curriculum/api.js';
-import { courseName, groupColour } from '../curriculum/present.js';
+import { courseName, groupColour, localGroupName } from '../curriculum/present.js';
 import { groupClass } from '../groups.js';
 import { useLocale, useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
@@ -13,7 +13,6 @@ import { ruleChips, type LINK_FIELDS } from './forms.js';
 import { ADMIN_MESSAGES } from './messages.js';
 import type { ProblemView } from './problem.js';
 import ProblemNote from './ProblemNote.vue';
-import RuleCell from './RuleCell.vue';
 import SortHeader from './SortHeader.vue';
 import { isRowClick, keepSelectionInCell, useSortedTable } from './table.js';
 
@@ -32,11 +31,13 @@ const emit = defineEmits<{
   unlink: [group: RequirementGroup, course: CurriculumCourse, from: Event];
 }>();
 const linkCode = defineModel<string>('linkCode', { required: true });
+const openCode = defineModel<string | null>('openCode', { required: true });
 const locale = useLocale();
 const m = useMessages(ADMIN_MESSAGES);
 const text = computed(() => m.value.curriculum);
 
 const prerequisiteState = (course: CurriculumCourse) => (course.prerequisites === null ? 'not-recorded' : course.prerequisites.length === 0 ? 'none' : 'recorded');
+const name = computed(() => localGroupName(props.group, locale.lang));
 const credits = computed(() => {
   const { creditsTotal, creditsTotalMin } = props.group;
   if (creditsTotal !== null) return text.value.creditsTotal(creditsTotal);
@@ -69,7 +70,6 @@ function pickAll(): void {
 
 const missingTerms = computed(() => props.group.courses.filter((course) => course.offeringTerms === null));
 
-const openCode = ref<string | null>(null);
 const openCourse = computed(() => props.group.courses.find((course) => course.code === openCode.value) ?? null);
 function openRow(course: CurriculumCourse, event: MouseEvent): void {
   if (isRowClick(event)) openCode.value = course.code;
@@ -88,21 +88,22 @@ const noteExpanded = ref(false);
     <header class="panel-head">
       <GroupGlyph :group="groupColour(group)" size="sm" />
       <div class="panel-name">
-        <h3 id="group-panel-title" :class="{ 'sr-only': inDrawer }">{{ text.coursesIn(group.name, group.courses.length) }}</h3>
+        <h3 id="group-panel-title" :class="{ 'sr-only': inDrawer }">{{ text.coursesIn(name, group.courses.length) }}</h3>
         <p class="facts t2 small">
+          <span v-if="name !== group.name" lang="vi" data-test="group-other-name">{{ group.name }}</span>
           <span data-test="group-kind">{{ text.kinds[group.kind] }}</span>
           <span class="locked" :title="text.totalsReadOnly"><Icon name="lock" size="sm" />{{ credits }}<span class="sr-only">{{ text.totalsReadOnly }}</span></span>
         </p>
       </div>
       <div class="panel-acts">
-        <button class="btn sm ghost icon-only" type="button" :disabled="stale" :aria-label="text.editGroupLabel(group.name)" :title="text.editGroupLabel(group.name)" data-test="group-edit" @click="emit('edit-group', group, $event)"><Icon name="edit" size="sm" /></button>
-        <button class="btn sm ghost icon-only remove" type="button" :disabled="stale" :aria-label="text.deleteGroupLabel(group.name)" :title="text.deleteGroupLabel(group.name)" data-test="group-delete" @click="emit('delete-group', group, $event)"><Icon name="trash" size="sm" /></button>
+        <button class="btn sm ghost icon-only" type="button" :disabled="stale" :aria-label="text.editGroupLabel(name)" :title="text.editGroupLabel(name)" data-test="group-edit" @click="emit('edit-group', group, $event)"><Icon name="edit" size="sm" /></button>
+        <button class="btn sm ghost icon-only remove" type="button" :disabled="stale" :aria-label="text.deleteGroupLabel(name)" :title="text.deleteGroupLabel(name)" data-test="group-delete" @click="emit('delete-group', group, $event)"><Icon name="trash" size="sm" /></button>
       </div>
     </header>
 
     <div v-if="group.officialNotes" class="note small t2">
       <p id="group-note" lang="vi" :class="{ clamped: noteIsLong && !noteExpanded }" data-test="group-note">{{ group.officialNotes }}</p>
-      <button v-if="noteIsLong" class="link small" type="button" :aria-expanded="noteExpanded" aria-controls="group-note" :aria-label="noteExpanded ? text.noteLessLabel(group.name) : text.noteMoreLabel(group.name)" data-test="group-note-toggle" @click="noteExpanded = !noteExpanded">
+      <button v-if="noteIsLong" class="link small" type="button" :aria-expanded="noteExpanded" aria-controls="group-note" :aria-label="noteExpanded ? text.noteLessLabel(name) : text.noteMoreLabel(name)" data-test="group-note-toggle" @click="noteExpanded = !noteExpanded">
         {{ noteExpanded ? text.showLess : text.showMore }}
       </button>
     </div>
@@ -113,7 +114,7 @@ const noteExpanded = ref(false);
       <template v-else>
         <span v-for="(codes, i) in group.options" :key="i" class="chip mono" data-test="group-option">{{ text.option(i + 1, codes) }}</span>
       </template>
-      <button class="btn sm ghost icon-only" type="button" :disabled="stale" :aria-label="text.editOptionsLabel(group.name)" :title="text.editOptionsLabel(group.name)" data-test="edit-options" @click="emit('edit-options', group, $event)"><Icon name="edit" size="sm" /></button>
+      <button class="btn sm ghost icon-only" type="button" :disabled="stale" :aria-label="text.editOptionsLabel(name)" :title="text.editOptionsLabel(name)" data-test="edit-options" @click="emit('edit-options', group, $event)"><Icon name="edit" size="sm" /></button>
     </div>
 
     <div class="tools">
@@ -151,7 +152,7 @@ const noteExpanded = ref(false);
           <button class="btn sm" type="button" :disabled="stale" data-test="bulk-terms" @click="emit('edit-terms-of', pickedCourses, $event)">{{ text.setTerms }}</button>
         </template>
         <template v-else-if="missingTerms.length">
-          <span class="chip warn">{{ text.termsMissing(missingTerms.length, group.courses.length) }}</span>
+          <span class="chip warn"><Icon name="alert" size="sm" />{{ text.termsMissing(missingTerms.length, group.courses.length) }}</span>
           <button class="btn sm" type="button" :disabled="stale" data-test="fill-terms" @click="emit('edit-terms-of', missingTerms, $event)">{{ text.fillTerms }}</button>
         </template>
       </div>
@@ -178,18 +179,24 @@ const noteExpanded = ref(false);
               <th scope="row"><button class="code c open-course" type="button" data-test="course-open" @click="openCode = course.code">{{ course.code }}</button></th>
               <td class="name">{{ courseName(course, locale.lang) }}</td>
               <td class="r" :data-label="text.courseColumns.credits">{{ course.credits }}</td>
-              <RuleCell data-test="prerequisites" :data-state="prerequisiteState(course)" :data-label="text.courseColumns.prerequisites" :edit-label="text.editPrerequisitesLabel(course.code)" edit-test="edit-prerequisites" :disabled="stale" @edit="emit('edit-prerequisites', course, $event)">
-                <span v-if="course.prerequisites === null" class="gap-mark">{{ m.notRecorded }}</span>
-                <span v-else-if="course.prerequisites.length === 0" class="t3">{{ text.noPrerequisite }}</span>
-                <template v-else><span v-for="code in course.prerequisites" :key="code" class="code">{{ code }}</span></template>
-              </RuleCell>
-              <RuleCell data-test="offering-terms" :data-state="course.offeringTerms === null ? 'not-recorded' : 'recorded'" :data-label="text.courseColumns.terms" :edit-label="text.editTermsLabel(course.code)" edit-test="edit-terms" :disabled="stale" @edit="emit('edit-terms', course, $event)">
-                <span :class="{ 'gap-mark': course.offeringTerms === null }">{{ course.offeringTerms === null ? m.notRecorded : course.offeringTerms.map((term) => text.term(term)).join(', ') }}</span>
-              </RuleCell>
-              <RuleCell data-test="registration-rule" :data-state="course.registrationRule === null ? 'none' : 'recorded'" :data-label="text.courseColumns.registration" :edit-label="text.editRegistrationLabel(course.code)" edit-test="edit-registration" :disabled="stale" @edit="emit('edit-registration', course, $event)">
-                <span v-if="course.registrationRule === null" class="t3">{{ text.noRegistrationRule }}</span>
-                <template v-else><span v-for="chip in ruleChips(course.registrationRule, text)" :key="chip" class="chip">{{ chip }}</span></template>
-              </RuleCell>
+              <td data-own-selection class="rule" data-test="prerequisites" :data-state="prerequisiteState(course)" :data-label="text.courseColumns.prerequisites">
+                <div class="rule-value">
+                  <span v-if="course.prerequisites === null" class="gap-mark">{{ m.notRecorded }}</span>
+                  <span v-else-if="course.prerequisites.length === 0" class="t3">{{ text.noPrerequisite }}</span>
+                  <template v-else><span v-for="code in course.prerequisites" :key="code" class="code">{{ code }}</span></template>
+                </div>
+              </td>
+              <td data-own-selection class="rule" data-test="offering-terms" :data-state="course.offeringTerms === null ? 'not-recorded' : 'recorded'" :data-label="text.courseColumns.terms">
+                <div class="rule-value">
+                  <span :class="{ 'gap-mark': course.offeringTerms === null }">{{ course.offeringTerms === null ? m.notRecorded : course.offeringTerms.map((term) => text.term(term)).join(', ') }}</span>
+                </div>
+              </td>
+              <td data-own-selection class="rule" data-test="registration-rule" :data-state="course.registrationRule === null ? 'none' : 'recorded'" :data-label="text.courseColumns.registration">
+                <div class="rule-value">
+                  <span v-if="course.registrationRule === null" class="t3">{{ text.noRegistrationRule }}</span>
+                  <template v-else><span v-for="chip in ruleChips(course.registrationRule, text)" :key="chip" class="chip">{{ chip }}</span></template>
+                </div>
+              </td>
               <td class="r last">
                 <button class="btn sm ghost icon-only remove" type="button" :disabled="stale" :aria-label="text.unlinkLabel(course.code)" :title="text.unlinkLabel(course.code)" data-test="unlink-course" @click="emit('unlink', group, course, $event)"><Icon name="x" size="sm" /></button>
               </td>
@@ -228,6 +235,7 @@ const noteExpanded = ref(false);
 .admin-courses .pick { width: 1%; padding-left: var(--pad); padding-right: 0; }
 .admin-courses .last { width: 1%; padding-right: 10px; }
 .admin-courses td.name { min-width: 120px; overflow-wrap: anywhere; }
+.rule-value { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
 .gap-mark { white-space: nowrap; color: var(--ink-2); text-decoration: underline dotted var(--warn) 2px; text-underline-offset: 4px; }
 .open-course { border: 0; cursor: pointer; }
 .open-course:hover { text-decoration: underline; }
@@ -238,6 +246,7 @@ const noteExpanded = ref(false);
   .admin-cards.admin-courses td.last { grid-column: 3; grid-row: 1; }
   .admin-cards.admin-courses td.name, .admin-cards.admin-courses td[data-label] { grid-column: 1 / -1; }
   .admin-cards.admin-courses td.name { font-weight: 600; min-width: 0; }
+  .admin-cards.admin-courses td[data-label]:not([data-state='not-recorded']) { display: none; }
   .tools .search { max-width: none; flex-basis: 100%; }
 }
 </style>

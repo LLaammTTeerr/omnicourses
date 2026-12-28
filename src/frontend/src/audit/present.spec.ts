@@ -3,7 +3,7 @@ import { FIXED_CONDITION_VI } from '../../../backend/src/advisor/engine-facts.js
 import { CAP_RULES, checkTermLoad } from '../../../backend/src/rules/credit-caps.js';
 import type { GraduationCondition } from './api.js';
 import { AUDIT_MESSAGES } from './messages.js';
-import { conditionAnchor, conditionFor, conditionLabel, coursesOf, formatAverage, formatGrade, groupBlocks, groupName, hasPassedCreditsLeftOut, withoutOwnCondition, withoutOwnRow } from './present.js';
+import { conditionAnchor, conditionFor, conditionLabel, coursesOf, formatAverage, formatGrade, groupBlocks, groupName, hasPassedCreditsLeftOut, inSchoolCheckOrder, passedByGroup, pendingNote, withoutOwnCondition, withoutOwnRow } from './present.js';
 import { COMBINED, course, degreeAudit, group, GROUP_A, GROUP_C, GROUP_MATH } from './testing/fixtures.js';
 
 const OPAQUE_ID = 'zz-opaque-id';
@@ -75,12 +75,13 @@ describe('the route of a cap violation (#510)', () => {
   it.each(CAP_RULES)('words %s in English exactly as the engine does', (rule) => {
     const [violation] = checkTermLoad(ADVANCED_2024, MAIN_TERM, LOADS[rule].map((credits) => ({ credits }))).violations;
     expect(violation?.rule).toBe(rule);
-    expect(AUDIT_MESSAGES.en.capRoutes[rule]).toBe(violation?.petition);
+    const { capRoutes, capPetitionCitation } = AUDIT_MESSAGES.en;
+    expect(capRoutes[rule].replace(/\.$/, ` (${capPetitionCitation}).`)).toBe(violation?.petition);
   });
 
   it.each(CAP_RULES)('words %s in Vietnamese without an English sentence', (rule) => {
     expect(AUDIT_MESSAGES.vi.capRoutes[rule]).not.toMatch(/\b(Allowed|petition|approves)\b/);
-    expect(AUDIT_MESSAGES.vi.capRoutes[rule]).toContain('QĐ 1175/QĐ-KHTN Điều 7.2.b');
+    expect(AUDIT_MESSAGES.vi.capRoutes[rule]).not.toContain('QĐ');
   });
 });
 
@@ -130,10 +131,46 @@ describe('coursesOf', () => {
   });
 });
 
-describe('withoutOwnRow', () => {
-  it('drops the conditions a group row already shows, and keeps one whose subject is gone', () => {
+describe('coursesOf, for courses outside the graduation total', () => {
+  it('lists them after the courses that count, whatever their status', () => {
+    const courses = [course('ZZ1', { status: 'failed', countsTowardTotal: false }), course('ZZ2'), course('ZZ3', { status: 'passed', countsTowardTotal: false }), course('ZZ4', { status: 'passed' })];
+    const { open, rest } = coursesOf(group(GROUP_A, 'A', { courses }));
+    expect([open.map(({ code }) => code), rest.map(({ code }) => code)]).toEqual([['ZZ2', 'ZZ1'], ['ZZ4', 'ZZ3']]);
+  });
+});
+
+describe('inSchoolCheckOrder', () => {
+  it('puts what a student can act on first, discipline last, and an unknown condition after them', () => {
+    const kinds = ['zz_new', 'no_prosecution_or_suspension', 'study_time_limit', 'it_standard', 'foreign_language_standard'] as GraduationCondition['kind'][];
+    expect(inSchoolCheckOrder(kinds.map((kind) => opaque(kind, null))).map(({ kind }) => kind)).toEqual(['foreign_language_standard', 'it_standard', 'study_time_limit', 'no_prosecution_or_suspension', 'zz_new']);
+  });
+});
+
+describe('passedByGroup', () => {
+  it('splits the total by group only when the groups add up to it', () => {
     const audit = degreeAudit();
-    expect(withoutOwnRow(audit, audit.graduation.unmet).map(({ kind }) => kind)).toEqual(['total_credits']);
+    expect(passedByGroup(audit).map(({ value, tone }) => [value, tone])).toEqual([[4, 'core'], [4, 'math'], [0, 'elec']]);
+    expect(passedByGroup({ ...audit, credits: { ...audit.credits, towardTotal: 7 } })).toEqual([{ key: 'passed', value: 7, tone: 'neutral' }]);
+  });
+});
+
+describe('pendingNote', () => {
+  it.each([
+    [4, 0, null],
+    [4, 3, '3 in progress'],
+    [0, 3, 'Waiting on 3 credits'],
+    [0, 0, 'Still needed'],
+  ])('with %i left and %i in progress says %s', (remainingCredits, inProgressCredits, note) => {
+    expect(pendingNote({ remainingCredits, inProgressCredits }, m)).toBe(note);
+  });
+});
+
+describe('withoutOwnRow', () => {
+  it('drops the conditions a group row or the total already shows, and keeps one whose subject is gone', () => {
+    const audit = degreeAudit();
+    expect(withoutOwnRow(audit, audit.graduation.unmet)).toEqual([]);
+    const unknownTotal = { ...audit, credits: { ...audit.credits, totalRequired: null } };
+    expect(withoutOwnRow(unknownTotal, audit.graduation.unmet).map(({ kind }) => kind)).toEqual(['total_credits']);
     expect(withoutOwnRow(audit, [opaque('requirement_group', 'zz-gone')])).toHaveLength(1);
   });
 });

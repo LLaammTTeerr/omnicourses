@@ -7,6 +7,7 @@ import CourseTile from '../components/CourseTile.vue';
 import EmptyState from '../components/EmptyState.vue';
 import GroupGlyph from '../components/GroupGlyph.vue';
 import LoadSwap from '../components/LoadSwap.vue';
+import ProgressBar from '../components/ProgressBar.vue';
 import SelectMenu from '../components/SelectMenu.vue';
 import Skeleton from '../components/Skeleton.vue';
 import StatusRegion from '../components/StatusRegion.vue';
@@ -19,8 +20,8 @@ import {
   type CurriculumCourse,
   type RequirementGroup,
 } from '../curriculum/api.js';
-import { courseName as nameIn, groupColour, localGroupName, localGroupNotes, matches, orderGroups } from '../curriculum/present.js';
-import { GROUPS, groupClass, type GroupId } from '../groups.js';
+import { courseName as nameIn, fold, groupColour, localGroupName, localGroupNotes, matches, orderGroups } from '../curriculum/present.js';
+import { groupClass, type GroupId } from '../groups.js';
 import { useLocale, useMessages } from '../locale.js';
 import { useProgramChoices } from '../onboarding/answers.js';
 import { useOnboarding } from '../onboarding/store.js';
@@ -58,6 +59,7 @@ function pickProgram(code: string): void {
   if (cohort !== undefined) {
     shownCourse = null;
     open.value = null;
+    only.value = null;
     picked.value = { program: code, cohort };
   }
 }
@@ -65,6 +67,7 @@ function pickCohort(cohort: number): void {
   if (selection.value) {
     shownCourse = null;
     open.value = null;
+    only.value = null;
     picked.value = { program: selection.value.program, cohort };
   }
 }
@@ -114,18 +117,22 @@ const failedText = computed(() => (statusOf(curriculum.error.value) === 404 ? m.
 
 const query = ref('');
 const searchField = ref<HTMLInputElement | null>(null);
-const only = ref<GroupId | null>(null);
+const only = ref<string | null>(null);
 const groups = computed(() => orderGroups(curriculum.data.value?.requirementGroups ?? []).map((group) => ({ group, colour: groupColour(group) })));
 const orderedGroups = computed(() => groups.value.map(({ group }) => group));
-const colours = computed(() => GROUPS.filter((g) => groups.value.some((entry) => entry.colour === g.id)));
 const courseName = (course: Course) => nameIn(course, locale.lang);
 const shown = computed(() =>
   groups.value
-    .filter(({ colour }) => !only.value || colour === only.value)
+    .filter(({ group }) => !only.value || group.id === only.value)
     .map((entry) => ({ ...entry, courses: inStandingOrder(entry.group.courses.filter((course) => matches(query.value, course.code, course.nameVi, course.nameEn)), standingOf) }))
     .filter((entry) => entry.courses.length > 0),
 );
 const passedIn = (group: RequirementGroup) => group.courses.filter(isPassed).length;
+const ruleOf = (group: RequirementGroup): string => {
+  const kind = m.value.kinds[group.kind];
+  const nameSaysKind = fold(localGroupName(group, locale.lang)).includes(fold(kind));
+  return [nameSaysKind ? null : kind, m.value.creditRule(group.kind, group.creditsTotal, group.creditsTotalMin)].filter((part) => part !== null).join(' · ');
+};
 const saysMoreThanTheCount = (group: RequirementGroup) => {
   const notes = localGroupNotes(group, locale.lang);
   return notes !== null && notes.replace(/\.$/, '') !== m.value.countInSchoolText(group.courses.length);
@@ -137,7 +144,20 @@ function clearFilters(): void {
   void focusOnceRendered(searchField);
 }
 
-const closedGroups = ref<ReadonlySet<string>>(new Set());
+const openGroups = ref<ReadonlySet<string>>(new Set());
+const allPassed = (group: RequirementGroup) => group.courses.every(isPassed);
+const firstUnfinished = (): RequirementGroup | undefined => {
+  const unfinished = orderedGroups.value.filter((group) => group.courses.length > 0 && !allPassed(group));
+  return unfinished.find((group) => group.kind === 'compulsory') ?? unfinished[0];
+};
+const openOnlyTheFirstUnfinished = (): void => {
+  const first = firstUnfinished();
+  openGroups.value = new Set(first ? [first.id] : []);
+};
+function filterTo(groupId: string | null): void {
+  only.value = groupId;
+  if (groupId) openGroups.value = new Set([...openGroups.value, groupId]);
+}
 const groupsWithOpenRule = ref<ReadonlySet<string>>(new Set());
 const toggled = (set: ReadonlySet<string>, id: string): ReadonlySet<string> => {
   const next = new Set(set);
@@ -147,13 +167,22 @@ const toggled = (set: ReadonlySet<string>, id: string): ReadonlySet<string> => {
 watch(
   status,
   (now) => {
-    if (now === 'loaded') closedGroups.value = new Set(orderedGroups.value.filter((group) => group.courses.length > 0 && group.courses.every(isPassed)).map((group) => group.id));
+    if (now !== 'loaded') return;
+    if (query.value) openGroups.value = new Set(orderedGroups.value.map((group) => group.id));
+    else openOnlyTheFirstUnfinished();
   },
   { immediate: true, flush: 'sync' },
 );
-watch(query, (now) => {
-  if (now) closedGroups.value = new Set();
-});
+let openBeforeSearch: ReadonlySet<string> | null = null;
+watch(query, (now, previous) => {
+  if (now) {
+    if (!previous) openBeforeSearch = openGroups.value;
+    openGroups.value = new Set(orderedGroups.value.map((group) => group.id));
+  } else if (openBeforeSearch) {
+    openGroups.value = openBeforeSearch;
+    openBeforeSearch = null;
+  }
+}, { flush: 'sync' });
 
 const firstEntrance = ref(true);
 const graphDrawn = ref(false);
@@ -241,7 +270,7 @@ watch(
     const holders = orderedGroups.value.filter((group) => group.courses.some((course) => course.code === code)).map((group) => group.id);
     if (!holders.length) return;
     shownCourse = code;
-    closedGroups.value = new Set([...closedGroups.value].filter((id) => !holders.includes(id)));
+    openGroups.value = new Set([...openGroups.value, ...holders]);
     await nextTick();
     const el = document.querySelector<HTMLElement>(`.ex-groups:not(.swap-leave-active) [data-test="course-${CSS.escape(code)}"]`);
     if (!el) return;
@@ -319,16 +348,17 @@ usePageTitle(() => m.value.title);
               <input ref="searchField" v-model="query" class="input" type="search" :placeholder="m.searchPlaceholder" />
             </label>
             <div class="chips" role="group" :aria-label="m.filter">
-              <button class="chip" type="button" :aria-pressed="only === null" @click="only = null">{{ m.all }}</button>
+              <button class="chip" type="button" :aria-pressed="only === null" @click="filterTo(null)">{{ m.all }}</button>
               <button
-                v-for="g in colours"
-                :key="g.id"
+                v-for="{ group, colour } in groups"
+                :key="group.id"
                 class="chip"
                 type="button"
-                :aria-pressed="only === g.id"
-                @click="only = only === g.id ? null : g.id"
+                :title="localGroupName(group, locale.lang)"
+                :aria-pressed="only === group.id"
+                @click="filterTo(only === group.id ? null : group.id)"
               >
-                <GroupGlyph :group="g.id" size="xs" />{{ g.short[locale.lang] }}
+                <GroupGlyph :group="colour" size="xs" /><span>{{ localGroupName(group, locale.lang) }}</span>
               </button>
             </div>
           </div>
@@ -348,16 +378,16 @@ usePageTitle(() => m.value.title);
               <Transition name="swap">
                 <div :key="only ?? 'all'" class="ex-groups">
                   <Transition v-for="({ group, colour, courses }, i) in shown" :key="group.id" name="list" appear :css="firstEntrance" @after-enter="firstEntrance = false">
-                    <section :class="['card', 'flush', 'ex-group', groupClass(colour)]" :style="{ '--i': i }" :aria-labelledby="`group-${group.id}`" data-test="group">
+                    <section :class="['card', 'flush', 'ex-group', groupClass(colour), { closed: !openGroups.has(group.id) }]" :style="{ '--i': i }" :aria-labelledby="`group-${group.id}`" data-test="group">
                       <div class="card-head ex-head">
                         <GroupGlyph :group="colour" />
                         <div class="ex-heading">
                           <h2 :id="`group-${group.id}`">
-                            <button type="button" class="ex-toggle" :aria-expanded="!closedGroups.has(group.id)" :aria-controls="`courses-${group.id}`" @click="closedGroups = toggled(closedGroups, group.id)">
+                            <button type="button" class="ex-toggle" :aria-expanded="openGroups.has(group.id)" :aria-controls="`courses-${group.id}`" @click="openGroups = toggled(openGroups, group.id)">
                               {{ localGroupName(group, locale.lang) }}
                             </button>
                           </h2>
-                          <p class="small t3">{{ m.rule(group.kind, group.creditsTotal, group.creditsTotalMin) }}</p>
+                          <p v-if="ruleOf(group)" class="small t3 credit-rule">{{ ruleOf(group) }}</p>
                         </div>
                         <button
                           v-if="saysMoreThanTheCount(group)"
@@ -370,13 +400,23 @@ usePageTitle(() => m.value.title);
                         >
                           <Icon name="info" size="sm" />{{ m.officialRule }}
                         </button>
+                        <ProgressBar
+                          v-if="group.kind === 'compulsory' && standings"
+                          class="ex-progress"
+                          :label="localGroupName(group, locale.lang)"
+                          :max="group.courses.length"
+                          :value="passedIn(group)"
+                          :value-text="m.count(group.courses.length, passedIn(group))"
+                          :tone="colour"
+                          amount="none"
+                        />
                         <span class="meta">{{ m.count(group.courses.length, passedIn(group)) }}</span>
-                        <Icon name="down" class="ex-chevron" :class="{ turned: !closedGroups.has(group.id) }" />
+                        <Icon name="down" class="ex-chevron" :class="{ turned: openGroups.has(group.id) }" />
                       </div>
                       <div v-if="saysMoreThanTheCount(group)" :id="`rule-${group.id}`" class="collapse" :class="{ open: groupsWithOpenRule.has(group.id) }">
                         <div><p class="small t2 notes">{{ localGroupNotes(group, locale.lang) }}</p></div>
                       </div>
-                      <div :id="`courses-${group.id}`" class="collapse" :class="{ open: !closedGroups.has(group.id) }">
+                      <div :id="`courses-${group.id}`" class="collapse ex-body" :class="{ open: openGroups.has(group.id) }" :inert="!openGroups.has(group.id) || undefined">
                         <div>
                           <ul class="ex-grid">
                             <li v-for="course in courses" :key="course.code">
@@ -386,6 +426,7 @@ usePageTitle(() => m.value.title);
                                 :name="courseName(course)"
                                 :credits="course.credits"
                                 :group="colour"
+                                whole-name
                                 :data-test="`course-${course.code}`"
                                 @click="openCourse(course, colour, $event.currentTarget as HTMLElement)"
                               >
@@ -459,21 +500,28 @@ usePageTitle(() => m.value.title);
 .ex-views > *, .ex-swap > * { grid-area: 1 / 1; min-width: 0; }
 .ex-panel, .ex-groups { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; }
 .ex-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; padding: 12px 16px; }
-.search { flex: 1 1 220px; max-width: 380px; }
-.chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.ex-head { position: relative; flex-wrap: nowrap; padding-bottom: 14px; }
+.search { flex: 1 1 220px; max-width: 320px; }
+.chips { flex: 1 1 560px; display: flex; flex-wrap: wrap; gap: 4px 8px; min-width: 0; }
+.chips .chip { max-width: 100%; }
+.chips .chip > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ex-group.closed, .ex-group:not(.closed) .ex-head { position: relative; }
+.ex-head { flex-wrap: nowrap; padding-bottom: 14px; }
 .ex-heading { flex: 1; min-width: 0; }
 .ex-toggle { padding: 0; border: 0; background: none; font: inherit; letter-spacing: inherit; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
 .ex-toggle::after { content: ''; position: absolute; inset: 0; border-radius: var(--r); }
 .ex-toggle:focus-visible { outline: none; }
 .ex-toggle:focus-visible::after { outline: 2px solid var(--info); outline-offset: -2px; }
+.credit-rule::first-letter { text-transform: uppercase; }
+.ex-progress { flex: 0 0 140px; }
+.ex-body > div { visibility: visible; opacity: 1; min-height: 92px; }
+.ex-body:not(.open) > div { mask-image: linear-gradient(#000 30%, transparent); }
 .ex-rule { position: relative; z-index: 1; }
 .ex-head .meta { flex: none; }
 .ex-chevron { color: var(--ink-3); transition: transform var(--dur-medium) var(--ease-move); }
 .ex-chevron.turned { transform: rotate(180deg); }
 .notes { padding: 0 22px 14px; max-width: 80ch; }
 .ex-grid { list-style: none; margin: 0; padding: 0 22px 22px; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
-@media (hover: hover) { .ex-head:hover .ex-chevron { color: var(--ink); } }
+@media (hover: hover) { :is(.ex-head, .ex-group.closed):hover .ex-chevron { color: var(--ink); } }
 @media (min-width: 961px) {
   .ex-tools { position: sticky; top: 12px; z-index: 5; }
   .ex-grid .course-tile, .ex-toggle { scroll-margin-top: 140px; }
@@ -481,12 +529,15 @@ usePageTitle(() => m.value.title);
 @media (max-width: 620px) {
   .pick-program, .search { flex: 1 1 100%; max-width: none; }
   .pick-cohort { flex: 1 1 100%; }
+  .chips { flex-basis: 100%; flex-wrap: nowrap; overflow-x: auto; margin-inline: -16px; padding: 4px 16px; scrollbar-width: none; }
+  .chips .chip { flex: none; max-width: 78vw; }
   .ex-tabs { flex: 1 1 100%; margin-left: 0; }
   .ex-tabs button { flex: 1; justify-content: center; }
   .ex-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 12px; padding: 16px 16px 12px; }
   .ex-chevron { grid-column: 3; grid-row: 1; }
-  .ex-head .meta { grid-column: 2; grid-row: 2; margin: 0; }
-  .ex-rule { grid-column: 2 / -1; grid-row: 3; justify-self: start; margin-left: -12px; }
+  .ex-progress { grid-column: 2 / -1; grid-row: 2; }
+  .ex-head .meta { grid-column: 2; grid-row: 3; margin: 0; }
+  .ex-rule { grid-column: 2 / -1; grid-row: 4; justify-self: start; margin-left: -12px; }
   .notes { padding: 0 16px 12px; }
   .ex-grid { grid-template-columns: 1fr; gap: 8px; padding: 0 16px 16px; }
 }

@@ -19,7 +19,9 @@ interface DashboardMessages {
   donutPart: (name: string, passed: number, required: number | null) => string;
   together: string;
   addToPlan: string;
-  failedCourse: (name: string) => string;
+  creditsLeft: (n: number) => string;
+  problems: (n: number) => string;
+  openInAudit: string;
   fixPlan: string;
   checkLanguage: string;
   chooseElectives: string;
@@ -38,9 +40,7 @@ interface DashboardMessages {
   targetGraduation: string;
   targetTerm: (term: Term, kind: TermKind | null) => string;
   termGpa: string;
-  leftToGraduate: string;
   inProgressCredits: (n: number) => string;
-  inTermCredits: (n: number) => string;
   comparedWith: (term: string) => string;
   groupsTitle: string;
   barLabel: (d: number, c: number, left: number | null, required: number) => string;
@@ -78,7 +78,9 @@ export const DASHBOARD_MESSAGES: Record<Lang, DashboardMessages> = {
     donutPart: (name, passed, required) => (required === null ? `${name} ${passed}` : `${name} ${passed} trên ${required}`),
     together: 'Cộng chung',
     addToPlan: 'Xếp vào lộ trình',
-    failedCourse: (name) => `${name}: chưa đạt`,
+    creditsLeft: (n) => `còn ${n}`,
+    problems: (n) => `${n} lỗi`,
+    openInAudit: 'Mở trong Xét tốt nghiệp',
     fixPlan: 'Sửa lỗi trong lộ trình',
     checkLanguage: 'Kiểm tra chứng chỉ ngoại ngữ',
     chooseElectives: 'Chọn môn tự chọn',
@@ -97,9 +99,7 @@ export const DASHBOARD_MESSAGES: Record<Lang, DashboardMessages> = {
     targetGraduation: 'Mục tiêu tốt nghiệp',
     targetTerm: (term, kind) => `${kind === 'summer' ? 'Hè' : `HK${term.number}`} ${years(term)}`,
     termGpa: 'ĐTB học kỳ',
-    leftToGraduate: 'Còn thiếu',
     inProgressCredits: (n) => `${n} TC đang học`,
-    inTermCredits: (n) => `${n} TC trong kỳ`,
     comparedWith: (term) => `So với cuối ${term}`,
     groupsTitle: 'Nhóm yêu cầu',
     barLabel: (d, c, left, required) => `Đã đạt ${d}, đang học ${c}, còn lại ${left ?? '—'} trên ${required} tín chỉ`,
@@ -135,7 +135,9 @@ export const DASHBOARD_MESSAGES: Record<Lang, DashboardMessages> = {
     donutPart: (name, passed, required) => (required === null ? `${name} ${passed}` : `${name} ${passed} of ${required}`),
     together: 'Together',
     addToPlan: 'Add to plan',
-    failedCourse: (name) => `${name}: failed`,
+    creditsLeft: (n) => `${n} left`,
+    problems: (n) => plural(n, 'problem'),
+    openInAudit: 'Open in degree audit',
     fixPlan: 'Fix your plan',
     checkLanguage: 'Check your language certificate',
     chooseElectives: 'Choose your electives',
@@ -154,9 +156,7 @@ export const DASHBOARD_MESSAGES: Record<Lang, DashboardMessages> = {
     targetGraduation: 'Target graduation',
     targetTerm: (term, kind) => `${kind === 'summer' ? 'Summer' : `T${term.number}`} ${years(term)}`,
     termGpa: 'Term GPA',
-    leftToGraduate: 'Left to graduate',
     inProgressCredits: (n) => `${n} cr in progress`,
-    inTermCredits: (n) => `${n} cr in the term`,
     comparedWith: (term) => `Compared with the end of ${term}`,
     groupsTitle: 'Requirement groups',
     barLabel: (d, c, left, required) => `Passed ${d}, in progress ${c}, remaining ${left ?? '—'} of ${required} credits`,

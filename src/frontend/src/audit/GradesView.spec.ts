@@ -145,6 +145,14 @@ it('says on the course that the worse of two attempts in one term counts, as the
   expect(card(other!.code).text()).not.toContain(note);
 });
 
+it('marks a course outside the curriculum as not counted, and no other', async () => {
+  const first = degreeAudit().terms[0]!;
+  const outside = { ...first.attempts[2]!, code: 'ZZ999', name: 'Synthetic outside course', requirementGroupId: null };
+  const { w } = await render(degreeAudit({ terms: [{ ...first, attempts: [...first.attempts, outside] }] }));
+  const marked = w.findAll('[data-test="grade-course"]').filter((row) => row.find('[data-test="grade-outside"]').exists());
+  expect(marked.map((row) => row.get('.code').text())).toEqual(['ZZ999']);
+});
+
 it('uses curriculum names in both languages and keeps recorded names searchable', async () => {
   const base = auditWithHistory();
   const groups = base.groups.map((group) => group.id !== GROUP_A ? group : {
@@ -181,6 +189,7 @@ it('renders non-graded failed attempts with a missing score and matches alternat
 
 it('reuses the transcript, onboarding, curriculum, and retry guidance when grades are unavailable', async () => {
   const { w } = await render(emptyAudit());
+  expect(w.get('[data-test="no-transcript"]').text()).toContain('Add your transcript to see your grades');
   expect(w.get('[data-test="no-transcript"] a').attributes('href')).toBe('/transcript');
   expect(w.find('[data-test="grade-term-filter"]').exists()).toBe(false);
   w.unmount();

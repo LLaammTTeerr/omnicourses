@@ -104,7 +104,7 @@ describe('DashboardView in a real browser', () => {
     const rows = w.findAll('[data-test="group"]');
     expect(new Set(rows.map((row) => hue(row.element))).size).toBe(rows.length);
     const together = w.get('[data-test="together"]').element;
-    expect(rows.map((row) => hue(row.element))).toContain(hue(together));
+    expect(rows.map((row) => hue(row.element))).not.toContain(hue(together));
     expect(w.find('[class*="extra-"]').exists()).toBe(false);
   });
 

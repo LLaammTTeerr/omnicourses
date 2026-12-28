@@ -43,12 +43,18 @@ describe('CalendarView layout in a real browser', () => {
     return wrapper;
   }
 
-  it.each([360, 1280])('shows the whole week event title on its first day and continuation with wider spacing at %i px', async (width) => {
+  it.each([360, 1280])('shows a two-day event once in the week, over both days, its whole title with wider spacing at %i px', async (width) => {
     const spacing = applyTextSpacing();
     try {
       const w = await render(width);
       const cards = w.findAll('[data-test="event"]').filter((card) => card.attributes('title') === LONG.title);
-      expect(cards).toHaveLength(2);
+      expect(cards).toHaveLength(1);
+      const card = cards[0]!.element.getBoundingClientRect();
+      const [first, last] = ['2026-11-11', '2026-11-12'].map((day) => w.get(`[data-day="${day}"]`).element.getBoundingClientRect());
+      expect(card.left).toBeGreaterThanOrEqual(first!.left);
+      expect(card.left).toBeLessThan(first!.right);
+      expect(card.right).toBeLessThanOrEqual(last!.right);
+      expect(card.right).toBeGreaterThan(last!.left);
       for (const card of cards) {
         const title = card.get<HTMLElement>('.event-title').element;
         expect(title.textContent).toBe(LONG.title);
@@ -149,10 +155,32 @@ describe('CalendarView layout in a real browser', () => {
     expect(w.find('[role="listbox"]').exists()).toBe(false);
   });
 
+  it('keeps the title of a long event on the screen while a phone scrolls along the week', async () => {
+    const w = await render(360, [REGISTRATION]);
+    const scroll = w.get('[data-test="week"]').element.parentElement!;
+    const title = w.get('.cal-ev .event-title').element;
+    scroll.scrollLeft = scroll.scrollWidth;
+    const frame = scroll.getBoundingClientRect();
+    await vi.waitFor(() => expect(title.getBoundingClientRect().left).toBeGreaterThanOrEqual(frame.left));
+    expect(title.getBoundingClientRect().right).toBeLessThanOrEqual(frame.right);
+  });
+
+  it('keeps events that share days apart, in the week and in the month', async () => {
+    const w = await render(1000);
+    const boxes = () => w.findAll('[data-test="event"]').map(({ element }) => element.getBoundingClientRect());
+    const apart = () => {
+      const [a, b] = boxes();
+      return a!.bottom <= b!.top || b!.bottom <= a!.top;
+    };
+    expect(apart()).toBe(true);
+    await w.get('[data-test="tab-month"]').trigger('click');
+    expect(apart()).toBe(true);
+  });
+
   it.each([360, 1280])('gives a past event a 24 by 24 pixel pointer target at %i px in month view', async (width) => {
     const w = await render(width);
     await w.get('[data-test="tab-month"]').trigger('click');
-    const event = w.get('[data-day="2026-11-11"] .cal-chip').element.getBoundingClientRect();
+    const event = w.get(`.cal-chip[title="${LONG.title}"]`).element.getBoundingClientRect();
     const minimumTarget = 24;
     expect(event.width).toBeGreaterThanOrEqual(minimumTarget);
     expect(event.height).toBeGreaterThanOrEqual(minimumTarget);

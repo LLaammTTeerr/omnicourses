@@ -10,6 +10,7 @@ import { degreeAudit } from './audit/testing/fixtures.js';
 import { SESSION_STORAGE_KEY, useAuth } from './auth/store.js';
 import { authResult, session, user } from './auth/testing/fixtures.js';
 import { CURRICULUM, PLAN_ID, plan, report } from './plans/testing/fixtures.js';
+import { SKELETON_DELAY_MS } from './components/load-swap.js';
 import { createAppRouter } from './router.js';
 import { useSidebar } from './shell/sidebar.js';
 import { useToast } from './shell/toast.js';
@@ -268,6 +269,34 @@ describe('the frame of the first page while it loads', () => {
     expect(wrapper!.find('.side').exists()).toBe(true);
     expect(wrapper!.find('.tabbar').exists()).toBe(true);
     expect(wrapper!.find('.pub-head').exists()).toBe(false);
+  });
+
+  it("shows the shape of a page, and no loading sentence, while a student's page is on its way", async () => {
+    vi.useFakeTimers();
+    try {
+      sessionStorage.setItem(SESSION_STORAGE_KEY, 'zz-old');
+      open('/dashboard', unanswered);
+      await flushPromises();
+
+      const main = wrapper!.get('main');
+      expect(main.find('[data-test="route-skeleton"]').classes()).toContain('waiting');
+      await vi.advanceTimersByTimeAsync(SKELETON_DELAY_MS);
+
+      expect(main.find('[data-test="route-skeleton"]').classes()).not.toContain('waiting');
+      expect(main.get('[role="status"]').classes()).toContain('sr-only');
+      expect(main.get('[role="status"]').text()).toBe('Đang tải trang…');
+      const seen = [...main.element.querySelectorAll('*')].filter((el) => !el.closest('.sr-only') && !el.children.length && el.textContent?.trim());
+      expect(seen).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('shows no page shape to a visitor, whose pages have another frame', async () => {
+    open(STILL_LOADING, unanswered);
+    await flushPromises();
+
+    expect(wrapper!.find('[data-test="route-skeleton"]').exists()).toBe(false);
   });
 
   it('frames a page that follows the session with the app layout while a saved session is restored, and keeps it once the session is back', async () => {

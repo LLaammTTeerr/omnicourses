@@ -165,15 +165,14 @@ usePageTitle(() => t.value?.title ?? (missing.value ? m.value.notFoundTitle : m.
                 <li v-for="link in t.related" :key="link.url"><ContentLink :link="link" /></li>
               </ul>
             </div>
-          </section>
-
-          <section class="checked" data-test="version">
-            <p>{{ m.checkedOn(date(t.lastCheckedOn)) }}</p>
-            <button class="btn sm ghost" type="button" :aria-expanded="historyOpen" aria-controls="guide-history" @click="historyOpen = !historyOpen">{{ m.history }}</button>
-            <div id="guide-history" class="collapse" :class="{ open: historyOpen }">
-              <div>
-                <p>{{ m.version(t.version, t.lastCheckedBy) }}</p>
-                <p :lang="textLang">{{ t.changeNote }}</p>
+            <div class="checked" data-test="version">
+              <p>{{ m.checkedOn(date(t.lastCheckedOn)) }}</p>
+              <button class="btn sm" type="button" :aria-expanded="historyOpen" aria-controls="guide-history" @click="historyOpen = !historyOpen">{{ m.history }}</button>
+              <div id="guide-history" class="collapse" :class="{ open: historyOpen }">
+                <div>
+                  <p>{{ m.version(t.version, t.lastCheckedBy) }}</p>
+                  <p :lang="textLang">{{ t.changeNote }}</p>
+                </div>
               </div>
             </div>
           </section>
@@ -215,7 +214,7 @@ h3 { font-size: var(--fs-body); margin: 0 0 4px; }
 .note p { margin: 0 0 8px; max-width: 70ch; }
 .note + .note { border-top: 1px solid var(--line); padding-top: 12px; }
 .source, .checked { font-size: var(--fs-sm); color: var(--ink-3); }
-.checked { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 8px; padding: 0 6px; }
+.checked { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 8px; padding-top: 16px; border-top: 1px solid var(--line); }
 .checked p { margin: 0; }
 .checked .collapse { grid-column: 1 / -1; }
 a, p, li, h1 { overflow-wrap: anywhere; }

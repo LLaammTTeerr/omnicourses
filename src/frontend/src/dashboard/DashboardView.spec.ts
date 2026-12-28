@@ -38,7 +38,7 @@ function dashboardAudit(): DegreeAudit {
   const first = base.terms[0]!;
   return degreeAudit({
     terms: [
-      { ...first, failedCourseCodes: ['ZZ202'], cumulativeTowardTotal: PAST_TOWARD_TOTAL, cumulativeRemaining: PAST_REMAINING, attempts: [...first.attempts, attempt('ZZ202', { grade: 4.5, passed: false })] },
+      { ...first, credits: 13, failedCourseCodes: ['ZZ202'], cumulativeTowardTotal: PAST_TOWARD_TOTAL, cumulativeRemaining: PAST_REMAINING, attempts: [...first.attempts, attempt('ZZ202', { grade: 4.5, passed: false })] },
       {
         ...first,
         term: { year: 2026, number: 1 },
@@ -138,7 +138,7 @@ describe('DashboardView (F3, UC-03)', () => {
     expect(w.find('[aria-busy="true"]').exists()).toBe(false);
     expect(text(w, 'who')).toBe(user().displayName);
     expect(text(w, 'credits-toward-total')).toBe('8');
-    expect(text(w, 'credits-remaining')).toBe('12');
+    expect(text(w, 'credits-remaining')).toBe('còn 12');
     expect(text(w, 'credits-in-progress')).toBe('4 TC đang học');
     expect(text(w, 'gpa-accumulated-average')).toBe('8,00/10');
     const groups = w.findAll('[data-test="group"]');
@@ -171,8 +171,8 @@ describe('DashboardView (F3, UC-03)', () => {
     expect(together.get('[data-test="group-credits"]').text()).toBe('0/12');
     expect(together.element.parentElement).toBe(rows[GROUP_C]!.element.parentElement);
     expect(rows[GROUP_A]!.text()).not.toContain('Chưa đạt');
-    expect(rows[GROUP_A]!.get('.db-sec:has(.chip.bad)').text()).toContain('Học kỳ 1, 2027–28');
-    expect(rows[GROUP_A]!.get('.chip.bad').text()).toBe('Học lại');
+    expect(rows[GROUP_A]!.get('.db-sec:has(.chip)').text()).toContain('Học kỳ 1, 2027–28');
+    expect(rows[GROUP_A]!.get('.chip').text()).toBe('Học lại');
     expect(rows[GROUP_C]!.text()).toContain('Môn tự chọn, chưa chọn');
     expect(rows[GROUP_C]!.text()).toContain('ZZ414');
   });
@@ -227,7 +227,7 @@ describe('DashboardView (F3, UC-03)', () => {
     expect(text(w, 'term-cumulative')).toBe('8,00 · Giỏi');
     expect(text(w, 'term-year-level')).toBe('Năm thứ 1');
     expect(text(w, 'credits-toward-total')).toBe(String(PAST_TOWARD_TOTAL));
-    expect(text(w, 'credits-remaining')).toBe(String(PAST_REMAINING));
+    expect(text(w, 'credits-remaining')).toBe(`còn ${PAST_REMAINING}`);
     expect(fetch.mock.calls.map(([url]) => String(url)).filter((url) => url.includes('asOfYear'))).toEqual([]);
     await w.get('[data-test="terms"] a').trigger('keydown', { key: 'ArrowRight' });
     expect(w.get('.dashboard-page').classes()).toContain('db-past');
@@ -250,6 +250,19 @@ describe('DashboardView (F3, UC-03)', () => {
     expect(auditCalls()).toEqual([expect.not.stringContaining('asOfYear')]);
   });
 
+  it('gives one term the same credits in the picker, in its card and in the strip', async () => {
+    const audit = dashboardAudit();
+    const [past, live] = audit.terms;
+    const { w } = await render({ ...audit, terms: [{ ...past!, credits: 13, passedCredits: 9 }, live!] });
+    await w.get('[data-test="term-label"]').trigger('click');
+    await flushPromises();
+    const inPicker = w.findAll('[role="option"]')[1]!;
+    expect(inPicker.text()).toContain('13 TC');
+    expect(w.get('[data-test="terms"] .amount').text()).toBe('13 TC');
+    await inPicker.trigger('click');
+    expect(w.get('[data-test="term-card"] .meta').text()).toContain('13 tín chỉ');
+  });
+
   it('lets the term picker preview with the arrow keys and close with Escape', async () => {
     const { w } = await render();
     await w.get('[data-test="term-label"]').trigger('click');
@@ -257,7 +270,7 @@ describe('DashboardView (F3, UC-03)', () => {
     const options = w.findAll('[role="option"]');
     expect(options.map((o) => o.get('b').text())).toEqual(['HK1 26–27', 'HK1 24–25']);
     expect(options[0]!.attributes('aria-selected')).toBe('true');
-    expect(options[1]!.text()).toContain('9 TC');
+    expect(options[1]!.text()).toContain('13 TC');
     expect(document.activeElement).toBe(options[0]!.element);
     await w.get('#db-tpick').trigger('keydown', { key: 'ArrowDown' });
     expect(text(w, 'term-label')).toContain('xem trước');
@@ -298,7 +311,7 @@ describe('DashboardView (F3, UC-03)', () => {
       'Chọn môn tự chọn',
       expect.any(String),
     ]);
-    expect(items.map((a) => a.find('.chip').exists() ? a.get('.chip').text() : null)).toEqual(['2', null, '4 TC', null]);
+    expect(items.map((a) => a.find('.chip').exists() ? a.get('.chip').text() : null)).toEqual(['2 lỗi', null, '4 TC', null]);
     expect(items[0]!.attributes('href')).toBe(`/plans/${PLAN_ID}`);
     expect(items[1]!.attributes('href')).toBe('/audit#graduation');
     expect(items[3]!.attributes('href')).toBe('/audit');
@@ -307,7 +320,7 @@ describe('DashboardView (F3, UC-03)', () => {
   it('puts a failed course the plan does not hold first, with its grade and a way to plan it', async () => {
     const { w } = await render(dashboardAudit(), { [`GET /plans/${PLAN_ID}`]: { ...plan, terms: [] } });
     const first = w.get('[data-test="attention"] a');
-    expect([first.get('b').text(), first.get('.chip.bad').text(), first.attributes('href')]).toEqual(['Học phần thử ZZ202: chưa đạt', '4,5', `/plans/${PLAN_ID}`]);
+    expect([first.get('b').text(), first.get('.outcome').text(), first.find('.chip.bad .icon').exists(), first.attributes('href')]).toEqual(['Học phần thử ZZ202', 'Chưa đạt 4,5', true, `/plans/${PLAN_ID}`]);
   });
 
   it('leads a student without a transcript to the one first task, with nothing else on the page', async () => {
@@ -348,7 +361,7 @@ describe('DashboardView (F3, UC-03)', () => {
     useLocale().set('en');
     await flushPromises();
     expect(text(w, 'target-graduation')).toBe('Target graduationT2 2028–2906/2029');
-    expect(w.get('[data-test="credits-remaining"] + small').text()).toBe('cr');
+    expect(text(w, 'credits-remaining')).toBe('12 left');
   });
 
   it.each([
@@ -395,7 +408,7 @@ describe('DashboardView (F3, UC-03)', () => {
       credits: { ...audit.credits, remaining: null },
       groups: audit.groups.map((group) => group.id === GROUP_A ? { ...group, remainingCredits: null } : group),
     });
-    expect(text(w, 'credits-remaining')).toBe('—');
+    expect(w.find('[data-test="credits-remaining"]').exists()).toBe(false);
     expect(w.get(`[data-group="${GROUP_A}"]  [role="progressbar"]`).attributes('aria-valuetext')).toContain('còn lại —');
     const arc = w.get(`.arc[data-g="${GROUP_A}"] path`);
     await arc.trigger('pointermove');

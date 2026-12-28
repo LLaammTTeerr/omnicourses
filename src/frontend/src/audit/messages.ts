@@ -73,6 +73,11 @@ interface AuditMessages {
   caps: (min: number | null, max: number) => string;
   capRules: Record<CapRule, (credits: number, limit: number) => string>;
   capRoutes: Record<CapRule, string>;
+  capBasisTitle: string;
+  capPetitionCitation: string;
+  notInTotal: (total: number | null) => string;
+  gradesNoTranscript: string;
+  gradesOutside: string;
   unmatchedTitle: string;
   warningsTitle: string;
   warnings: Record<AuditWarningCode, (warning: AuditWarning) => string>;
@@ -83,10 +88,11 @@ interface AuditMessages {
   openTranscript: string;
 }
 
-const PETITION_ROUTE_VI = 'Được phép nếu có đơn được khoa đồng ý và Hiệu trưởng phê duyệt (QĐ 1175/QĐ-KHTN Điều 7.2.b).';
-const BELOW_MINIMUM_ROUTE_VI = 'Đăng ký dưới mức tối thiểu cần có văn bản chấp thuận của trường, qua đơn được khoa đồng ý và Hiệu trưởng phê duyệt (QĐ 1175/QĐ-KHTN Điều 7.2.b).';
-const BELOW_MINIMUM_ROUTE_EN = 'Registering below the minimum needs written approval from the school, through a petition that the faculty supports and the Rector approves (QĐ 1175/QĐ-KHTN Điều 7.2.b).';
-const PETITION_ROUTE_EN = 'Allowed by a petition that the faculty supports and the Rector approves (QĐ 1175/QĐ-KHTN Điều 7.2.b).';
+const CAP_PETITION_CITATION = 'QĐ 1175/QĐ-KHTN Điều 7.2.b';
+const PETITION_ROUTE_VI = 'Được phép nếu có đơn được khoa đồng ý và Hiệu trưởng phê duyệt.';
+const BELOW_MINIMUM_ROUTE_VI = 'Đăng ký dưới mức tối thiểu cần có văn bản chấp thuận của trường, qua đơn được khoa đồng ý và Hiệu trưởng phê duyệt.';
+const BELOW_MINIMUM_ROUTE_EN = 'Registering below the minimum needs written approval from the school, through a petition that the faculty supports and the Rector approves.';
+const PETITION_ROUTE_EN = 'Allowed by a petition that the faculty supports and the Rector approves.';
 
 export const AUDIT_MESSAGES: Record<Lang, AuditMessages> = {
   vi: {
@@ -165,6 +171,11 @@ export const AUDIT_MESSAGES: Record<Lang, AuditMessages> = {
       below_minimum: BELOW_MINIMUM_ROUTE_VI,
       above_maximum: PETITION_ROUTE_VI,
     },
+    capBasisTitle: 'Đăng ký ngoài giới hạn tín chỉ học kỳ',
+    capPetitionCitation: CAP_PETITION_CITATION,
+    notInTotal: (total) => (total === null ? 'Không tính vào tổng' : `Không tính vào ${total} TC`),
+    gradesNoTranscript: 'Nhập bảng điểm để xem điểm của bạn',
+    gradesOutside: 'Không tính: ngoài chương trình',
     unmatchedTitle: 'Ngoài chương trình, không được tính',
     warningsTitle: 'Cần xem lại',
     warnings: {
@@ -263,6 +274,11 @@ export const AUDIT_MESSAGES: Record<Lang, AuditMessages> = {
       below_minimum: BELOW_MINIMUM_ROUTE_EN,
       above_maximum: PETITION_ROUTE_EN,
     },
+    capBasisTitle: 'Registering outside the term credit limits',
+    capPetitionCitation: CAP_PETITION_CITATION,
+    notInTotal: (total) => (total === null ? 'Not in the total' : `Not in the ${total}`),
+    gradesNoTranscript: 'Add your transcript to see your grades',
+    gradesOutside: 'Not counted: outside your curriculum',
     unmatchedTitle: 'Outside your curriculum, not counted',
     warningsTitle: 'Worth checking',
     warnings: {

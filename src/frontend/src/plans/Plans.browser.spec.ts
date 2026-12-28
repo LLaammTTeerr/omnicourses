@@ -138,7 +138,13 @@ describe('PlanEditorView and StatusStrip in a real browser', () => {
     }
   });
 
-  const curriculumShown = (w: VueWrapper) => w.find('[data-test="courses-count"]').exists();
+  const curriculumShown = (w: VueWrapper) => w.find('[data-test="courses-count"]').exists() || w.get('[data-test="courses-toggle"]').isVisible();
+
+  async function openPanel(w: VueWrapper, name: 'courses' | 'issues'): Promise<void> {
+    const toggle = `[data-test="${name}-toggle"]`;
+    await expect.poll(() => w.find(toggle).exists()).toBe(true);
+    if (w.get(toggle).attributes('aria-expanded') !== 'true') await w.get(toggle).trigger('click');
+  }
 
   async function renderWithCheckHeld(width: number) {
     vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -146,9 +152,9 @@ describe('PlanEditorView and StatusStrip in a real browser', () => {
     const pending = new Promise<Response>((resolve) => (answer = resolve));
     let asked = 0;
     const w = await mountEditor(width, { [`GET /plans/${PLAN_ID}/issues`]: () => (asked++ === 0 ? new Response(null, { status: 503 }) : pending) });
-    await vi.waitFor(() => expect(w.find('[data-test="issues-failed"]').exists()).toBe(true));
+    await vi.waitFor(() => expect(w.find('[data-test="strip-failed"]').exists()).toBe(true));
     await vi.waitFor(() => expect(curriculumShown(w)).toBe(true));
-    await w.get('[data-test="issues-failed"] button').trigger('click');
+    await w.get('[data-test="strip-failed"] button').trigger('click');
     await vi.waitFor(() => expect(w.find('[data-test="strip-placeholder"]').exists()).toBe(true));
     return { w, answer };
   }
@@ -182,6 +188,7 @@ describe('PlanEditorView and StatusStrip in a real browser', () => {
         return Response.json({ ...plan(terms), check: checked });
       },
     });
+    await openPanel(w, 'issues');
     const find = '[data-test="check-issue-move"]';
     const apply = '[data-test="apply-issue-move"]';
     await expect.poll(() => w.find(find).exists()).toBe(true);
@@ -206,6 +213,7 @@ describe('PlanEditorView and StatusStrip in a real browser', () => {
     const spacing = applyTextSpacing();
     try {
       const w = await mountEditor(width, { 'GET /programs/APCS/curricula/2024': curriculum });
+      await openPanel(w, 'courses');
       const tileSelector = '[data-test="pool-ZZ999"]';
       await expect.poll(() => w.find(tileSelector).exists()).toBe(true);
       const tile = w.get(tileSelector);
@@ -225,18 +233,20 @@ describe('PlanEditorView and StatusStrip in a real browser', () => {
     expect(w.get('h1').text()).toBe('Kế hoạch thử');
     expect(w.find('[data-test="status-strip"]').exists()).toBe(true);
     expect(w.get('[data-test="save-state"]').text()).toBe('Đã lưu');
-    expect(w.findAll('[data-test="coverage-group"]')).toHaveLength(2);
     expect(w.find('[data-test="tile-ZZ102"]').exists()).toBe(true);
-    expect(w.find('[data-test="issues-panel"]').exists()).toBe(true);
+    await openPanel(w, 'issues');
+    expect(w.findAll('[data-test="coverage-group"]')).toHaveLength(2);
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
   });
 
   it.each([PHONE, DESKTOP])('shows a long source of an issue whole and inside its card at %i px (#748)', async (width) => {
     const cited = issue({ code: 'not_directly_after', kind: 'violation', term: { year: 2026, number: 2 }, position: 0, courseCode: 'ZZ201', missingCourseCodes: ['ZZ101'], citation: LONG_CITATION });
     localStorage.setItem('oc-planner-rail', 'check');
     const w = await mountEditor(width, { [`GET /plans/${PLAN_ID}/issues`]: { ...REPORT, issues: [cited] } });
+    await openPanel(w, 'issues');
     await vi.waitFor(() => expect(w.find('[data-test="citation"]').exists()).toBe(true));
     const source = w.get('[data-test="citation"]').element;
-    expect(source.textContent).toBe(LONG_CITATION);
+    expect(source.textContent).toContain(LONG_CITATION);
     expect(source.scrollWidth).toBeLessThanOrEqual(source.clientWidth);
     expect(box(source).right).toBeLessThanOrEqual(box(source.closest('.vfoot')!).right + PIXEL_TOLERANCE);
   });
@@ -247,32 +257,56 @@ describe('PlanEditorView and StatusStrip in a real browser', () => {
     const tile = w.get('[data-test="tile-ZZ102"]');
     const text = tile.get('.warning-text').element;
     expect(text.scrollWidth).toBeLessThanOrEqual(text.clientWidth);
-    expect(box(tile.get('.chip').element).bottom).toBeLessThanOrEqual(box(tile.get('.ptile-acts').element).top + PIXEL_TOLERANCE);
+    expect(box(tile.get('.ptile-acts').element).bottom).toBeLessThanOrEqual(box(tile.get('.chip').element).top + PIXEL_TOLERANCE);
+    expect(box(tile.get('.course-code').element).right).toBeLessThanOrEqual(box(tile.get('.ptile-acts').element).left);
   });
 
-  it.each([PHONE, DESKTOP])('starts the board in the first screen, and scrolls its terms inside it, at %i px', async (width) => {
+  it.each([PHONE, DESKTOP])('starts the board in the first screen, and shows every term whole with no sideways scroll, at %i px', async (width) => {
     const w = await render(width);
     expect(boardTop()).toBeLessThan(HEIGHT / 2 + (width === PHONE ? HEIGHT / 8 : 0));
-    const strip = w.get('.board-strip').element;
-    expect(strip.scrollWidth).toBeGreaterThan(strip.clientWidth);
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
-    const [first, second] = w.findAll('.trow').map((term) => box(term.element));
-    expect(second!.top).toBe(first!.top);
-    expect(second!.left).toBeGreaterThanOrEqual(first!.right);
+    const board = w.get('.board').element;
+    expect(board.scrollWidth).toBeLessThanOrEqual(board.clientWidth);
+    const terms = w.findAll('.trow').map((term) => box(term.element));
+    for (const term of terms) expect(term.right).toBeLessThanOrEqual(box(board).right + PIXEL_TOLERANCE);
+    for (const name of w.findAll<HTMLElement>('.trow .course-name')) expect(name.element.scrollHeight).toBeLessThanOrEqual(name.element.clientHeight + PIXEL_TOLERANCE);
+    const [first, second] = terms;
+    if (width === PHONE) expect(second!.top).toBeGreaterThanOrEqual(first!.bottom);
+    else expect(second!.left).toBeGreaterThanOrEqual(first!.right);
   });
 
   it('puts the plan controls of a phone on one row, with the first term and the button for the next one in view', async () => {
     const w = await render(PHONE);
     const box = (selector: string) => w.get(selector).element.getBoundingClientRect();
-    const tops = ['plan-switch', 'courses-toggle', 'issues-toggle'].map((name) => box(`[data-test="${name}"]`).top);
-    expect(new Set(tops).size).toBe(1);
-    expect(box('[data-test="undo"]').top).toBeLessThan(tops[0]!);
+    const middles = ['plan-switch', 'courses-toggle', 'issues-toggle'].map((name) => box(`[data-test="${name}"]`)).map(({ top, height }) => top + height / 2);
+    expect(Math.max(...middles) - Math.min(...middles)).toBeLessThanOrEqual(PIXEL_TOLERANCE);
+    expect(box('[data-test="undo"]').top).toBeLessThan(middles[0]!);
+    expect(box('.trow').top).toBeLessThan(HEIGHT);
     expect(w.get('[data-test="plan-tabs"]').isVisible()).toBe(false);
     expect(box('[data-test="add-row"] span').width).toBeGreaterThan(0);
-    const strip = w.get('.board-strip').element;
-    strip.scrollLeft = strip.scrollWidth;
-    await expect.poll(() => box('[data-test="add-row"]').right).toBeLessThanOrEqual(PHONE);
+    await w.get('[data-test="add-row"]').trigger('click');
+    await expect.poll(() => box('[data-test="add-row"]').bottom).toBeLessThanOrEqual(HEIGHT + PIXEL_TOLERANCE);
+    expect(box('[data-test="add-row"]').right).toBeLessThanOrEqual(PHONE);
     expect(box('[data-test="add-row"] span').left).toBeGreaterThanOrEqual(box('[data-test="add-row"]').left);
+  });
+
+  it('opens the course list and the plan check of a phone as sheets, with the load of the term, and gives the board back', async () => {
+    const w = await render(PHONE);
+    expect(w.find('dialog[open]').exists()).toBe(false);
+    const courses = w.get<HTMLButtonElement>('[data-test="courses-toggle"]');
+    await userEvent.click(courses.element);
+    await expect.poll(() => w.find('dialog[open] [data-test="tray"]').exists()).toBe(true);
+    expect(w.get('dialog[open] [data-test="sheet-term-load"]').text()).toMatch(/\d+ \/ \d+ tín chỉ/);
+    await expect.poll(() => Math.round(box(w.get('dialog[open]').element).bottom)).toBeLessThanOrEqual(HEIGHT);
+    await userEvent.keyboard('{Escape}');
+    await expect.poll(() => w.find('dialog[open]').exists()).toBe(false);
+    expect(document.activeElement).toBe(courses.element);
+
+    await userEvent.click(w.get('[data-test="issues-toggle"]').element);
+    await expect.poll(() => w.find('dialog[open] [data-test="go-to"]').exists()).toBe(true);
+    await userEvent.click(w.get('dialog[open] [data-test="go-to"]').element);
+    await expect.poll(() => w.find('dialog[open]').exists()).toBe(false);
+    await expect.poll(() => document.activeElement?.getAttribute('data-test')).toMatch(/^tile-/);
   });
 
   it('opens the list of plans from the phone button, closes it with Escape and gives focus back', async () => {
@@ -288,6 +322,19 @@ describe('PlanEditorView and StatusStrip in a real browser', () => {
     await userEvent.keyboard('{Escape}');
     expect(button.attributes('aria-expanded')).toBe('false');
     expect(document.activeElement).toBe(button.element);
+  });
+
+  it.each([PHONE, DESKTOP])('keeps the course list and its longest group filter inside the panel at %i px', async (width) => {
+    const longGroup = `Computer Science (A): bắt buộc, ${'nhóm học phần thử có tên rất dài '.repeat(4).trim()}`;
+    const [first] = CURRICULUM.requirementGroups;
+    const long = { ...first!, id: 'zz-long-group', name: longGroup, nameEn: null, courses: [curriculumCourse('ZZ998', 'Môn thử')] };
+    const w = await mountEditor(width, { 'GET /programs/APCS/curricula/2024': { ...CURRICULUM, requirementGroups: [...CURRICULUM.requirementGroups, long] } });
+    await openPanel(w, 'courses');
+    await expect.poll(() => w.findAll('.pool-chips .chip-name').some((name) => name.text().includes('nhóm học phần thử có tên rất dài'))).toBe(true);
+    const tray = w.get('[data-test="tray"]').element;
+    for (const chip of w.findAll('.pool-chips .chip')) expect(box(chip.element).right).toBeLessThanOrEqual(box(tray).right);
+    for (let el: Element | null = w.get('.pool-chips').element; el && el !== tray.parentElement; el = el.parentElement) expect(el.scrollWidth, el.className).toBeLessThanOrEqual(el.clientWidth);
+    for (const name of w.findAll('.pool-chips .chip-name')) expect(name.element.scrollWidth).toBeLessThanOrEqual(name.element.clientWidth);
   });
 
   it('has a heading between the page title and the names of the terms', async () => {
@@ -313,7 +360,7 @@ describe('PlanEditorView and StatusStrip in a real browser', () => {
       ['true', ''],
     ]);
     answer(new Response(null, { status: 503 }));
-    await vi.waitFor(() => expect(w.find('[data-test="issues-failed"]').exists()).toBe(true));
+    await vi.waitFor(() => expect(w.find('[data-test="strip-failed"]').exists()).toBe(true));
     expect(w.find('[data-test="strip-placeholder"]').exists()).toBe(false);
     expect(w.find('[data-test="estimate"]').exists()).toBe(false);
     expect(w.find('[data-test="strip-credits"]').exists()).toBe(false);

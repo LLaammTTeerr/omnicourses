@@ -230,9 +230,8 @@ async function focusOnceShown(target: Readonly<Ref<HTMLButtonElement | null>>): 
       <div class="choices">
         <label class="check"><input v-model="showName" type="checkbox" :disabled="busy" data-test="share-show-name" /><span>{{ displayNameLabel }}</span></label>
         <div>
-          <label class="check"><input v-model="showTranscriptChecks" type="checkbox" :disabled="busy" aria-describedby="share-checks-note" data-test="share-show-transcript-checks" /><span>{{ m.showTranscriptChecks }}</span></label>
+          <label class="check"><input v-model="showTranscriptChecks" type="checkbox" :disabled="busy" :aria-describedby="showTranscriptChecks ? 'share-checks-note' : undefined" data-test="share-show-transcript-checks" /><span>{{ m.showTranscriptChecks }}</span></label>
           <p v-if="showTranscriptChecks" id="share-checks-note" class="note under-check" role="note" data-test="transcript-checks-warning">{{ m.transcriptPrivacyWarning }}</p>
-          <p v-else id="share-checks-note" class="note under-check" data-test="checks-withheld-note">{{ m.withheldFromLink }}</p>
         </div>
       </div>
 
@@ -240,7 +239,7 @@ async function focusOnceShown(target: Readonly<Ref<HTMLButtonElement | null>>): 
 
       <div class="acts">
         <template v-if="share">
-          <button class="btn ghost stop" type="button" :disabled="busy" data-test="stop-sharing" @click="revokeLink"><Icon name="stop" size="sm" />{{ busyWith('stopping') ? m.stoppingSharing : m.stopSharing }}</button>
+          <button class="btn stop" type="button" :disabled="busy" data-test="stop-sharing" @click="revokeLink"><Icon name="stop" size="sm" />{{ busyWith('stopping') ? m.stoppingSharing : m.stopSharing }}</button>
           <a class="btn" :href="shareHref" target="_blank" rel="noopener noreferrer" data-test="open-shared-plan"><Icon name="external" size="sm" />{{ m.openShared }}</a>
           <button :class="['btn', { primary: hasUnsavedChoices }]" type="button" :disabled="busy || !hasUnsavedChoices" data-test="save-share-options" @click="saveChoices">{{ busyWith('updating') ? m.savingChoices : m.saveChoices }}</button>
         </template>
@@ -262,7 +261,7 @@ async function focusOnceShown(target: Readonly<Ref<HTMLButtonElement | null>>): 
 .url-row .input { flex: 1; min-width: 0; }
 .note { margin: 0; font-size: var(--fs-sm); color: var(--ink-2); }
 .choices { display: grid; gap: 12px; }
-.under-check { margin: 4px 0 0 28px; min-height: 2lh; }
+.under-check { margin: 4px 0 0 28px; }
 .stop { margin-right: auto; color: color-mix(in oklab, var(--bad) 85%, var(--ink)); }
-@media (max-width: 520px) { .url-row { flex-direction: column; } .acts > * { flex: 1 1 100%; } .stop { margin-right: 0; order: 3; } }
+@media (max-width: 520px) { .url-row { flex-direction: column; } .acts > * { flex: 1 1 100%; } .acts .primary { order: -1; } .stop { margin-right: 0; order: 3; } }
 </style>

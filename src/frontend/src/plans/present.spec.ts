@@ -132,7 +132,7 @@ describe('usePlanView', () => {
     it('names the group or the combined minimum an issue is about, from the checked report', () => {
       const { ctx } = planView([{ term: T1, tiles: [] }], { report: report({ coverage }) });
       expect(ctx.value.requirementName(issue({ code: 'requirement_not_covered', kind: 'violation', requirementGroupId: ELECTIVE_GROUP }))).toBe('Nhóm tự chọn thử');
-      expect(ctx.value.requirementName(issue({ code: 'requirement_not_covered', kind: 'violation', combinedMinimumId: 'zz-combined' }))).toBe('Khối tự chọn thử');
+      expect(ctx.value.requirementName(issue({ code: 'requirement_not_covered', kind: 'violation', combinedMinimumId: 'zz-combined' }))).toBe(m.together);
       expect(ctx.value.requirementName(issue({ code: 'requirement_not_covered', kind: 'violation', requirementGroupId: UNKNOWN_GROUP }))).toBeNull();
       expect(ctx.value.requirementName(issue({ code: 'requirement_not_covered', kind: 'violation', combinedMinimumId: UNKNOWN_GROUP }))).toBeNull();
       expect(ctx.value.requirementName(issue({ code: 'requirement_not_covered', kind: 'violation' }))).toBeNull();
@@ -333,6 +333,7 @@ describe('usePlanCourses', () => {
     expect(past.value).toEqual({
       span: m.pastTerms(3, termName(first, 'vi'), termName(last, 'vi')),
       accumulated: 12,
+      towardTotal: 8,
       courses: [
         { code: 'ZZ101', name: 'Học phần thử ZZ101', colour: 'core' },
         { code: 'ZZ414', name: 'Học phần thử ZZ414', colour: ELECTIVE_COLOUR },

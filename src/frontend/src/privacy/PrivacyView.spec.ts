@@ -29,17 +29,19 @@ describe('PrivacyView (UC-01 step 2, TC-B1-USER-01p)', () => {
   it('states what is stored, how long, the deletion grace period, backups and AI, in Vietnamese', async () => {
     const { w } = await render();
     expect(headings(w)).toEqual(['H1 Quyền riêng tư', 'H2 Cam kết', 'H2 OmniCourse lưu gì', 'H2 Khi bạn dùng AI', 'H2 Xuất hoặc xóa dữ liệu', 'H2 Bản sao lưu']);
-    expect(w.findAll('[data-test="stored"] dt').map((dt) => dt.text())).toEqual(['Tài khoản', 'Mục tiêu', 'Bảng điểm', 'Lộ trình', 'Thiết bị', 'Thông báo', 'Lượt dùng AI', 'Quyền quản trị']);
+    expect(w.findAll('[data-test="stored"] dt').map((dt) => dt.text())).toEqual(['Tài khoản', 'Mục tiêu', 'Bảng điểm', 'Lộ trình', 'Thiết bị', 'Thông báo', 'Lượt dùng AI']);
     const stored = w.findAll('[data-test="stored"] dd').map((dd) => dd.text());
     expect(stored[0]).toContain('thời điểm bạn đồng ý');
     expect(stored[0]).toContain('mã số sinh viên và lớp nếu bạn nhập');
+    expect(stored[0]).toContain('quyền quản trị nếu bạn được cấp');
     expect(stored[4]).toContain('lần dùng gần nhất');
     const text = w.text();
     expect(text).toContain('Dữ liệu được giữ đến khi bạn xóa tài khoản.');
-    expect(text).toContain('sau 30 ngày');
+    expect(text).toContain('Sau 30 ngày');
     expect(text).toContain('Đăng nhập lại trước hạn đó sẽ hủy việc xóa.');
-    expect(text).toContain('14 bản gần nhất');
-    expect(text).toContain('giữ 7 ngày');
+    expect(text).toContain('Bản sao lưu bị xóa muộn hơn');
+    expect(text).not.toContain('xóa hẳn');
+    expect(text).not.toContain('chưa chạy');
     expect(text).toContain('Cập nhật ngày 28/12/2026');
   });
 
@@ -51,14 +53,11 @@ describe('PrivacyView (UC-01 step 2, TC-B1-USER-01p)', () => {
     }
   });
 
-  it.each([
-    ['export', 'Xuất dữ liệu'],
-    ['delete', 'Xóa tài khoản'],
-  ])('opens Your data in Settings to %s, under the label the student will see there', async (choice, label) => {
+  it('has one link to Your data in Settings, named after where it goes', async () => {
     const { w } = await render();
-    const link = w.get(`[data-test="${choice}"] a`);
-    expect(link.text()).toBe(label);
-    expect(link.attributes('href')).toBe('/settings#data');
+    const links = w.findAll('[aria-labelledby="privacy-control"] a');
+    expect(links.map((link) => [link.text(), link.attributes('href')])).toEqual([['Mở mục Dữ liệu của bạn trong Cài đặt', '/settings#data']]);
+    expect(w.find('[aria-labelledby="privacy-control"] .btn').exists()).toBe(false);
   });
 
   it('switches every heading and sentence, and the tab title, to English', async () => {
@@ -78,8 +77,7 @@ describe('PrivacyView (UC-01 step 2, TC-B1-USER-01p)', () => {
     expect(text).toContain('AI use');
     expect(text).toContain('Never what you asked or what the AI answered.');
     expect(text).toContain('Last updated 28 Dec 2026');
-    expect(w.get('[data-test="export"] a').text()).toBe('Export data');
-    expect(w.get('[data-test="delete"] a').text()).toBe('Delete account');
+    expect(w.get('[data-test="open-data"]').text()).toBe('Open Your data in Settings');
   });
 
   it('opens for a signed-in student too', async () => {

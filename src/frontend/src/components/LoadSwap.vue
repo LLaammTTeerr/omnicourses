@@ -2,7 +2,7 @@
 import { onBeforeUnmount, ref, watch } from 'vue';
 import { useMessages } from '../locale.js';
 import LoadFailed from './LoadFailed.vue';
-import { SKELETON_DELAY_MS, SKELETON_MIN_MS } from './load-swap.js';
+import { SKELETON_DELAY_MS, SKELETON_MIN_MS, skeletonHasOnlyNowLeft } from './load-swap.js';
 import { COMPONENT_MESSAGES } from './messages.js';
 import StatusRegion from './StatusRegion.vue';
 
@@ -19,13 +19,16 @@ const root = ref<HTMLElement | null>(null);
 let skeletonSince = 0;
 let timer: ReturnType<typeof setTimeout> | undefined;
 
+function showSkeleton(): void {
+  skeletonVisible.value = true;
+  skeletonSince = Date.now();
+}
+
 function wait(): void {
   shown.value = 'loading';
   skeletonVisible.value = false;
-  timer = setTimeout(() => {
-    skeletonVisible.value = true;
-    skeletonSince = Date.now();
-  }, SKELETON_DELAY_MS);
+  if (skeletonHasOnlyNowLeft()) showSkeleton();
+  else timer = setTimeout(showSkeleton, SKELETON_DELAY_MS);
 }
 
 function settle(status: LoadStatus): void {

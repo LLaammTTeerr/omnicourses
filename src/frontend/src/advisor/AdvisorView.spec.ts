@@ -9,7 +9,7 @@ import { setup } from '../testing/signed-in.js';
 import AdvisorView from './AdvisorView.vue';
 import type { AdvisorAnswer, AdvisorSegment, AiUnavailable, AskBody } from './api.js';
 import { GUIDE_MESSAGES } from '../guides/messages.js';
-import { ADVISOR_MESSAGES } from './messages.js';
+import { ADVISOR_MESSAGES, englishClause } from './messages.js';
 import { answerOf, BADGE_EN, CHECKED_ANSWER, CONSENTED, NOT_CONSENTED } from './testing/fixtures.js';
 
 const vi_ = ADVISOR_MESSAGES.vi;
@@ -179,7 +179,7 @@ describe('AdvisorView (UC-08)', () => {
       const unknown = { kind: 'raw_model_text', text: 'unchecked words', citation: null } as unknown as AdvisorSegment;
       const { w } = await render({ 'POST /advisor/ask': answering(answerOf([unknown])) });
       await askQuestion(w, 'q');
-      expect(w.get('[data-test="partial"]').text()).toBe(vi_.partial);
+      expect(w.get('[data-test="partial"]').text()).toBe(vi_.noCheckedAnswer);
       expect(w.find('[data-test="badge"]').exists()).toBe(false);
       expect(w.get('[data-test="answer"]').text()).not.toContain('unchecked words');
     });
@@ -191,6 +191,33 @@ describe('AdvisorView (UC-08)', () => {
       expect(w.get('[data-test="answer"]').text()).toContain(withheld.text);
       expect(w.find('[data-test="badge"]').exists()).toBe(false);
       expect(w.get('[data-test="announcement"]').text()).not.toContain(BADGE_EN);
+    });
+
+    it.each([
+      ['vi', 'Chưa có câu trả lời đầy đủ. Đây là quy định gần nhất tìm được.', 'Điều 7.2.b'],
+      ['en', 'No full answer. This is the closest rule found.', 'Điều 7.2.b'],
+    ] as const)('says first that a failed answer is not one, then shows the closest rule and asks again (%s)', async (lang, line, clause) => {
+      const passage = CHECKED_ANSWER.segments[1]!;
+      const withheld = { kind: 'notice', text: 'The AI explanation did not pass the checks, so it is not shown.', citation: null } as const;
+      const answers = [answerOf([passage, withheld], 'replaced'), CHECKED_ANSWER];
+      const { w, fetch } = await render({ 'POST /advisor/ask': () => Response.json(answers.shift()) });
+      useLocale().set(lang);
+      await askQuestion(w, 'the question');
+      const card = w.get('[data-test="answer"]');
+      expect(card.element.firstElementChild?.textContent).toBe(line);
+      expect(card.get('[data-test="citation"]').text()).toContain(clause);
+      await card.get('[data-test="ask-again-incomplete"]').trigger('click');
+      await flushPromises();
+      const asked = calls(fetch, 'POST /advisor/ask').map(([, init]) => (sentBody(init) as AskBody).messages.at(-1)!.content);
+      expect(asked).toEqual(['the question', 'the question']);
+      expect(w.findAll('[data-test="answer"]')).toHaveLength(1);
+      expect(w.find('[data-test="ask-again-incomplete"]').exists()).toBe(false);
+    });
+
+    it('cites a clause in the page language when its parts are known, and as printed when they are not', () => {
+      expect(englishClause('Điều 7, khoản 1, điểm b')).toBe('Article 7.1.b');
+      expect(englishClause('Điều 12')).toBe('Article 12');
+      expect(englishClause('Phụ lục 1')).toBeNull();
     });
 
     it('shows no badge with a refusal', async () => {

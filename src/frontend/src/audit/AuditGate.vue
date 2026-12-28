@@ -13,6 +13,7 @@ const props = defineProps<{
   status: 'loading' | 'loaded' | 'failed';
   data: AuditOutcome | null;
   transcriptFirst?: boolean;
+  noTranscriptTitle?: string;
 }>();
 defineEmits<{ retry: [] }>();
 defineSlots<{ default(props: { audit: DegreeAudit }): unknown; skeleton(): unknown }>();
@@ -36,7 +37,7 @@ const noTranscript = computed(() => audit.value !== null && audit.value.terms.le
       </EmptyState>
     </div>
     <div v-else-if="audit && noTranscript && transcriptFirst" class="card" data-test="no-transcript">
-      <EmptyState icon="file" :title="m.noTranscriptTitle" as="h2">
+      <EmptyState icon="file" :title="noTranscriptTitle ?? m.noTranscriptTitle" as="h2">
         <RouterLink class="btn primary" :to="{ name: 'transcript' }">{{ m.enterTranscript }}</RouterLink>
       </EmptyState>
     </div>

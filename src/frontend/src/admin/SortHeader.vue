@@ -12,10 +12,10 @@ const emit = defineEmits<{ sort: [] }>();
 </template>
 
 <style scoped>
-.sort { position: relative; margin: -6px; padding: 6px; text-align: inherit; white-space: normal; border: 0; border-radius: var(--r-xs); background: none; color: inherit; font: inherit; cursor: pointer; }
+.sort { position: relative; margin: -6px; padding: 6px 20px 6px 6px; text-align: inherit; white-space: normal; border: 0; border-radius: var(--r-xs); background: none; color: inherit; font: inherit; cursor: pointer; }
 .sort:hover { color: var(--ink); }
-.sort-mark { position: absolute; right: -8px; top: calc(50% - 8px); width: 14px; transform: rotate(90deg); opacity: 0; transition: transform var(--dur-small) var(--ease-move), opacity var(--dur-small) var(--ease-out); }
-.sort:hover .sort-mark, .sort:focus-visible .sort-mark { opacity: 0.5; }
+.sort-mark { position: absolute; right: 4px; top: calc(50% - 8px); width: 14px; transform: rotate(90deg); opacity: 0.4; transition: transform var(--dur-small) var(--ease-move), opacity var(--dur-small) var(--ease-out); }
+.sort:hover .sort-mark, .sort:focus-visible .sort-mark { opacity: 0.7; }
 .sort-mark.ascending, .sort-mark.descending { opacity: 1; }
 .sort-mark.ascending { transform: rotate(-90deg); }
 </style>

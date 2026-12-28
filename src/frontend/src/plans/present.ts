@@ -3,7 +3,7 @@ import { reportFailure, useAsyncLoad } from '../async-load.js';
 import { fetchAudit, type DegreeAudit } from '../audit/api.js';
 import { fetchCurriculum, type CurriculumCourse, type RequirementGroup } from '../curriculum/api.js';
 import { courseName, groupColour, localGroupName, orderGroups } from '../curriculum/present.js';
-import { groupShort, type GroupId } from '../groups.js';
+import type { GroupId } from '../groups.js';
 import { LANGUAGES, useLocale, useMessages } from '../locale.js';
 import { useTranscriptCodes } from '../transcript/codes.js';
 import { currentTermNow, termKey, termName, type Term, weekOneOf } from '../terms.js';
@@ -18,6 +18,12 @@ const GRADE_DECIMALS = 1;
 export interface CourseInfo {
   course: CurriculumCourse;
   colour: GroupId;
+  group: RequirementGroup;
+}
+
+export interface EarnedCredits {
+  total: number;
+  byRequirement: ReadonlyMap<string, number>;
 }
 
 export interface TileView {
@@ -73,9 +79,19 @@ export function courseMap(groups: readonly RequirementGroup[]): Map<string, Cour
   const courses = new Map<string, CourseInfo>();
   for (const group of orderGroups(groups)) {
     const colour = groupColour(group);
-    for (const course of group.courses) if (!courses.has(course.code)) courses.set(course.code, { course, colour });
+    for (const course of group.courses) if (!courses.has(course.code)) courses.set(course.code, { course, colour, group });
   }
   return courses;
+}
+
+export function earnedCredits(audit: DegreeAudit): EarnedCredits {
+  return {
+    total: audit.credits.towardTotal,
+    byRequirement: new Map([
+      ...audit.groups.map((g): [string, number] => [g.id, g.passedCredits + g.overflowInCredits]),
+      ...audit.combinedMinimums.map((c): [string, number] => [c.id, c.credits]),
+    ]),
+  };
 }
 
 export function usePlanCourses(plan: Ref<Plan | null>) {
@@ -123,6 +139,7 @@ export function usePlanCourses(plan: Ref<Plan | null>) {
     return {
       span: m.value.pastTerms(terms.length, nameOf(terms[0]!.term), nameOf(terms.at(-1)!.term)),
       accumulated: terms.at(-1)!.cumulativeAccumulatedCredits,
+      towardTotal: terms.at(-1)!.cumulativeTowardTotal,
       courses: passed.value
         .filter((c) => passedInTerms.has(c.code))
         .map((c) => ({ code: c.code, name: courseName(c, locale.lang), colour: colourOf(c.code) })),
@@ -138,7 +155,7 @@ export function usePlanCourses(plan: Ref<Plan | null>) {
     });
   });
 
-  const earned = computed(() => audit.value?.credits.towardTotal ?? null);
+  const earned = computed(() => (audit.value && audit.value.curriculumCode === plan.value?.curriculum.code ? earnedCredits(audit.value) : null));
 
   return { curriculum, requirementGroups, catalog, groupNames, slotOffers, transcriptCodes, passedCodes, gradeOf, past, earned, inProgressNow, auditPending };
 }
@@ -161,7 +178,6 @@ export function usePlanView({ board, issues, courses, moving, previews, lifted, 
   const { catalog, groupNames, gradeOf, inProgressNow } = courses;
 
   const nameOf = (term: Term) => termName(term, locale.lang);
-  const shortName = (colour: GroupId) => groupShort(colour, locale.lang);
   const gradeText = (n: number) => n.toLocaleString(LANGUAGES[locale.lang].tag, { maximumFractionDigits: GRADE_DECIMALS });
   const slotGroupName = (groupId: string | null | undefined) => {
     const group = groupNames.value.get(groupId ?? '');
@@ -186,7 +202,7 @@ export function usePlanView({ board, issues, courses, moving, previews, lifted, 
       const coverage = issues.value?.report.coverage;
       const group = issue.requirementGroupId ? coverage?.groups.find((g) => g.id === issue.requirementGroupId) : undefined;
       if (issue.requirementGroupId) return group ? localGroupName(group, locale.lang) : null;
-      if (issue.combinedMinimumId) return coverage?.combinedMinimums.find((c) => c.id === issue.combinedMinimumId)?.name ?? null;
+      if (issue.combinedMinimumId) return coverage?.combinedMinimums.some((c) => c.id === issue.combinedMinimumId) ? m.value.together : null;
       return null;
     },
   }));
@@ -230,11 +246,11 @@ export function usePlanView({ board, issues, courses, moving, previews, lifted, 
     return {
       tile,
       title,
-      code: p.kind === 'slot' ? (colour ? shortName(colour) : m.value.electives) : title,
+      code: p.kind === 'slot' ? m.value.electives : title,
       label: m.value.tileLabel(title, termName),
       credits: p.kind === 'slot' ? (p.credits ?? null) : (info?.course.credits ?? null),
       name: p.kind === 'slot' ? slotGroupName(p.requirementGroupId) : info ? courseName(info.course, locale.lang) : null,
-      group: colour ? shortName(colour) : null,
+      group: info ? localGroupName(info.group, locale.lang) : null,
       slot: p.kind === 'slot',
       taken: grade === undefined ? null : m.value.takenBefore(gradeText(grade)),
       colour,
@@ -333,5 +349,5 @@ export function usePlanView({ board, issues, courses, moving, previews, lifted, 
   }
   const rows = computed(() => board.value.map(rowView));
 
-  return { nameOf, shortName, tileTitle, ctx, hoverKey, panelPreview, dropOf, rows };
+  return { nameOf, tileTitle, ctx, hoverKey, panelPreview, dropOf, rows };
 }

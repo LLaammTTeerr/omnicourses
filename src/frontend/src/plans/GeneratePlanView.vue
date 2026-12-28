@@ -140,7 +140,7 @@ async function save(name: string): Promise<void> {
       </div>
     </div>
     <template v-else-if="preview && submitted">
-      <GeneratedPlanPreview ref="previewHeading" :plan="preview" :goal="submitted">
+      <GeneratedPlanPreview ref="previewHeading" :plan="preview" :goal="submitted" :audit="readyAudit(audit.data.value)">
         <template #actions>
           <RouterLink v-if="savedPlanId" class="btn primary" :to="{ name: 'plan', params: { id: savedPlanId } }">{{ m.openSaved }}</RouterLink>
           <template v-else>

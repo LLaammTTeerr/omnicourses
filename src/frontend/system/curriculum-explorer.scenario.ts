@@ -21,6 +21,7 @@ test('a student searches by code and opens the matching course drawer', async ({
 test('a student closes a course drawer and returns to the course list', async ({ page }) => {
   await signUpAndOnboard(page);
   await page.goto('/explorer');
+  await page.getByLabel('Search courses').fill('CS251');
   const course = page.getByTestId('course-CS251').first();
   await course.click();
   await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
@@ -31,6 +32,7 @@ test('a student closes a course drawer and returns to the course list', async ({
 test('a student closes a course drawer by clicking outside it', async ({ page }) => {
   await signUpAndOnboard(page);
   await page.goto('/explorer');
+  await page.getByLabel('Search courses').fill('CS251');
   const course = page.getByTestId('course-CS251').first();
   await course.click();
   const drawer = page.getByRole('dialog');
@@ -40,6 +42,15 @@ test('a student closes a course drawer by clicking outside it', async ({ page })
   await page.mouse.click(drawerLeft > OUTSIDE ? drawerLeft / 2 : page.viewportSize()!.width / 2, drawerLeft > OUTSIDE ? OUTSIDE : drawerTop / 2);
   await expect(drawer).toHaveCount(0);
   await expect(course).toBeFocused();
+});
+
+test('a student opens a closed requirement group and then a course in it', async ({ page }) => {
+  await signUpAndOnboard(page);
+  await page.goto('/explorer');
+  const graduation = page.getByTestId('group').filter({ has: page.getByTestId('course-CS470') });
+  await graduation.getByRole('button', { name: /^Graduation/ }).click();
+  await graduation.getByTestId('course-CS470').click();
+  await expect(page.getByRole('dialog')).toContainText('CS470');
 });
 
 test('a student filters the curriculum to one requirement group', async ({ page }) => {
@@ -57,11 +68,14 @@ test('a student sees CS470 unlock after saving a passing CS469 result', async ({
   await signUpAndOnboard(page);
   await page.goto('/explorer');
   const course = page.getByTestId('course-CS470').first();
+  const findCourse = () => page.getByLabel('Search courses').fill('CS470');
+  await findCourse();
   await expect(course.getByTestId('course-readiness')).toHaveText('Locked');
   await course.click();
   await expect(page.getByTestId('readiness-note')).toContainText('Needs first: CS469');
   await importTranscript(page, '2024-2\tCS469\tSynthetic capstone attempt\t5\t8.3');
   await page.goto('/explorer');
+  await findCourse();
   await expect(course.getByTestId('course-readiness')).toHaveText('Available');
 });
 

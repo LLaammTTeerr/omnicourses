@@ -87,9 +87,15 @@ const groupAction = async (w: VueWrapper, name: string, action: 'group-edit' | '
   return get(get(w, 'group-panel'), action);
 };
 const courseRow = (w: VueWrapper, code: string) => w.find(`[data-test="course-row"][data-course="${code}"]`);
-const problem = (w: VueWrapper) => w.get('dialog[open] [data-test="admin-problem"]');
+const topDialog = (w: VueWrapper) => w.findAll('dialog[open]').at(-1)!;
+const ruleButton = async (w: VueWrapper, code: string, rule: string) => {
+  await get(courseRow(w, code), 'course-open').trigger('click');
+  await flushPromises();
+  return get(w.get('dialog[open][data-test="course-drawer"]'), rule);
+};
+const problem = (w: VueWrapper) => topDialog(w).get('[data-test="admin-problem"]');
 const submit = async (w: VueWrapper) => {
-  await w.get('dialog[open] form').trigger('submit');
+  await topDialog(w).get('form').trigger('submit');
   await flushPromises();
 };
 
@@ -108,7 +114,6 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
     expect(get(w, 'admin-cohort').attributes('aria-label')).toBe(ADMIN_MESSAGES.vi.curriculum.cohort);
     expect(get(w, 'admin-program').element.closest('label')).toBeNull();
     expect(get(w, 'admin-cohort').element.closest('label')).toBeNull();
-    expect(get(w, 'curriculum-summary').text()).toContain('CTĐT thử khóa 2024 · ZZPROG2024');
     expect(get(w, 'groups-title').text()).toBe('2 nhóm yêu cầu');
     expect(w.findAll('[data-test="group-row"]').map((row) => row.findAll('th, td').slice(0, 3).map((cell) => cell.text()))).toEqual([
       ['Kiến thức cơ sở thử', '12 TC', '3 học phần'],
@@ -135,7 +140,7 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
     expect(get(w, 'open-import').attributes('href')).toBe(`/admin/import?type=group_links&program=${PROGRAM_ID}&cohort=${CURRICULUM_ID}`);
     await get(w, 'add-group').trigger('click');
     await flushPromises();
-    expect(w.get('dialog[open]').findAll('input, textarea').map((field) => field.attributes('id') ?? field.attributes('name'))).toEqual(['group-name', 'group-kind', 'group-kind', 'group-notes']);
+    expect(topDialog(w).findAll('input, textarea').map((field) => field.attributes('id') ?? field.attributes('name'))).toEqual(['group-name', 'group-kind', 'group-kind', 'group-notes']);
     expect(get(w, 'group-panel').get('.locked').attributes('title')).toBe(ADMIN_MESSAGES.vi.curriculum.totalsReadOnly);
   });
 
@@ -173,7 +178,7 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
     (add.element as HTMLElement).focus();
     await add.trigger('click');
     await flushPromises();
-    const dialog = w.get('dialog[open]');
+    const dialog = topDialog(w);
     expect(dialog.get('h2').text()).toBe(ADMIN_MESSAGES.vi.curriculum.groupNew);
     await get(dialog, 'group-name').setValue('  Nhóm thử mới ');
     await get(dialog, 'group-kind-elective').setValue(true);
@@ -202,7 +207,7 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
     await submit(w);
     expect(sentBody(calls(fetch, 'POST')[0]![1])).toEqual({ name: '', kind: null, officialNotes: null });
 
-    const dialog = w.get('dialog[open]');
+    const dialog = topDialog(w);
     expect(problem(w).attributes('data-code')).toBe('validation_failed');
     expect(problem(w).get('p').text()).toBe(ADMIN_MESSAGES.vi.problem.validation);
     expect(problem(w).findAll('li').map((li) => [li.text(), li.attributes('lang')])).toEqual([['property creditsTotal should not exist', 'en']]);
@@ -227,11 +232,11 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
     });
     await get(w, 'add-group').trigger('click');
     await flushPromises();
-    await get(w.get('dialog[open]'), 'group-kind-elective').setValue(true);
-    await get(w.get('dialog[open]'), 'group-notes').setValue('Ghi chú thử');
+    await get(topDialog(w), 'group-kind-elective').setValue(true);
+    await get(topDialog(w), 'group-notes').setValue('Ghi chú thử');
     await submit(w);
 
-    const dialog = w.get('dialog[open]');
+    const dialog = topDialog(w);
     expect(problem(w).get('p').text()).toBe(ADMIN_MESSAGES.vi.problem.validation);
     expect(problem(w).findAll('li').map((li) => [li.text(), li.attributes('lang')])).toEqual([['Máy chủ không nhận trường creditsTotal', undefined]]);
     const spans = (id: string) => dialog.get(id).findAll('span').map((span) => [span.text(), span.attributes('lang')]);
@@ -253,7 +258,7 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
     (edit.element as HTMLElement).focus();
     await edit.trigger('click');
     await flushPromises();
-    const dialog = w.get('dialog[open]');
+    const dialog = topDialog(w);
     expect((get(dialog, 'group-name').element as HTMLInputElement).value).toBe('Tự chọn thử');
     expect((get(dialog, 'group-kind-elective').element as HTMLInputElement).checked).toBe(true);
     expect((get(dialog, 'group-notes').element as HTMLTextAreaElement).value).toBe('Chọn tối thiểu 8 tín chỉ.');
@@ -282,17 +287,17 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
     (edit.element as HTMLElement).focus();
     await edit.trigger('click');
     await flushPromises();
-    await get(w.get('dialog[open]'), 'group-name').setValue('Tên chưa lưu');
-    await get(w.get('dialog[open]'), 'dialog-cancel').trigger('click');
+    await get(topDialog(w), 'group-name').setValue('Tên chưa lưu');
+    await get(topDialog(w), 'dialog-cancel').trigger('click');
     await flushPromises();
     expect(w.find('dialog[open]').exists()).toBe(false);
     expect(document.activeElement).toBe(edit.element);
 
     await edit.trigger('click');
     await flushPromises();
-    expect((get(w.get('dialog[open]'), 'group-name').element as HTMLInputElement).value).toBe('Tự chọn thử');
-    await get(w.get('dialog[open]'), 'group-name').setValue('Tên chưa lưu');
-    await w.get('dialog[open]').trigger('cancel');
+    expect((get(topDialog(w), 'group-name').element as HTMLInputElement).value).toBe('Tự chọn thử');
+    await get(topDialog(w), 'group-name').setValue('Tên chưa lưu');
+    await topDialog(w).trigger('cancel');
     await flushPromises();
     expect(w.find('dialog[open]').exists()).toBe(false);
     expect(writes(fetch)).toEqual([]);
@@ -305,7 +310,7 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
     });
     await (await groupAction(w, ELECTIVE_GROUP.name, 'group-edit')).trigger('click');
     await flushPromises();
-    await get(w.get('dialog[open]'), 'group-name').setValue('Tên khác');
+    await get(topDialog(w), 'group-name').setValue('Tên khác');
     await submit(w);
     expect(problem(w).attributes('data-code')).toBe('permission_required');
     expect(problem(w).text()).toBe('Thao tác này cần quyền “Quản trị chương trình”. Tài khoản của bạn không có quyền đó. Chưa lưu gì.');
@@ -316,8 +321,8 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
     const { w } = await render({ [`POST ${GROUPS}`]: status(409, { statusCode: 409, code: 'duplicate_name', message: 'This cohort already has a requirement group with this name' }) });
     await get(w, 'add-group').trigger('click');
     await flushPromises();
-    await get(w.get('dialog[open]'), 'group-name').setValue('Tự chọn thử');
-    await get(w.get('dialog[open]'), 'group-kind-elective').setValue(true);
+    await get(topDialog(w), 'group-name').setValue('Tự chọn thử');
+    await get(topDialog(w), 'group-kind-elective').setValue(true);
     await submit(w);
     expect(problem(w).attributes('data-code')).toBe('duplicate_name');
     expect(problem(w).text()).toBe(ADMIN_MESSAGES.vi.problem.conflict.duplicate_name);
@@ -329,25 +334,24 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
     });
     await (await groupAction(w, ELECTIVE_GROUP.name, 'group-delete')).trigger('click');
     await flushPromises();
-    await get(w.get('dialog[open]'), 'confirm-yes').trigger('click');
+    await get(topDialog(w), 'confirm-yes').trigger('click');
     await flushPromises();
     expect(problem(w).findAll('li').map((li) => li.text())).toEqual(['3 lộ trình đã lưu đang dùng nhóm này']);
   });
 
   it('asks before deleting a group, says what still uses it on a refusal, and deletes an empty one (UC-11 A5)', async () => {
-    let refuse = true;
+    let linkedMeanwhile = true;
     const { w, fetch } = await render({
-      [`DELETE ${GROUPS}/${GROUP_BASE_ID}`]: status(409, { statusCode: 409, code: 'referenced_item', message: 'The group still links courses; remove them from it first', references: ['links ZZ101', 'links ZZ102'] }),
-      [`DELETE ${GROUPS}/${GROUP_ELECTIVE_ID}`]: () => {
-        if (refuse) return new Response(null, { status: 204 });
-        throw new Error('deleted twice');
-      },
+      [`DELETE ${GROUPS}/${GROUP_ELECTIVE_ID}`]: () =>
+        linkedMeanwhile
+          ? Response.json({ statusCode: 409, code: 'referenced_item', message: 'The group still links courses; remove them from it first', references: ['links ZZ101', 'links ZZ102'] }, { status: 409 })
+          : new Response(null, { status: 204 }),
     });
-    await (await groupAction(w, BASE_GROUP.name, 'group-delete')).trigger('click');
+    await (await groupAction(w, ELECTIVE_GROUP.name, 'group-delete')).trigger('click');
     await flushPromises();
-    const dialog = w.get('dialog[open]');
+    const dialog = topDialog(w);
     expect(dialog.attributes('role')).toBe('alertdialog');
-    expect(dialog.text()).toContain('Xóa nhóm “Kiến thức cơ sở thử”?');
+    expect(dialog.text()).toContain('Xóa nhóm “Tự chọn thử”?');
     expect(writes(fetch)).toEqual([]);
     await get(dialog, 'confirm-yes').trigger('click');
     await flushPromises();
@@ -356,18 +360,62 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
     expect(problem(w).findAll('li').map((li) => li.text())).toEqual(['nhóm còn học phần ZZ101', 'nhóm còn học phần ZZ102']);
     await get(dialog, 'confirm-no').trigger('click');
     await flushPromises();
-    expect(groupRow(w, BASE_GROUP.name).exists()).toBe(true);
+    expect(groupRow(w, ELECTIVE_GROUP.name).exists()).toBe(true);
 
     saved = curriculum([BASE_GROUP]);
-    refuse = true;
+    linkedMeanwhile = false;
     await (await groupAction(w, ELECTIVE_GROUP.name, 'group-delete')).trigger('click');
     await flushPromises();
-    await get(w.get('dialog[open]'), 'confirm-yes').trigger('click');
+    await get(topDialog(w), 'confirm-yes').trigger('click');
     await flushPromises();
     expect(w.find('dialog[open]').exists()).toBe(false);
     expect(useToast().message).toBe('Đã xóa nhóm Tự chọn thử.');
     expect(w.findAll('[data-test="group-row"]')).toHaveLength(1);
     expect(document.activeElement?.id).toBe('add-group');
+  });
+
+  it.each([
+    ['vi', 'Bỏ 3 học phần khỏi nhóm trước', 'Đóng'],
+    ['en', 'Remove its 3 courses first', 'Close'],
+  ] as const)('offers no delete for a group that still has courses, and says what to do first (%s)', async (lang, title, close) => {
+    const { w, fetch } = await render();
+    useLocale().set(lang);
+    await (await groupAction(w, BASE_GROUP.name, 'group-delete')).trigger('click');
+    await flushPromises();
+    const dialog = topDialog(w);
+    expect(dialog.get('h2').text()).toBe(title);
+    expect(dialog.text()).toContain(BASE_GROUP.name);
+    expect(dialog.findAll('button').map((button) => button.text())).toEqual([close]);
+    await get(dialog, 'confirm-no').trigger('click');
+    await flushPromises();
+    expect(w.find('dialog[open]').exists()).toBe(false);
+    expect(writes(fetch)).toEqual([]);
+  });
+
+  it('names a group in the page language, with the official name beside it', async () => {
+    saved = curriculum([{ ...BASE_GROUP, nameEn: 'Test foundation' }, ELECTIVE_GROUP]);
+    const { w } = await render();
+    expect(get(w, 'group-panel').get('h3').text()).toContain('Kiến thức cơ sở thử');
+    expect(has(w, 'group-other-name')).toBe(false);
+    useLocale().set('en');
+    await flushPromises();
+    expect(groupRow(w, BASE_GROUP.name).get('th').text()).toBe('Test foundation');
+    expect(get(w, 'group-panel').get('h3').text()).toContain('Test foundation');
+    expect(get(w, 'group-other-name').text()).toBe('Kiến thức cơ sở thử');
+    expect(get(w, 'group-delete').attributes('aria-label')).toBe('Delete the group Test foundation');
+  });
+
+  it('edits a rule from the course drawer only, and comes back to it', async () => {
+    const { w } = await render();
+    expect(courseRow(w, 'ZZ101').findAll('button').map((button) => button.attributes('data-test'))).toEqual(['course-open', 'unlink-course']);
+    const edit = await ruleButton(w, 'ZZ101', 'edit-terms');
+    (edit.element as HTMLElement).focus();
+    await edit.trigger('click');
+    await flushPromises();
+    await get(topDialog(w), 'dialog-cancel').trigger('click');
+    await flushPromises();
+    expect(topDialog(w).attributes('data-test')).toBe('course-drawer');
+    expect(document.activeElement).toBe(edit.element);
   });
 
   it('words the refusal of a malformed course code in the page language, naming the box by its label', async () => {
@@ -437,17 +485,17 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
     });
     await get(courseRow(w, 'ZZ101'), 'unlink-course').trigger('click');
     await flushPromises();
-    expect(w.get('dialog[open]').text()).toContain('ZZ101 sẽ rời nhóm “Kiến thức cơ sở thử” nhưng vẫn còn trong danh mục và các nhóm khác.');
-    await get(w.get('dialog[open]'), 'confirm-yes').trigger('click');
+    expect(topDialog(w).text()).toContain('ZZ101 sẽ rời nhóm “Kiến thức cơ sở thử” nhưng vẫn còn trong danh mục và các nhóm khác.');
+    await get(topDialog(w), 'confirm-yes').trigger('click');
     await flushPromises();
     expect(problem(w).findAll('li').map((li) => li.text())).toEqual(['tiên quyết của ZZ101 đã được ghi nhận', 'kỳ mở của ZZ101 đã được ghi nhận', 'ZZ102 cần ZZ101 làm tiên quyết']);
-    await get(w.get('dialog[open]'), 'confirm-no').trigger('click');
+    await get(topDialog(w), 'confirm-no').trigger('click');
     await flushPromises();
     expect(courseRow(w, 'ZZ101').exists()).toBe(true);
 
     await get(courseRow(w, 'ZZ103'), 'unlink-course').trigger('click');
     await flushPromises();
-    await get(w.get('dialog[open]'), 'confirm-yes').trigger('click');
+    await get(topDialog(w), 'confirm-yes').trigger('click');
     await flushPromises();
     expect(w.find('[data-test="course-row"][data-course="ZZ103"]').exists()).toBe(false);
     expect(useToast().message).toBe('Đã bỏ ZZ103 khỏi nhóm.');
@@ -494,7 +542,7 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
     expect(drawer.text()).toContain('ZZ101');
     expect(get(drawer, 'course-other-name').text()).toBe('Test course ZZ101');
     expect(get(drawer, 'detail-terms').text()).toContain('HK1');
-    await get(drawer, 'detail-edit-terms').trigger('click');
+    await get(drawer, 'edit-terms').trigger('click');
     await flushPromises();
     expect(w.get('dialog[open][data-test="terms-dialog"]').get('h2').text()).toBe('Kỳ mở của ZZ101');
   });
@@ -512,7 +560,7 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
       expect(get(w, 'terms-gap').text()).toContain('Thiếu kỳ mở: 2/3');
       await get(w, 'fill-terms').trigger('click');
       await flushPromises();
-      const dialog = w.get('dialog[open]');
+      const dialog = topDialog(w);
       expect(dialog.get('h2').text()).toBe('Kỳ mở của 2 học phần');
       expect(get(dialog, 'dialog-save').attributes('disabled')).toBeDefined();
       await get(dialog, 'term-1').setValue(true);
@@ -531,7 +579,7 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
       expect(get(w, 'terms-gap').text()).toContain('Đã chọn 1 học phần');
       await get(w, 'bulk-terms').trigger('click');
       await flushPromises();
-      await get(w.get('dialog[open]'), 'term-2').setValue(true);
+      await get(topDialog(w), 'term-2').setValue(true);
       await submit(w);
       expect(calls(fetch, 'PUT').map(pathOf)).toEqual([path('ZZ101')]);
     });
@@ -544,9 +592,9 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
       });
       await get(w, 'fill-terms').trigger('click');
       await flushPromises();
-      await get(w.get('dialog[open]'), 'term-1').setValue(true);
+      await get(topDialog(w), 'term-1').setValue(true);
       await submit(w);
-      expect(w.get('dialog[open] h2').text()).toBe('Kỳ mở của 1 học phần');
+      expect(topDialog(w).get('h2').text()).toBe('Kỳ mở của 1 học phần');
       expect(problem(w).text()).toContain(ADMIN_MESSAGES.vi.problem.rateLimited);
       refuse = false;
       await submit(w);
@@ -558,9 +606,9 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
   describe('prerequisites of a course', () => {
     const RULE = (code: string) => `${COHORT}/courses/${code}/prerequisites`;
     const openFor = async (w: VueWrapper, code: string) => {
-      await get(courseRow(w, code), 'edit-prerequisites').trigger('click');
+      await (await ruleButton(w, code, 'edit-prerequisites')).trigger('click');
       await flushPromises();
-      return w.get('dialog[open]');
+      return topDialog(w);
     };
     const checked = (dialog: Scope) => ['not_recorded', 'none', 'list'].filter((state) => (get(dialog, `prerequisite-state-${state}`).element as HTMLInputElement).checked);
 
@@ -568,9 +616,9 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
       const { w } = await render();
       expect(checked(await openFor(w, 'ZZ103'))).toEqual(['not_recorded']);
       expect(w.find('[data-test="prerequisite-codes"]').exists()).toBe(false);
-      await get(w.get('dialog[open]'), 'dialog-cancel').trigger('click');
+      await get(topDialog(w), 'dialog-cancel').trigger('click');
       expect(checked(await openFor(w, 'ZZ101'))).toEqual(['none']);
-      await get(w.get('dialog[open]'), 'dialog-cancel').trigger('click');
+      await get(topDialog(w), 'dialog-cancel').trigger('click');
       const dialog = await openFor(w, 'ZZ102');
       expect(checked(dialog)).toEqual(['list']);
       expect((get(dialog, 'prerequisite-codes').element as HTMLInputElement).value).toBe('ZZ101');
@@ -661,9 +709,9 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
           return changed();
         },
       });
-      await get(courseRow(w, 'ZZ103'), 'edit-prerequisites').trigger('click');
+      await (await ruleButton(w, 'ZZ103', 'edit-prerequisites')).trigger('click');
       await flushPromises();
-      const dialog = w.get('dialog[open]');
+      const dialog = topDialog(w);
       await get(dialog, 'prerequisite-state-list').setValue(true);
       await get(dialog, 'prerequisite-codes').setValue('ZZ102');
       await submit(w);
@@ -677,7 +725,8 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
         { prerequisites: ['ZZ102'], expected: null },
         { prerequisites: ['ZZ102'], expected: ['ZZ101'] },
       ]);
-      expect(w.find('dialog[open]').exists()).toBe(false);
+      expect(w.find('dialog[open][data-test="prerequisites-dialog"]').exists()).toBe(false);
+      expect(topDialog(w).attributes('data-test')).toBe('course-drawer');
     });
 
     it('asks for a reload, not a second save, when what is saved cannot be read again', async () => {
@@ -689,9 +738,9 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
           return changed();
         },
       });
-      await get(courseRow(w, 'ZZ103'), 'edit-terms').trigger('click');
+      await (await ruleButton(w, 'ZZ103', 'edit-terms')).trigger('click');
       await flushPromises();
-      await get(w.get('dialog[open]'), 'term-1').setValue(true);
+      await get(topDialog(w), 'term-1').setValue(true);
       await submit(w);
       expect(problem(w).attributes('data-code')).toBe('list_changed');
       expect(problem(w).text()).toBe(ADMIN_MESSAGES.vi.stale);
@@ -709,9 +758,9 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
           return changed();
         },
       });
-      await get(open === 'edit-options' ? w : courseRow(w, 'ZZ103'), open).trigger('click');
+      await (open === 'edit-options' ? get(w, open) : await ruleButton(w, 'ZZ103', open)).trigger('click');
       await flushPromises();
-      if (tick) await get(w.get('dialog[open]'), tick).setValue(true);
+      if (tick) await get(topDialog(w), tick).setValue(true);
       await submit(w);
       const [, init] = calls(fetch, route.split(' ')[0]!)[0]!;
       expect(sentBody(init!)).toEqual(sent);
@@ -722,18 +771,18 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
   describe('offering terms of a course', () => {
     const RULE = (code: string) => `${COHORT}/courses/${code}/offering-terms`;
     const openFor = async (w: VueWrapper, code: string) => {
-      await get(courseRow(w, code), 'edit-terms').trigger('click');
+      await (await ruleButton(w, code, 'edit-terms')).trigger('click');
       await flushPromises();
-      return w.get('dialog[open]');
+      return topDialog(w);
     };
     const ticked = (dialog: Scope) => [1, 2, 3].filter((term) => (get(dialog, `term-${term}`).element as HTMLInputElement).checked);
 
     it('opens on what is recorded, with nothing ticked for a course with nothing recorded', async () => {
       const { w, fetch } = await render();
       expect(ticked(await openFor(w, 'ZZ103'))).toEqual([]);
-      await get(w.get('dialog[open]'), 'dialog-cancel').trigger('click');
+      await get(topDialog(w), 'dialog-cancel').trigger('click');
       expect(ticked(await openFor(w, 'ZZ101'))).toEqual([1, 3]);
-      await get(w.get('dialog[open]'), 'dialog-cancel').trigger('click');
+      await get(topDialog(w), 'dialog-cancel').trigger('click');
       expect(writes(fetch)).toEqual([]);
     });
 
@@ -773,9 +822,9 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
     const RULE = (code: string) => `${COHORT}/courses/${code}/registration-rule`;
     const THESIS = { earliest: { yearOfStudy: 4, number: 2 }, creditMinimum: { credits: 140, from: { year: 2026, number: 1 } }, isInternship: false, directlyAfter: null } as const;
     const openFor = async (w: VueWrapper, code: string) => {
-      await get(courseRow(w, code), 'edit-registration').trigger('click');
+      await (await ruleButton(w, code, 'edit-registration')).trigger('click');
       await flushPromises();
-      return w.get('dialog[open]');
+      return topDialog(w);
     };
     const withRule = (rule: unknown) => curriculum([{ ...BASE_GROUP, courses: [BASE_GROUP.courses[0]!, BASE_GROUP.courses[1]!, course('ZZ103', { registrationRule: rule as never })] }, ELECTIVE_GROUP]);
 
@@ -869,7 +918,7 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
       await get(dialog, 'from-year').setValue('1999');
       await submit(w);
       expect(w.get('#registration-creditMinimum-error').text()).toBe('Tín chỉ tích lũy tối thiểu (số tín chỉ, năm học và học kỳ áp dụng) phải từ 2000 trở lên');
-      expect(get(w.get('dialog[open]'), 'has-credit-minimum').attributes('aria-describedby')).toBe('registration-creditMinimum-error');
+      expect(get(topDialog(w), 'has-credit-minimum').attributes('aria-describedby')).toBe('registration-creditMinimum-error');
     });
   });
 
@@ -879,7 +928,7 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
     const openOptions = async (w: VueWrapper) => {
       await get(w, 'edit-options').trigger('click');
       await flushPromises();
-      return w.get('dialog[open]');
+      return topDialog(w);
     };
 
     it('shows the recorded options, one line each in the dialog, and sends the lines typed as options', async () => {
@@ -923,7 +972,7 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
       await submit(w);
       expect(w.get('#options-error').text()).toBe('Phương án có học phần chưa gắn vào nhóm này: ZZ999. Hãy gắn học phần vào nhóm trước');
       refuse = false;
-      await get(w.get('dialog[open]'), 'options-codes').setValue('');
+      await get(topDialog(w), 'options-codes').setValue('');
       await submit(w);
       expect(sentBody(calls(fetch, 'PUT')[1]![1])).toEqual({ options: [], expected: [['ZZ101']] });
       expect([get(w, 'group-options').attributes('data-state'), get(w, 'group-options').text()]).toEqual(['none', 'Phương ánKhông có phương án']);
@@ -935,7 +984,7 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
     const editElective = async (w: VueWrapper, name: string) => {
       await (await groupAction(w, ELECTIVE_GROUP.name, 'group-edit')).trigger('click');
       await flushPromises();
-      await get(w.get('dialog[open]'), 'group-name').setValue(name);
+      await get(topDialog(w), 'group-name').setValue(name);
       await submit(w);
     };
     beforeEach(() => vi.spyOn(console, 'error').mockImplementation(() => {}));
@@ -968,7 +1017,7 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
       expect(calls(fetch, 'PATCH')).toHaveLength(1);
       expect(problem(w).attributes('data-code')).toBe('not_applied');
       expect(problem(w).text()).toBe(ADMIN_MESSAGES.vi.problem.notApplied);
-      expect((get(w.get('dialog[open]'), 'group-name').element as HTMLInputElement).value).toBe('Tự chọn thử B');
+      expect((get(topDialog(w), 'group-name').element as HTMLInputElement).value).toBe('Tự chọn thử B');
       expect(useToast().message).toBe('');
       expect(has(w, 'admin-notice')).toBe(false);
     });
@@ -991,7 +1040,7 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
       expect(groupRow(w, 'Tự chọn thử').exists()).toBe(true);
 
       offline = false;
-      await get(w.get('dialog[open]'), 'admin-reload').trigger('click');
+      await get(topDialog(w), 'admin-reload').trigger('click');
       await flushPromises();
       expect(calls(fetch, 'PATCH')).toHaveLength(1);
       expect(w.find('dialog[open]').exists()).toBe(false);
@@ -1015,17 +1064,17 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
       });
       await editElective(w, 'Tự chọn thử B');
       expect(problem(w).attributes('data-code')).toBe('unknown');
-      await get(w.get('dialog[open]'), 'admin-reload').trigger('click');
+      await get(topDialog(w), 'admin-reload').trigger('click');
       await flushPromises();
       expect(problem(w).attributes('data-code')).toBe('unknown');
       offline = false;
-      await get(w.get('dialog[open]'), 'admin-reload').trigger('click');
+      await get(topDialog(w), 'admin-reload').trigger('click');
       await flushPromises();
       expect(problem(w).attributes('data-code')).toBe('not_applied');
       expect(w.find('dialog[open] [data-test="admin-reload"]').exists()).toBe(false);
-      expect((get(w.get('dialog[open]'), 'group-name').element as HTMLInputElement).value).toBe('Tự chọn thử B');
+      expect((get(topDialog(w), 'group-name').element as HTMLInputElement).value).toBe('Tự chọn thử B');
       expect(calls(fetch, 'PATCH')).toHaveLength(1);
-      await get(w.get('dialog[open]'), 'dialog-cancel').trigger('click');
+      await get(topDialog(w), 'dialog-cancel').trigger('click');
       await flushPromises();
 
       await groupRow(w, BASE_GROUP.name).get('[data-test="group-open"]').trigger('click');
@@ -1050,7 +1099,7 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
       const { w } = await render({ [`DELETE ${GROUPS}/${GROUP_ELECTIVE_ID}`]: status(500, { statusCode: 500, message: 'Internal server error' }) });
       await (await groupAction(w, ELECTIVE_GROUP.name, 'group-delete')).trigger('click');
       await flushPromises();
-      await get(w.get('dialog[open]'), 'confirm-yes').trigger('click');
+      await get(topDialog(w), 'confirm-yes').trigger('click');
       await flushPromises();
       expect(problem(w).attributes('data-code')).toBe('not_applied');
       expect(groupRow(w, ELECTIVE_GROUP.name).exists()).toBe(true);
@@ -1114,7 +1163,7 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
     });
     await (await groupAction(w, ELECTIVE_GROUP.name, 'group-delete')).trigger('click');
     await flushPromises();
-    await get(w.get('dialog[open]'), 'confirm-yes').trigger('click');
+    await get(topDialog(w), 'confirm-yes').trigger('click');
     await flushPromises();
     expect(useToast().message).toBe('Đã xóa nhóm Tự chọn thử.');
     expect(get(w, 'curriculum-stale').text()).toContain('Dữ liệu đang hiện có thể đã cũ.');
@@ -1135,18 +1184,18 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
       });
       await get(w, 'add-group').trigger('click');
       await flushPromises();
-      await get(w.get('dialog[open]'), 'group-name').setValue('Nhóm đang nhập dở');
-      await get(w.get('dialog[open]'), 'group-kind-elective').setValue(true);
+      await get(topDialog(w), 'group-name').setValue('Nhóm đang nhập dở');
+      await get(topDialog(w), 'group-kind-elective').setValue(true);
       await submit(w);
       await flushPromises();
 
       expect(useAdminAccess(pinia).any).toBe(false);
       expect(problem(w).attributes('data-code')).toBe('permission_required');
       expect(problem(w).text()).toBe('Thao tác này cần quyền “Quản trị chương trình”. Tài khoản của bạn không có quyền đó. Chưa lưu gì.');
-      expect((get(w.get('dialog[open]'), 'group-name').element as HTMLInputElement).value).toBe('Nhóm đang nhập dở');
+      expect((get(topDialog(w), 'group-name').element as HTMLInputElement).value).toBe('Nhóm đang nhập dở');
       expect(has(w, 'admin-no-permission')).toBe(false);
 
-      await get(w.get('dialog[open]'), 'dialog-cancel').trigger('click');
+      await get(topDialog(w), 'dialog-cancel').trigger('click');
       await flushPromises();
       const refused = get(w, 'admin-refused');
       expect(refused.attributes('role')).toBe('alert');
@@ -1199,13 +1248,13 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
           return NO_PROGRAM_PERMISSION();
         },
       });
-      await get(courseRow(w, 'ZZ103'), 'edit-terms').trigger('click');
+      await (await ruleButton(w, 'ZZ103', 'edit-terms')).trigger('click');
       await flushPromises();
-      await get(w.get('dialog[open]'), 'term-2').setValue(true);
+      await get(topDialog(w), 'term-2').setValue(true);
       await submit(w);
       await flushPromises();
       expect(problem(w).attributes('data-code')).toBe('permission_required');
-      expect((get(w.get('dialog[open]'), 'term-2').element as HTMLInputElement).checked).toBe(true);
+      expect((get(topDialog(w), 'term-2').element as HTMLInputElement).checked).toBe(true);
       expect(has(w, 'admin-no-permission')).toBe(false);
     });
 
@@ -1219,7 +1268,7 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
       });
       await (await groupAction(w, ELECTIVE_GROUP.name, 'group-edit')).trigger('click');
       await flushPromises();
-      await get(w.get('dialog[open]'), 'group-name').setValue('Tên khác');
+      await get(topDialog(w), 'group-name').setValue('Tên khác');
       await submit(w);
       await flushPromises();
       expect(problem(w).attributes('data-code')).toBe('permission_required');
@@ -1227,7 +1276,7 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
       await submit(w);
       await flushPromises();
       expect(calls(fetch, 'PATCH').map(pathOf)).toEqual(Array(2).fill(`${GROUPS}/${GROUP_ELECTIVE_ID}`));
-      await get(w.get('dialog[open]'), 'dialog-cancel').trigger('click');
+      await get(topDialog(w), 'dialog-cancel').trigger('click');
       await flushPromises();
       await get(w, 'admin-refused-close').trigger('click');
       await flushPromises();
@@ -1267,7 +1316,7 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
       await flushPromises();
       await chooseOption(get(w, 'admin-cohort'), 'Khóa 2025');
       await flushPromises();
-      expect(get(w, 'curriculum-summary').text()).toContain('ZZPROG2025');
+      expect(get(w, 'admin-cohort').text()).toContain('Khóa 2025');
       const [before2024, before2025] = [reads(fetch, 2024), reads(fetch, 2025)];
       lose();
       await flushPromises();
@@ -1284,9 +1333,9 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
       const before = reads(fetch, 2024);
       await get(w, 'add-group').trigger('click');
       await flushPromises();
-      await get(w.get('dialog[open]'), 'group-name').setValue(ELECTIVE_GROUP.name);
-      await get(w.get('dialog[open]'), 'group-kind-elective').setValue(true);
-      await get(w.get('dialog[open]'), 'group-notes').setValue(ELECTIVE_GROUP.officialNotes!);
+      await get(topDialog(w), 'group-name').setValue(ELECTIVE_GROUP.name);
+      await get(topDialog(w), 'group-kind-elective').setValue(true);
+      await get(topDialog(w), 'group-notes').setValue(ELECTIVE_GROUP.officialNotes!);
       await submit(w);
       expect(reads(fetch, 2024)).toBe(before + 1);
       expect(problem(w).attributes('data-code')).toBe('not_applied');
@@ -1302,8 +1351,8 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
       });
       await get(w, 'add-group').trigger('click');
       await flushPromises();
-      await get(w.get('dialog[open]'), 'group-name').setValue('Nhóm thử mới');
-      await get(w.get('dialog[open]'), 'group-kind-elective').setValue(true);
+      await get(topDialog(w), 'group-name').setValue('Nhóm thử mới');
+      await get(topDialog(w), 'group-kind-elective').setValue(true);
       await submit(w);
       expect(w.find('dialog[open]').exists()).toBe(false);
       expect(get(w, 'admin-notice').text()).toContain(ADMIN_MESSAGES.vi.problem.confirmed);
@@ -1322,17 +1371,19 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
       });
       await (await groupAction(w, ELECTIVE_GROUP.name, 'group-edit')).trigger('click');
       await flushPromises();
-      await get(w.get('dialog[open]'), 'group-name').setValue('Tự chọn thử B');
+      await get(topDialog(w), 'group-name').setValue('Tự chọn thử B');
       await submit(w);
       expect(problem(w).attributes('data-code')).toBe('unknown');
-      expect(get(w.get('dialog[open]'), 'dialog-save').attributes('disabled')).toBeDefined();
+      expect(get(topDialog(w), 'dialog-save').attributes('disabled')).toBeDefined();
       await submit(w);
       expect(calls(fetch, 'PATCH')).toHaveLength(1);
 
-      await get(w.get('dialog[open]'), 'dialog-cancel').trigger('click');
+      await get(topDialog(w), 'dialog-cancel').trigger('click');
       await flushPromises();
       expect(get(w, 'curriculum-stale').text()).toContain('Dữ liệu đang hiện có thể đã cũ.');
       await groupRow(w, BASE_GROUP.name).get('[data-test="group-open"]').trigger('click');
+      await flushPromises();
+      await get(courseRow(w, 'ZZ101'), 'course-open').trigger('click');
       await flushPromises();
       for (const control of ['add-group', 'group-edit', 'group-delete', 'edit-prerequisites', 'edit-terms', 'edit-registration', 'edit-options', 'unlink-course']) expect(get(w, control).attributes('disabled'), control).toBeDefined();
       await get(w, 'link-code').setValue('ZZ104');
@@ -1353,7 +1404,7 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
     const { w, router } = await render({ [`PATCH ${GROUPS}/${GROUP_ELECTIVE_ID}`]: () => new Promise<Response>((resolve) => (answer = resolve)) });
     await (await groupAction(w, ELECTIVE_GROUP.name, 'group-edit')).trigger('click');
     await flushPromises();
-    await get(w.get('dialog[open]'), 'group-name').setValue('Tên khác');
+    await get(topDialog(w), 'group-name').setValue('Tên khác');
     await submit(w);
     await router.push('/admin/access').catch(() => {});
     expect(router.currentRoute.value.name).toBe('admin-curriculum');
@@ -1381,7 +1432,7 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
     await get(w, 'group-panel').get('form').trigger('submit');
     await flushPromises();
     expect(w.find('#link-error').exists()).toBe(true);
-    await get(courseRow(w, 'ZZ103'), 'edit-terms').trigger('click');
+    await (await ruleButton(w, 'ZZ103', 'edit-terms')).trigger('click');
     await flushPromises();
     expect(w.find('#link-error').exists()).toBe(false);
     expect(get(w, 'link-code').attributes('aria-invalid')).toBeUndefined();
@@ -1418,13 +1469,13 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
     });
     await chooseOption(get(w, 'admin-cohort'), 'Khóa 2025');
     await flushPromises();
-    expect(get(w, 'curriculum-summary').text()).toContain('CTĐT thử khóa 2025 · ZZPROG2025');
+    expect(get(w, 'admin-cohort').text()).toContain('Khóa 2025');
     expect(w.findAll('[data-test="group-row"]').map((row) => row.attributes('data-group-name'))).toEqual(['Nhóm thử khóa 2025']);
     await get(w, 'add-group').trigger('click');
     await flushPromises();
     await submit(w);
     expect(calls(fetch, 'POST').map(pathOf)).toEqual([`/admin/programs/${PROGRAM_ID}/cohorts/${CURRICULUM_2025_ID}/requirement-groups`]);
-    await get(w.get('dialog[open]'), 'dialog-cancel').trigger('click');
+    await get(topDialog(w), 'dialog-cancel').trigger('click');
 
     await chooseOption(get(w, 'admin-program'), 'ZZEMPTY · Chương trình thử chưa có khóa');
     await flushPromises();
@@ -1470,11 +1521,11 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
     expect(groupRow(w, ELECTIVE_GROUP.name).findAll('td').slice(0, 2).map((cell) => cell.text())).toEqual(['At least 8 cr', '0 courses']);
     expect(get(w, 'add-group').text()).toBe(ADMIN_MESSAGES.en.curriculum.addGroup);
     expect(get(w, 'link-submit').text()).toBe(ADMIN_MESSAGES.en.curriculum.linkSubmit);
-    expect(get(courseRow(w, 'ZZ101'), 'edit-prerequisites').attributes('aria-label')).toBe('Edit the prerequisites of ZZ101');
-    await get(courseRow(w, 'ZZ101'), 'edit-terms').trigger('click');
+    expect((await ruleButton(w, 'ZZ101', 'edit-prerequisites')).attributes('aria-label')).toBe('Edit the prerequisites of ZZ101');
+    await (await ruleButton(w, 'ZZ101', 'edit-terms')).trigger('click');
     await flushPromises();
-    expect(w.get('dialog[open] h2').text()).toBe('Offering terms of ZZ101');
-    expect(w.get('dialog[open]').findAll('label.check').map((label) => label.text())).toEqual(['Term 1', 'Term 2', 'Term 3']);
+    expect(topDialog(w).get('h2').text()).toBe('Offering terms of ZZ101');
+    expect(topDialog(w).findAll('label.check').map((label) => label.text())).toEqual(['Term 1', 'Term 2', 'Term 3']);
   });
 
   it('says the late answer of a link sent for another group with that group, not under the box of the group now open (#160)', async () => {
@@ -1514,7 +1565,7 @@ describe("CurriculumAdmin (UC-11 A1): the program's details and its cohorts", ()
     });
     await get(w, 'program-edit').trigger('click');
     await flushPromises();
-    const dialog = w.get('dialog[open]');
+    const dialog = topDialog(w);
     expect(dialog.get('h2').text()).toBe('Sửa chương trình ZZPROG');
     expect(dialog.findAll('input, select, textarea').map((field) => field.attributes('id'))).toEqual(['program-code', 'program-nameVi', 'program-nameEn', 'program-faculty']);
     expect(get(dialog, 'program-code').attributes('readonly')).toBeDefined();
@@ -1540,7 +1591,7 @@ describe("CurriculumAdmin (UC-11 A1): the program's details and its cohorts", ()
     });
     await get(w, 'cohort-add').trigger('click');
     await flushPromises();
-    const dialog = w.get('dialog[open]');
+    const dialog = topDialog(w);
     expect(dialog.get('h2').text()).toBe('Khóa mới của ZZPROG');
     expect(dialog.findAll('input').map((field) => field.attributes('id'))).toEqual(['cohort-cohortYear', 'cohort-code', 'cohort-nameVi', 'cohort-nameEn', 'cohort-language', 'cohort-offered']);
     expect((get(dialog, 'cohort-offered').element as HTMLInputElement).checked).toBe(false);
@@ -1552,7 +1603,7 @@ describe("CurriculumAdmin (UC-11 A1): the program's details and its cohorts", ()
     expect(writes(fetch).map((call) => sentBody(call[1]))).toEqual([{ cohortYear: 2026, code: 'zz-prog-2026', nameVi: 'Khóa thử 2026', nameEn: null, language: null, offered: true }]);
     expect(useToast().message).toBe('Đã thêm khóa 2026.');
     expect(optionsOf(get(w, 'admin-cohort'))).toEqual(['Khóa 2024', 'Khóa 2025', 'Khóa 2026']);
-    expect(get(w, 'curriculum-summary').text()).toContain('Khóa thử 2026 · ZZ-PROG-2026');
+    expect(get(w, 'admin-cohort').text()).toContain('Khóa 2026');
     expect(has(w, 'no-groups')).toBe(true);
   });
 
@@ -1561,14 +1612,14 @@ describe("CurriculumAdmin (UC-11 A1): the program's details and its cohorts", ()
     const { w } = await render({ [`POST /admin/programs/${PROGRAM_ID}/cohorts`]: () => Response.json({ statusCode: 409, code, message: 'x' }, { status: 409 }) });
     await get(w, 'cohort-add').trigger('click');
     await flushPromises();
-    await get(w.get('dialog[open]'), 'cohort-cohortYear').setValue('2024');
+    await get(topDialog(w), 'cohort-cohortYear').setValue('2024');
     await submit(w);
     expect(problem(w).attributes('data-code')).toBe('duplicate_cohort');
     expect(problem(w).text()).toBe(ADMIN_MESSAGES.vi.problem.conflict.duplicate_cohort);
     code = 'duplicate_code';
     await submit(w);
     expect(problem(w).text()).toBe(ADMIN_MESSAGES.vi.programs.duplicateCohortCode);
-    expect((get(w.get('dialog[open]'), 'cohort-cohortYear').element as HTMLInputElement).value).toBe('2024');
+    expect((get(topDialog(w), 'cohort-cohortYear').element as HTMLInputElement).value).toBe('2024');
   });
 
   it('offers "Add a cohort" for a program that has none yet, and no cohort to edit', async () => {
@@ -1593,7 +1644,7 @@ describe("CurriculumAdmin (UC-11 A1): the program's details and its cohorts", ()
     });
     await get(w, 'cohort-edit').trigger('click');
     await flushPromises();
-    const dialog = w.get('dialog[open]');
+    const dialog = topDialog(w);
     expect(dialog.get('h2').text()).toBe('Sửa khóa 2024 của ZZPROG');
     expect(['cohort-cohortYear', 'cohort-code'].map((test) => get(dialog, test).attributes('readonly'))).toEqual(['', '']);
     await get(dialog, 'cohort-nameEn').setValue('Test curriculum 2024');
@@ -1617,7 +1668,7 @@ describe("CurriculumAdmin (UC-11 A1): the program's details and its cohorts", ()
     });
     await get(w, 'cohort-add').trigger('click');
     await flushPromises();
-    const dialog = w.get('dialog[open]');
+    const dialog = topDialog(w);
     await get(dialog, 'cohort-cohortYear').setValue('2026');
     await get(dialog, 'cohort-code').setValue('ZZ-PROG-2026');
     await get(dialog, 'cohort-nameVi').setValue('Khóa thử 2026');
@@ -1625,15 +1676,15 @@ describe("CurriculumAdmin (UC-11 A1): the program's details and its cohorts", ()
     expect(calls(fetch, 'POST')).toHaveLength(1);
     expect(w.find('dialog[open]').exists()).toBe(false);
     expect(get(w, 'admin-notice').text()).toBe(ADMIN_MESSAGES.vi.problem.confirmed);
-    expect(get(w, 'curriculum-summary').text()).toContain('ZZ-PROG-2026');
+    expect(get(w, 'admin-cohort').text()).toContain('Khóa 2026');
   });
 
   it('sends nothing on Cancel', async () => {
     const { w, fetch } = await render();
     await get(w, 'cohort-add').trigger('click');
     await flushPromises();
-    await get(w.get('dialog[open]'), 'cohort-cohortYear').setValue('2030');
-    await get(w.get('dialog[open]'), 'dialog-cancel').trigger('click');
+    await get(topDialog(w), 'cohort-cohortYear').setValue('2030');
+    await get(topDialog(w), 'dialog-cancel').trigger('click');
     await flushPromises();
     expect(w.find('dialog[open]').exists()).toBe(false);
     expect(writes(fetch)).toEqual([]);

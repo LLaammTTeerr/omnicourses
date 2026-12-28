@@ -72,13 +72,19 @@ describe('SettingsView', () => {
     expect(w.text()).toContain('zz-student@example.com');
   });
 
-  it('shows the user ID read-only, to give to an access manager (ADR 0011)', async () => {
+  it('keeps the user ID out of the profile, in a closed group after every student section (ADR 0011)', async () => {
     const { w } = await render();
+    const group = w.get('[data-test="staff-access"]');
+    expect(group.attributes('open')).toBeUndefined();
+    expect(group.get('summary').text()).toBe('Dành cho quản trị');
+    expect(w.get('.settings .stack').element.lastElementChild).toBe(group.element);
+    expect(w.findAll('.settings .stack > section').slice(0, 2).map((section) => section.attributes('id'))).toEqual(['profile', 'study']);
+    expect(w.get('#profile').find('[data-test="user-id"]').exists()).toBe(false);
     const field = w.get('[data-test="user-id"]');
     expect((field.element as HTMLInputElement).value).toBe('00000000-0000-4000-8000-000000000001');
     expect(field.attributes('readonly')).toBeDefined();
     expect(w.get('label[for="user-id"]').text()).toBe('Mã người dùng');
-    expect(w.get('#profile').text()).toContain('Đây không phải mật khẩu.');
+    expect(group.text()).toContain('Đây không phải mật khẩu.');
   });
 
   it('copies the user ID, says so, and keeps the focus on the button', async () => {
@@ -350,7 +356,7 @@ describe('SettingsView', () => {
     const { w } = await render();
     const dialog = await openDeletion(w);
     expect(dialog.text()).toContain('zz-student@example.com');
-    expect(dialog.text()).toContain('Bảng điểm, lộ trình và tài khoản bị xóa hẳn sau 30 ngày.');
+    expect(dialog.text()).toContain('Bảng điểm, lộ trình và tài khoản bị xóa sau 30 ngày. Bản sao lưu bị xóa muộn hơn.');
     expect(dialog.text()).toContain('Đăng nhập lại trong 30 ngày đó để giữ tài khoản.');
     const go = dialog.findAll('button').find((b) => b.text().includes('Xóa tài khoản'))!;
     expect(go.attributes('disabled')).toBeDefined();
@@ -450,7 +456,7 @@ describe('SettingsView', () => {
     expect(sentBody(fetch.mock.calls.at(-1)![1])).toEqual({ password: 'zz-password-1' });
     expect(useAuth().signedIn).toBe(false);
     expect(router.currentRoute.value.name).toBe('home');
-    expect(useToast().message).toBe(`Tài khoản sẽ bị xóa hẳn sau ${formatDateTime(PURGE_AFTER, 'vi')}. Đăng nhập lại trước đó để giữ tài khoản.`);
+    expect(useToast().message).toBe(`Tài khoản sẽ bị xóa sau ${formatDateTime(PURGE_AFTER, 'vi')}. Đăng nhập lại trước đó để giữ tài khoản.`);
   });
 
   it('signs out on the server and goes to the home page', async () => {

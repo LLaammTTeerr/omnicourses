@@ -1,5 +1,4 @@
 import { courseName, groupColour, localGroupName, orderGroups } from '../curriculum/present.js';
-import { groupShort } from '../groups.js';
 import type { Lang } from '../locale.js';
 import type { PlanIssueKind } from '../plans/api.js';
 import { capOf, ISSUE_KINDS_SHOWN, meter } from '../plans/issue-view.js';
@@ -20,7 +19,7 @@ export interface IssueLists {
 
 export function wordIssue(planner: PlannerText, issue: SharedPlanIssue, lang: Lang): string {
   const groupName = issue.requirementGroupName ? localGroupName({ name: issue.requirementGroupName, nameEn: issue.requirementGroupNameEn ?? null }, lang) : null;
-  const requirementName = () => groupName ?? issue.combinedMinimumName ?? null;
+  const requirementName = () => groupName ?? (issue.combinedMinimumName ? planner.together : null);
   return planner.issue[issue.code](issue, { requirementName });
 }
 
@@ -32,7 +31,7 @@ function buildTile(placement: SharedPlacement, issues: SharedPlanIssue[], lang: 
   const name = placement.nameVi === null ? null : courseName({ nameVi: placement.nameVi, nameEn: placement.nameEn }, lang);
   return {
     hook: `placement-${placement.courseCode ?? 'slot'}`,
-    code: slot ? (group ? groupShort(group, lang) : planner.electives) : (placement.courseCode ?? '?'),
+    code: slot ? planner.electives : (placement.courseCode ?? '?'),
     name: slot ? groupName : name,
     credits: placement.credits,
     group,
@@ -66,10 +65,8 @@ function buildTerm(entry: SharedPlanTerm, allIssues: readonly SharedPlanIssue[],
 
 export const buildBoard = (plan: SharedPlan, lang: Lang, planner: PlannerText): BoardTerm[] => plan.terms.map((term) => buildTerm(term, plan.issues, lang, planner));
 
-export const curriculumMeta = ({ program, cohortYear, code }: SharedCurriculum, lang: Lang, sharing: SharingText): string =>
-  [`${courseName(program, lang)} (${program.code})`, sharing.cohort(cohortYear), sharing.curriculumCode(code)].join(' · ');
-
-export const withheldTitles = (plan: SharedPlan, planner: PlannerText): string[] => plan.issueCodesNotShown.map((code) => planner.issueTitle[code]);
+export const curriculumMeta = ({ program, cohortYear }: SharedCurriculum, lang: Lang, sharing: SharingText): string =>
+  [`${courseName(program, lang)} (${program.code})`, sharing.cohort(cohortYear)].join(' · ');
 
 export function issueLists(issues: readonly SharedPlanIssue[]): IssueLists {
   const placed = issues.filter((i) => i.term !== null);

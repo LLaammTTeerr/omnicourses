@@ -5,7 +5,7 @@ import type { ConflictCode, ImportRowRule, PatternField, Reference, WordedRule }
 import type { PermissionKind } from '../grants.js';
 import type { AdminSection } from '../sections.js';
 
-export const MAX_MIB = `${IMPORT_MAX_BYTES / BYTES_PER_MIB} MiB`;
+export const MAX_SIZE = `${IMPORT_MAX_BYTES / BYTES_PER_MIB} MB`;
 const inLanguage = (count: number) => (lang: Lang) => count.toLocaleString(LANGUAGES[lang].tag);
 export const maxRecords = inLanguage(IMPORT_MAX_RECORDS);
 export const maxAllRecords = inLanguage(IMPORT_MAX_ALL_RECORDS);
@@ -234,7 +234,7 @@ export const SHARED_MESSAGES: Record<Lang, SharedMessages> = {
       impact: 'Học phần này dùng chung cho nhiều chương trình đào tạo, nên cần xem lại ảnh hưởng trước khi lưu. Chưa lưu gì.',
       file: 'Máy chủ không đọc được tệp này. Chưa lưu gì. Sửa tệp theo các lỗi sau:',
       reviewChanged: 'Tệp, hoặc dữ liệu đã lưu, đã đổi từ lúc xem trước. Chưa lưu gì. Xem trước lại rồi xác nhận lần nữa.',
-      tooLarge: `Yêu cầu vượt giới hạn kích thước của máy chủ. Một tệp CSV được tối đa ${MAX_MIB} và ${maxRecords('vi')} bản ghi khi tài khoản có quyền nhập loại tệp đó; nếu không, một yêu cầu chỉ được tối đa ${SIGNED_OUT_BODY_MAX_KIB} KiB. Chia tệp thành nhiều tệp nhỏ hơn. Chưa lưu gì.`,
+      tooLarge: `Yêu cầu vượt giới hạn kích thước của máy chủ. Một tệp CSV được tối đa ${MAX_SIZE} và ${maxRecords('vi')} bản ghi khi tài khoản có quyền nhập loại tệp đó; nếu không, một yêu cầu chỉ được tối đa ${SIGNED_OUT_BODY_MAX_KIB} KB. Chia tệp thành nhiều tệp nhỏ hơn. Chưa lưu gì.`,
       compressed: 'Máy chủ không nhận yêu cầu đã nén. Chưa lưu gì.',
       rateLimited: 'Quá nhiều yêu cầu. Đợi một phút rồi thử lại. Chưa lưu gì.',
       refused: (status) => `Máy chủ từ chối yêu cầu (mã ${status}). Chưa lưu gì.`,
@@ -342,7 +342,7 @@ export const SHARED_MESSAGES: Record<Lang, SharedMessages> = {
       impact: 'Several curricula share this course, so its impact must be reviewed before saving. Nothing was saved.',
       file: 'The server could not read this file. Nothing was saved. Correct the file at these places:',
       reviewChanged: 'The file or the saved data changed since the preview. Nothing was saved. Preview it again, then confirm again.',
-      tooLarge: `The request is over a size limit of the server. A CSV file may have up to ${MAX_MIB} and ${maxRecords('en')} records when your account may import that type of file; otherwise a request may have only up to ${SIGNED_OUT_BODY_MAX_KIB} KiB. Split the file into smaller files. Nothing was saved.`,
+      tooLarge: `The request is over a size limit of the server. A CSV file may have up to ${MAX_SIZE} and ${maxRecords('en')} records when your account may import that type of file; otherwise a request may have only up to ${SIGNED_OUT_BODY_MAX_KIB} KB. Split the file into smaller files. Nothing was saved.`,
       compressed: 'The server does not accept a compressed request. Nothing was saved.',
       rateLimited: 'Too many requests. Wait a minute, then try again. Nothing was saved.',
       refused: (status) => `The server refused the request (status ${status}). Nothing was saved.`,

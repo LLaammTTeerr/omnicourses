@@ -12,6 +12,6 @@ defineProps<{ busy: boolean }>();
 </template>
 
 <style scoped>
-.submit { position: relative; }
+.submit { position: relative; margin-top: 8px; }
 .submit .spin { position: absolute; right: 16px; }
 </style>

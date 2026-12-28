@@ -50,6 +50,7 @@ async function signIn(email: string, password: string): Promise<void> {
 }
 
 const VISIBLE_MOVE_PX = 0.5;
+const CLOSE_TO_THE_BUTTON_PX = 24;
 type Places = Map<Element, number>;
 async function places(): Promise<Places> {
   await Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => undefined)));
@@ -59,6 +60,12 @@ async function places(): Promise<Places> {
 async function movedSince(before: Places): Promise<string[]> {
   const now = await places();
   return [...before].filter(([part, top]) => Math.abs((now.get(part) ?? Infinity) - top) >= VISIBLE_MOVE_PX).map(([part]) => part.id || part.textContent!);
+}
+function expectAtTheForm(): void {
+  const alert = document.querySelector('form [role="alert"]')!.getBoundingClientRect();
+  const submit = document.querySelector('form button[type="submit"]')!.getBoundingClientRect();
+  expect(alert.bottom).toBeLessThanOrEqual(submit.top);
+  expect(submit.top - alert.bottom).toBeLessThan(CLOSE_TO_THE_BUTTON_PX);
 }
 const heading = (name: string) => page.getByRole('heading', { level: 1, name });
 const formLook = () => {
@@ -72,7 +79,7 @@ describe('signing in (UC-01)', () => {
     const router = await open('/sign-in', {});
     await expect.element(heading(AUTH_MESSAGES.vi.signIn)).toBeVisible();
     const signInLook = formLook();
-    expect(signInLook).toMatchObject({ gap: '12px', labelWeight: '600', labelSize: '14px' });
+    expect(signInLook).toMatchObject({ gap: '8px', labelWeight: '600', labelSize: '14px' });
 
     await router.push('/sign-up');
     await expect.element(heading(AUTH_MESSAGES.vi.signUp)).toBeVisible();
@@ -106,6 +113,33 @@ describe('signing in (UC-01)', () => {
         await signIn(EMAIL, 'zz-wrong-password');
         await expect.element(page.getByRole('alert')).toHaveTextContent(message);
         expect(await movedSince(before), message).toEqual([]);
+        expectAtTheForm();
+      }
+    });
+
+    it('moves nothing in English either, where the messages have other lengths', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      localStorage.setItem(LANG_STORAGE_KEY, 'en');
+      const failures = [
+        [status(429, { statusCode: 429, code: 'too_many_sign_in_attempts', message: 'locked' }), 'accountLocked'],
+        [status(429), 'rateLimited'],
+        [status(400), 'checkFields'],
+        [status(503), 'unreachable'],
+      ] as const;
+      let next = 0;
+      await open('/sign-up', { 'POST /auth/sign-up': () => failures[next + 1]![0](), 'POST /auth/sign-in': () => failures[next]![0]() });
+      await expect.element(heading(AUTH_MESSAGES.en.signUp)).toBeVisible();
+      await page.getByLabelText(AUTH_MESSAGES.en.displayName).fill('Test student');
+      await page.getByLabelText('Email').fill(EMAIL);
+      await page.getByLabelText('Password', { exact: true }).fill(PASSWORD);
+      await page.getByRole('checkbox').click();
+      const before = await places();
+      for (; next + 1 < failures.length; next++) {
+        const message = AUTH_MESSAGES.en[failures[next + 1]![1]];
+        await page.getByRole('button', { name: AUTH_MESSAGES.en.signUp }).click();
+        await expect.element(page.getByRole('alert')).toHaveTextContent(message);
+        expect(await movedSince(before), message).toEqual([]);
+        expectAtTheForm();
       }
     });
 

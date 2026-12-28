@@ -4,7 +4,8 @@ import contract from '../../../backend/openapi.json';
 import { ACCOUNT_DELETION_GRACE_DAYS } from '../../../backend/src/account/deletion-grace.js';
 import { user } from '../auth/testing/fixtures.js';
 import { signedInPinia } from '../testing/signed-in.js';
-import { CLASS_NAME_MAX_LENGTH, DELETION_GRACE_DAYS, exportAccount, revokeSession, saveFile, STUDENT_ID_PATTERN, updateProfile } from './api.js';
+import { DELETION_GRACE_DAYS } from '../auth/api.js';
+import { CLASS_NAME_MAX_LENGTH, exportAccount, revokeSession, saveFile, STUDENT_ID_PATTERN, updateProfile } from './api.js';
 import { restoreMocksAfterCheckingCalls } from '../testing/fetch.js';
 
 describe('account limits against the contract', () => {

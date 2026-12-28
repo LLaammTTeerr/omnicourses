@@ -18,9 +18,9 @@ export const GROUPS: readonly Group[] = [
   { id: 'phys', glyph: 'ℏ', icon: 'atom', name: { vi: 'Vật lý', en: 'Physics' }, short: { vi: 'Vật lý', en: 'Physics' } },
   { id: 'eng', glyph: 'Aa', icon: 'letters', name: { vi: 'Tiếng Anh', en: 'English' }, short: { vi: 'Anh văn', en: 'English' } },
   { id: 'pol', glyph: '§', icon: 'scales', name: { vi: 'Lý luận chính trị và pháp luật', en: 'Politics and law' }, short: { vi: 'Chính trị', en: 'Politics' } },
-  { id: 'gen', glyph: '&', icon: 'bulb', name: { vi: 'Đại cương và kỹ năng', en: 'General education and skills' }, short: { vi: 'Kỹ năng', en: 'Skills' } },
+  { id: 'gen', glyph: '&', icon: 'bulb', name: { vi: 'Ngoài Khoa học máy tính', en: 'Non-Computer Science' }, short: { vi: 'Ngoài KHMT', en: 'Non-CS' } },
   { id: 'elec', glyph: '★', icon: 'checklist', name: { vi: 'Tự chọn chuyên ngành', en: 'Major electives' }, short: { vi: 'Tự chọn', en: 'Electives' } },
-  { id: 'thesis', glyph: '∎', icon: 'cap', name: { vi: 'Khóa luận tốt nghiệp', en: 'Graduation thesis' }, short: { vi: 'Khóa luận', en: 'Thesis' } },
+  { id: 'thesis', glyph: '∎', icon: 'cap', name: { vi: 'Tốt nghiệp', en: 'Graduation' }, short: { vi: 'Tốt nghiệp', en: 'Graduation' } },
 ];
 
 const groupOf = (id: GroupId): Group => GROUPS.find((group) => group.id === id)!;

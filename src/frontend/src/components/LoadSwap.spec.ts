@@ -2,10 +2,11 @@ import { mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import LoadSwap from './LoadSwap.vue';
-import { SKELETON_DELAY_MS, SKELETON_MIN_MS } from './load-swap.js';
+import { SKELETON_DELAY_MS, SKELETON_HANDOVER_MS, SKELETON_MIN_MS, skeletonLeftTheScreen } from './load-swap.js';
 import { COMPONENT_MESSAGES } from './messages.js';
 
 const ONE_MS = 1;
+const LONG_AGO = new Date('2026-01-01T00:00:00Z');
 
 function render(status: 'loading' | 'loaded' | 'failed') {
   const pinia = createPinia();
@@ -43,6 +44,21 @@ describe('LoadSwap', () => {
     await vi.advanceTimersByTimeAsync(ONE_MS);
     expect(seen()).toEqual({ skeleton: true, content: false, announced: COMPONENT_MESSAGES.vi.loading });
     expect(w.attributes('aria-busy')).toBe('true');
+  });
+
+  it('shows its skeleton at once when a skeleton has only now left the screen, so the page never goes blank between two', () => {
+    vi.setSystemTime(LONG_AGO);
+    skeletonLeftTheScreen();
+
+    expect(render('loading').seen().skeleton).toBe(true);
+  });
+
+  it('waits again once that moment has passed', async () => {
+    vi.setSystemTime(LONG_AGO);
+    skeletonLeftTheScreen();
+    await vi.advanceTimersByTimeAsync(SKELETON_HANDOVER_MS);
+
+    expect(render('loading').seen().skeleton).toBe(false);
   });
 
   it('goes straight to the content when it arrives before the delay', async () => {

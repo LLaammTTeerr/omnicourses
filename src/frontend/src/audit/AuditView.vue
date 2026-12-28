@@ -4,7 +4,7 @@ import { RouterLink, useRoute } from 'vue-router';
 import ProgressBar, { type BarSegment } from '../components/ProgressBar.vue';
 import Skeleton from '../components/Skeleton.vue';
 import { runThenFocus } from '../focus.js';
-import { groupClass, type GroupId } from '../groups.js';
+import type { GroupId } from '../groups.js';
 import { useLocale, useMessages } from '../locale.js';
 import { usePageTitle } from '../page-title.js';
 import Icon from '../shell/Icon.vue';
@@ -15,9 +15,7 @@ import AuditGate from './AuditGate.vue';
 import AuditGroup from './AuditGroup.vue';
 import CourseOutcome from './CourseOutcome.vue';
 import { AUDIT_MESSAGES } from './messages.js';
-import { conditionLabel, coursesOf, formatAverage, groupBlocks, hasCreditsLeftOutOfLoad, hasPassedCreditsLeftOut, useAudit, withoutOwnRow } from './present.js';
-
-const FALLBACK_COLOUR: GroupId = 'elec';
+import { conditionLabel, coursesOf, formatAverage, groupBlocks, hasCreditsLeftOutOfLoad, hasPassedCreditsLeftOut, inSchoolCheckOrder, passedByGroup, pendingNote, useAudit, withoutOwnRow } from './present.js';
 
 const locale = useLocale();
 const m = useMessages(AUDIT_MESSAGES);
@@ -52,14 +50,12 @@ const conditions = computed(() => {
   const a = audit.value;
   if (!a) return null;
   const { unmet, met, notChecked } = a.graduation;
-  return { unmet: withoutOwnRow(a, unmet), met: withoutOwnRow(a, met), notChecked, all: [...unmet, ...met, ...notChecked] };
+  return { unmet: withoutOwnRow(a, unmet), met: withoutOwnRow(a, met), notChecked: inSchoolCheckOrder(notChecked), all: [...unmet, ...met, ...notChecked] };
 });
-const togetherBar = (combined: CombinedMinimumCoverage, colour: GroupId): BarSegment[] => [
-  { key: 'passed', value: combined.credits, tone: colour },
+const togetherBar = (combined: CombinedMinimumCoverage): BarSegment[] => [
+  { key: 'passed', value: combined.credits, tone: 'neutral' },
   { key: 'in-progress', value: combined.inProgressCredits, tone: 'planned' },
 ];
-const lacking = ({ remainingCredits, inProgressCredits }: CombinedMinimumCoverage): string =>
-  remainingCredits ? m.value.remaining(remainingCredits) : inProgressCredits ? m.value.waiting(inProgressCredits) : m.value.unmetTitle;
 const brokenRules = computed(() => [...new Set((audit.value?.terms ?? []).flatMap((term) => term.capViolations.map((violation) => violation.rule)))] as CapRule[]);
 const warnings = computed(() => {
   const listed = new Set(audit.value?.unmatchedCourses.map((course) => course.code));
@@ -94,7 +90,7 @@ const warnings = computed(() => {
             <h2 id="au-graduation-title">{{ m.graduation }}</h2>
             <span :class="['chip', a.graduation.status === 'done' ? 'ok' : undefined]" data-test="graduation-status">{{ a.graduation.status === 'done' ? m.graduationDone : m.graduationNotYet }}</span>
           </div>
-          <div class="au-figures">
+          <div :class="['au-figures', { alone: a.gpa.accumulatedAverage === null }]">
             <div class="au-credits" data-test="credits">
               <div class="au-line">
                 <b class="hero" data-test="credits-toward-total">{{ m.creditsOf(a.credits.towardTotal, a.credits.totalRequired) }}</b>
@@ -106,7 +102,7 @@ const warnings = computed(() => {
                 :label="m.creditsTitle"
                 :max="a.credits.totalRequired"
                 :value="a.credits.towardTotal"
-                :segments="[{ key: 'passed', value: a.credits.towardTotal, tone: 'neutral' }, { key: 'in-progress', value: a.credits.inProgressTowardTotal, tone: 'planned' }]"
+                :segments="[...passedByGroup(a), { key: 'in-progress', value: a.credits.inProgressTowardTotal, tone: 'planned' }]"
                 amount="none"
               />
               <span v-if="a.credits.inProgressTowardTotal" class="small t2" data-test="credits-in-progress">{{ m.inProgress(a.credits.inProgressTowardTotal) }}</span>
@@ -142,6 +138,7 @@ const warnings = computed(() => {
               <dt>{{ m.average }}</dt><dd data-test="gpa-average">{{ average(a.gpa.average) }}</dd>
               <dt>{{ m.fourPoint }}</dt><dd data-test="gpa-four-point">{{ average(a.gpa.accumulatedAverageFourPoint) }}</dd>
               <template v-for="c in conditions?.all" :key="c.id"><dt>{{ conditionLabel(a, c, m, locale.lang) }}</dt><dd>{{ c.citation }}</dd></template>
+              <template v-if="brokenRules.length"><dt>{{ m.capBasisTitle }}</dt><dd data-test="cap-basis">{{ m.capPetitionCitation }}</dd></template>
               <template v-for="combined in a.combinedMinimums" :key="combined.id"><dt v-if="combined.officialNotes">{{ combined.name }}</dt><dd v-if="combined.officialNotes">{{ combined.officialNotes }}</dd></template>
             </dl>
           </details>
@@ -152,11 +149,11 @@ const warnings = computed(() => {
           <div class="au-groups">
             <div v-for="block in blocks" :key="block.key" :class="{ 'au-block': block.combined.length }">
               <AuditGroup v-for="shown in block.groups" :key="shown.group.id" :audit="a" :shown="shown" :open="isOpen(shown.group)" @toggle="toggle(shown.group)" @course="drawer = { course: $event, colour: shown.colour }" />
-              <div v-for="combined in block.combined" :id="`combined-${combined.id}`" :key="combined.id" :class="['au-together', groupClass(block.groups[0]?.colour ?? FALLBACK_COLOUR)]" data-test="combined">
+              <div v-for="combined in block.combined" :id="`combined-${combined.id}`" :key="combined.id" class="au-together" data-test="combined">
                 <span class="name">{{ m.together }}</span>
-                <ProgressBar class="bar" :label="m.together" :max="combined.creditsMin" :value="combined.credits" :segments="togetherBar(combined, block.groups[0]?.colour ?? FALLBACK_COLOUR)" amount="none" />
+                <ProgressBar class="bar" :label="m.together" :max="combined.creditsMin" :value="combined.credits" :segments="togetherBar(combined)" amount="none" />
                 <span class="amount">{{ m.creditsOf(combined.credits, combined.creditsMin) }}</span>
-                <span class="state"><template v-if="combined.met"><Icon name="check" size="sm" class="tick" />{{ m.met }}</template><template v-else>{{ lacking(combined) }}</template></span>
+                <span class="state"><template v-if="combined.met"><Icon name="check" size="sm" class="tick" />{{ m.met }}</template><template v-else>{{ pendingNote(combined, m) }}</template></span>
               </div>
             </div>
           </div>
@@ -224,6 +221,7 @@ const warnings = computed(() => {
 .au-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
 .au-title .chip { white-space: normal; }
 .au-figures { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 22px 48px; align-items: start; }
+.au-figures.alone { grid-template-columns: minmax(0, 1fr); }
 .au-credits { display: grid; gap: 12px; }
 .au-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
 .hero { font: 700 var(--fs-3xl)/1.1 var(--display); letter-spacing: -0.03em; font-variant-numeric: proportional-nums; }

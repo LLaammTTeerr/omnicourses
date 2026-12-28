@@ -293,6 +293,7 @@ describe('dialogs in a real browser', () => {
   it('opens a course drawer from the explorer and closes it on Escape, giving focus back', async () => {
     await page.viewport(400, 800);
     await open('/explorer');
+    await page.getByRole('searchbox').fill('ZZ414');
     const tile = page.getByRole('button', { name: /ZZ414/ });
     await tile.click();
     const drawer = page.getByRole('dialog', { name: 'Học máy thử' });

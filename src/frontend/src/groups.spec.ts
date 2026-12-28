@@ -21,9 +21,9 @@ describe('requirement groups', () => {
     ['phys', 'atom', 'Vật lý', 'Physics'],
     ['eng', 'letters', 'Anh văn', 'English'],
     ['pol', 'scales', 'Chính trị', 'Politics'],
-    ['gen', 'bulb', 'Kỹ năng', 'Skills'],
+    ['gen', 'bulb', 'Ngoài KHMT', 'Non-CS'],
     ['elec', 'checklist', 'Tự chọn', 'Electives'],
-    ['thesis', 'cap', 'Khóa luận', 'Thesis'],
+    ['thesis', 'cap', 'Tốt nghiệp', 'Graduation'],
   ] as const)('looks up the icon and the short name of %s', (id, icon, vi, en) => {
     expect(groupIcon(id)).toBe(icon);
     expect(groupShort(id, 'vi')).toBe(vi);

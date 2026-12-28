@@ -199,6 +199,13 @@ const recheck = () =>
   });
 
 const problem = computed(() => describeProblem(writes.problem.value, m.value, COURSE_FIELDS, m.value.catalog.fields));
+const removal = computed(() => {
+  const words = text.value;
+  if (!course.value) return { title: '', body: '', confirm: null };
+  const { code: of, memberships } = course.value;
+  if (memberships.length) return { title: words.unlinkFirst(memberships.length), body: words.unlinkFirstBody(of), confirm: null };
+  return { title: words.deleteTitle(of), body: words.deleteBody, confirm: words.deleteConfirm };
+});
 const details = computed(() => (course.value ? EDITABLE_COURSE_FIELDS.filter((field) => field !== 'nameVi' && field !== 'nameEn').map((field) => ({ field, value: course.value![field] })) : []));
 </script>
 
@@ -207,7 +214,7 @@ const details = computed(() => (course.value ? EDITABLE_COURSE_FIELDS.filter((fi
     <div class="card flush">
       <div class="card-head">
         <h2 id="catalog-admin-title" ref="heading" tabindex="-1">{{ text.heading }}</h2>
-        <RouterLink class="btn sm ghost" :to="{ name: 'admin-import', query: { type: 'catalog_courses' } }" data-test="open-import">{{ text.importLink }}</RouterLink>
+        <RouterLink class="btn sm" :to="{ name: 'admin-import', query: { type: 'catalog_courses' } }" data-test="open-import">{{ text.importLink }}</RouterLink>
       </div>
       <div class="admin-tools">
         <form class="link-form" novalidate @submit.prevent="find">
@@ -279,9 +286,9 @@ const details = computed(() => (course.value ? EDITABLE_COURSE_FIELDS.filter((fi
     />
     <ConfirmDialog
       :open="dialog?.type === 'delete'"
-      :title="course ? text.deleteTitle(course.code) : ''"
-      :body="text.deleteBody"
-      :confirm="text.deleteConfirm"
+      :title="removal.title"
+      :body="removal.body"
+      :confirm="removal.confirm"
       :busy="busy"
       :problem="problem"
       @close="cancel"

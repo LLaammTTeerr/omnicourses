@@ -27,7 +27,9 @@ const m = useMessages(ADVISOR_MESSAGES);
           </ul>
         </div>
       </div>
-      <p class="t2">{{ m.consentTerms }}</p>
+      <ul class="terms">
+        <li v-for="term in m.consentTerms" :key="term"><Icon name="check" size="sm" />{{ term }}</li>
+      </ul>
       <div class="consent-foot">
         <p class="field-msg" :role="error ? 'alert' : undefined">{{ error }}</p>
         <div class="head-actions choices">
@@ -46,7 +48,11 @@ const m = useMessages(ADVISOR_MESSAGES);
 h3 { display: flex; align-items: center; gap: 8px; font-size: var(--fs-md); }
 h3 .icon { color: var(--ink-3); }
 ul { margin: 8px 0 0; padding-left: 24px; display: grid; gap: 4px; font-size: var(--fs-md); color: var(--ink-2); }
+.terms { list-style: none; margin: 0; padding: 0; }
+.terms li { display: flex; align-items: flex-start; gap: 8px; }
+.terms .icon { flex: none; margin-top: 4px; color: var(--ink-3); }
 .consent-foot { display: grid; gap: 8px; }
+.field-msg:empty { display: none; }
 @media (max-width: 960px) {
   .choices { display: grid; grid-template-columns: 1fr 1fr; }
   .choices .btn { min-height: var(--tap-height); }

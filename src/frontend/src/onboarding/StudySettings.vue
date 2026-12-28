@@ -37,10 +37,10 @@ const programOptions = computed(() => {
 });
 
 const cohortOptions = computed(() => {
-  const options = cohorts.value.map((year) => ({ value: year, label: m.value.cohortOption(year) }));
+  const options = cohorts.value.map((year) => ({ value: year, label: String(year) }));
   const keptYear = program.value === saved.value?.program ? saved.value.cohort : null;
   if (keptYear === null || cohorts.value.includes(keptYear)) return options;
-  const kept = { value: keptYear, label: m.value.notOffered(m.value.cohortOption(keptYear)), disabled: true };
+  const kept = { value: keptYear, label: m.value.notOffered(String(keptYear)), disabled: true };
   return [...options, kept].sort((a, b) => a.value - b.value);
 });
 

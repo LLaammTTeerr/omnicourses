@@ -370,22 +370,25 @@ describe('CatalogAdmin (F12, UC-11 A8): the shared course catalog of a catalog m
   });
 
   it('deletes a course after asking, and says what still uses it when the API refuses (UC-11 A5)', async () => {
+    let linkedMeanwhile = true;
     const { w, fetch } = await render({
-      'DELETE /admin/catalog/courses/ZZ101': status(409, {
+      'DELETE /admin/catalog/courses/ZZ200': () => {
+        if (!linkedMeanwhile) {
+          delete saved.ZZ200;
+          return new Response(null, { status: 204 });
+        }
+        return Response.json({
         statusCode: 409,
         code: 'referenced_item',
         message: 'ZZ101 is still referenced',
         references: ['linked in ZZPROG2024', 'linked in ZZPROG2025', '1 curricula record its prerequisites', '2 courses require it', '3 offering-term rows name it', '4 transcript rows name it', '1 saved plans place it'],
-      }),
-      'DELETE /admin/catalog/courses/ZZ200': () => {
-        delete saved.ZZ200;
-        return new Response(null, { status: 204 });
+        }, { status: 409 });
       },
     });
-    await find(w, 'ZZ101');
+    await find(w, 'ZZ200');
     const dialog = await open(w, 'catalog-delete');
     expect(dialog.attributes('role')).toBe('alertdialog');
-    expect(dialog.get('h2').text()).toBe('Xóa học phần ZZ101?');
+    expect(dialog.get('h2').text()).toBe('Xóa học phần ZZ200?');
     expect(writes(fetch)).toEqual([]);
     await press(w, 'confirm-yes');
     expect(problem(w).attributes('data-code')).toBe('referenced_item');
@@ -401,13 +404,28 @@ describe('CatalogAdmin (F12, UC-11 A8): the shared course catalog of a catalog m
     await press(w, 'confirm-no');
     expect(has(w, 'catalog-course')).toBe(true);
 
-    await find(w, 'ZZ200');
+    linkedMeanwhile = false;
     await open(w, 'catalog-delete');
     await press(w, 'confirm-yes');
-    expect(calls(fetch, 'DELETE').map(pathOf)).toEqual(['/admin/catalog/courses/ZZ101', '/admin/catalog/courses/ZZ200']);
+    expect(calls(fetch, 'DELETE').map(pathOf)).toEqual(['/admin/catalog/courses/ZZ200', '/admin/catalog/courses/ZZ200']);
     expect(has(w, 'catalog-course')).toBe(false);
     expect(useToast().message).toBe('Đã xóa học phần ZZ200 khỏi danh mục.');
     expect(document.activeElement?.id).toBe('catalog-code');
+  });
+
+  it.each([
+    ['vi', 'Bỏ học phần khỏi 2 nhóm trước', 'Đóng'],
+    ['en', 'Remove it from its 2 groups first', 'Close'],
+  ] as const)('offers no delete for a course a group still uses, and says what to do first (%s)', async (lang, title, close) => {
+    const { w, fetch } = await render();
+    await find(w, 'ZZ101');
+    useLocale().set(lang);
+    const dialog = await open(w, 'catalog-delete');
+    expect(dialog.get('h2').text()).toBe(title);
+    expect(dialog.findAll('button').map((button) => button.text())).toEqual([close]);
+    await press(w, 'confirm-no');
+    expect(has(w, 'catalog-course')).toBe(true);
+    expect(writes(fetch)).toEqual([]);
   });
 
   it('never says a course is added or deleted on a lost answer before it has read the catalog again (UC-11 A7)', async () => {

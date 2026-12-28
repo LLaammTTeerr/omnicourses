@@ -30,7 +30,8 @@ export interface CalendarAdminMessages {
   dialogNew: string;
   dialogEdit: (title: string) => string;
   fields: Record<CalendarEventField, string>;
-  academicYearHint: string;
+  pickYear: string;
+  academicYearSpan: (year: number) => string;
   created: (title: string) => string;
   saved: (title: string) => string;
   deleted: (title: string) => string;
@@ -59,7 +60,7 @@ export const CALENDAR_MESSAGES: Record<Lang, CalendarAdminMessages> = {
     pickKind: 'Chọn loại mốc lịch',
     term: (number, year) => `HK${number} · ${year}–${year + 1}`,
     wholeYear: (year) => `Cả năm ${year}–${year + 1}`,
-    wholeYearOption: 'Cả năm học',
+    wholeYearOption: 'Cả năm',
     termOption: (number) => `Học kỳ ${number}`,
     sourceLink: 'Thông báo của trường',
     editLabel: (title) => `Sửa mốc lịch ${title}`,
@@ -67,7 +68,7 @@ export const CALENDAR_MESSAGES: Record<Lang, CalendarAdminMessages> = {
     dialogNew: 'Mốc lịch mới',
     dialogEdit: (title) => `Sửa mốc lịch ${title}`,
     fields: {
-      academicYear: 'Năm học bắt đầu',
+      academicYear: 'Năm học',
       term: 'Học kỳ',
       kind: 'Loại mốc lịch',
       startsOn: 'Ngày bắt đầu',
@@ -77,7 +78,8 @@ export const CALENDAR_MESSAGES: Record<Lang, CalendarAdminMessages> = {
       sourceUrl: 'Liên kết thông báo (https)',
       notes: 'Ghi chú',
     },
-    academicYearHint: '2026 là năm học 2026–2027.',
+    pickYear: 'Chọn năm học',
+    academicYearSpan: (year) => `${year}–${year + 1}`,
     created: (title) => `Đã thêm mốc lịch “${title}”.`,
     saved: (title) => `Đã lưu mốc lịch “${title}”.`,
     deleted: (title) => `Đã xóa mốc lịch “${title}”.`,
@@ -104,7 +106,7 @@ export const CALENDAR_MESSAGES: Record<Lang, CalendarAdminMessages> = {
     pickKind: 'Choose a kind',
     term: (number, year) => `Term ${number} · ${year}–${year + 1}`,
     wholeYear: (year) => `Whole year ${year}–${year + 1}`,
-    wholeYearOption: 'Whole academic year',
+    wholeYearOption: 'Whole year',
     termOption: (number) => `Term ${number}`,
     sourceLink: 'School announcement',
     editLabel: (title) => `Edit the school date ${title}`,
@@ -112,7 +114,7 @@ export const CALENDAR_MESSAGES: Record<Lang, CalendarAdminMessages> = {
     dialogNew: 'New school date',
     dialogEdit: (title) => `Edit the school date ${title}`,
     fields: {
-      academicYear: 'Academic year start',
+      academicYear: 'Academic year',
       term: 'Term',
       kind: 'Kind',
       startsOn: 'First day',
@@ -122,7 +124,8 @@ export const CALENDAR_MESSAGES: Record<Lang, CalendarAdminMessages> = {
       sourceUrl: 'Announcement link (https)',
       notes: 'Notes',
     },
-    academicYearHint: '2026 means the academic year 2026–2027.',
+    pickYear: 'Pick a year',
+    academicYearSpan: (year) => `${year}–${year + 1}`,
     created: (title) => `Added the school date “${title}”.`,
     saved: (title) => `Saved the school date “${title}”.`,
     deleted: (title) => `Deleted the school date “${title}”.`,

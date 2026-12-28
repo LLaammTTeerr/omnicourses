@@ -27,7 +27,7 @@ const article = computed(() => clause(props.issue.citation));
       <div class="vfoot">
         <span v-if="place">{{ place }}</span>
         <a v-if="article" class="link ref" :href="REGULATION_URL" target="_blank" rel="noopener noreferrer" :title="m.sourceTitle(issue.citation)" data-test="citation"
-          ><span class="sr-only">{{ m.source }}: {{ issue.citation }}</span><span aria-hidden="true">{{ article }}</span></a
+          ><span>{{ m.seeRule }}</span><span class="sr-only">: {{ issue.citation }}</span><Icon name="external" size="sm" /></a
         >
         <span v-else class="cited" data-test="citation">{{ issue.citation }}</span>
       </div>
@@ -45,6 +45,7 @@ const article = computed(() => clause(props.issue.citation));
 .vitem.gone b { color: var(--ink-2); text-decoration: line-through; }
 .vitem p { margin: 4px 0 0; font-size: var(--fs-sm); color: var(--ink-2); overflow-wrap: anywhere; }
 .vfoot { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-top: 4px; font-size: var(--fs-sm); color: var(--ink-3); }
+.ref { display: inline-flex; align-items: center; gap: 4px; }
 .cited { min-width: 0; overflow-wrap: anywhere; }
 .vacts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 </style>

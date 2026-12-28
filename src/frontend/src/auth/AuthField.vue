@@ -2,7 +2,8 @@
 import FieldMessage from './FieldMessage.vue';
 
 defineOptions({ inheritAttrs: false });
-defineProps<{ id: string; label: string; error: string | undefined }>();
+defineProps<{ id: string; label: string; error: string | undefined; alert?: boolean }>();
+defineSlots<{ default?(): unknown }>();
 const text = defineModel<string>({ required: true });
 </script>
 
@@ -18,6 +19,6 @@ const text = defineModel<string>({ required: true });
       :aria-invalid="error ? 'true' : undefined"
       :aria-describedby="error ? `${id}-error` : undefined"
     />
-    <FieldMessage :id="`${id}-error`" :text="error" />
+    <FieldMessage :id="`${id}-error`" :text="error" :alert="alert"><slot /></FieldMessage>
   </div>
 </template>

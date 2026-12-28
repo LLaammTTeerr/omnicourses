@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { edgeScroll, play, snapshot, stripScroll } from './flip.js';
+import { edgeScroll, play, snapshot } from './flip.js';
 
 describe('dragging near the edge of the window', () => {
   it('scrolls up near the top and down near the bottom, faster closer to the edge, and not in between', () => {
@@ -14,23 +14,6 @@ describe('dragging near the edge of the window', () => {
       [0, -4],
       [0, 14],
     ]);
-  });
-});
-
-describe('dragging near the side of the board', () => {
-  it('scrolls the strip toward the edge the pointer is near, and leaves it when the pointer is inside or off the strip', () => {
-    const strip = document.createElement('div');
-    strip.getBoundingClientRect = () => ({ left: 100, right: 900, top: 200, bottom: 600 }) as DOMRect;
-    strip.scrollLeft = 300;
-    expect(stripScroll(500, 400, strip)).toBe(0);
-    expect(stripScroll(895, 100, strip)).toBe(0);
-    expect(strip.scrollLeft).toBe(300);
-    expect(stripScroll(895, 400, strip)).toBeGreaterThan(0);
-    expect(strip.scrollLeft).toBeGreaterThan(300);
-    strip.scrollLeft = 300;
-    expect(stripScroll(105, 400, strip)).toBeLessThan(0);
-    expect(strip.scrollLeft).toBeLessThan(300);
-    expect(stripScroll(500, 400, null)).toBe(0);
   });
 });
 

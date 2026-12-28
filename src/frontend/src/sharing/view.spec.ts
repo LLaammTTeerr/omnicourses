@@ -3,7 +3,7 @@ import { PLANNER_MESSAGES } from '../plans/messages.js';
 import type { Term } from '../terms.js';
 import { SHARING_MESSAGES } from './messages.js';
 import type { SharedCurriculum, SharedPlan, SharedPlanCoverage, SharedPlanIssue } from './api.js';
-import { buildBoard, curriculumMeta, issueLists, orderedGroups, shortCount, withheldTitles, wordIssue } from './view.js';
+import { buildBoard, curriculumMeta, issueLists, orderedGroups, shortCount, wordIssue } from './view.js';
 
 const planner = PLANNER_MESSAGES.en;
 const sharing = SHARING_MESSAGES.en;
@@ -104,10 +104,10 @@ describe('buildBoard', () => {
     expect(buildBoard(plan, 'en', planner)[0]!.tiles[0]!.issues).toEqual([]);
   });
 
-  it('titles a course by its code and a slot by its group, in the reader language', () => {
+  it('titles a course by its code and names the group of a slot, in the reader language', () => {
     const [course, slot] = buildBoard(sharedPlan(), 'en', planner)[0]!.tiles;
     expect(course).toMatchObject({ code: 'ZZ101', name: 'Course one', vacant: false, group: null, credits: 4 });
-    expect(slot).toMatchObject({ code: 'Electives', name: 'Tự chọn Computer Science (C)', vacant: true, group: 'elec' });
+    expect(slot).toMatchObject({ code: planner.electives, name: 'Tự chọn Computer Science (C)', vacant: true, group: 'elec' });
     expect(buildBoard(sharedPlan(), 'vi', planner)[0]!.tiles[0]!.name).toBe('Môn một');
   });
 
@@ -144,7 +144,7 @@ describe('wordIssue', () => {
   });
 
   it('falls back to the combined minimum, then to the whole plan', () => {
-    expect(wordIssue(planner, coverageIssue({ combinedMinimumName: 'Electives together' }), 'en')).toContain('Electives together still short');
+    expect(wordIssue(planner, coverageIssue({ combinedMinimumName: 'Electives together' }), 'en')).toContain('Together still short');
     expect(wordIssue(planner, coverageIssue({}), 'en')).toContain('Total credits still short');
   });
 
@@ -161,14 +161,8 @@ describe('wordIssue', () => {
 });
 
 describe('curriculumMeta', () => {
-  it('names the program, the cohort and the curriculum code, and nothing twice', () => {
-    expect(curriculumMeta(curriculum(), 'en', sharing)).toBe(['Test program (ZZP)', sharing.cohort(2024), sharing.curriculumCode('ZZ2024')].join(' · '));
-  });
-});
-
-describe('withheldTitles', () => {
-  it('names each withheld check by its issue title', () => {
-    expect(withheldTitles(sharedPlan({ issueCodesNotShown: ['not_offered', 'placed_twice'] }), planner)).toEqual([planner.issueTitle.not_offered, planner.issueTitle.placed_twice]);
+  it('names the program, and the cohort, and nothing twice', () => {
+    expect(curriculumMeta(curriculum(), 'en', sharing)).toBe(['Test program (ZZP)', sharing.cohort(2024)].join(' · '));
   });
 });
 

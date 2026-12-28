@@ -105,10 +105,32 @@ export async function settle(page: Page): Promise<void> {
   );
 }
 
+async function openPanel(page: Page, toggle: 'courses-toggle' | 'issues-toggle', panel: 'tray' | 'issues-panel'): Promise<void> {
+  if (!(await page.getByTestId(panel).isVisible())) await page.getByTestId(toggle).click();
+  await expect(page.getByTestId(panel)).toBeVisible();
+}
+
+export const openCourses = (page: Page): Promise<void> => openPanel(page, 'courses-toggle', 'tray');
+export const openPlanCheck = (page: Page): Promise<void> => openPanel(page, 'issues-toggle', 'issues-panel');
+
+export async function closeSheet(page: Page): Promise<void> {
+  const sheet = page.locator('dialog[open]');
+  if (!(await sheet.count())) return;
+  await page.keyboard.press('Escape');
+  await expect(sheet).toHaveCount(0);
+}
+
+export async function csvHeader(page: Page): Promise<string> {
+  const href = (await page.getByTestId('import-template').getAttribute('href'))!;
+  return decodeURIComponent(href.slice(href.indexOf(',') + 1)).split('\r\n')[0]!;
+}
+
 export async function addCourse(page: Page, code: string): Promise<void> {
+  await openCourses(page);
   const saving = page.waitForResponse((response) => response.request().method() === 'PUT' && response.url().endsWith('/placements'));
   await page.getByTestId(`add-${code}`).click();
   expect((await saving).ok()).toBe(true);
+  await closeSheet(page);
   await expect(page.getByTestId(`tile-${code}`)).toBeVisible();
 }
 

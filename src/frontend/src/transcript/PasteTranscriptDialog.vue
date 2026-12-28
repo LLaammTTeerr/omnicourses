@@ -7,6 +7,9 @@ import { TRANSCRIPT_MESSAGES } from './messages.js';
 import { parseTranscriptPaste, type PastedRow } from './paste.js';
 import { MAX_ROWS } from './rows.js';
 
+const EMPTY_ROWS = 6;
+const READ_ROWS = 2;
+
 const props = defineProps<{ open: boolean; currentCount: number }>();
 const emit = defineEmits<{ close: []; append: [rows: PastedRow[]]; replace: [rows: PastedRow[]] }>();
 
@@ -44,15 +47,15 @@ const canAppend = computed(() => clean.value && !overAppendLimit.value);
       <textarea
         id="paste-transcript-input"
         v-model="raw"
-        class="input mono paste-area"
-        rows="6"
+        :class="['input', 'mono', 'paste-area', { read: clean }]"
+        :rows="clean ? READ_ROWS : EMPTY_ROWS"
         :placeholder="m.pastePlaceholder"
-        aria-describedby="paste-transcript-hint"
+        :aria-describedby="parsed.rows.length ? undefined : 'paste-transcript-hint'"
         spellcheck="false"
         autofocus
         data-test="paste-input"
       />
-      <p id="paste-transcript-hint" class="hint">{{ m.pasteHint }}</p>
+      <p v-if="parsed.rows.length === 0" id="paste-transcript-hint" class="hint">{{ m.pasteHint }}</p>
     </div>
 
     <div v-if="hasInput" class="preview-block">
@@ -125,14 +128,15 @@ const canAppend = computed(() => clean.value && !overAppendLimit.value);
 
 <style scoped>
 dialog.modal.paste-dialog { width: min(720px, calc(100vw - 24px)); }
-.paste-area { resize: vertical; min-height: 120px; line-height: 1.45; }
+.paste-area { resize: vertical; min-height: 120px; line-height: 1.45; white-space: pre; overflow-x: auto; }
+.paste-area.read { min-height: 64px; }
 .preview-block { display: grid; gap: 12px; min-width: 0; }
 .preview-summary { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .error-box { max-height: 160px; overflow-y: auto; }
 .error-content { min-width: 0; }
 .error-list { margin: 8px 0 0; padding-left: 16px; display: grid; gap: 4px; }
 .error-list code { word-break: break-all; }
-.preview-table-wrap { max-height: 220px; overflow-y: auto; border: 1px solid var(--edge); border-radius: var(--r-sm); }
+.preview-table-wrap { max-height: min(320px, 45dvh); overflow-y: auto; border: 1px solid var(--edge); border-radius: var(--r-sm); }
 .from { display: block; }
 .preview-table :is(th, td) { padding: 8px 12px; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
 @media (max-width: 680px) { .preview-table :is(th, td) { padding: 8px; } }

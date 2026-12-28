@@ -92,13 +92,13 @@ describe('SharePlanDialog (F9, UC-09, ADR 0010)', () => {
     expect((w.get('[data-test="save-share-options"]').element as HTMLButtonElement).disabled).toBe(false);
     const warningVi = w.get('[data-test="transcript-checks-warning"]').text();
     expect(warningVi).toContain('đạt, trượt hoặc đang học');
-    expect(warningVi).toContain('Điểm số');
+    expect(w.text()).toContain('Điểm số');
 
     useLocale().set('en');
     await flushPromises();
     const warningEn = w.get('[data-test="transcript-checks-warning"]').text();
     expect(warningEn).toContain('passed, failed or are taking now');
-    expect(warningEn).toContain('Grades stay hidden');
+    expect(w.text()).toContain('Grades and contact details stay hidden');
 
     await w.get('[data-test="save-share-options"]').trigger('click');
     await flushPromises();

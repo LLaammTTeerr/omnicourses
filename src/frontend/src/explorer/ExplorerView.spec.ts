@@ -363,8 +363,10 @@ describe('ExplorerView (F4)', () => {
     expect(math!.text()).toContain('Bắt buộc · 8 tín chỉ');
     expect(math!.get('.meta').text()).toBe(EXPLORER_MESSAGES.vi.count(2, 0));
     expect(math!.text()).toContain('Ghi chú thử của nhóm.');
+    expect(core!.get('.credit-rule').text()).toBe('8 tín chỉ');
+    expect(elective!.get('.credit-rule').text()).toBe('tối thiểu 12 tín chỉ');
     expect(elective!.classes()).toContain('g-elec');
-    expect(elective!.text()).toContain('Tự chọn · tối thiểu 12 tín chỉ');
+    expect(elective!.text()).toContain('tối thiểu 12 tín chỉ');
     expect(w.get('[data-test="course-ZZ102"]').text()).toContain('3 tín chỉ');
   });
 
@@ -438,13 +440,14 @@ describe('ExplorerView (F4)', () => {
     expect(w.find('.card.empty').exists()).toBe(false);
   });
 
-  it('filters by group colour, with a way back to all', async () => {
+  it('names each filter as its group is named, opens the group it picks, with a way back to all', async () => {
     const { w } = await render();
     const chips = w.findAll('.chips button');
-    expect(chips.map((c) => c.text())).toEqual(['Tất cả', 'Cốt lõi', 'Toán', 'Tự chọn']);
+    expect(chips.map((c) => c.text())).toEqual(['Tất cả', 'Kiến thức Computer Science (A): bắt buộc', 'Kiến thức Math', 'Tự chọn Computer Science (C)']);
     await chips[2]!.trigger('click');
     expect(chips[2]!.attributes('aria-pressed')).toBe('true');
     expect(headings(w)).toEqual(['Kiến thức Math']);
+    expect(w.get('.ex-toggle').attributes('aria-expanded')).toBe('true');
     await chips[0]!.trigger('click');
     expect(headings(w)).toHaveLength(3);
   });
@@ -711,17 +714,29 @@ describe('ExplorerView (F4)', () => {
     expect(w.get('dialog[open]').element.contains(document.activeElement)).toBe(true);
   });
 
-  it('starts with a fully passed group closed, opens it on request, and opens it for a search', async () => {
+  it('starts with only the first unfinished compulsory group open, opens another on request, opens all for a search, and puts them back after it', async () => {
     const { w } = await render({
-      'GET /programs/APCS/curricula/2024/standing': { courses: [{ code: 'ZZ414', transcriptStatus: 'passed', readiness: null, missingPrerequisites: [] }] },
+      'GET /programs/APCS/curricula/2024/standing': { courses: [{ code: 'ZZ201', transcriptStatus: 'passed', readiness: null, missingPrerequisites: [] }] },
     });
     const expanded = () => w.findAll('.ex-toggle').map((toggle) => toggle.attributes('aria-expanded'));
-    expect(expanded()).toEqual(['true', 'true', 'false']);
+    expect(expanded()).toEqual(['false', 'true', 'false']);
+    expect(w.findAll('.ex-body').map((body) => body.attributes('inert') !== undefined)).toEqual([true, false, true]);
     await w.findAll('.ex-toggle')[2]!.trigger('click');
-    expect(expanded()).toEqual(['true', 'true', 'true']);
+    expect(expanded()).toEqual(['false', 'true', 'true']);
     await w.findAll('.ex-toggle')[2]!.trigger('click');
     await w.get('input[type="search"]').setValue('hoc may');
     expect(expanded()).toEqual(['true']);
+    await w.get('input[type="search"]').setValue('');
+    expect(expanded()).toEqual(['false', 'true', 'false']);
+  });
+
+  it('draws how many courses of a compulsory group are passed, and no bar for an elective one', async () => {
+    const { w } = await render({
+      'GET /programs/APCS/curricula/2024/standing': { courses: [{ code: 'ZZ101', transcriptStatus: 'passed', readiness: null, missingPrerequisites: [] }] },
+    });
+    const [, math, elective] = w.findAll('[data-test="group"]');
+    expect(math!.get('[role="progressbar"]').attributes()).toMatchObject({ 'aria-valuenow': '1', 'aria-valuemax': '2', 'aria-valuetext': EXPLORER_MESSAGES.vi.count(2, 1) });
+    expect(elective!.find('[role="progressbar"]').exists()).toBe(false);
   });
 
   it('keeps the school’s text behind a button, and hides a text that only repeats the course count', async () => {

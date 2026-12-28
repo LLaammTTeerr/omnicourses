@@ -48,7 +48,7 @@ it.each([
   expect(new Set(GOAL_FIELDS.map((id) => w.get(id).element.getBoundingClientRect().top)).size).toBe(rows);
   const saveTop = () => w.get('button[type="submit"]').element.getBoundingClientRect().top;
   const before = saveTop();
-  await chooseOption(w.findAll('.study-program [role="combobox"]')[1]!, 'Khóa 2025');
+  await chooseOption(w.findAll('.study-program [role="combobox"]')[1]!, '2025');
   await expect.poll(() => w.find('[data-test="audit-changes"]').exists()).toBe(true);
   expect(saveTop()).toBe(before);
   w.unmount();

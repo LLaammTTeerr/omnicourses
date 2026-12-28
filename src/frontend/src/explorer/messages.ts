@@ -26,7 +26,8 @@ interface ExplorerMessages {
   all: string;
   count: (courses: number, passed: number) => string;
   countInSchoolText: (courses: number) => string;
-  rule: (kind: RequirementGroupKind, total: number | null, min: number | null) => string;
+  kinds: Record<RequirementGroupKind, string>;
+  creditRule: (kind: RequirementGroupKind, total: number | null, min: number | null) => string | null;
   officialRule: string;
   credits: (n: number) => string;
   standings: Record<TranscriptCourseStatus | CourseReadiness, string>;
@@ -74,8 +75,11 @@ export const EXPLORER_MESSAGES: Record<Lang, ExplorerMessages> = {
     all: 'Tất cả',
     count: (courses, passed) => `${courses} môn` + (passed === 0 ? '' : ` · ${passed} đã đạt`),
     countInSchoolText: (courses) => `${courses} học phần`,
-    rule: (kind, total, min) =>
-      kind === 'compulsory' ? (total === null ? 'Bắt buộc' : `Bắt buộc · ${total} tín chỉ`) : min === null ? 'Tự chọn' : `Tự chọn · tối thiểu ${min} tín chỉ`,
+    kinds: { compulsory: 'Bắt buộc', elective: 'Tự chọn' },
+    creditRule: (kind, total, min) => {
+      if (kind === 'compulsory') return total === null ? null : `${total} tín chỉ`;
+      return min === null ? null : `tối thiểu ${min} tín chỉ`;
+    },
     officialRule: 'Quy định',
     credits: (n) => `${n} tín chỉ`,
     standings: { passed: 'Đã đạt', in_progress: 'Đang học', failed: 'Chưa đạt', available: 'Có thể học', locked: 'Chưa đủ tiên quyết' },
@@ -121,8 +125,11 @@ export const EXPLORER_MESSAGES: Record<Lang, ExplorerMessages> = {
     all: 'All',
     count: (courses, passed) => (courses === 1 ? '1 course' : `${courses} courses`) + (passed === 0 ? '' : ` · ${passed} passed`),
     countInSchoolText: (courses) => (courses === 1 ? '1 course' : `${courses} courses`),
-    rule: (kind, total, min) =>
-      kind === 'compulsory' ? (total === null ? 'Compulsory' : `Compulsory · ${total} credits`) : min === null ? 'Elective' : `Elective · at least ${min} credits`,
+    kinds: { compulsory: 'Compulsory', elective: 'Elective' },
+    creditRule: (kind, total, min) => {
+      if (kind === 'compulsory') return total === null ? null : `${total} credits`;
+      return min === null ? null : `at least ${min} credits`;
+    },
     officialRule: 'School rule',
     credits: (n) => (n === 1 ? '1 credit' : `${n} credits`),
     standings: { passed: 'Passed', in_progress: 'In progress', failed: 'Failed', available: 'Available', locked: 'Locked' },
@@ -133,7 +140,7 @@ export const EXPLORER_MESSAGES: Record<Lang, ExplorerMessages> = {
     unlocks: 'Opens up',
     offeredIn: 'Offered in',
     terms: (terms) => terms.map((n) => `Term ${n}`).join(', '),
-    periods: 'Periods',
+    periods: 'Class hours',
     periodKinds: { theory: 'Lecture', lab: 'Lab', exercise: 'Exercise', project: 'Project' },
     memberships: 'Group',
     membershipsFailed: 'Could not load the group of this course.',

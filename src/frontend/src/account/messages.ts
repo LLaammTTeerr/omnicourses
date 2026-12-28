@@ -1,6 +1,6 @@
-import { ACCOUNT_LOCK_MINUTES } from '../auth/api.js';
+import { ACCOUNT_LOCK_MINUTES, DELETION_GRACE_DAYS } from '../auth/api.js';
 import type { Lang } from '../locale.js';
-import { CLASS_NAME_MAX_LENGTH, DELETION_GRACE_DAYS } from './api.js';
+import { CLASS_NAME_MAX_LENGTH } from './api.js';
 
 interface SettingsMessages {
   title: string;
@@ -11,6 +11,7 @@ interface SettingsMessages {
   data: string;
   displayName: string;
   email: string;
+  staff: string;
   userId: string;
   userIdNote: string;
   copy: string;
@@ -77,8 +78,9 @@ export const SETTINGS_MESSAGES: Record<Lang, SettingsMessages> = {
     data: 'Dữ liệu của bạn',
     displayName: 'Tên hiển thị',
     email: 'Email',
+    staff: 'Dành cho quản trị',
     userId: 'Mã người dùng',
-    userIdNote: 'Gửi mã này cho người phân quyền khi bạn cần quyền quản trị. Đây không phải mật khẩu.',
+    userIdNote: 'Gửi mã này cho nhóm OmniCourse để được cấp quyền quản trị. Đây không phải mật khẩu.',
     copy: 'Sao chép',
     userIdCopied: 'Đã sao chép mã người dùng.',
     userIdNotCopied: 'Chưa sao chép được. Mã đã được chọn sẵn, bấm Ctrl+C để chép.',
@@ -87,7 +89,7 @@ export const SETTINGS_MESSAGES: Record<Lang, SettingsMessages> = {
     studentIdInvalid: 'MSSV gồm đúng 8 chữ số, ví dụ 24120000.',
     className: 'Lớp',
     classNameTooLong: `Tên lớp dài tối đa ${CLASS_NAME_MAX_LENGTH} ký tự.`,
-    saveProfile: 'Lưu hồ sơ',
+    saveProfile: 'Lưu MSSV và lớp',
     profileSaved: 'Đã lưu MSSV và lớp.',
     profileSaveFailed: 'Chưa lưu được. Thử lại sau ít phút.',
     language: 'Ngôn ngữ',
@@ -110,18 +112,18 @@ export const SETTINGS_MESSAGES: Record<Lang, SettingsMessages> = {
     revokeFailed: 'Chưa đăng xuất được thiết bị. Thử lại sau ít phút.',
     sessionsFailed: 'Không tải được danh sách thiết bị.',
     cancel: 'Hủy',
-    theme: 'Chủ đề',
+    theme: 'Giao diện',
     light: 'Sáng',
     dark: 'Tối',
     exportNote: 'Một file gồm tài khoản, bảng điểm, lộ trình và mọi thứ khác OmniCourse lưu về bạn, trừ mật khẩu.',
     export: 'Xuất dữ liệu',
     exported: (file) => `Đã tải về ${file}.`,
     exportFailed: 'Chưa xuất được dữ liệu. Thử lại sau ít phút.',
-    deleteNote: `Bảng điểm, lộ trình và tài khoản bị xóa hẳn sau ${DELETION_GRACE_DAYS} ngày.`,
+    deleteNote: `Bảng điểm, lộ trình và tài khoản bị xóa sau ${DELETION_GRACE_DAYS} ngày. Bản sao lưu bị xóa muộn hơn.`,
     delete: 'Xóa tài khoản',
     deleteDialogTitle: 'Xóa tài khoản?',
     deleteConsequences: [
-      `Bảng điểm, lộ trình và tài khoản bị xóa hẳn sau ${DELETION_GRACE_DAYS} ngày.`,
+      `Bảng điểm, lộ trình và tài khoản bị xóa sau ${DELETION_GRACE_DAYS} ngày. Bản sao lưu bị xóa muộn hơn.`,
       'Mọi thiết bị bị đăng xuất và link chia sẻ lộ trình ngừng hoạt động ngay.',
       `Đăng nhập lại trong ${DELETION_GRACE_DAYS} ngày đó để giữ tài khoản.`,
     ],
@@ -133,7 +135,7 @@ export const SETTINGS_MESSAGES: Record<Lang, SettingsMessages> = {
     unreachable: 'Không kết nối được OmniCourse. Thử lại sau ít phút.',
     noAnswer:
       'OmniCourse chưa trả lời, có thể việc xóa đã xong. Nếu thử lại mà bị đăng xuất thì tài khoản đã được hẹn xóa, và đăng nhập lại sẽ hủy việc xóa.',
-    deleted: (date) => `Tài khoản sẽ bị xóa hẳn sau ${date}. Đăng nhập lại trước đó để giữ tài khoản.`,
+    deleted: (date) => `Tài khoản sẽ bị xóa sau ${date}. Đăng nhập lại trước đó để giữ tài khoản.`,
     signOut: 'Đăng xuất',
     signedOut: 'Đã đăng xuất.',
   },
@@ -146,8 +148,9 @@ export const SETTINGS_MESSAGES: Record<Lang, SettingsMessages> = {
     data: 'Your data',
     displayName: 'Display name',
     email: 'Email',
+    staff: 'For staff access',
     userId: 'User ID',
-    userIdNote: 'Give this to an access manager when you need admin rights. It is not a password.',
+    userIdNote: 'Send this to the OmniCourse team to get staff access. It is not a password.',
     copy: 'Copy',
     userIdCopied: 'User ID copied.',
     userIdNotCopied: 'Could not copy. The ID is selected: press Ctrl+C to copy it.',
@@ -156,7 +159,7 @@ export const SETTINGS_MESSAGES: Record<Lang, SettingsMessages> = {
     studentIdInvalid: 'A student ID is exactly 8 digits, for example 24120000.',
     className: 'Class',
     classNameTooLong: `A class name is at most ${CLASS_NAME_MAX_LENGTH} characters.`,
-    saveProfile: 'Save profile',
+    saveProfile: 'Save ID and class',
     profileSaved: 'Student ID and class saved.',
     profileSaveFailed: 'Could not save. Try again in a moment.',
     language: 'Language',
@@ -186,11 +189,11 @@ export const SETTINGS_MESSAGES: Record<Lang, SettingsMessages> = {
     export: 'Export data',
     exported: (file) => `Downloaded ${file}.`,
     exportFailed: 'Could not export your data. Try again in a moment.',
-    deleteNote: `Your transcript, plans and account are deleted for good after ${DELETION_GRACE_DAYS} days.`,
+    deleteNote: `Your transcript, plans and account are deleted after ${DELETION_GRACE_DAYS} days. Backup copies are deleted later.`,
     delete: 'Delete account',
     deleteDialogTitle: 'Delete your account?',
     deleteConsequences: [
-      `Your transcript, plans and account are deleted for good after ${DELETION_GRACE_DAYS} days.`,
+      `Your transcript, plans and account are deleted after ${DELETION_GRACE_DAYS} days. Backup copies are deleted later.`,
       'Every device is signed out and shared plan links stop working right away.',
       `Sign in within those ${DELETION_GRACE_DAYS} days to keep your account.`,
     ],
@@ -201,7 +204,7 @@ export const SETTINGS_MESSAGES: Record<Lang, SettingsMessages> = {
     accountLocked: `Too many wrong passwords, so this account is locked for up to ${ACCOUNT_LOCK_MINUTES} minutes. Wait, then try again.`,
     unreachable: 'Could not reach OmniCourse. Try again in a moment.',
     noAnswer: 'OmniCourse did not answer, so the deletion may have gone through. If trying again signs you out, it did, and signing in again cancels it.',
-    deleted: (date) => `Your account will be deleted for good after ${date}. Sign in before then to keep it.`,
+    deleted: (date) => `Your account will be deleted after ${date}. Sign in before then to keep it.`,
     signOut: 'Sign out',
     signedOut: 'Signed out.',
   },

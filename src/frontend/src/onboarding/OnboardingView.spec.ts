@@ -54,13 +54,16 @@ describe('OnboardingView (UC-01 steps 6–9)', () => {
     const apcs = w.get('[data-test="program-APCS"]');
     expect(apcs.text()).toContain('Chương trình Tiên tiến thử');
     expect(w.find('[data-test="program-ZZCLC"]').exists()).toBe(false);
-    const other = w.get('[data-test="not-offered"]');
-    expect(other.get('summary').text()).toBe('1 chương trình chưa có');
-    expect(other.text()).toContain('Chương trình thử chưa hỗ trợ · ZZCLC');
+    expect(w.find('[data-test="not-offered"]').exists()).toBe(false);
 
     await next(w);
     expect(w.get('[role="alert"]').text()).toBe(ONBOARDING_MESSAGES.vi.pickProgram);
     expect(eyebrow(w)).toBe('Bước 1 / 4');
+
+    await w.get('[data-test="not-listed-choice"]').trigger('click');
+    const other = w.get('[data-test="not-offered"]');
+    expect(other.get('summary').text()).toBe('1 chương trình chưa hỗ trợ');
+    expect(other.text()).toContain('Chương trình thử chưa hỗ trợ · ZZCLC');
   });
 
   it('says no program is open yet when no cohort is offered at all, instead of an empty list (#480)', async () => {
@@ -85,14 +88,45 @@ describe('OnboardingView (UC-01 steps 6–9)', () => {
     const regions = statusRegions(w);
     await w.get('[data-test="not-listed-choice"]').trigger('click');
     expect(picked(w, 'not-listed-choice')).toBe(true);
-    const wayOut = w.get('[data-test="not-listed"]');
-    expect(regions).toContain(statusRegionOf(wayOut));
-    expect(wayOut.get('p').text()).toBe(ONBOARDING_MESSAGES.vi.notListedNote);
-    expect(wayOut.findAll('a').map((a) => a.attributes('href'))).toEqual(['/guides', '/settings']);
-    expect(wayOut.get('button[data-test="sign-out"]').text()).toBe(ONBOARDING_MESSAGES.vi.signOut);
+    const note = w.get('[data-test="not-listed"]');
+    expect(regions).toContain(statusRegionOf(note));
+    expect(note.text()).toBe(ONBOARDING_MESSAGES.vi.notListedNote);
+    expect(w.findAll('.wizard-nav > *').map((action) => action.text())).toEqual([ONBOARDING_MESSAGES.vi.signOut, ONBOARDING_MESSAGES.vi.guides]);
+    expect(w.get('[data-test="way-out"]').attributes('href')).toBe('/guides');
     expect(w.find('button[type="submit"]').exists()).toBe(false);
     expect(puts(fetch)).toEqual([]);
     expect(router.currentRoute.value.name).toBe('onboarding');
+  });
+
+  it.each([
+    ['vi', 'Năm khác', 'OmniCourse chưa hỗ trợ khóa của bạn.'],
+    ['en', 'Another year', 'OmniCourse does not have your year yet.'],
+  ] as const)('gives a student of another year a way out that saves nothing, in %s', async (lang, choice, reason) => {
+    const { w, fetch } = await render(onboarding({ cohort: null, finished: false }));
+    useLocale().set(lang);
+    await nextTick();
+    expect(eyebrow(w)).toContain('2');
+    const other = w.get('[role="radiogroup"] [data-test="year-not-listed-choice"]');
+    expect(other.text()).toBe(choice);
+    await other.trigger('click');
+    expect(picked(w, 'year-not-listed-choice')).toBe(true);
+    expect(w.get('[data-test="not-listed"]').text()).toBe(reason);
+    expect(w.findAll('.wizard-nav > *').map((action) => action.text())).toEqual([ONBOARDING_MESSAGES[lang].back, ONBOARDING_MESSAGES[lang].guides]);
+    await next(w);
+    expect(puts(fetch)).toEqual([]);
+    expect(eyebrow(w)).toContain('2');
+  });
+
+  it('goes on as usual when a listed year is picked after "another year"', async () => {
+    const { w, fetch } = await render(onboarding({ cohort: 2024, finished: false, targetGraduationTerm: null }));
+    await w.get('[data-test="back"]').trigger('click');
+    await w.get('[data-test="year-not-listed-choice"]').trigger('click');
+    expect(picked(w, 'cohort-2024')).toBe(false);
+    await w.get('[data-test="cohort-2025"]').trigger('click');
+    expect(picked(w, 'year-not-listed-choice')).toBe(false);
+    expect(w.find('[data-test="not-listed"]').exists()).toBe(false);
+    await next(w);
+    expect(puts(fetch)).toEqual([expect.objectContaining({ program: 'APCS', cohort: 2025 })]);
   });
 
   it('signs the student out from the way out (#115)', async () => {

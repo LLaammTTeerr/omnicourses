@@ -11,6 +11,7 @@ export interface BoardTile {
   name: string | null;
   credits: number | null;
   group: GroupId | null;
+  groupName?: string | null;
   vacant: boolean;
   issues: readonly ShownIssue[];
   why?: string;
@@ -33,8 +34,7 @@ export interface BoardTerm {
 
 <script setup lang="ts">
 import CourseTile from '../components/CourseTile.vue';
-import { groupShort } from '../groups.js';
-import { useLocale, useMessages } from '../locale.js';
+import { useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
 import { BAR_CODES, KIND_STYLE, onlyBarCodes } from './issue-view.js';
 import { PLANNER_MESSAGES } from './messages.js';
@@ -42,7 +42,6 @@ import TermLoad from './TermLoad.vue';
 import TileStatus from './TileStatus.vue';
 
 defineProps<{ terms: readonly BoardTerm[]; idPrefix: string }>();
-const locale = useLocale();
 const m = useMessages(PLANNER_MESSAGES);
 </script>
 
@@ -66,8 +65,8 @@ const m = useMessages(PLANNER_MESSAGES);
       <ul v-else class="tiles">
         <li v-for="(tile, i) in term.tiles" :key="i" :title="tile.why" :data-test="tile.hook">
           <CourseTile :code="tile.code" :name="tile.name ?? undefined" :credits="tile.credits" :group="tile.group" :vacant="tile.vacant" density="compact">
-            <template v-if="tile.issues.length || tile.vacant || tile.group" #status>
-              <TileStatus :issues="tile.issues">{{ tile.vacant ? m.slotNotChosen : tile.group ? groupShort(tile.group, locale.lang) : '' }}</TileStatus>
+            <template v-if="tile.issues.length || tile.vacant || tile.groupName" #status>
+              <TileStatus :issues="tile.issues">{{ tile.vacant ? m.slotNotChosen : tile.groupName ?? '' }}</TileStatus>
             </template>
             <span v-if="tile.note" class="note">{{ tile.note }}</span>
           </CourseTile>
@@ -78,7 +77,7 @@ const m = useMessages(PLANNER_MESSAGES);
 </template>
 
 <style scoped>
-.plan-board { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 244px), 1fr)); gap: 12px; }
+.plan-board { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 244px), 1fr)); gap: 12px; }
 .term { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 12px; background: var(--surface-2); border: 1px solid var(--edge); border-radius: var(--r); }
 .term-header { display: grid; gap: 8px; padding: 0 4px; }
 .tname { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 26px; }

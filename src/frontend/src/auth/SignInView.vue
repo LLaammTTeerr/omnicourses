@@ -6,7 +6,6 @@ import PasswordField from '../components/PasswordField.vue';
 import { useMessages } from '../locale.js';
 import { shake } from '../motion.js';
 import { usePageTitle } from '../page-title.js';
-import Icon from '../shell/Icon.vue';
 import { isAccountLocked } from './api.js';
 import AuthField from './AuthField.vue';
 import AuthFrame from './AuthFrame.vue';
@@ -75,7 +74,7 @@ usePageTitle(() => m.value.signIn);
 </script>
 
 <template>
-  <AuthFrame :title="m.signIn" :failed="failure !== null">
+  <AuthFrame :title="m.signIn">
     <form ref="form" novalidate :aria-busy="busy" @submit.prevent="submit">
       <AuthField id="sign-in-email" v-model="email" :label="m.email" :error="errorOf('email')" type="email" autocomplete="email" />
       <PasswordField
@@ -85,15 +84,13 @@ usePageTitle(() => m.value.signIn);
         autocomplete="current-password"
         required
         :aria-invalid="errorOf('password') ? 'true' : undefined"
-        :aria-describedby="errorOf('password') ? 'sign-in-password-error' : undefined"
+        :aria-describedby="errorOf('password') ? 'sign-in-password-error' : failure ? 'sign-in-failure' : undefined"
       >
-        <FieldMessage id="sign-in-password-error" :text="errorOf('password')" />
+        <FieldMessage v-if="failure" id="sign-in-failure" :text="m[failure]" alert />
+        <FieldMessage v-else id="sign-in-password-error" :text="errorOf('password')" />
       </PasswordField>
       <SubmitButton :busy="busy">{{ m.signIn }}</SubmitButton>
     </form>
-    <template #failure>
-      <p v-if="failure" class="callout bad small" role="alert" data-test="failure"><Icon name="alert" size="sm" /><span>{{ m[failure] }}</span></p>
-    </template>
     <template #other>
       {{ m.noAccount }} <RouterLink class="link" :to="{ name: 'sign-up', query: route.query.redirect ? { redirect: route.query.redirect } : {} }">{{ m.createAccount }}</RouterLink>
     </template>

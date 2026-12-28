@@ -136,9 +136,7 @@ usePageTitle(() => m.value.listTitle);
                     <span v-if="entry.fallback" class="chip"><Icon name="globe" size="sm" />{{ m.onlyOtherLanguage }}</span>
                   </p>
                 </div>
-                <ExternalLink class="btn sm portal-button" data-test="portal" :href="entry.text.portal.url">
-                  {{ m.openPortalShort }}<span class="sr-only" :lang="entry.lang">: {{ entry.text.portal.name }}</span>
-                </ExternalLink>
+                <Icon name="chev" size="sm" class="go" />
               </li>
             </ul>
           </section>
@@ -177,7 +175,9 @@ usePageTitle(() => m.value.listTitle);
 <style scoped>
 .search { max-width: 560px; }
 #guide-results { min-width: 0; }
-.groups { display: grid; gap: 16px; align-items: start; grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); }
+.groups { columns: 2 400px; column-gap: 16px; }
+.groups > .card { break-inside: avoid; margin-bottom: 16px; }
+.groups > .card:last-child { margin-bottom: 0; }
 .card-head h2 { flex: 1; min-width: 0; }
 .card-head h2:focus { outline: none; }
 .group-icon { display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--r-xs); background: var(--surface-3); color: var(--ink-2); flex: none; }
@@ -188,7 +188,7 @@ usePageTitle(() => m.value.listTitle);
 .entry-text { flex: 1; min-width: 0; display: grid; gap: 4px; }
 .title { font-weight: 600; line-height: 1.35; color: var(--ink); text-decoration: none; }
 .title::after { content: ''; position: absolute; inset: 0; }
-.portal-button { position: relative; flex: none; }
+.go { flex: none; color: var(--ink-3); }
 .meta { margin: 0; color: var(--ink-3); font-size: var(--fs-sm); }
 .chips { margin: 4px 0 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .meta, .title, .directory li { overflow-wrap: anywhere; }
@@ -200,8 +200,7 @@ usePageTitle(() => m.value.listTitle);
   .entry:hover { background: var(--surface-2); }
 }
 @media (max-width: 620px) {
-  .entry { flex-wrap: wrap; padding: 14px 16px; }
-  .entry-text { flex-basis: 100%; }
+  .entry { padding: 14px 16px; }
   .directory { padding: 8px 16px 16px; }
 }
 </style>

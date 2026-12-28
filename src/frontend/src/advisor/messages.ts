@@ -9,7 +9,7 @@ interface AdvisorMessages {
   sent: string[];
   neverTitle: string;
   never: string[];
-  consentTerms: string;
+  consentTerms: string[];
   shareRecord: string;
   notNow: string;
   consentLoadFailed: string;
@@ -21,6 +21,8 @@ interface AdvisorMessages {
   conversationNumber: (number: number) => string;
   conversationLimit: string;
   newConversation: string;
+  newShort: string;
+  history: string;
   scopeWithRecord: string;
   scopeInGeneral: string;
   examplesWithRecord: string[];
@@ -41,6 +43,8 @@ interface AdvisorMessages {
   planFallback: (n: number) => string;
   citation: (c: AdvisorCitation) => string;
   partial: string;
+  closestRule: string;
+  noCheckedAnswer: string;
   stopped: string;
   stoppedNote: string;
   unavailableTitle: string;
@@ -57,6 +61,12 @@ interface AdvisorMessages {
   openCourse: (code: string) => string;
 }
 
+const ARTICLE = /^Điều (\d+)(?:, khoản (\w+))?(?:, điểm ([\wđ]+))?$/;
+export function englishClause(label: string): string | null {
+  const parts = ARTICLE.exec(label)?.slice(1).filter(Boolean);
+  return parts ? `Article ${parts.join('.')}` : null;
+}
+
 const pages = (word: string, plural: string, list: number[]) => (list.length ? `, ${list.length === 1 ? word : plural} ${list.join(', ')}` : '');
 
 export const ADVISOR_MESSAGES: Record<Lang, AdvisorMessages> = {
@@ -68,7 +78,7 @@ export const ADVISOR_MESSAGES: Record<Lang, AdvisorMessages> = {
     sent: ['Câu bạn hỏi', 'Chương trình và khóa', 'Mã môn, điểm và học kỳ'],
     neverTitle: 'Không bao giờ gửi',
     never: ['Tên và email', 'Mã số sinh viên', 'Mật khẩu'],
-    consentTerms: 'Nhà cung cấp không dùng dữ liệu này để huấn luyện AI. OmniCourse không lưu cuộc trò chuyện. Bạn ngừng chia sẻ lúc nào cũng được.',
+    consentTerms: ['Nhà cung cấp không dùng hồ sơ của bạn để huấn luyện AI', 'OmniCourse không lưu cuộc trò chuyện', 'Bạn ngừng chia sẻ lúc nào cũng được'],
     shareRecord: 'Chia sẻ hồ sơ',
     notNow: 'Hỏi mà không chia sẻ',
     consentLoadFailed: 'Không tải được lựa chọn chia sẻ hồ sơ của bạn.',
@@ -80,6 +90,8 @@ export const ADVISOR_MESSAGES: Record<Lang, AdvisorMessages> = {
     conversationNumber: (number) => `Cuộc trò chuyện ${number}`,
     conversationLimit: 'Mở cuộc trò chuyện mới sẽ xóa cuộc cũ nhất.',
     newConversation: 'Cuộc trò chuyện mới',
+    newShort: 'Mới',
+    history: 'Câu đã hỏi',
     scopeWithRecord: 'Hỏi về quy chế, môn học hoặc hồ sơ của bạn',
     scopeInGeneral: 'Hỏi về quy chế và môn học',
     examplesWithRecord: [
@@ -109,7 +121,9 @@ export const ADVISOR_MESSAGES: Record<Lang, AdvisorMessages> = {
     explanationLabel: 'AI giải thích',
     planFallback: (n) => `Lộ trình ${n}`,
     citation: (c) => `${c.label}${pages('trang', 'trang', c.pages)}`,
-    partial: 'Một phần câu trả lời không qua được kiểm tra nên không hiện ở đây.',
+    partial: 'Chưa có câu trả lời đầy đủ. Bên dưới là phần đã kiểm tra được.',
+    closestRule: 'Chưa có câu trả lời đầy đủ. Đây là quy định gần nhất tìm được.',
+    noCheckedAnswer: 'Chưa có câu trả lời nào kiểm tra được.',
     stopped: 'Đã dừng',
     stoppedNote: 'Câu này vẫn có thể bị tính vào lượt hỏi hôm nay.',
     unavailableTitle: 'Trợ lý đang không dùng được',
@@ -133,7 +147,7 @@ export const ADVISOR_MESSAGES: Record<Lang, AdvisorMessages> = {
     sent: ['Your questions', 'Your program and cohort', 'Your course codes, grades and terms'],
     neverTitle: 'Never sent',
     never: ['Your name and email', 'Your student ID', 'Passwords'],
-    consentTerms: 'The provider does not train AI on it. OmniCourse does not store the chat. You can stop sharing at any time.',
+    consentTerms: ['The provider does not train AI on your record', 'OmniCourse does not store the chat', 'You can stop sharing at any time'],
     shareRecord: 'Share my record',
     notNow: 'Ask without sharing',
     consentLoadFailed: 'Your record-sharing choice could not be loaded.',
@@ -145,6 +159,8 @@ export const ADVISOR_MESSAGES: Record<Lang, AdvisorMessages> = {
     conversationNumber: (number) => `Conversation ${number}`,
     conversationLimit: 'A new conversation removes the oldest one.',
     newConversation: 'New conversation',
+    newShort: 'New',
+    history: 'History',
     scopeWithRecord: 'Ask about the regulations, courses or your own record',
     scopeInGeneral: 'Ask about the regulations and courses',
     examplesWithRecord: [
@@ -169,12 +185,14 @@ export const ADVISOR_MESSAGES: Record<Lang, AdvisorMessages> = {
     youAsked: 'You asked',
     checking: 'Checking the answer',
     engineLabel: 'Checked by OmniCourse',
-    passageLabel: (document) => (document ? `Quoted from ${document}` : 'Quoted from the school’s documents'),
+    passageLabel: (document) => (document ? `Quoted from ${document}, in Vietnamese` : 'Quoted from the school’s documents, in Vietnamese'),
     guideLabel: 'Guides',
     explanationLabel: 'AI explanation',
     planFallback: (n) => `Plan ${n}`,
-    citation: (c) => `${c.label}${pages('page', 'pages', c.pages)}`,
-    partial: 'Part of the answer did not pass the checks, so it is not shown.',
+    citation: (c) => `${englishClause(c.label) ?? c.label}${pages('page', 'pages', c.pages)}`,
+    partial: 'No full answer. Below is the part that could be checked.',
+    closestRule: 'No full answer. This is the closest rule found.',
+    noCheckedAnswer: 'No answer could be checked.',
     stopped: 'Stopped',
     stoppedNote: 'This question may still count toward today’s limit.',
     unavailableTitle: 'Advisor chat is not working right now',

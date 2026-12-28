@@ -6,6 +6,7 @@ import { useLocale } from '../locale.js';
 import { mockApi, status } from '../testing/fetch.js';
 import { setup } from '../testing/signed-in.js';
 import type { SharedPlan } from './api.js';
+import { SHARING_MESSAGES } from './messages.js';
 
 const TOKEN = 'q3T0c6mJm0mB1bqT8mWl2k0E1e8b6Zb1K3w1r5yX9aA';
 
@@ -147,17 +148,15 @@ describe('SharedPlanView (F9, UC-09 & UC-16, ADR 0010)', () => {
     const { w } = await renderShared(`/shared/${TOKEN}`, false, true);
 
     expect(w.find('.frame-public').exists()).toBe(true);
-    expect(w.get('[data-test="readonly-banner"]').text()).toContain('chỉ xem');
+    expect(w.get('[data-test="readonly-banner"]').text()).toBe('Chỉ xem');
     expect(w.find('[data-test="owner-name"]').exists()).toBe(false);
     expect(w.get('h1').text()).toBe('Kế hoạch tốt nghiệp đúng hạn');
     expect(w.get('[data-test="curriculum-meta"]').text()).toContain('APCS');
     expect(w.get('[data-test="curriculum-meta"]').text()).toContain('2024');
-    expect(w.get('[data-test="curriculum-meta"]').text()).toContain('APCS2024');
 
     const notice = w.get('[data-test="withheld-checks-notice"]');
-    expect(notice.text()).toContain('Thiếu môn tiên quyết');
-    expect(notice.text()).toContain('Nhóm còn thiếu');
-    expect(notice.text()).toContain('Học kỳ đã qua, chưa có kết quả');
+    expect(notice.text()).toBe(SHARING_MESSAGES.vi.checksWithheld);
+    for (const fault of ['Thiếu môn tiên quyết', 'Nhóm còn thiếu', 'Học kỳ đã qua, chưa có kết quả']) expect(w.text()).not.toContain(fault);
     expect(w.find('[data-test="shared-coverage"]').exists()).toBe(false);
 
     const term = w.get('[data-test="term-2026-1"]');
@@ -242,12 +241,12 @@ describe('SharedPlanView (F9, UC-09 & UC-16, ADR 0010)', () => {
     expect(w.find('[data-test="withheld-checks-notice"]').exists()).toBe(false);
 
     const cov = w.get('[data-test="shared-coverage"]');
-    expect(w.get('[data-test="shared-total"]').text()).toContain('125 / 138');
+    expect(w.get('[data-test="shared-total"]').text()).toContain('125 earned or planned13 missing');
     expect(w.get('[data-test="graduation-verdict"]').text()).toBe('Not enough to graduate yet');
     const groups = cov.findAll('[data-test="coverage-group"]');
     expect(groups).toHaveLength(2);
     const graduation = groups.find((group) => group.text().includes('Khóa luận tốt nghiệp'))!;
-    expect(graduation.text()).toContain('Complete one option: ZZT1 or ZZT2 + ZZT3');
+    expect(graduation.text()).toContain('Credits count once one option is complete: ZZT1 or ZZT2 + ZZT3');
     expect(graduation.text()).not.toContain('10 cr short');
     expect(cov.get('[data-test="coverage-combined"]').text()).toContain('40/43 credits');
 
@@ -308,12 +307,12 @@ describe('SharedPlanView (F9, UC-09 & UC-16, ADR 0010)', () => {
 
     const { w } = await renderShared(`/shared/${TOKEN}`, false, true);
     expect(w.get('[data-test="curriculum-meta"]').text()).toBe(
-      'Chương trình Tiên tiến ngành Khoa học máy tính (APCS) · Khóa 2025 · CTĐT APCS2025',
+      'Chương trình Tiên tiến ngành Khoa học máy tính (APCS) · Khóa 2025',
     );
     expect(w.find('[data-test="issue-counts"]').exists()).toBe(false);
     expect(w.get('[data-test="no-issues"]').text()).toBe('Không có gì cần sửa');
     expect(w.get('[data-test="no-issues"] .icon').classes()).not.toContain('ok');
-    expect(w.findAll('[data-test="coverage-group"].short')).toHaveLength(1);
+    expect(w.get('[data-test="coverage-group"]').text()).toBe('Khóa luận tốt nghiệp0/10 tín chỉ');
   });
 
   it('calls window.print() when Print / Save as PDF is clicked', async () => {

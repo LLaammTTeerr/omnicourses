@@ -30,6 +30,8 @@ interface CalendarMessages {
   academicYear: (year: number) => string;
   upcoming: string;
   ongoing: string;
+  endsIn: (days: number) => string;
+  openPlans: string;
   startsIn: (days: number) => string;
   noDates: string;
   openGuides: string;
@@ -38,7 +40,6 @@ interface CalendarMessages {
   finishOnboarding: string;
   more: (n: number) => string;
   moreLabel: (n: number, iso: string) => string;
-  close: string;
   when: string;
   termLabel: string;
   notes: string;
@@ -112,6 +113,8 @@ export const CALENDAR_MESSAGES: Record<Lang, CalendarMessages> = {
     academicYear: (year) => `Năm học ${year}–${year + 1}`,
     upcoming: 'Sắp tới',
     ongoing: 'Đang diễn ra',
+    endsIn: (days) => (days === 0 ? 'Hôm nay là ngày cuối' : `Đang diễn ra, còn ${days} ngày`),
+    openPlans: 'Mở lộ trình',
     startsIn: (days) => (days === 1 ? 'Ngày mai' : `Còn ${days} ngày`),
     noDates: 'Chưa có lịch của trường',
     openGuides: 'Mở hướng dẫn',
@@ -120,7 +123,6 @@ export const CALENDAR_MESSAGES: Record<Lang, CalendarMessages> = {
     finishOnboarding: 'Chọn chương trình',
     more: (n) => `+${n}`,
     moreLabel: (n, iso) => `${n} mốc khác vào ${viSpokenDay(iso)}, mở tuần đó`,
-    close: 'Đóng',
     when: 'Thời gian',
     termLabel: 'Học kỳ',
     notes: 'Ghi chú',
@@ -157,6 +159,8 @@ export const CALENDAR_MESSAGES: Record<Lang, CalendarMessages> = {
     academicYear: (year) => `Academic year ${year}–${year + 1}`,
     upcoming: 'Coming up',
     ongoing: 'On now',
+    endsIn: (days) => (days === 0 ? 'Last day today' : days === 1 ? 'On now, ends tomorrow' : `On now, ends in ${days} days`),
+    openPlans: 'Open plans',
     startsIn: (days) => (days === 1 ? 'Tomorrow' : `In ${days} days`),
     noDates: 'No school dates yet',
     openGuides: 'Open guides',
@@ -165,7 +169,6 @@ export const CALENDAR_MESSAGES: Record<Lang, CalendarMessages> = {
     finishOnboarding: 'Pick a program',
     more: (n) => `+${n}`,
     moreLabel: (n, iso) => `${n} more ${n === 1 ? 'date' : 'dates'} on ${enLongDay(iso)}, open that week`,
-    close: 'Close',
     when: 'When',
     termLabel: 'Term',
     notes: 'Notes',

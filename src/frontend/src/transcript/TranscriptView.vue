@@ -3,14 +3,14 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch 
 import { focusDialogOpener, focusOnceRendered, runThenFocus } from '../focus.js';
 import { onBeforeRouteLeave, RouterLink } from 'vue-router';
 import { statusOf } from '../api.js';
-import { useAsyncLoad } from '../async-load.js';
+import { reportFailure, useAsyncLoad } from '../async-load.js';
 import { useAuth } from '../auth/store.js';
 import EmptyState from '../components/EmptyState.vue';
 import LoadSwap from '../components/LoadSwap.vue';
 import ModalDialog from '../components/ModalDialog.vue';
 import SelectMenu from '../components/SelectMenu.vue';
 import Skeleton from '../components/Skeleton.vue';
-import { fetchCurriculum, type CurriculumCourse } from '../curriculum/api.js';
+import { fetchCurriculum, fetchCurriculumStanding, type CurriculumCourse } from '../curriculum/api.js';
 import { useMessages } from '../locale.js';
 import { shake } from '../motion.js';
 import { useOnboarding } from '../onboarding/store.js';
@@ -34,6 +34,7 @@ const toast = useToast();
 const m = useMessages(TRANSCRIPT_MESSAGES);
 
 const curriculumCourses = shallowRef<ReadonlyMap<string, CurriculumCourse> | null>(null);
+const failedCodes = shallowRef<ReadonlySet<string>>(new Set());
 const { rows, dirty, diff, adoptSaved, send, addBlankRow, remove, putBack, cancel, appendPasted, replaceWithPasted, syncAutoFill } = useTranscriptDraft(curriculumCourses);
 
 async function loadCurriculumInBackground(): Promise<void> {
@@ -49,8 +50,21 @@ async function loadCurriculumInBackground(): Promise<void> {
       for (const course of group.courses) byCode.set(normalizeCode(course.code), course);
     }
     curriculumCourses.value = byCode;
+    await loadFailedCourses();
   } catch {
     curriculumCourses.value = null;
+  }
+}
+
+async function loadFailedCourses(): Promise<void> {
+  failedCodes.value = new Set();
+  const { program, cohort } = onboarding.answers ?? {};
+  if (!program || !cohort) return;
+  try {
+    const { courses } = await fetchCurriculumStanding(program, cohort);
+    failedCodes.value = new Set(courses.filter((course) => course.transcriptStatus === 'failed').map((course) => normalizeCode(course.code)));
+  } catch (e) {
+    reportFailure('Loading the failed courses for the transcript', e);
   }
 }
 
@@ -73,7 +87,8 @@ const termOptions = computed(() => years.value.flatMap((year) => TERM_NUMBERS.ma
 const resultOptions = computed(() => TRANSCRIPT_RESULTS.map((result) => ({ value: result, label: m.value.results[result] })));
 const editing = ref(new Set<number>());
 const isEditing = (row: DraftRow, rowProblems: readonly Problem[]): boolean => editing.value.has(row.key) || rowProblems.length > 0;
-const shownResult = (row: DraftRow): string => (row.result === 'graded' ? row.grade : row.result ? m.value.results[row.result] : '');
+const shownResult = (row: DraftRow): string => (row.result && row.result !== 'graded' ? m.value.results[row.result] : '');
+const isFailed = (row: DraftRow): boolean => row.result === 'fail' || (!dirty.value && row.result === 'graded' && failedCodes.value.has(normalizeCode(row.courseCode)));
 async function edit(row: DraftRow): Promise<void> {
   editing.value.add(row.key);
   await nextTick();
@@ -148,7 +163,7 @@ async function removeRow(index: number, { detail: clicks, timeStamp }: MouseEven
   const neighbour = rows.value[index] ?? rows.value.at(-1);
   if (!neighbour) return focusOnceRendered(addRowButton);
   await nextTick();
-  document.getElementById(`remove-${neighbour.key}`)?.focus();
+  document.getElementById(`${isEditing(neighbour, problems(neighbour)) ? 'remove' : 'line'}-${neighbour.key}`)?.focus();
 }
 
 function showRefusal(): void {
@@ -167,6 +182,7 @@ async function save(): Promise<void> {
     else {
       const focusReview = document.activeElement === saveButton.value;
       adoptSaved(saved, true);
+      void loadFailedCourses();
       editing.value.clear();
       toast.show(m.value.saved(saved.rows.length));
       if (focusReview) await focusOnceRendered(reviewTitle);
@@ -218,27 +234,26 @@ usePageTitle(() => m.value.title);
     <LoadSwap :status="status" :failed-text="m.loadFailed" @retry="retry">
       <template #skeleton><div class="card flush"><Skeleton shape="row" :count="8" :columns="5" /></div></template>
       <div class="stack">
-        <div v-if="rows.length || dirty" ref="strip" :class="['card', 'status-strip', { dirty }]">
-          <div class="state" role="status" data-test="summary">
-            <b>{{ m.rowsCount(rows.length) }} · {{ toFix ? m.toFix(toFix) : dirty ? m.ready : m.unchanged }}</b>
-            <span v-if="diff" class="what small t2"><span data-test="diff-summary">{{ m.diffSummary(diff.added, diff.changed, diff.removed) }}</span><span data-test="replaces">{{ m.replaceText }}</span></span>
-          </div>
-          <div class="head-actions">
-            <button v-if="dirty" class="btn" type="button" data-test="cancel-edits" :disabled="saving" @click="cancelEdits">{{ m.cancelChanges }}</button>
-            <button ref="saveButton" class="btn primary" type="button" :disabled="toFix > 0 || !dirty" :aria-disabled="saving || justRefused || undefined" @click="save">
-              {{ saving ? m.saving : m.save }}
-            </button>
-          </div>
-          <p v-if="saveError" class="callout bad" role="alert" data-test="save-error"><Icon name="alert" /><span>{{ m[saveError] }}</span></p>
-        </div>
-
         <section class="card flush review-card" aria-labelledby="review-title">
-          <div class="card-head">
-            <h2 id="review-title" ref="reviewTitle" tabindex="-1">{{ m.review }}</h2>
+          <div ref="strip" :class="['card-head', 'status-strip', { dirty }]">
+            <div class="state">
+              <h2 id="review-title" ref="reviewTitle" tabindex="-1">{{ m.review }}</h2>
+              <div v-if="rows.length || dirty" class="t2" role="status" data-test="summary">
+                <b>{{ m.rowsCount(rows.length) }}<span :class="{ 'sr-only': !dirty }"> · {{ toFix ? m.toFix(toFix) : dirty ? m.ready : m.unchanged }}</span></b>
+                <span v-if="diff" class="what small"><span data-test="diff-summary">{{ m.diffSummary(diff.added, diff.changed, diff.removed) }}</span><span data-test="replaces">{{ m.replaceText }}</span></span>
+              </div>
+            </div>
             <div class="tools">
               <button v-if="rows.length" class="btn sm" type="button" data-test="open-paste" :disabled="saving" @click="openPaste"><Icon name="copy" size="sm" />{{ m.openPaste }}</button>
               <button id="add-row" ref="addRowButton" class="btn sm" type="button" :disabled="full || saving" @click="addRow"><Icon name="plus" size="sm" />{{ m.addRow }}</button>
             </div>
+            <div v-if="dirty" class="head-actions">
+              <button class="btn" type="button" data-test="cancel-edits" :disabled="saving" @click="cancelEdits">{{ m.cancelChanges }}</button>
+              <button ref="saveButton" class="btn primary" type="button" :disabled="toFix > 0" :aria-disabled="saving || justRefused || undefined" @click="save">
+                {{ saving ? m.saving : m.save }}
+              </button>
+            </div>
+            <p v-if="saveError" class="callout bad" role="alert" data-test="save-error"><Icon name="alert" /><span>{{ m[saveError] }}</span></p>
           </div>
           <p v-if="full" class="full small t2">{{ m.full }}</p>
           <EmptyState v-if="rows.length === 0" icon="file" :title="m.empty">
@@ -261,12 +276,19 @@ usePageTitle(() => m.value.title);
               <template v-for="({ row, problems: rowProblems }, i) in checked" :key="row.key">
                 <tr :class="{ err: rowProblems.length, editing: isEditing(row, rowProblems) }" :data-test="`row-${i}`" @focusin="rowProblems.length && editing.add(row.key)">
                   <td class="line">
-                    <button type="button" :data-test="`edit-${i}`" @click="edit(row)">
+                    <button :id="`line-${row.key}`" type="button" :data-test="`edit-${i}`" @click="edit(row)">
                       <span class="sr-only">{{ m.edit }}{{ ' ' }}</span>
-                      <span class="line-name">{{ row.courseName }}</span>
-                      <span class="small t2">{{ row.courseCode }} · {{ m.term(row.year, row.number) }}</span>
-                      <span v-if="notInCurriculum(row, rowProblems)" class="small t2">{{ m.notInCurriculum }}</span>
-                      <b>{{ shownResult(row) }}</b>
+                      <span class="line-name">{{ row.courseName }}<span v-if="notInCurriculum(row, rowProblems)" class="chip">{{ m.notInCurriculum }}</span></span>
+                      <span class="line-facts t2">
+                        <span class="line-code">{{ row.courseCode }}</span><span class="dot"> · </span>
+                        <span>{{ m.term(row.year, row.number) }}</span><span class="dot"> · </span>
+                        <span class="line-credits">{{ m.credits(row.credits) }}</span>
+                      </span>
+                      <span class="line-result">
+                        <span v-if="isFailed(row)" class="chip bad"><Icon name="alert" size="sm" />{{ m.results.fail }}</span>
+                        <span v-else>{{ shownResult(row) }}</span>
+                        <b v-if="row.result === 'graded'">{{ ' ' }}{{ row.grade }}</b>
+                      </span>
                     </button>
                   </td>
                   <td class="term" :data-label="m.columns.term">
@@ -376,50 +398,59 @@ usePageTitle(() => m.value.title);
 
 <style scoped>
 .rows-fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
-.status-strip { display: flex; flex-wrap: wrap; gap: 12px 22px; align-items: center; justify-content: space-between; min-height: 84px; }
-.status-strip.dirty { position: sticky; top: calc(var(--topbar-height, 0px) + 8px); z-index: 20; box-shadow: var(--shadow-lg); }
-.state { display: grid; gap: 4px; min-width: 0; font-variant-numeric: tabular-nums; }
-.what { display: flex; flex-wrap: wrap; gap: 0 16px; }
-.status-strip > .callout { flex: 1 0 100%; }
-.tools { display: flex; flex-wrap: wrap; gap: 8px; }
-.full { padding: 0 22px 8px; }
 .review-card { container-type: inline-size; }
-.review td { padding: 8px 6px; }
-.review th { padding: 10px 6px; }
-.review .line { display: none; }
-.review th:first-child, .review td.term { padding-left: 22px; }
-.review th:last-child, .review td:last-child { padding-right: 16px; }
-.review .term .ui-select { min-width: max-content; }
-.review .code-input { width: 104px; text-transform: uppercase; }
-.outside-chip { margin-top: 4px; }
-.review .num-input { width: 64px; font-variant-numeric: tabular-nums; }
-.review .name-cell { width: 45%; }
-.review .name-cell .input { min-width: 180px; }
-.review tr.err td, .review tr.problems td { background: color-mix(in oklab, var(--bad) 7%, var(--surface)); }
-.review tr.err td { border-bottom: 0; }
-.review tr.problems td { padding: 0 22px 12px; font-size: var(--fs-sm); font-weight: 600; color: color-mix(in oklab, var(--bad) 85%, var(--ink)); }
-@container (max-width: 820px) {
-  .review thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .review, .review tbody { display: block; }
-  .review tr { display: block; border-top: 1px solid var(--line); }
-  .review tr:not(.editing, .problems) > td:not(.line) { display: none; }
-  .review tr:not(.editing) > .line { display: block; padding: 0; border: 0; }
-  .line button > span { grid-column: 1; }
-  .line button { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 12px 16px; border: 0; background: none; color: inherit; font: inherit; font-size: var(--fs-md); text-align: left; cursor: pointer; }
-  .line button:focus-visible { outline: 2px solid var(--info); outline-offset: -2px; }
-  .line b { grid-column: 2; grid-row: 1 / span 3; font-variant-numeric: tabular-nums; }
-  .line-name { font-weight: 600; overflow-wrap: anywhere; }
-  .review tr.editing { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 16px; background: var(--surface-2); }
-  .review tr.err, .review tr.problems { background: color-mix(in oklab, var(--bad) 7%, var(--surface)); }
-  .review tr.problems { border-top: 0; padding: 0 16px 12px; }
-  .review tr.editing td, .review tr.problems td { padding: 0; border: 0; min-width: 0; background: none; }
-  .review tr.editing > td:not(.line) { display: grid; gap: 4px; align-content: start; }
-  .review td[data-label]::before { content: attr(data-label); font-size: var(--fs-sm); font-weight: 600; color: var(--ink-2); }
-  .review .term, .review .name-cell { grid-column: 1 / -1; width: auto; }
-  .review .term .ui-select { min-width: 0; }
-  .review .code-input, .review .num-input, .review .name-cell .input { width: 100%; min-width: 0; }
-  .outside-chip { justify-self: start; white-space: normal; }
-  .review tr.editing td.r { grid-column: 1 / -1; justify-self: end; }
+.status-strip { gap: 12px 16px; min-height: 84px; padding-bottom: 12px; border-radius: var(--r) var(--r) 0 0; background: var(--surface); }
+.status-strip.dirty { position: sticky; top: calc(var(--topbar-height, 0px) + 8px); z-index: 20; box-shadow: var(--shadow-lg); }
+.state { flex: 1 1 200px; display: grid; gap: 4px; min-width: 0; font-variant-numeric: tabular-nums; }
+.state b { font-size: var(--fs-md); font-weight: 600; }
+.what { display: flex; flex-wrap: wrap; gap: 0 16px; }
+.status-strip > .callout { flex: 1 0 100%; margin: 0; }
+.tools, .head-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.full { padding: 0 22px 8px; }
+.review thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.review, .review tbody { display: block; }
+.review tr { display: block; border-top: 1px solid var(--line); }
+.review tr:not(.editing, .problems) > td:not(.line), .review tr.editing > .line { display: none; }
+.review tr:not(.editing) > .line { display: block; padding: 0; border: 0; }
+.line button {
+  width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 12px 16px; border: 0; background: none; color: inherit; font: inherit; font-size: var(--fs-md); text-align: left; cursor: pointer;
+  transition: background-color var(--dur-small) var(--ease-out);
+}
+.line button:focus-visible { outline: 2px solid var(--info); outline-offset: -2px; }
+.line-name { grid-column: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.line-name .chip { white-space: normal; }
+.line-facts { grid-column: 1; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+.dot { white-space: pre; }
+.line-result { grid-column: 2; grid-row: 1 / span 2; display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 8px; font-variant-numeric: tabular-nums; }
+.line-result b { min-width: 2.6ch; text-align: right; font-weight: 600; }
+.review tr.editing { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 16px; background: var(--surface-2); }
+.review tr.editing td, .review tr.problems td { padding: 0; border: 0; min-width: 0; }
+.review tr.editing > td:not(.line) { display: grid; gap: 4px; align-content: start; }
+.review td[data-label]::before { content: attr(data-label); font-size: var(--fs-sm); font-weight: 600; color: var(--ink-2); }
+.review .term, .review .name-cell { grid-column: 1 / -1; }
+.review .input { width: 100%; min-width: 0; }
+.review .code-input { text-transform: uppercase; }
+.review .num-input { text-align: right; font-variant-numeric: tabular-nums; }
+.outside-chip { justify-self: start; white-space: normal; }
+.review tr.editing td.r { grid-column: 1 / -1; justify-self: end; }
+.review tr.err, .review tr.problems { background: color-mix(in oklab, var(--bad) 7%, var(--surface)); }
+.review tr.problems { border-top: 0; padding: 0 16px 12px; }
+.review tr.problems td { display: block; font-size: var(--fs-sm); font-weight: 600; color: color-mix(in oklab, var(--bad) 85%, var(--ink)); }
+@container (min-width: 821px) {
+  .line button { grid-template-columns: minmax(0, 1fr) 110px 170px 48px 150px; gap: 16px; padding: 12px 22px; }
+  .line-facts { display: contents; }
+  .line-facts > span { font-size: var(--fs-md); }
+  .line-facts > .dot { display: none; }
+  .line-credits { text-align: right; }
+  .line-result { grid-column: auto; grid-row: auto; }
+  .review tr.editing { grid-template-columns: 180px 112px minmax(0, 1fr) 72px 150px 112px 40px; gap: 12px; padding: 16px 22px; }
+  .review .term, .review .name-cell, .review tr.editing td.r { grid-column: auto; }
+  .review tr.editing td.r { align-self: start; padding-top: 24px; }
+  .review td:is(:nth-child(5), :nth-child(7))::before { text-align: right; }
+  .review tr.problems { padding-inline: 22px; }
+}
+@media (hover: hover) {
+  .line button:hover { background: var(--surface-2); }
 }
 @media (max-width: 680px) {
   .status-strip .head-actions { flex: 1 0 100%; }

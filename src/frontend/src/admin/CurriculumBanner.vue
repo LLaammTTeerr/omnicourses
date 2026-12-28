@@ -1,15 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import SelectMenu from '../components/SelectMenu.vue';
-import type { Curriculum } from '../curriculum/api.js';
-import { useLocale, useMessages } from '../locale.js';
+import { useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
 import type { AdminCurriculum, AdminProgram } from './api.js';
 import { ADMIN_MESSAGES } from './messages.js';
 
-defineProps<{ programs: AdminProgram[]; program: AdminProgram; cohort: AdminCurriculum | null; curriculum: Curriculum | null; busy: boolean }>();
+defineProps<{ programs: AdminProgram[]; program: AdminProgram; cohort: AdminCurriculum | null; busy: boolean }>();
 const emit = defineEmits<{ 'pick-program': [programId: string]; 'pick-cohort': [curriculumId: string]; 'edit-program': [from: Event]; 'edit-cohort': [from: Event]; 'add-cohort': [from: Event] }>();
-const locale = useLocale();
 const m = useMessages(ADMIN_MESSAGES);
 const text = computed(() => m.value.curriculum);
 </script>
@@ -31,7 +29,6 @@ const text = computed(() => m.value.curriculum);
         <button id="cohort-add" class="btn" type="button" :disabled="busy" data-test="cohort-add" @click="emit('add-cohort', $event)"><Icon name="plus" size="sm" />{{ m.programs.addCohort }}</button>
       </div>
     </div>
-    <p v-if="curriculum" class="small t2 summary" data-test="curriculum-summary">{{ (locale.lang === 'en' && curriculum.nameEn) || curriculum.nameVi }} · {{ curriculum.code }}</p>
   </div>
 </template>
 
@@ -41,5 +38,4 @@ const text = computed(() => m.value.curriculum);
 .picker { display: flex; align-items: center; gap: 4px; min-width: 0; }
 .picker > :first-child:not(button) { flex: 1 1 140px; min-width: 0; }
 .picker > .btn { flex: none; }
-.summary { flex-basis: 100%; }
 </style>

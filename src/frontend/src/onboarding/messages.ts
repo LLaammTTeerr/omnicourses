@@ -11,7 +11,8 @@ interface OnboardingMessages {
   programNotListed: string;
   notListedNote: string;
   guides: string;
-  settings: string;
+  yearNotListed: string;
+  yearNotListedNote: string;
   signOut: string;
   back: string;
   next: string;
@@ -41,11 +42,12 @@ export const ONBOARDING_MESSAGES: Record<Lang, OnboardingMessages> = {
     step: (n, of) => `Bước ${n} / ${of}`,
     headings: { program: 'Chương trình học', cohort: 'Năm nhập học', graduation: 'Tốt nghiệp và thực tập', load: 'Số tín chỉ mỗi học kỳ' },
     noProgramOffered: 'Chưa có chương trình nào để chọn.',
-    otherPrograms: (n) => `${n} chương trình chưa có`,
+    otherPrograms: (n) => `${n} chương trình chưa hỗ trợ`,
     programNotListed: 'Chương trình khác',
     notListedNote: 'OmniCourse chưa có chương trình của bạn.',
     guides: 'Xem hướng dẫn',
-    settings: 'Mở cài đặt',
+    yearNotListed: 'Năm khác',
+    yearNotListedNote: 'OmniCourse chưa hỗ trợ khóa của bạn.',
     signOut: 'Đăng xuất',
     back: 'Quay lại',
     next: 'Tiếp tục',
@@ -67,7 +69,8 @@ export const ONBOARDING_MESSAGES: Record<Lang, OnboardingMessages> = {
     programNotListed: 'Another program',
     notListedNote: 'OmniCourse does not have your program yet.',
     guides: 'Read the guides',
-    settings: 'Open settings',
+    yearNotListed: 'Another year',
+    yearNotListedNote: 'OmniCourse does not have your year yet.',
     signOut: 'Sign out',
     back: 'Back',
     next: 'Next',
@@ -107,7 +110,6 @@ interface StudyMessages {
   auditChanges: string;
   program: string;
   cohort: string;
-  cohortOption: (year: number) => string;
   notOffered: (choice: string) => string;
   save: string;
   saved: string;
@@ -122,28 +124,26 @@ export const STUDY_MESSAGES: Record<Lang, StudyMessages> = {
     title: 'Chương trình và mục tiêu',
     auditChanges: 'Kết quả xét tốt nghiệp sẽ tính lại theo lựa chọn mới.',
     program: 'Chương trình',
-    cohort: 'Khóa',
-    cohortOption: (year) => `Khóa ${year}`,
+    cohort: 'Năm nhập học',
     notOffered: (choice) => `${choice} (không còn mở)`,
     save: 'Lưu thay đổi',
     saved: 'Đã lưu chương trình và mục tiêu.',
     saveFailed: 'Chưa lưu được. Thử lại sau ít phút.',
     loadFailed: 'Không tải được chương trình và mục tiêu của bạn.',
-    unfinished: 'Chưa chọn xong chương trình và mục tiêu',
-    continue: 'Chọn tiếp',
+    unfinished: 'Chưa thiết lập xong',
+    continue: 'Thiết lập tiếp',
   },
   en: {
     title: 'Program and goal',
     auditChanges: 'Your degree audit will be worked out again.',
     program: 'Program',
-    cohort: 'Cohort',
-    cohortOption: (year) => `Cohort ${year}`,
+    cohort: 'Year you started',
     notOffered: (choice) => `${choice} (no longer offered)`,
     save: 'Save changes',
     saved: 'Your program and goal are saved.',
     saveFailed: 'Not saved. Try again in a few minutes.',
     loadFailed: 'Your program and goal could not be loaded.',
-    unfinished: 'Your program and goal are not set yet',
+    unfinished: 'Setup is not finished',
     continue: 'Finish setup',
   },
 };

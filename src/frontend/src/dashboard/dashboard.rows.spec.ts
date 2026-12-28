@@ -27,19 +27,19 @@ describe('the requirement rows of the dashboard', () => {
       [GROUP_A, `#group-${GROUP_A}`, 8, 'core'],
       [GROUP_MATH, `#group-${GROUP_MATH}`, 4, 'math'],
       [GROUP_C, `#group-${GROUP_C}`, null, 'elec'],
-      [COMBINED, `#combined-${COMBINED}`, 12, 'elec'],
+      [COMBINED, `#combined-${COMBINED}`, 12, 'none'],
     ]);
   });
 
-  it('puts a combined minimum right under the groups it spans, in their one hue, and one that spans no known group last', () => {
+  it('puts a combined minimum right under the groups it spans, in no hue of its own, and one that spans no known group last', () => {
     const lost = '00000000-0000-4000-8000-00000000dead';
     const twoCombined = audit((base) => ({ combinedMinimums: [{ ...base.combinedMinimums[0]!, groupIds: [lost] }, { ...base.combinedMinimums[0]!, id: GROUP_A + '-and', groupIds: [GROUP_A] }] }));
     expect(dashboard(twoCombined).rows.map((row) => [row.key, row.colour, row.kind])).toEqual([
       [GROUP_A, 'core', 'group'],
-      [GROUP_A + '-and', 'core', 'together'],
+      [GROUP_A + '-and', 'none', 'together'],
       [GROUP_MATH, 'math', 'group'],
       [GROUP_C, 'elec', 'group'],
-      [COMBINED, 'elec', 'together'],
+      [COMBINED, 'none', 'together'],
     ]);
   });
 

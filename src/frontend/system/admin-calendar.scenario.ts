@@ -4,7 +4,8 @@ import { makeAdmin } from './admin-journeys.ts';
 import { expect, test } from './fixtures.ts';
 
 const CALENDAR = '/admin/calendar';
-const FIXTURE_YEAR = '2090';
+const YEARS_AHEAD_OFFERED = 4;
+const FIXTURE_YEAR = new Date().getFullYear() + YEARS_AHEAD_OFFERED;
 const FIRST_DAY = `${FIXTURE_YEAR}-10-15`;
 const LAST_DAY = `${FIXTURE_YEAR}-10-16`;
 const LAST_DAY_SHOWN = `16 Oct ${FIXTURE_YEAR}`;
@@ -18,7 +19,8 @@ async function openNewDate(page: Page, title: string) {
   await dialog.getByLabel('Vietnamese title').fill(title);
   await dialog.getByTestId('event-kind-input').click();
   await dialog.getByRole('option', { name: 'Other', exact: true }).click();
-  await dialog.getByLabel('Academic year start').fill(FIXTURE_YEAR);
+  await dialog.getByTestId('event-academicYear').click();
+  await dialog.getByRole('option', { name: `${FIXTURE_YEAR}–${FIXTURE_YEAR + 1}`, exact: true }).click();
   await dialog.getByLabel('First day').fill(FIRST_DAY);
   return dialog;
 }

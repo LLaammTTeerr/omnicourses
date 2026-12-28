@@ -3,7 +3,6 @@ import { prefersReducedMotion } from '../motion.js';
 export type Snapshot = Map<string, DOMRect>;
 
 const EDGE_DEPTH_PER_SCROLL_PX = 5;
-const STRIP_EDGE_PX = 48;
 const MS_PER_SECOND = 1000;
 export const LIFT_SCALE = 1.03;
 
@@ -65,16 +64,5 @@ export function edgeScroll(clientY: number, viewport = window.innerHeight, edge 
   if (clientY < edge) by = -Math.ceil((edge - clientY) / EDGE_DEPTH_PER_SCROLL_PX);
   else if (clientY > viewport - edge) by = Math.ceil((clientY - viewport + edge) / EDGE_DEPTH_PER_SCROLL_PX);
   if (by) window.scrollBy(0, by);
-  return by;
-}
-
-export function stripScroll(clientX: number, clientY: number, strip: HTMLElement | null): number {
-  if (!strip) return 0;
-  const { left, right, top, bottom } = strip.getBoundingClientRect();
-  if (clientY < top || clientY > bottom || clientX < left || clientX > right) return 0;
-  let by = 0;
-  if (clientX < left + STRIP_EDGE_PX) by = -Math.ceil((left + STRIP_EDGE_PX - clientX) / EDGE_DEPTH_PER_SCROLL_PX);
-  else if (clientX > right - STRIP_EDGE_PX) by = Math.ceil((clientX - right + STRIP_EDGE_PX) / EDGE_DEPTH_PER_SCROLL_PX);
-  if (by) strip.scrollLeft += by;
   return by;
 }

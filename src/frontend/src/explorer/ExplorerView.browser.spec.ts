@@ -20,9 +20,10 @@ afterEach(() => {
   localStorage.removeItem(LANG_STORAGE_KEY);
 });
 
-it('suggests scrolling the prerequisite graph only while it overflows', async () => {
+it('stacks the prerequisite graph on a phone, both courses whole, and suggests scrolling only while it overflows', async () => {
   const desktopWidth = 1280;
   const phoneWidth = 360;
+  const shortHeight = 400;
   const viewportHeight = 800;
   localStorage.setItem(LANG_STORAGE_KEY, 'en');
   mockApi({
@@ -41,6 +42,15 @@ it('suggests scrolling the prerequisite graph only while it overflows', async ()
   expect(hint()).not.toContain('scroll to see more');
 
   await page.viewport(phoneWidth, viewportHeight);
+  const box = (code: string) => document.querySelector(`[data-test="graph-node-${code}"]`)!.getBoundingClientRect();
+  await expect.poll(() => box('ZZ102').top).toBeGreaterThan(box('ZZ101').bottom);
+  for (const code of ['ZZ101', 'ZZ102']) {
+    expect(box(code).left).toBeGreaterThanOrEqual(0);
+    expect(box(code).right).toBeLessThanOrEqual(phoneWidth);
+  }
+  expect(hint()).not.toContain('Scroll to see more');
+
+  await page.viewport(phoneWidth, shortHeight);
   await expect.poll(hint).toContain('Scroll to see more');
   await page.viewport(desktopWidth, viewportHeight);
   await expect.poll(hint).not.toContain('Scroll to see more');
@@ -117,4 +127,26 @@ it('closes the course drawer on a press outside it', async () => {
   await userEvent.click(document.documentElement, { position: { x: 10, y: 10 } });
   await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
   await expect.element(tile).toHaveFocus();
+});
+
+it('shows the top of a closed group, keeps its courses out of reach, and opens it on a press on what shows', async () => {
+  localStorage.setItem(LANG_STORAGE_KEY, 'en');
+  mockApi({
+    'GET /programs': { programs: [{ ...CURRICULUM.program, cohortYears: [2024], offeredCohortYears: [2024] }] },
+    'GET /programs/APCS/curricula/2024': CURRICULUM_WITH_EDGE,
+    'GET /programs/APCS/curricula/2024/standing': { courses: [] },
+  });
+  await page.viewport(1280, 800);
+  const { router, pinia } = await setup('/explorer');
+  mount(RouterView, { attachTo: document.body, global: { plugins: [router, pinia] } });
+  await expect.poll(() => document.querySelectorAll('.ex-group')).toHaveLength(2);
+  const closed = document.querySelector('.ex-group.closed')!;
+  const peek = closed.querySelector('.ex-body')!.getBoundingClientRect();
+  expect(peek.height).toBeGreaterThan(48);
+  expect(peek.height).toBeLessThan(closed.querySelector('.ex-grid')!.getBoundingClientRect().height);
+  const tile = page.getByRole('button', { name: /ZZ414/ });
+  expect(tile.element().closest('[inert]')).not.toBeNull();
+  await userEvent.click(closed, { position: { x: 60, y: closed.getBoundingClientRect().height - 20 } });
+  await expect.poll(() => tile.element().closest('[inert]')).toBeNull();
+  await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
 });

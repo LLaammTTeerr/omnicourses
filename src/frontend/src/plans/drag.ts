@@ -1,4 +1,4 @@
-import { edgeScroll, LIFT_SCALE, reducedMotion, stripScroll, tokenEasing, tokenMs } from './flip.js';
+import { edgeScroll, LIFT_SCALE, reducedMotion, tokenEasing, tokenMs } from './flip.js';
 
 export type DropTarget = string;
 
@@ -66,8 +66,7 @@ export function pointerDrag<W>(h: DragHandlers<W>) {
     state.vx *= SPEED_DECAY;
     place();
     const overBin = state.target === 'bin' || !!hit(state.x, state.y)?.closest('.drop-bin');
-    const scrolled = edgeScroll(state.y, window.innerHeight, undefined, overBin);
-    if (stripScroll(state.x, state.y, document.querySelector<HTMLElement>('[data-drop-strip]')) || scrolled) retarget();
+    if (edgeScroll(state.y, window.innerHeight, undefined, overBin)) retarget();
     state.frame = requestAnimationFrame(loop);
   }
 

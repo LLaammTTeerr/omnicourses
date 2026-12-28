@@ -20,9 +20,11 @@ it.each(['vi', 'en'] as const)('opens the Grades history by keyboard on a phone 
   const first = degreeAudit().terms[0]!;
   const passed = { ...first.attempts[2]!, name: 'Đường truyền dữ liệu và giao thức mạng nâng cao' };
   const failed = { ...passed, grade: 4, passed: false };
+  const outside = { ...first.attempts[0]!, code: 'ZZ999', name: 'Môn thử ngoài chương trình', requirementGroupId: null };
+  const [unmatched] = degreeAudit().unmatchedCourses;
   mockApi({
     'GET /admin/grants': NO_GRANTS,
-    'GET /users/me/audit': degreeAudit({ terms: [{ ...first, attempts: [failed, passed] }] }),
+    'GET /users/me/audit': degreeAudit({ terms: [{ ...first, attempts: [failed, passed, outside] }], unmatchedCourses: [{ ...unmatched!, code: outside.code }] }),
     'GET /notifications/unread-count': { unread: 0 },
     'GET /users/me/onboarding': NOT_STARTED,
   });
@@ -38,6 +40,7 @@ it.each(['vi', 'en'] as const)('opens the Grades history by keyboard on a phone 
   summary.focus();
   await userEvent.keyboard('{Enter}');
   await expect.element(failedAttempt).toBeVisible();
+  await expect.element(page.getByText(AUDIT_MESSAGES[lang].gradesOutside)).toBeVisible();
   await document.fonts.ready;
 
   expect(document.documentElement.scrollWidth).toBe(document.documentElement.clientWidth);

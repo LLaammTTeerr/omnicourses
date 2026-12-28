@@ -53,7 +53,7 @@ describe('the ring on the true total', () => {
   it('counts a combined minimum once: its groups draw what is passed, and it adds only what they do not already lack', () => {
     const b = state('b', 8, 0, 0, 8);
     const c = { ...state('c', 0, 3, 0, null), row: { ...state('c', 0, 3, 0, null).row, required: null } };
-    const together = { ...state('bc', 43, 3, 0, 40), row: { ...state('bc', 43, 3, 0, 40).row, kind: 'together' as const, groupIds: ['b', 'c'] } };
+    const together = { ...state('bc', 43, 3, 0, 40), row: { ...state('bc', 43, 3, 0, 40).row, colour: 'none' as const, kind: 'together' as const, groupIds: ['b', 'c'] } };
     expect(segments([b, c, together], 43).map((s) => [s.state?.row.key, s.kind, s.hit])).toEqual([
       ['c', 'd', sector(0, (3 / 43) * 360)],
       ['b', 'left', sector((3 / 43) * 360, (3 / 43) * 360 + (8 / 43) * 360)],

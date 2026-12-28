@@ -37,12 +37,12 @@ describe('StudySettings (UC-01 A9)', () => {
     expect(program!.element.closest('label')).toBeNull();
     expect(cohort!.element.closest('label')).toBeNull();
     expect(program!.text()).toBe('Chương trình Tiên tiến thử');
-    expect(cohort!.text()).toBe('Khóa 2024');
+    expect(cohort!.text()).toBe('2024');
     expect(w.get('#study-graduation').text()).toBe('HK2 2027–2028');
     expect(value(w, '#study-credits')).toBe('18');
     expect(w.get('#study-internship').text()).toBe(GOAL_MESSAGES.vi.noInternship);
 
-    await chooseOption(cohort!, 'Khóa 2025');
+    await chooseOption(cohort!, '2025');
     await w.get('#study-credits').setValue('');
     await w.get('form').trigger('submit');
     await flushPromises();
@@ -59,10 +59,10 @@ describe('StudySettings (UC-01 A9)', () => {
     it('shows the saved cohort, unselectable, and saves it unchanged', async () => {
       const { w, fetch } = await render(onboarding({ cohort: 2023 }));
       const [, cohort] = w.findAll('.study-program [role="combobox"]');
-      expect(cohort!.text()).toBe(withdrawn('Khóa 2023'));
+      expect(cohort!.text()).toBe(withdrawn('2023'));
       await cohort!.trigger('click');
-      expect(optionsOf(cohort!)).toEqual([withdrawn('Khóa 2023'), 'Khóa 2024', 'Khóa 2025']);
-      expect(disabledOptions(cohort!)).toEqual([withdrawn('Khóa 2023')]);
+      expect(optionsOf(cohort!)).toEqual([withdrawn('2023'), '2024', '2025']);
+      expect(disabledOptions(cohort!)).toEqual([withdrawn('2023')]);
       await w.get('form').trigger('submit');
       await flushPromises();
       expect(sentBody(fetch.mock.calls.find(([, init]) => init?.method === 'PUT')![1])).toEqual(onboarding({ cohort: 2023 }));
@@ -72,10 +72,10 @@ describe('StudySettings (UC-01 A9)', () => {
       const { w } = await render(onboarding({ cohort: 2023 }), { 'GET /programs': { programs: [...PROGRAMS, OTHER] } });
       const [program, cohort] = w.findAll('.study-program [role="combobox"]');
       await chooseOption(program!, 'Chương trình thử khác');
-      expect(cohort!.text()).toBe('Khóa 2030');
-      expect(optionsOf(cohort!)).toEqual(['Khóa 2030']);
+      expect(cohort!.text()).toBe('2030');
+      expect(optionsOf(cohort!)).toEqual(['2030']);
       await chooseOption(program!, 'Chương trình Tiên tiến thử');
-      expect(cohort!.text()).toBe(withdrawn('Khóa 2023'));
+      expect(cohort!.text()).toBe(withdrawn('2023'));
     });
 
     it('shows a saved program with no offered cohort left, unselectable', async () => {
@@ -83,7 +83,7 @@ describe('StudySettings (UC-01 A9)', () => {
       const { w } = await render(onboarding(), { 'GET /programs': { programs: [closed, OTHER] } });
       const [program, cohort] = w.findAll('.study-program [role="combobox"]');
       expect(program!.text()).toBe(withdrawn('Chương trình Tiên tiến thử'));
-      expect(cohort!.text()).toBe(withdrawn('Khóa 2024'));
+      expect(cohort!.text()).toBe(withdrawn('2024'));
       await program!.trigger('click');
       expect(optionsOf(program!)).toEqual(['Chương trình thử khác', withdrawn('Chương trình Tiên tiến thử')]);
       expect(disabledOptions(program!)).toEqual([withdrawn('Chương trình Tiên tiến thử')]);
@@ -131,9 +131,9 @@ describe('StudySettings (UC-01 A9)', () => {
     const notice = () => w.find('[data-test="audit-changes"]').exists();
     const [, cohort] = w.findAll('.study-program [role="combobox"]');
     expect(notice()).toBe(false);
-    await chooseOption(cohort!, 'Khóa 2025');
+    await chooseOption(cohort!, '2025');
     expect(notice()).toBe(true);
-    await chooseOption(cohort!, 'Khóa 2024');
+    await chooseOption(cohort!, '2024');
     expect(notice()).toBe(false);
   });
 

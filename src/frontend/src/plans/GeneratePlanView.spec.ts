@@ -255,6 +255,19 @@ describe('GeneratePlanView (F6, UC-07)', () => {
     expect(w.get('[data-test="generator-verdict"]').text()).toContain('Chưa đủ để tốt nghiệp');
   });
 
+  it('counts what needs attention beside Save, above the board, and takes the student to it', async () => {
+    const { w } = await render();
+    await generate(w);
+    const attention = w.get('[data-test="generator-attention"]');
+    const board = w.get('[data-test^="generated-term-"]').element;
+    const leftOut = w.get('[data-test="generator-left-out"]').element;
+    expect(attention.element.closest('header')?.textContent).toContain(labels.save);
+    expect(attention.text()).toMatch(/^\d+ (cần sửa|nên xem lại)/);
+    for (const above of [attention.element, leftOut]) expect(above.compareDocumentPosition(board) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await attention.trigger('click');
+    expect(document.activeElement).toBe(w.get('[data-test="generator-verdict"]').element.closest('section')!.querySelector('h3'));
+  });
+
   it('says which term the requested credits leave under the minimum, with the load the engine found there (#738)', async () => {
     const [load] = check.terms;
     const { w } = await render({ [GENERATE]: { ...GENERATED, goalNotMet: [{ code: 'credits_per_term_underloads_term', term: load!.term, limit: 9, citation: CITATION, courseCodes: [] }] } });

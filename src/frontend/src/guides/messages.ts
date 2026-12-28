@@ -12,7 +12,6 @@ interface GuideMessages {
   noMatch: string;
   account: string;
   openPortal: (portal: string) => string;
-  openPortalShort: string;
   outOfDateChip: string;
   checkedOn: (date: string) => string;
   onlyOtherLanguage: string;
@@ -42,7 +41,7 @@ interface GuideMessages {
 export const GUIDE_MESSAGES: Record<Lang, GuideMessages> = {
   vi: {
     groups: {
-      'accounts-and-portals': 'Tài khoản và cổng thông tin',
+      'accounts-and-portals': 'Tài khoản',
       registration: 'Đăng ký môn học',
       'timetable-and-exams': 'Thời khóa biểu và lịch thi',
       'tuition-and-fees': 'Học phí và lệ phí',
@@ -60,7 +59,6 @@ export const GUIDE_MESSAGES: Record<Lang, GuideMessages> = {
     noMatch: 'Chưa có hướng dẫn cho việc này',
     account: 'Tài khoản:',
     openPortal: (portal) => `Mở ${portal}`,
-    openPortalShort: 'Mở cổng',
     outOfDateChip: 'Có thể đã cũ',
     checkedOn: (date) => `Kiểm tra ngày ${date}`,
     onlyOtherLanguage: 'Chỉ có tiếng Anh',
@@ -107,7 +105,6 @@ export const GUIDE_MESSAGES: Record<Lang, GuideMessages> = {
     noMatch: 'No guide covers this yet',
     account: 'Account:',
     openPortal: (portal) => `Open ${portal}`,
-    openPortalShort: 'Open portal',
     outOfDateChip: 'May be out of date',
     checkedOn: (date) => `Checked on ${date}`,
     onlyOtherLanguage: 'Vietnamese only',

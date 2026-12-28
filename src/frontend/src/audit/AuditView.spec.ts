@@ -43,7 +43,7 @@ describe('AuditView (F3, ADR 0013)', () => {
       'Tự chọn Computer Science (C)',
     ]);
     expect(section(w, GROUP_A).get('[data-test="group-amount"]').text()).toBe('4 / 8 TC');
-    expect(section(w, GROUP_A).get('[data-test="group-state"]').text()).toBe('Còn 4 TC');
+    expect(section(w, GROUP_A).get('[data-test="group-state"]').text()).toBe('');
     expect(section(w, GROUP_A).get('[role="progressbar"]').attributes('aria-valuenow')).toBe('4');
     expect(rowsOf(w, GROUP_A)).toEqual([
       ['Học phần thử ZZ202', 'ZZ202', '4 TC', 'Chưa đạt 4,5'],
@@ -51,9 +51,31 @@ describe('AuditView (F3, ADR 0013)', () => {
     ]);
     expect(rowsOf(w, GROUP_MATH)).toEqual([
       ['Học phần thử ZZ101', 'ZZ101', '4 TC', 'Miễn'],
-      ['Học phần thử ZZ090', 'ZZ090', '1 TC', 'Đã đạt'],
+      ['Học phần thử ZZ090', 'ZZ090', 'Không tính vào 20 TC', 'Đã đạt'],
     ]);
     expect(section(w, GROUP_MATH).get('[data-test="group-state"]').text()).toBe('Đã đạt');
+  });
+
+  it('says the total is still needed only when no figure above can say how much is left', async () => {
+    const { w } = await render();
+    expect(w.get('[data-test="credits-remaining"]').text()).toBe('Còn 12 TC');
+    w.unmount();
+    const base = degreeAudit();
+    const unknown = await render(degreeAudit({ credits: { ...base.credits, totalRequired: null, remaining: null } }));
+    expect(unknown.w.get('[data-test="conditions-unmet"]').text()).toBe('Còn thiếuChưa rõ tổng tín chỉ của khóa');
+  });
+
+  it('draws the bar of a combined minimum without the hue of any group', async () => {
+    const base = degreeAudit();
+    const { w } = await render(degreeAudit({ combinedMinimums: [{ ...base.combinedMinimums[0]!, credits: 4 }] }));
+    const combined = w.get(`#combined-${COMBINED}`);
+    expect(combined.find('.progress-part.tone-neutral').exists()).toBe(true);
+    expect(combined.html()).not.toMatch(/\bg-(core|elec|math)\b/);
+  });
+
+  it('gives a failed course its icon as well as its colour', async () => {
+    const { w } = await render();
+    expect(w.find('[data-test="course-ZZ202"] .chip.bad .icon').exists()).toBe(true);
   });
 
   it('opens a group that still needs work and folds a finished one, until the student says otherwise', async () => {
@@ -134,7 +156,7 @@ describe('AuditView (F3, ADR 0013)', () => {
     expect(elective.find('[role="progressbar"]').exists()).toBe(false);
     expect(rowsOf(w, GROUP_C)).toEqual([['Học phần thử ZZ414', 'ZZ414', '4 TC', 'Đang học']]);
     const combined = w.get(`#combined-${COMBINED}`);
-    expect(words(combined.text())).toBe('Cộng chung0 / 12 TCCòn 8 TC');
+    expect(words(combined.text())).toBe('Cộng chung0 / 12 TC4 TC đang học');
     expect(combined.element.parentElement).toBe(elective.element.parentElement);
     expect(w.get('[data-test="basis"]').text()).toContain('Ghi chú thử của khối tự chọn.');
   });
@@ -180,8 +202,7 @@ describe('AuditView (F3, ADR 0013)', () => {
   it('lists the conditions that have no row of their own, the unchecked ones as for the school, and every citation in the basis', async () => {
     const { w } = await render();
     expect(w.get('[data-test="graduation"]').text()).toContain(AUDIT_MESSAGES.vi.graduationNotYet);
-    const unmet = w.get('[data-test="conditions-unmet"]').text();
-    expect(unmet).toBe('Còn thiếuĐủ 20 tín chỉ của chương trình');
+    expect(w.find('[data-test="conditions-unmet"]').exists()).toBe(false);
     const notChecked = w.get('[data-test="conditions-not-checked"]');
     expect(notChecked.text()).toContain(AUDIT_MESSAGES.vi.notCheckedTitle);
     expect(notChecked.text()).toContain('Chuẩn ngoại ngữ của trường');
@@ -204,7 +225,8 @@ describe('AuditView (F3, ADR 0013)', () => {
     const row = w.get('[data-test="terms"] tbody tr');
     expect(row.text()).toContain('HK1 2024–2025');
     expect(row.get('[data-test="cap-violation"]').text()).toBe('5 TC, dưới mức tối thiểu 10 TC');
-    expect(w.get('[data-test="cap-route"]').text()).toBe('Đăng ký dưới mức tối thiểu cần có văn bản chấp thuận của trường, qua đơn được khoa đồng ý và Hiệu trưởng phê duyệt (QĐ 1175/QĐ-KHTN Điều 7.2.b).');
+    expect(w.get('[data-test="cap-route"]').text()).toBe('Đăng ký dưới mức tối thiểu cần có văn bản chấp thuận của trường, qua đơn được khoa đồng ý và Hiệu trưởng phê duyệt.');
+    expect(w.get('[data-test="cap-basis"]').text()).toBe('QĐ 1175/QĐ-KHTN Điều 7.2.b');
     useLocale().set('en');
     await flushPromises();
     expect(w.get('[data-test="cap-route"]').text()).toBe(AUDIT_MESSAGES.en.capRoutes.below_minimum);
@@ -334,8 +356,7 @@ describe('AuditView (F3, ADR 0013)', () => {
     const { w } = await render(degreeAudit({ groups, graduation: { ...base.graduation, unmet: base.graduation.unmet.slice(0, 1) } }));
     useLocale().set('en');
     await flushPromises();
-    const missing = section(w, GROUP_A).get('[data-test="missing"]').text();
-    expect(missing).toBe('1 credit left');
+    expect(AUDIT_MESSAGES.en.remaining(1)).toBe('1 credit left');
     expect(section(w, GROUP_A).text()).toContain('0 / 1 credit');
     expect(section(w, GROUP_A).text()).not.toMatch(/\b1 credits\b/);
   });
