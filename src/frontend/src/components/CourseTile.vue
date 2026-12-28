@@ -161,6 +161,8 @@ const badgeClass = computed(() => (props.group && !props.vacant ? ['c', groupCla
 .stated.is-now .course-line { background: transparent; border-top-color: transparent; }
 .is-quiet { background: var(--surface-2); }
 .is-quiet:not([aria-pressed='true'], .lifted, .vacant) { border-color: transparent; box-shadow: none; }
+.in-board.is-quiet { background: var(--surface); }
+.in-board.is-quiet:not([aria-pressed='true'], .lifted, .vacant) { border-color: var(--line); }
 .is-locked:not([aria-pressed='true']) { border-style: dashed; border-color: var(--edge-strong); box-shadow: none; }
 .is-locked .course-name { color: var(--ink-2); font-weight: 500; }
 .is-locked .course-code.c::before { opacity: 0.55; }
@@ -171,8 +173,8 @@ const badgeClass = computed(() => (props.group && !props.vacant ? ['c', groupCla
 .is-bad:not([aria-pressed='true']) { border-color: var(--bad); }
 
 @media (hover: hover) {
-  .pressable:hover:not(:active, .lifted, .source) { transform: translateY(-2px); }
-  .stated:is(.pressable, .in-board, .in-tray):hover:not(.lifted, .source, [aria-pressed='true'], .is-now) { box-shadow: var(--shadow-raised); }
+  .stated:is(.pressable, .in-board, .in-tray):hover:not(.lifted, .source, [aria-pressed='true']) { box-shadow: var(--shadow-raised); }
+  .course-mini.pressable:hover { box-shadow: var(--shadow-raised); }
   .course-mini.pressable:hover:not(.is-done, .is-now, .is-bad) { border-color: var(--edge-strong); }
   .course-controls :deep(.tile-control:hover:not(:disabled)) { background: var(--edge-strong); }
 }
