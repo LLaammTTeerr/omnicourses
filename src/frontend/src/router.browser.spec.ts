@@ -73,7 +73,7 @@ it('goes back to the same place in the guide list after reading a guide', async 
   await expect.element(last).toBeInTheDocument();
   await expect.poll(() => window.scrollY).toBe(scrollYAtClick);
   await expect.element(search).toHaveValue('Hướng dẫn');
-  expect(document.title).toBe('School task guides · OmniCourse');
+  expect(document.title).toBe('Guides · OmniCourse');
 });
 
 it('scrolls to the element a #main address names, as the skip link uses', async () => {

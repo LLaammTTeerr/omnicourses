@@ -107,7 +107,7 @@ describe('the new screens at a phone width and on a desktop', () => {
     ['/', false, 'Biết chính xác còn thiếu gì để tốt nghiệp.'],
     ['/sign-in', false, 'Đăng nhập'],
     ['/sign-up', false, 'Tạo tài khoản'],
-    ['/guides', true, 'Hướng dẫn thủ tục'],
+    ['/guides', true, 'Hướng dẫn'],
     ['/settings', true, 'Cài đặt'],
     ['/transcript', true, 'Bảng điểm'],
     ['/explorer', true, 'Chương trình đào tạo'],
@@ -238,7 +238,7 @@ describe('the new screens at a phone width and on a desktop', () => {
 
     await button.click();
     await sheet.getByRole('link', { name: 'Hướng dẫn' }).click();
-    await expect.element(page.getByRole('heading', { level: 1, name: 'Hướng dẫn thủ tục' })).toBeVisible();
+    await expect.element(page.getByRole('heading', { level: 1, name: 'Hướng dẫn' })).toBeVisible();
     await expect.poll(() => dialog.open).toBe(false);
     await expect.element(button).toHaveAttribute('aria-current', 'page');
   });

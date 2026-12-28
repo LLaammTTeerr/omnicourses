@@ -3,7 +3,6 @@ import type { GuideGroup } from './api.js';
 
 interface GuideMessages {
   groups: Record<GuideGroup, string>;
-  listTitle: string;
   searchLabel: string;
   loadFailed: string;
   noGuides: string;
@@ -50,7 +49,6 @@ export const GUIDE_MESSAGES: Record<Lang, GuideMessages> = {
       'internship-and-thesis': 'Thực tập và khóa luận',
       graduation: 'Tốt nghiệp',
     },
-    listTitle: 'Hướng dẫn thủ tục',
     searchLabel: 'Tìm hướng dẫn',
     loadFailed: 'Không tải được hướng dẫn.',
     noGuides: 'Chưa có hướng dẫn nào',
@@ -95,7 +93,6 @@ export const GUIDE_MESSAGES: Record<Lang, GuideMessages> = {
       'internship-and-thesis': 'Internship and thesis',
       graduation: 'Graduation',
     },
-    listTitle: 'School task guides',
     searchLabel: 'Search guides',
     loadFailed: 'Could not load the guides.',
     noGuides: 'No guides yet',
