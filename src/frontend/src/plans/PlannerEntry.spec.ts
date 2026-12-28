@@ -65,6 +65,26 @@ describe('PlannerEntry (F5)', () => {
     expect(body).toEqual({ name: 'Lộ trình mặc định', programCode: 'APCS', cohortYear: 2025 });
   });
 
+  it('stays where the student went when they leave before the plans arrive', async () => {
+    let plansArrive!: () => void;
+    const plansOnTheirWay = new Promise<void>((resolve) => (plansArrive = resolve));
+    const fetch = mockApi({ 'GET /plans': () => plansOnTheirWay.then(() => Response.json({ plans: [listItem()] })), ...opened(PLAN_ID) });
+    const app = await setup('/plans');
+    router = app.router;
+    wrapper = mount(RouterView, { global: { plugins: [app.pinia, router] }, attachTo: document.body });
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalled(), { timeout: SLOW_IMPORT_MS });
+    let letTheLeavingThrough!: () => void;
+    const leavingHeld = new Promise<void>((resolve) => (letTheLeavingThrough = resolve));
+    router.beforeEach(() => leavingHeld);
+    const leaving = router.push({ name: 'plan-list' });
+    plansArrive();
+    await flushPromises();
+    letTheLeavingThrough();
+    await leaving;
+    await flushPromises();
+    expect(router.currentRoute.value.name).toBe('plan-list');
+  });
+
   it('shows the plans list, which says what to do, when the student has no program yet', async () => {
     await render({ 'GET /plans': { plans: [] } }, { onboarded: onboarding({ program: null, cohort: null }) });
     expect(router.currentRoute.value.name).toBe('plan-list');

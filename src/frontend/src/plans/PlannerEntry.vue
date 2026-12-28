@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue';
-import { RouterLink, useRouter } from 'vue-router';
+import { onBeforeRouteLeave, RouterLink, useRouter } from 'vue-router';
 import { newestOnly, reportFailure } from '../async-load.js';
 import { useAuth } from '../auth/store.js';
 import { useMessages } from '../locale.js';
@@ -49,6 +49,7 @@ async function open(): Promise<void> {
   }
 }
 onMounted(open);
+onBeforeRouteLeave(opens.drop);
 onBeforeUnmount(opens.drop);
 
 usePageTitle(() => m.value.title);
