@@ -1,6 +1,6 @@
 import { Check, Column, CreateDateColumn, Entity, Index, JoinColumn, ManyToOne, PrimaryGeneratedColumn, UpdateDateColumn } from 'typeorm';
 import { Program } from '../curriculum/program.entity.js';
-import type { TermNumber } from '../terms/term.js';
+import { MAX_ACADEMIC_YEAR, MIN_ACADEMIC_YEAR, TERM_NUMBERS, type TermNumber } from '../terms/term.js';
 import { User } from '../users/user.entity.js';
 
 export const CALENDAR_EVENT_KINDS = ['term_start', 'term_end', 'registration', 'add_drop', 'exam_period', 'holiday', 'other'] as const;
@@ -15,8 +15,8 @@ export const SOURCE_URL_MAX_LENGTH = 2048;
 @Index('ix_academic_calendar_program_starts_on', ['programId', 'startsOn'])
 @Index('idx_academic_calendar_starts_on_kind', ['startsOn', 'kind'])
 @Check('ck_academic_calendar_kind', `"kind" IN ('term_start', 'term_end', 'registration', 'add_drop', 'exam_period', 'holiday', 'other')`)
-@Check('ck_academic_calendar_term', `"term" IN (1, 2, 3)`)
-@Check('ck_academic_calendar_academic_year', `"academic_year" BETWEEN 2000 AND 2100`)
+@Check('ck_academic_calendar_term', `"term" IN (${TERM_NUMBERS.join(', ')})`)
+@Check('ck_academic_calendar_academic_year', `"academic_year" BETWEEN ${MIN_ACADEMIC_YEAR} AND ${MAX_ACADEMIC_YEAR}`)
 @Check('ck_academic_calendar_range', `"ends_on" >= "starts_on"`)
 @Check('ck_academic_calendar_source_url', `"source_url" LIKE 'https://%'`)
 export class AcademicCalendarEvent {

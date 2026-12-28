@@ -4,7 +4,7 @@ import { effectScope, type EffectScope } from 'vue';
 import { HttpError } from '../api.js';
 import { onboarding } from '../onboarding/testing/fixtures.js';
 import { hung, mockApi, restoreMocksAfterCheckingCalls, status } from '../testing/fetch.js';
-import { signedInPinia } from '../testing/signed-in.js';
+import { reloadedPinia, signedInPinia } from '../testing/signed-in.js';
 import type { GeneratedPlan, GeneratedTerm, PlanIssues } from './api.js';
 import { classifyGeneration, generatedPlanBody, generatorDraft, termsAfterTarget, useGenerator } from './generator.js';
 import { GENERATOR_MESSAGES } from './generator-messages.js';
@@ -142,6 +142,14 @@ describe('useGenerator', () => {
     await flushPromises();
     return g;
   }
+
+  it('fills the goal from the answers the API knows, not from the copy a reload starts from', async () => {
+    await reloadedPinia(onboarding({ creditsPerTerm: 18 }));
+    mockApi({ 'GET /users/me/onboarding': onboarding({ creditsPerTerm: 12 }) });
+    const g = scope.run(() => useGenerator(() => en))!;
+    await flushPromises();
+    expect(g.draft.credits).toBe('12');
+  });
 
   it('sends one request while a plan is being generated', async () => {
     const { sent, respond } = deferred();

@@ -12,12 +12,16 @@ const OPTIONS = [
   { value: 'c', label: 'Charlie' },
 ];
 const THEMES: readonly Theme[] = ['light', 'dark'];
+const LONG_NAME = 'Cử nhân ngành Khoa học máy tính - Chương trình Tiên tiến';
+const PHONE_WIDTHS = [320, 412];
+const PHONE_HEIGHT = 740;
+const FIELD_INSET_PX = 32;
 
 describe('SelectMenu in a real browser', () => {
   let app: App;
   let host: HTMLDivElement;
 
-  function render(container: 'label' | 'div') {
+  function render(container: 'label' | 'div', options = OPTIONS) {
     const value = ref<string | number>('a');
     host = document.createElement('div');
     document.body.append(host);
@@ -26,7 +30,7 @@ describe('SelectMenu in a real browser', () => {
         h('span', 'Pick one'),
         h(SelectMenu, {
           modelValue: value.value,
-          options: OPTIONS,
+          options,
           'onUpdate:modelValue': (selected: string | number) => {
             value.value = selected;
           },
@@ -53,6 +57,18 @@ describe('SelectMenu in a real browser', () => {
     await expect.element(trigger).toHaveTextContent('Charlie');
     await expect.poll(() => trigger.element().getAttribute('aria-expanded')).toBe('false');
     await expect.element(trigger).toHaveFocus();
+  });
+
+  it.each(PHONE_WIDTHS)('shows a long option whole on a screen of %i px', async (width) => {
+    await page.viewport(width, PHONE_HEIGHT);
+    render('div', [{ value: 'a', label: LONG_NAME }, ...OPTIONS.slice(1)]);
+    host.style.padding = `0 ${FIELD_INSET_PX}px`;
+
+    await userEvent.click(page.getByRole('combobox'));
+
+    const option = page.getByRole('option', { name: LONG_NAME }).element();
+    expect(option.scrollWidth).toBe(option.clientWidth);
+    expect(page.getByRole('listbox').element().getBoundingClientRect().right).toBeLessThanOrEqual(width);
   });
 
   it('opens when the wrapping label text is clicked', async () => {

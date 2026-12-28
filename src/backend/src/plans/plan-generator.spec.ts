@@ -3,9 +3,8 @@ import type { CourseRegistrationRule, CurriculumRules } from '../curriculum/curr
 import { course, graded, group, term, ungraded, zzCurriculum, zzGraduatingTranscript, zzRegistrationRules } from '../rules/testing/fixtures.js';
 import type { TranscriptEntry } from '../transcript/transcript-entry.js';
 import { nextTerm } from '../terms/term.js';
-import { MAX_BOARD_TERMS, MAX_TERM_PLACEMENTS } from './plan-board.js';
+import { MAX_BOARD_TERMS, MAX_SLOT_CREDITS, MAX_TERM_PLACEMENTS } from './plan-board.js';
 import { generatePlan, type PlannerInput, type PlanningGoal, placeCourses, selectCourses } from './plan-generator.js';
-import { MAX_SLOT_CREDITS } from './plans.dto.js';
 
 const CURRENT_TERM = term(2026, 1);
 const NO_GOAL: PlanningGoal = { targetGraduationTerm: null, creditsPerTerm: null, internshipTerm: null, coursesToTake: [], coursesToAvoid: [] };
@@ -539,7 +538,7 @@ describe('generatePlan', () => {
   it('reports a plan that reaches no graduation within its length, with the courses no term took', () => {
     const plan = generatePlan(input({}, { offeringTerms: new Map([['ZZA1', []]]) }));
     expect(plan.estimatedGraduationTerm).toBeNull();
-    expect(plan.goalNotMet).toEqual([unmet({ code: 'graduation_not_reached', limit: 30, citation: 'ADR 0014', courseCodes: ['ZZA1'] })]);
+      expect(plan.goalNotMet).toEqual([unmet({ code: 'graduation_not_reached', limit: 30, citation: 'Quy tắc lập kế hoạch của OmniCourse', courseCodes: ['ZZA1'] })]);
   });
 
   describe('the internship term of the goal (#449, ADR 0022)', () => {

@@ -20,11 +20,11 @@ describe('navigation', () => {
     expect(PUBLIC_NAV.map((item) => item.route)).toEqual(['guides']);
   });
 
-  it('gives each page its section and icon', () => {
+  it('gives each page its icon and sidebar section, and leaves Notifications to the bell', () => {
     expect(NAV.map(({ route, section, icon }) => ({ route, section, icon }))).toEqual([
       { route: 'dashboard', section: 'main', icon: 'home' },
       { route: 'calendar', section: 'main', icon: 'calendar' },
-      { route: 'notifications', section: 'main', icon: 'bell' },
+      { route: 'notifications', section: undefined, icon: 'bell' },
       { route: 'audit', section: 'main', icon: 'audit' },
       { route: 'transcript', section: 'main', icon: 'file' },
       { route: 'explorer', section: 'main', icon: 'graph' },

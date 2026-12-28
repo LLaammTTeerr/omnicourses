@@ -86,7 +86,7 @@ describe.each([
       term: target,
       limit: creditsPerTerm ?? CAP,
       courseCodes: ['CS468'],
-      blockingRules: [blockingRule({ code: 'before_earliest_term', courseCode: 'CS468', requiredTerm: thesisFrom, citation: CITATIONS.curriculumTerms })],
+      blockingRules: [blockingRule({ code: 'before_earliest_term', courseCode: 'CS468', requiredTerm: thesisFrom, citation: CITATIONS.curriculumTermsEarliestTerm })],
     });
   });
 
@@ -106,14 +106,14 @@ describe.each([
     const target = thesisFrom;
     expect(missedTarget(plannerFor(rules, { targetGraduationTerm: target, coursesToAvoid: ['CS468'] }, onlyTheThesisLeft))?.blockingRules).toEqual([
       blockingRule({ code: 'prerequisite_not_met', courseCode: 'CS470', missingCourseCodes: ['CS469'], citation: CITATIONS.prerequisite }),
-      blockingRule({ code: 'not_directly_after', courseCode: 'CS470', afterCourseCode: 'CS469', requiredTerm: nextTerm(target), citation: CITATIONS.curriculumTerms }),
+      blockingRule({ code: 'not_directly_after', courseCode: 'CS470', afterCourseCode: 'CS469', requiredTerm: nextTerm(target), citation: CITATIONS.curriculumTermsRightAfter }),
     ]);
   });
 
   it('is only the capstone course that is blocked, not the one that waits for it', () => {
     const target = previousTerm(thesisFrom);
     expect(missedTarget(plannerFor(rules, { targetGraduationTerm: target, coursesToAvoid: ['CS468'] }, onlyTheThesisLeft))?.blockingRules).toEqual([
-      blockingRule({ code: 'before_earliest_term', courseCode: 'CS469', requiredTerm: thesisFrom, citation: CITATIONS.curriculumTerms }),
+      blockingRule({ code: 'before_earliest_term', courseCode: 'CS469', requiredTerm: thesisFrom, citation: CITATIONS.curriculumTermsEarliestTerm }),
     ]);
   });
 

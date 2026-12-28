@@ -162,7 +162,7 @@ describe('POST /api/plans/generate (e2e)', () => {
         term: target,
         citation: null,
         suggestedCreditsPerTerm: null,
-        blockingRules: [expect.objectContaining({ code: 'before_earliest_term', courseCode: 'CS468', requiredTerm: thesisFrom, citation: 'ADR 0022' })],
+        blockingRules: [expect.objectContaining({ code: 'before_earliest_term', courseCode: 'CS468', requiredTerm: thesisFrom, citation: 'Chương trình đào tạo: Kế hoạch giảng dạy' })],
         internshipTerm: null,
       }),
     ]);

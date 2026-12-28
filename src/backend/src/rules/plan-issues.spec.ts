@@ -21,7 +21,7 @@ const CURRICULUM_CITATION = 'QĐ 1175/QĐ-KHTN Điều 15.1';
 const GRADUATION_CITATION = 'QĐ 1175/QĐ-KHTN Điều 17.3.b';
 const PASSING_GRADE_CITATION = 'QĐ 1175/QĐ-KHTN Điều 11.4';
 const EARLIEST_FIXTURE_TERM = term(2024, 1);
-const PLAN_MODEL_CITATION = 'ADR 0014';
+const PLAN_MODEL_CITATION = 'Quy tắc lập kế hoạch của OmniCourse';
 const PETITION_NOTE = 'Allowed by a petition that the faculty supports and the Rector approves (QĐ 1175/QĐ-KHTN Điều 7.2.b).';
 const BELOW_MINIMUM_WARNING = 'Registering below the minimum needs written approval from the school, through a petition that the faculty supports and the Rector approves (QĐ 1175/QĐ-KHTN Điều 7.2.b).';
 
@@ -733,7 +733,7 @@ describe('checkPlan: registration rules (#449, ADR 0022)', () => {
         limit: null,
         requiredTerm: term(2025, 2),
         afterCourseCode: null,
-        citation: 'ADR 0022',
+        citation: 'Chương trình đào tạo: Kế hoạch giảng dạy',
         message: 'ZZT1 is taken no earlier than 2025–2026 term 2 for the 2024 cohort, not in 2025–2026 term 1.',
       },
     ]);
@@ -755,7 +755,7 @@ describe('checkPlan: registration rules (#449, ADR 0022)', () => {
         term: term(2026, 1),
         requiredTerm: term(2025, 3),
         afterCourseCode: 'ZZT2',
-        citation: 'ADR 0022',
+        citation: 'Chương trình đào tạo: Kiến thức tốt nghiệp; thông báo của Bộ phận Giáo vụ',
         message: 'ZZT3 is registered in the term right after ZZT2, 2025–2026 term 3, not in 2026–2027 term 1.',
       },
     ]);

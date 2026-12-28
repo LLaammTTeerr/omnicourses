@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { ADVISOR_BADGE, type AdvisorLanguage, FIXED_REPLIES, PROMPT_VERSION } from './advisor-prompt.js';
 import type { PublishedGuide } from './advisor-sources.js';
 import type { TurnEvidence } from './advisor-tools.js';
-import { type EngineFact, graduationSummary, planLines, type PlanRef, planRefsOf, renderFact } from './engine-facts.js';
+import { type EngineFact, factLines, graduationSummary, planLines, type PlanRef, planRefsOf } from './engine-facts.js';
 import { type ExplanationReason, guardExplanation } from './explanation-guard.js';
 import type { ClauseIndex, IndexedClause } from './retrieval/clause-index.js';
 
@@ -103,9 +103,9 @@ export function guideSegment(guide: PublishedGuide, language: AdvisorLanguage): 
   return { kind: 'guide', text: text.title, citation: null, guide: { id: guide.id, version: text.version, outOfDate: text.outOfDate } };
 }
 
-function engineSegment(fact: EngineFact, language: AdvisorLanguage): Segment {
+function engineSegments(fact: EngineFact, language: AdvisorLanguage): Segment[] {
   const plans = planRefsOf(fact);
-  return { kind: 'engine', text: renderFact(fact, language), citation: null, ...(plans.length > 0 && { plans }) };
+  return factLines(fact, language).map((text) => ({ kind: 'engine', text, citation: null, ...(plans.length > 0 && { plans }) }));
 }
 
 export function answer(outcome: AdvisorOutcome, segments: Segment[], language: AdvisorLanguage, reasons: AnswerReason[] = []): AdvisorAnswer {
@@ -231,7 +231,7 @@ export function assembleAnswer(input: AssembleInput): AdvisorAnswer {
 
   const segments: Segment[] = [...lead];
   if (refusal) segments.push(notice(FIXED_REPLIES[REFUSAL_TEXT[refusal]][language]));
-  for (const f of facts) segments.push(engineSegment(f, language));
+  for (const f of facts) segments.push(...engineSegments(f, language));
   for (const p of passages) segments.push(passageSegment(p));
   for (const g of guides) segments.push(guideSegment(g, language));
   if (!refusal || !REFUSALS_WITHOUT_GUIDE_NOTICE.includes(refusal)) segments.push(...noGuide);

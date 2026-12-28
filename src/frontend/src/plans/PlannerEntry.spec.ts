@@ -50,6 +50,20 @@ describe('PlannerEntry (F5)', () => {
     expect(router.currentRoute.value.fullPath).toBe(`/plans/${OTHER_ID}`);
   });
 
+  it('makes the default plan on the cohort the API knows, not on the copy a reload starts from', async () => {
+    let body: unknown;
+    await render(
+      {
+        'GET /plans': { plans: [] },
+        'GET /users/me/onboarding': onboarding({ cohort: 2025 }),
+        'POST /plans': (init: RequestInit) => ((body = sentBody(init)), Response.json(plan([], { id: OTHER_ID }), { status: 201 })),
+        ...opened(OTHER_ID),
+      },
+      { reloaded: true },
+    );
+    expect(body).toEqual({ name: 'Kế hoạch mặc định', programCode: 'APCS', cohortYear: 2025 });
+  });
+
   it('shows the plans list, which says what to do, when the student has no program yet', async () => {
     await render({ 'GET /plans': { plans: [] } }, { onboarded: onboarding({ program: null, cohort: null }) });
     expect(router.currentRoute.value.name).toBe('plan-list');

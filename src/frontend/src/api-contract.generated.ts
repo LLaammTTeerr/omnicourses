@@ -138,6 +138,7 @@ export interface AuthResultDto {
   expiresAt: string;
   user: UserDto;
   accountRestored: boolean;
+  onboarding: OnboardingDto;
 }
 
 export interface BlockingRuleDto {
@@ -417,6 +418,18 @@ export interface DeletionScheduledDto {
 
 export interface DuplicatePlanDto {
   name?: string;
+}
+
+export interface ExpectedPrerequisitesDto {
+  expected?: string[] | null;
+}
+
+export interface ExpectedRegistrationRuleDto {
+  expected?: RegistrationRuleDto | null;
+}
+
+export interface ExpectedTermsDto {
+  expected?: number[] | null;
 }
 
 export interface FieldErrorDto {
@@ -1050,6 +1063,11 @@ export interface SavePlanBoardDto {
   expectedUpdatedAt?: string;
 }
 
+export interface SaveTranscriptDto {
+  rows: TranscriptRowDto[];
+  expectedUpdatedAt?: string | null;
+}
+
 export interface SavedPlanDto {
   id: string;
   name: string;
@@ -1065,19 +1083,31 @@ export interface SessionDto {
   userAgent: string | null;
   createdAt: string;
   expiresAt: string;
+  lastUsedAt?: string;
   current: boolean;
 }
 
 export interface SetGroupOptionsDto {
   options: string[][];
+  expected?: string[][];
 }
 
 export interface SetOfferingTermsDto {
+  expected?: number[] | null;
   terms: number[];
 }
 
 export interface SetPrerequisitesDto {
+  expected?: string[] | null;
   prerequisites: string[];
+}
+
+export interface SetRegistrationRuleDto {
+  earliest: StudyTermDto | null;
+  creditMinimum: RegistrationCreditMinimumDto | null;
+  isInternship: boolean;
+  directlyAfter: string | null;
+  expected?: RegistrationRuleDto | null;
 }
 
 export interface SharePlanDto {
@@ -1258,6 +1288,7 @@ export interface TermSummaryDto {
 
 export interface TranscriptDto {
   rows: TranscriptRowDto[];
+  updatedAt: string | null;
 }
 
 export interface TranscriptRowDto {
@@ -1267,6 +1298,10 @@ export interface TranscriptRowDto {
   result: 'graded' | 'in_progress' | 'exempt' | 'pass' | 'fail';
   grade?: number | null;
   term: TermDto;
+}
+
+export interface TranscriptRowsDto {
+  rows: TranscriptRowDto[];
 }
 
 export interface UnmatchedCourseDto {
