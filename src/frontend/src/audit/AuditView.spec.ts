@@ -249,7 +249,14 @@ describe('AuditView (F3, ADR 0013)', () => {
     await flushPromises();
     const text = AUDIT_MESSAGES[lang];
     const inBasis = [text.notCheckedTitle, text.conditions.foreign_language_standard!, text.conditions.study_time_limit!, text.basisTitle, text.average, text.capBasisTitle];
-    for (const words of inBasis) expect(w.text()).not.toContain(words);
+    const paper = w.get('[data-test="basis-print"]');
+    expect(paper.classes()).toContain('print-only');
+    const onScreen = w.element.cloneNode(true) as Element;
+    onScreen.querySelectorAll('.print-only').forEach((part) => part.remove());
+    for (const words of inBasis) {
+      expect(paper.text()).toContain(words);
+      expect(onScreen.textContent).not.toContain(words);
+    }
     const button = w.get('[data-test="basis-open"]');
     expect([button.attributes('aria-label'), button.attributes('title')]).toEqual([text.coverageTitle, text.coverageTitle]);
     const dialog = await openBasis(w);
@@ -258,16 +265,16 @@ describe('AuditView (F3, ADR 0013)', () => {
     for (const words of inBasis) expect(dialog.text()).toContain(words);
     await dialog.get('.dialog-close').trigger('click');
     await flushPromises();
-    expect(w.find('[data-test="basis"]').exists()).toBe(false);
+    expect(w.find('dialog [data-test="basis"]').exists()).toBe(false);
   });
 
   it('falls back on the API’s own words for a condition it does not know', async () => {
     const base = degreeAudit();
     const notChecked = [{ id: 'zz_new_condition', kind: 'zz_new_condition' as GraduationConditionKind, subjectId: null, description: 'A synthetic new condition', citation: 'QĐ 1175/QĐ-KHTN Điều 99', status: 'not_checked' as const }];
     const { w } = await render(degreeAudit({ graduation: { ...base.graduation, notChecked } }));
-    await openBasis(w);
-    expect(w.get('[data-test="conditions-not-checked"]').text()).toContain('A synthetic new condition');
-    expect(w.get('[data-test="basis"]').text()).toContain('QĐ 1175/QĐ-KHTN Điều 99');
+    const dialog = await openBasis(w);
+    expect(dialog.get('[data-test="conditions-not-checked"]').text()).toContain('A synthetic new condition');
+    expect(dialog.get('[data-test="basis"]').text()).toContain('QĐ 1175/QĐ-KHTN Điều 99');
   });
 
   it('shows each term’s load, averages and cap violations with the citation and the petition route', async () => {
@@ -277,8 +284,7 @@ describe('AuditView (F3, ADR 0013)', () => {
     expect(row.get('[data-test="cap-violation"]').text()).toBe('5 TC, dưới mức tối thiểu 10 TC');
     expect(w.get('[data-test="cap-violations"]').text()).toBe('HK1 2024–2025 · 5 TC, dưới mức tối thiểu 10 TC');
     expect(w.get('[data-test="cap-route"]').text()).toBe('Đăng ký dưới mức tối thiểu cần có văn bản chấp thuận của trường, qua đơn được khoa đồng ý và Hiệu trưởng phê duyệt.');
-    await openBasis(w);
-    expect(w.get('[data-test="cap-basis"]').text()).toBe('QĐ 1175/QĐ-KHTN Điều 7.2.b');
+    expect((await openBasis(w)).get('[data-test="cap-basis"]').text()).toBe('QĐ 1175/QĐ-KHTN Điều 7.2.b');
     useLocale().set('en');
     await flushPromises();
     expect(w.get('[data-test="cap-route"]').text()).toBe(AUDIT_MESSAGES.en.capRoutes.below_minimum);

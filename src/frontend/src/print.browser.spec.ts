@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { NO_GRANTS } from './admin/testing/fixtures.js';
 import App from './App.vue';
+import { AUDIT_MESSAGES } from './audit/messages.js';
 import { degreeAudit, GROUP_A } from './audit/testing/fixtures.js';
 import { calendar } from './calendar/testing/fixtures.js';
 import { course, CURRICULUM, issue, plan, PLAN_ID, report, summary } from './plans/testing/fixtures.js';
@@ -147,6 +148,17 @@ describe('the printed page', () => {
   it('keeps a row, a card and a term on one page', async () => {
     await print('/audit', '#graduation');
     expect(new Set(style('.card, .table tr, .au-conditions li', 'break-inside'))).toEqual(new Set(['avoid']));
+  });
+
+  it('prints what the school checks and how the audit is worked out, which the screen keeps behind a button', async () => {
+    await print('/audit', '#graduation');
+    const parts = ['[data-test="conditions-not-checked"]', '[data-test="basis"]'];
+    for (const part of parts) expect(printed(part), part).toHaveLength(1);
+    const text = AUDIT_MESSAGES.vi;
+    const paper = all('[data-test="basis-print"]')[0]!.innerText;
+    for (const words of [text.notCheckedTitle, text.conditions.foreign_language_standard!, text.conditions.study_time_limit!, text.basisTitle, text.average, 'QĐ 1175/QĐ-KHTN Điều 17.3.d']) expect(paper).toContain(words);
+    await emulatePrint(false);
+    for (const part of parts) expect(printed(part), part).toEqual([]);
   });
 
   it('prints a plan as its terms, then the problems found', async () => {

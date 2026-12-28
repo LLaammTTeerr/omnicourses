@@ -12,10 +12,10 @@ test('a student with no transcript opens the degree audit and sees what is still
   await expect(page.getByTestId('graduation-status')).toHaveText(/not ready to graduate yet/i);
   await expect(page.getByTestId('credits-toward-total')).toBeVisible();
   await expect(page.getByTestId('credits-remaining')).toHaveText(/^\d+ credits left$/);
-  await expect(page.getByTestId('conditions-not-checked')).toHaveCount(0);
+  await expect(page.getByTestId('conditions-not-checked')).toBeHidden();
   await page.getByRole('button', { name: 'What this result covers' }).click();
-  await expect(page.getByTestId('conditions-not-checked')).toBeVisible();
-  await expect(page.getByTestId('basis')).toBeVisible();
+  await expect(page.getByRole('dialog').getByTestId('conditions-not-checked')).toBeVisible();
+  await expect(page.getByRole('dialog').getByTestId('basis')).toBeVisible();
 });
 
 test('a student sees passed credits from the saved transcript count toward their degree', async ({ page }) => {
