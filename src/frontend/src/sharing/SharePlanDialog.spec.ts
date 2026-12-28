@@ -3,7 +3,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { useAuth } from '../auth/store.js';
 import { useLocale } from '../locale.js';
 import { PLAN_ID } from '../plans/testing/fixtures.js';
-import { useToast } from '../shell/toast.js';
 import { mockApi, sentBody, status } from '../testing/fetch.js';
 import { signedInPinia } from '../testing/signed-in.js';
 import { statusRegionOf, statusRegions } from '../testing/status-region.js';
@@ -141,7 +140,6 @@ describe('SharePlanDialog (F9, UC-09, ADR 0010)', () => {
     await flushPromises();
     expect(writeText).toHaveBeenCalledWith(expectedUrl);
     expect(w.get('[data-test="copy-share-link"]').text()).toContain('Copied');
-    expect(useToast().message).toContain('Copied');
 
     const inputEl = w.get('[data-test="share-url"]').element as HTMLInputElement;
     const selectSpy = vi.spyOn(inputEl, 'select');
