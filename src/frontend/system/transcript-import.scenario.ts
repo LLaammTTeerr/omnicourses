@@ -15,7 +15,7 @@ test('a student cancels a preview without adding rows', async ({ page }) => {
   await previewTranscript(page, PASSED_COURSE);
   await expect(page.getByTestId('paste-preview-row')).toContainText('CS251');
   await page.getByTestId('paste-cancel').click();
-  await expect(page.getByText('No courses yet. Add the first row to start.')).toBeVisible();
+  await expect(page.getByText('No courses yet')).toBeVisible();
 });
 
 test('a student sees an invalid grade and cannot load the pasted row', async ({ page }) => {
@@ -27,6 +27,8 @@ test('a student sees an invalid grade and cannot load the pasted row', async ({ 
 test('a student corrects a saved grade and sees the new grade after reloading', async ({ page }) => {
   await importTranscript(page);
   const grade = page.getByLabel(/^Grade \(out of 10\), row 1/);
+  const openRow = page.getByTestId('edit-0');
+  if (await openRow.isVisible()) await openRow.click();
   await grade.fill('9.1');
   await expect(page.getByTestId('diff-summary')).toContainText('1 changed');
   await saveTranscript(page);
@@ -37,12 +39,10 @@ test('a student corrects a saved grade and sees the new grade after reloading', 
 test('a student keeps unfinished rows by declining the leave warning', async ({ page }) => {
   await page.goto('/transcript');
   await page.getByRole('button', { name: 'Add row' }).click();
-  const warning = page.waitForEvent('dialog').then(async (dialog) => {
-    await dialog.dismiss();
-    return dialog.message();
-  });
   await degreeAuditLink(page).click();
-  expect(await warning).toContain('unsaved changes');
+  const warning = page.getByRole('alertdialog', { name: 'Discard your unsaved changes?' });
+  await expect(warning).toBeVisible();
+  await warning.getByRole('button', { name: 'Stay' }).click();
   await expect(page).toHaveURL('/transcript');
   await expect(page.getByTestId('row-0')).toBeVisible();
 });

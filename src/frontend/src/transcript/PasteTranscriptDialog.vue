@@ -34,13 +34,11 @@ const canAppend = computed(() => clean.value && !overAppendLimit.value);
     class="paste-dialog"
     :open="open"
     labelledby="paste-transcript-title"
-    describedby="paste-transcript-lead"
+    :title="m.pasteTitle"
+    :dirty="hasInput"
     data-test="paste-dialog"
     @close="emit('close')"
   >
-    <h2 id="paste-transcript-title">{{ m.pasteTitle }}</h2>
-    <p id="paste-transcript-lead" class="t2 small">{{ m.pasteLead }}</p>
-
     <div class="field">
       <label for="paste-transcript-input">{{ m.pasteLabel }}</label>
       <textarea
@@ -49,16 +47,17 @@ const canAppend = computed(() => clean.value && !overAppendLimit.value);
         class="input mono paste-area"
         rows="6"
         :placeholder="m.pastePlaceholder"
+        aria-describedby="paste-transcript-hint"
         spellcheck="false"
         autofocus
         data-test="paste-input"
       />
-      <p class="hint">{{ m.pasteHint }}</p>
+      <p id="paste-transcript-hint" class="hint">{{ m.pasteHint }}</p>
     </div>
 
     <div v-if="hasInput" class="preview-block">
       <div class="preview-summary" role="status" data-test="paste-summary">
-        <span class="chip ok">{{ m.pasteParsedCount(parsed.rows.length) }}</span>
+        <b v-if="parsed.rows.length > 0">{{ m.pasteParsedCount(parsed.rows.length) }}</b>
         <span v-if="parsed.errors.length > 0" class="chip bad">{{ m.pasteErrorCount(parsed.errors.length) }}</span>
       </div>
 
@@ -75,7 +74,7 @@ const canAppend = computed(() => clean.value && !overAppendLimit.value);
           <b id="paste-errors-title">{{ m.pasteFixFirst }}</b>
           <ul class="error-list">
             <li v-for="err in parsed.errors" :key="err.line" data-test="paste-error">
-              <b>{{ m.pasteLineError(err.line, m.pasteReasons[err.reason]) }}</b> — <code class="mono">{{ err.text }}</code>
+              <b>{{ m.pasteLineError(err.line, m.pasteReasons[err.reason]) }}</b><br /><code class="mono">{{ err.text }}</code>
             </li>
           </ul>
         </div>
@@ -96,22 +95,16 @@ const canAppend = computed(() => clean.value && !overAppendLimit.value);
         <table class="table preview-table">
           <thead>
             <tr>
-              <th scope="col">{{ m.columns.term }}</th>
-              <th scope="col">{{ m.columns.courseCode }}</th>
               <th scope="col">{{ m.columns.courseName }}</th>
-              <th scope="col">{{ m.columns.credits }}</th>
-              <th scope="col">{{ m.columns.result }}</th>
-              <th scope="col">{{ m.columns.grade }}</th>
+              <th scope="col" class="r">{{ m.columns.credits }}</th>
+              <th scope="col" class="r">{{ m.columns.grade }}</th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="(row, i) in parsed.rows" :key="i" data-test="paste-preview-row">
-              <td>{{ m.term(row.year, row.number) }}</td>
-              <td><span class="code">{{ row.courseCode }}</span></td>
-              <td>{{ row.courseName }}</td>
-              <td>{{ row.credits }}</td>
-              <td>{{ m.results[row.result] }}</td>
-              <td>{{ row.result === 'graded' ? row.grade : m.noGrade }}</td>
+              <td>{{ row.courseName }}<span class="from t2">{{ row.courseCode }} · {{ m.term(row.year, row.number) }}</span></td>
+              <td class="r">{{ row.credits }}</td>
+              <td class="r"><b>{{ row.result === 'graded' ? row.grade : m.results[row.result] }}</b></td>
             </tr>
           </tbody>
         </table>
@@ -120,11 +113,11 @@ const canAppend = computed(() => clean.value && !overAppendLimit.value);
 
     <div class="acts">
       <button class="btn" type="button" data-test="paste-cancel" @click="emit('close')">{{ m.pasteCancel }}</button>
-      <button class="btn" type="button" data-test="paste-replace" :disabled="!canReplace" @click="emit('replace', parsed.rows)">
+      <button v-if="currentCount > 0" class="btn" type="button" data-test="paste-replace" :disabled="!canReplace" @click="emit('replace', parsed.rows)">
         {{ m.pasteReplace }}
       </button>
       <button class="btn primary" type="button" data-test="paste-append" :disabled="!canAppend" @click="emit('append', parsed.rows)">
-        {{ m.pasteAppend }}
+        {{ m.pasteAppend(parsed.rows.length) }}
       </button>
     </div>
   </ModalDialog>
@@ -133,12 +126,14 @@ const canAppend = computed(() => clean.value && !overAppendLimit.value);
 <style scoped>
 dialog.modal.paste-dialog { width: min(720px, calc(100vw - 24px)); }
 .paste-area { resize: vertical; min-height: 120px; line-height: 1.45; }
-.preview-block { display: grid; gap: 10px; min-width: 0; }
+.preview-block { display: grid; gap: 12px; min-width: 0; }
 .preview-summary { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .error-box { max-height: 160px; overflow-y: auto; }
 .error-content { min-width: 0; }
-.error-list { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 4px; }
+.error-list { margin: 8px 0 0; padding-left: 16px; display: grid; gap: 4px; }
 .error-list code { word-break: break-all; }
 .preview-table-wrap { max-height: 220px; overflow-y: auto; border: 1px solid var(--edge); border-radius: var(--r-sm); }
-.preview-table th, .preview-table td { padding: 8px 10px; font-size: var(--fs-sm); }
+.from { display: block; }
+.preview-table :is(th, td) { padding: 8px 12px; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+@media (max-width: 680px) { .preview-table :is(th, td) { padding: 8px; } }
 </style>

@@ -33,11 +33,11 @@ describe('the term strip ahead of now', () => {
     expect(dashboardOf([{ term: t(2026, 1), placements: [course(NOT_IN_CURRICULUM), course('ZZ202')] }]).strip('vi').at(-1)!.cells.map((cell) => cell.code)).toContain('ZZ202');
   });
 
-  it('draws a planned course of a group that has no row without a colour', () => {
+  it('draws a planned course of a group without a minimum in the hue of that group', () => {
     const base = degreeAudit();
     const groups = base.groups.map((g) => (g.id === GROUP_C ? { ...g, courses: [...g.courses, covered('ZZ415')] } : g));
     const d = new Dashboard({ audit: { ...base, groups, combinedMinimums: [] }, plan: plan([{ term: t(2026, 1), placements: [course('ZZ415')] }]), today: TODAY });
-    expect(d.strip('vi').at(-1)!.cells.map((cell) => [cell.code, cell.colour])).toEqual([['ZZ415', 'none']]);
+    expect(d.strip('vi').at(-1)!.cells.map((cell) => [cell.code, cell.colour])).toEqual([['ZZ415', 'elec']]);
   });
 });
 

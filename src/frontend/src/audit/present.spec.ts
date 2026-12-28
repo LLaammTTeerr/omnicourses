@@ -3,8 +3,8 @@ import { FIXED_CONDITION_VI } from '../../../backend/src/advisor/engine-facts.js
 import { CAP_RULES, checkTermLoad } from '../../../backend/src/rules/credit-caps.js';
 import type { GraduationCondition } from './api.js';
 import { AUDIT_MESSAGES } from './messages.js';
-import { combinedNamesOf, conditionAnchor, conditionFor, conditionLabel, formatScore, groupName, hasPassedCreditsLeftOut, notPassedByStatus, share, withoutOwnCondition } from './present.js';
-import { COMBINED, degreeAudit, GROUP_A, GROUP_C, GROUP_MATH } from './testing/fixtures.js';
+import { conditionAnchor, conditionFor, conditionLabel, coursesOf, formatAverage, formatGrade, groupBlocks, groupName, hasPassedCreditsLeftOut, withoutOwnCondition, withoutOwnRow } from './present.js';
+import { COMBINED, course, degreeAudit, group, GROUP_A, GROUP_C, GROUP_MATH } from './testing/fixtures.js';
 
 const OPAQUE_ID = 'zz-opaque-id';
 const m = AUDIT_MESSAGES.en;
@@ -23,7 +23,7 @@ describe('graduation conditions read by kind and subject, never by id (#266)', (
 
   it('names a group, a combined minimum and the cohort total from the audit', () => {
     expect(conditionLabel(audit, opaque('requirement_group', GROUP_A), m, 'vi')).toBe('Kiến thức Computer Science (A): bắt buộc');
-    expect(conditionLabel(audit, opaque('combined_minimum', COMBINED), m, 'vi')).toBe(m.combinedCondition('Kiến thức tự chọn', 12));
+    expect(conditionLabel(audit, opaque('combined_minimum', COMBINED), m, 'vi')).toBe(m.combinedCondition('Tự chọn Computer Science (C)', 12));
     expect(conditionLabel(audit, opaque('total_credits', null), m, 'vi')).toBe(m.totalCondition(audit.credits.totalRequired));
     expect(conditionLabel(audit, opaque('foreign_language_standard', null), m, 'vi')).toBe(m.conditions.foreign_language_standard);
   });
@@ -101,47 +101,50 @@ describe('hasPassedCreditsLeftOut', () => {
   });
 });
 
-describe('combinedNamesOf', () => {
-  it('names the combined minimums a group counts toward, and none for a group outside them', () => {
+describe('groupBlocks', () => {
+  const keys = (audit: ReturnType<typeof degreeAudit>) => groupBlocks(audit).map((block) => [block.groups.map(({ group }) => group.id), block.combined.map(({ id }) => id)]);
+
+  it('keeps a combined minimum with the groups it spans, and gives every other group a block of its own', () => {
     const audit = degreeAudit();
-    expect(combinedNamesOf(audit, GROUP_C)).toEqual(['Kiến thức tự chọn']);
-    expect(combinedNamesOf(audit, GROUP_A)).toEqual([]);
+    expect(keys(audit)).toEqual([[[GROUP_A], []], [[GROUP_MATH], []], [[GROUP_C], [COMBINED]]]);
+    const spanning = { ...audit, combinedMinimums: [{ ...audit.combinedMinimums[0]!, groupIds: [GROUP_A, GROUP_C] }] };
+    expect(keys(spanning)).toEqual([[[GROUP_A, GROUP_C], [COMBINED]], [[GROUP_MATH], []]]);
+  });
+
+  it('still shows a combined minimum whose groups are not in the audit', () => {
+    const audit = degreeAudit();
+    expect(keys({ ...audit, combinedMinimums: [{ ...audit.combinedMinimums[0]!, groupIds: ['zz-gone'] }] }).at(-1)).toEqual([[], [COMBINED]]);
   });
 });
 
-describe('notPassedByStatus', () => {
-  const groups = degreeAudit().groups;
-  const groupOf = (id: string) => groups.find((g) => g.id === id)!;
+describe('coursesOf', () => {
+  const codes = (kind: 'compulsory' | 'elective') => {
+    const courses = [course('ZZ1', { status: 'passed' }), course('ZZ2'), course('ZZ3', { status: 'in_progress' }), course('ZZ4', { status: 'failed' }), course('ZZ5', { status: 'counted_in_other_group' })];
+    const { open, rest } = coursesOf(group(GROUP_A, 'A', { kind, courses }));
+    return [open.map(({ code }) => code), rest.map(({ code }) => code)];
+  };
 
-  it('lists the not-passed courses of a compulsory group by status, leaving out empty statuses', () => {
-    expect(notPassedByStatus(groupOf(GROUP_A))).toEqual([{ status: 'failed', codes: ['ZZ202'] }]);
-  });
-
-  it('lists nothing for an elective group, even with a course in progress', () => {
-    expect(notPassedByStatus(groupOf(GROUP_C))).toEqual([]);
-  });
-});
-
-describe('share', () => {
-  it.each([
-    { part: 3, whole: 12, percent: 25 },
-    { part: 20, whole: 10, percent: 100 },
-    { part: -1, whole: 4, percent: 0 },
-    { part: 5, whole: 0, percent: 0 },
-    { part: 5, whole: null, percent: 0 },
-    { part: -2, whole: -4, percent: 0 },
-  ])('shows $part of $whole as $percent %', ({ part, whole, percent }) => {
-    expect(share(part, whole)).toBe(percent);
+  it('puts what needs work first; a course not taken is work only in a compulsory group', () => {
+    expect(codes('compulsory')).toEqual([['ZZ4', 'ZZ3', 'ZZ2'], ['ZZ1', 'ZZ5']]);
+    expect(codes('elective')).toEqual([['ZZ4', 'ZZ3'], ['ZZ2', 'ZZ1', 'ZZ5']]);
   });
 });
 
-describe('formatScore', () => {
-  it('writes a score with at most two decimals, in each language', () => {
-    expect(formatScore(7.125, 'en')).toBe('7.13');
-    expect(formatScore(7.5, 'vi')).toBe('7,5');
+describe('withoutOwnRow', () => {
+  it('drops the conditions a group row already shows, and keeps one whose subject is gone', () => {
+    const audit = degreeAudit();
+    expect(withoutOwnRow(audit, audit.graduation.unmet).map(({ kind }) => kind)).toEqual(['total_credits']);
+    expect(withoutOwnRow(audit, [opaque('requirement_group', 'zz-gone')])).toHaveLength(1);
+  });
+});
+
+describe('formatAverage and formatGrade', () => {
+  it('writes an average with two decimals and a grade with at least one, in each language', () => {
+    expect([formatAverage(7.125, 'en'), formatAverage(8, 'vi')]).toEqual(['7.13', '8,00']);
+    expect([formatGrade(8, 'en'), formatGrade(7.25, 'vi')]).toEqual(['8.0', '7,25']);
   });
 
-  it('writes no score when there is none', () => {
-    expect(formatScore(null, 'en')).toBeNull();
+  it('writes a dash when there is none', () => {
+    expect([formatAverage(null, 'en'), formatGrade(null, 'vi')]).toEqual(['–', '–']);
   });
 });

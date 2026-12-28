@@ -29,7 +29,7 @@ it.each(['vi', 'en'] as const)('opens the Grades history by keyboard on a phone 
   const { pinia, router } = await setup('/grades');
   mount(App, { attachTo: document.body, global: { plugins: [pinia, router] } });
   await expect.element(page.getByRole('heading', { level: 1, name: AUDIT_MESSAGES[lang].gradesTitle })).toBeVisible();
-  const history = page.getByText(AUDIT_MESSAGES[lang].gradesHasFailure, { exact: true });
+  const history = page.getByText(AUDIT_MESSAGES[lang].gradesAttempts(2), { exact: false });
   await expect.element(history).toBeInTheDocument();
   const summary = history.element().closest('summary')!;
   expect(history.element().getBoundingClientRect().height).toBeGreaterThan(0);

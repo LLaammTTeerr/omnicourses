@@ -45,7 +45,7 @@ test('a student sees the accumulated GPA and classification in the audit', async
   await signUpAndOnboard(page);
   await importTranscript(page);
   await page.goto('/audit');
-  await expect(page.getByTestId('gpa-accumulated-average')).toHaveText('8.7');
+  await expect(page.getByTestId('gpa-accumulated-average')).toHaveText('8.70');
   await expect(page.getByTestId('gpa-classification')).toHaveText('Very good');
 });
 
@@ -53,7 +53,9 @@ test('a student follows a requirement group from the dashboard to its audit deta
   await signUpAndOnboard(page);
   await importTranscript(page);
   await page.goto('/dashboard');
-  await page.getByRole('link', { name: 'Computer Science (A): compulsory', exact: true }).click();
+  const group = page.getByTestId('group').filter({ hasText: 'Computer Science (A): compulsory' });
+  await group.locator('summary').click();
+  await group.getByRole('link', { name: 'Computer Science (A): compulsory', exact: true }).click();
   await expect(page).toHaveURL(/\/audit#group-/);
   await expect(page.getByTestId('missing').first()).toBeVisible();
 });

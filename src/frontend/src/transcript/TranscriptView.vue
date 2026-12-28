@@ -5,10 +5,14 @@ import { onBeforeRouteLeave, RouterLink } from 'vue-router';
 import { statusOf } from '../api.js';
 import { useAsyncLoad } from '../async-load.js';
 import { useAuth } from '../auth/store.js';
-import LoadFailed from '../components/LoadFailed.vue';
+import EmptyState from '../components/EmptyState.vue';
+import LoadSwap from '../components/LoadSwap.vue';
+import ModalDialog from '../components/ModalDialog.vue';
 import SelectMenu from '../components/SelectMenu.vue';
+import Skeleton from '../components/Skeleton.vue';
 import { fetchCurriculum, type CurriculumCourse } from '../curriculum/api.js';
 import { useMessages } from '../locale.js';
+import { shake } from '../motion.js';
 import { useOnboarding } from '../onboarding/store.js';
 import { usePageTitle } from '../page-title.js';
 import Icon from '../shell/Icon.vue';
@@ -30,7 +34,7 @@ const toast = useToast();
 const m = useMessages(TRANSCRIPT_MESSAGES);
 
 const curriculumCourses = shallowRef<ReadonlyMap<string, CurriculumCourse> | null>(null);
-const { rows, dirty, diff, adoptSaved, send, addBlankRow, remove, cancel, appendPasted, replaceWithPasted, syncAutoFill } = useTranscriptDraft(curriculumCourses);
+const { rows, dirty, diff, adoptSaved, send, addBlankRow, remove, putBack, cancel, appendPasted, replaceWithPasted, syncAutoFill } = useTranscriptDraft(curriculumCourses);
 
 async function loadCurriculumInBackground(): Promise<void> {
   try {
@@ -56,6 +60,7 @@ const { status, reload } = useAsyncLoad('the transcript', async () => adoptSaved
 const heading = ref<HTMLHeadingElement | null>(null);
 const addRowButton = ref<HTMLButtonElement | null>(null);
 const reviewTitle = ref<HTMLHeadingElement | null>(null);
+const strip = ref<HTMLElement | null>(null);
 const saveButton = ref<HTMLButtonElement | null>(null);
 
 const retry = runThenFocus(reload, heading);
@@ -64,9 +69,16 @@ const full = computed(() => rows.value.length >= MAX_ROWS);
 const checked = computed(() => rows.value.map((row) => ({ row, problems: problems(row) })));
 const toFix = computed(() => checked.value.filter((entry) => entry.problems.length > 0).length);
 const years = computed(() => yearChoices(rows.value));
-const counts = computed(() => TRANSCRIPT_RESULTS.map((result) => ({ result, n: rows.value.filter((row) => row.result === result).length })));
 const termOptions = computed(() => years.value.flatMap((year) => TERM_NUMBERS.map((n) => ({ value: termKey({ year, number: n }), label: m.value.term(year, n) }))));
 const resultOptions = computed(() => TRANSCRIPT_RESULTS.map((result) => ({ value: result, label: m.value.results[result] })));
+const editing = ref(new Set<number>());
+const isEditing = (row: DraftRow, rowProblems: readonly Problem[]): boolean => editing.value.has(row.key) || rowProblems.length > 0;
+const shownResult = (row: DraftRow): string => (row.result === 'graded' ? row.grade : row.result ? m.value.results[row.result] : '');
+async function edit(row: DraftRow): Promise<void> {
+  editing.value.add(row.key);
+  await nextTick();
+  document.getElementById(`code-${row.key}`)?.focus();
+}
 const setTerm = (row: DraftRow, value: string) => Object.assign(row, parseTermKey(value));
 const describedBy = (row: DraftRow, rowProblems: Problem[], field: Problem) => (rowProblems.includes(field) ? `problems-${row.key}` : undefined);
 const label = (index: number) => m.value.rowLabel(index + 1, normalizeCode(rows.value[index]!.courseCode));
@@ -111,13 +123,11 @@ async function addRow(): Promise<void> {
 function appendPastedRows(pasted: readonly PastedRow[]): void {
   if (!appendPasted(pasted)) return;
   pasteOpen.value = false;
-  toast.show(m.value.pastedAdded(pasted.length));
 }
 
 function replaceWithPastedRows(pasted: readonly PastedRow[]): void {
   if (!replaceWithPasted(pasted)) return;
   pasteOpen.value = false;
-  toast.show(m.value.pastedReplaced(pasted.length));
 }
 
 function cancelEdits(): void {
@@ -132,9 +142,9 @@ async function removeRow(index: number, { detail: clicks, timeStamp }: MouseEven
   const byPointer = clicks > 0;
   if (byPointer && timeStamp - removedAt < DOUBLE_CLICK_MS) return;
   removedAt = timeStamp;
-  const name = label(index);
-  remove(index);
-  toast.show(m.value.removed(name));
+  const name = normalizeCode(rows.value[index]!.courseCode);
+  const [row] = remove(index);
+  if (row) toast.show(m.value.removed(name), { label: m.value.undo, run: () => putBack(index, row) });
   const neighbour = rows.value[index] ?? rows.value.at(-1);
   if (!neighbour) return focusOnceRendered(addRowButton);
   await nextTick();
@@ -157,6 +167,7 @@ async function save(): Promise<void> {
     else {
       const focusReview = document.activeElement === saveButton.value;
       adoptSaved(saved, true);
+      editing.value.clear();
       toast.show(m.value.saved(saved.rows.length));
       if (focusReview) await focusOnceRendered(reviewTitle);
     }
@@ -171,10 +182,21 @@ async function save(): Promise<void> {
     }
   } finally {
     saving.value = false;
+    if (saveError.value) shake(strip.value);
   }
 }
 
-onBeforeRouteLeave(() => !dirty.value || !auth.signedIn || window.confirm(m.value.leave));
+const answerLeaving = shallowRef<((leave: boolean) => void) | null>(null);
+function settleLeaving(leave: boolean): void {
+  answerLeaving.value?.(leave);
+  answerLeaving.value = null;
+}
+
+onBeforeRouteLeave(() => {
+  if (!dirty.value || !auth.signedIn) return true;
+  settleLeaving(false);
+  return new Promise<boolean>((resolve) => (answerLeaving.value = resolve));
+});
 
 function warnBeforeUnload(event: BeforeUnloadEvent): void {
   if (dirty.value && auth.signedIn) event.preventDefault();
@@ -189,55 +211,39 @@ usePageTitle(() => m.value.title);
 <template>
   <div class="page transcript-page" @keydown.enter="ignoreHeldEnter">
     <header class="page-head">
-      <div>
-        <h1 ref="heading" tabindex="-1">{{ m.title }}</h1>
-        <p>{{ m.lead }}</p>
-      </div>
+      <h1 ref="heading" tabindex="-1">{{ m.title }}</h1>
       <RouterLink class="btn" :to="{ name: 'guides' }"><Icon name="book" size="sm" />{{ m.guides }}</RouterLink>
     </header>
 
-    <div class="notes">
-      <div class="callout info"><Icon name="file" /><div><b>{{ m.pdfTitle }}</b><p>{{ m.pdfText }}</p></div></div>
-      <div class="callout"><Icon name="shield" /><div><b>{{ m.replaceTitle }}</b><p>{{ m.replaceText }}</p></div></div>
-    </div>
-
-    <LoadFailed v-if="status === 'failed'" :text="m.loadFailed" @retry="retry" />
-    <p v-else-if="status === 'loading'" class="t3">{{ m.loading }}</p>
-
-    <template v-else>
-      <div class="card status-strip" :class="{ bad: toFix > 0 }">
-        <div class="est">
-          <span class="cap" aria-hidden="true"><Icon :name="toFix ? 'alert' : 'check'" /></span>
-          <div role="status" data-test="summary">
+    <LoadSwap :status="status" :failed-text="m.loadFailed" @retry="retry">
+      <template #skeleton><div class="card flush"><Skeleton shape="row" :count="8" :columns="5" /></div></template>
+      <div class="stack">
+        <div v-if="rows.length || dirty" ref="strip" :class="['card', 'status-strip', { dirty }]">
+          <div class="state" role="status" data-test="summary">
             <b>{{ m.rowsCount(rows.length) }} · {{ toFix ? m.toFix(toFix) : dirty ? m.ready : m.unchanged }}</b>
-            <small v-if="toFix">{{ m.blockedNote }}</small>
-            <span v-if="diff" class="diff-summary" data-test="diff-summary">{{ m.diffSummary(diff.added, diff.changed, diff.removed) }}</span>
+            <span v-if="diff" class="what small t2"><span data-test="diff-summary">{{ m.diffSummary(diff.added, diff.changed, diff.removed) }}</span><span data-test="replaces">{{ m.replaceText }}</span></span>
           </div>
+          <div class="head-actions">
+            <button v-if="dirty" class="btn" type="button" data-test="cancel-edits" :disabled="saving" @click="cancelEdits">{{ m.cancelChanges }}</button>
+            <button ref="saveButton" class="btn primary" type="button" :disabled="toFix > 0 || !dirty" :aria-disabled="saving || justRefused || undefined" @click="save">
+              {{ saving ? m.saving : m.save }}
+            </button>
+          </div>
+          <p v-if="saveError" class="callout bad" role="alert" data-test="save-error"><Icon name="alert" /><span>{{ m[saveError] }}</span></p>
         </div>
-        <ul class="counts" :aria-label="m.resultKinds">
-          <li v-for="{ result, n } in counts" :key="result"><b class="chip">{{ n }}</b>{{ m.results[result] }}</li>
-        </ul>
-        <div class="head-actions">
-          <button class="btn" type="button" data-test="open-paste" :disabled="saving" @click="openPaste">
-            <Icon name="copy" size="sm" />{{ m.openPaste }}
-          </button>
-          <button id="add-row" ref="addRowButton" class="btn" type="button" :disabled="full || saving" @click="addRow">
-            <Icon name="plus" size="sm" />{{ m.addRow }}
-          </button>
-          <button v-if="dirty" class="btn" type="button" data-test="cancel-edits" :disabled="saving" @click="cancelEdits">
-            <Icon name="undo" size="sm" />{{ m.cancelChanges }}
-          </button>
-          <button ref="saveButton" class="btn primary" type="button" :disabled="toFix > 0 || !dirty" :aria-disabled="saving || justRefused || undefined" @click="save">
-            <Icon name="check" size="sm" />{{ saving ? m.saving : m.save }}
-          </button>
-        </div>
-      </div>
-      <p v-if="full" class="small t2">{{ m.full }}</p>
-      <p v-if="saveError" class="callout bad" role="alert" data-test="save-error"><Icon name="alert" /><span>{{ m[saveError] }}</span></p>
 
-      <section class="card flush review-card" aria-labelledby="review-title">
-        <div class="card-head"><h2 id="review-title" ref="reviewTitle" tabindex="-1">{{ m.review }}</h2><span class="meta">{{ m.resultKinds }}</span></div>
-        <p v-if="rows.length === 0" class="empty t2">{{ m.empty }}</p>
+        <section class="card flush review-card" aria-labelledby="review-title">
+          <div class="card-head">
+            <h2 id="review-title" ref="reviewTitle" tabindex="-1">{{ m.review }}</h2>
+            <div class="tools">
+              <button v-if="rows.length" class="btn sm" type="button" data-test="open-paste" :disabled="saving" @click="openPaste"><Icon name="copy" size="sm" />{{ m.openPaste }}</button>
+              <button id="add-row" ref="addRowButton" class="btn sm" type="button" :disabled="full || saving" @click="addRow"><Icon name="plus" size="sm" />{{ m.addRow }}</button>
+            </div>
+          </div>
+          <p v-if="full" class="full small t2">{{ m.full }}</p>
+          <EmptyState v-if="rows.length === 0" icon="file" :title="m.empty">
+            <button class="btn primary" type="button" data-test="open-paste" @click="openPaste"><Icon name="copy" size="sm" />{{ m.openPaste }}</button>
+          </EmptyState>
         <fieldset v-else class="table-wrap rows-fieldset" :disabled="saving">
           <table class="table review" data-test="rows">
             <thead>
@@ -248,13 +254,21 @@ usePageTitle(() => m.value.title);
                 <th scope="col">{{ m.columns.credits }}</th>
                 <th scope="col">{{ m.columns.result }}</th>
                 <th scope="col">{{ m.columns.grade }}</th>
-                <th scope="col">{{ m.columns.check }}</th>
                 <th scope="col"><span class="sr-only">{{ m.columns.remove }}</span></th>
               </tr>
             </thead>
             <tbody>
               <template v-for="({ row, problems: rowProblems }, i) in checked" :key="row.key">
-                <tr :class="{ err: rowProblems.length }" :data-test="`row-${i}`">
+                <tr :class="{ err: rowProblems.length, editing: isEditing(row, rowProblems) }" :data-test="`row-${i}`" @focusin="rowProblems.length && editing.add(row.key)">
+                  <td class="line">
+                    <button type="button" :data-test="`edit-${i}`" @click="edit(row)">
+                      <span class="sr-only">{{ m.edit }}{{ ' ' }}</span>
+                      <span class="line-name">{{ row.courseName }}</span>
+                      <span class="small t2">{{ row.courseCode }} · {{ m.term(row.year, row.number) }}</span>
+                      <span v-if="notInCurriculum(row, rowProblems)" class="small t2">{{ m.notInCurriculum }}</span>
+                      <b>{{ shownResult(row) }}</b>
+                    </button>
+                  </td>
                   <td class="term" :data-label="m.columns.term">
                     <SelectMenu
                       :model-value="termKey(row)"
@@ -278,11 +292,8 @@ usePageTitle(() => m.value.title);
                       @input="syncAutoFill(row)"
                       @blur="onCodeBlur(row)"
                     />
-                    <span v-if="notInCurriculum(row, rowProblems)" class="chip warn outside-chip" data-test="not-in-curriculum">
-                      {{ m.notInCurriculum }}
-                    </span>
                   </td>
-                  <td :data-label="m.columns.courseName">
+                  <td class="name-cell" :data-label="m.columns.courseName">
                     <input
                       v-model="row.courseName"
                       class="input"
@@ -290,6 +301,9 @@ usePageTitle(() => m.value.title);
                       :aria-invalid="rowProblems.includes('courseName') || undefined"
                       :aria-describedby="describedBy(row, rowProblems, 'courseName')"
                     />
+                    <span v-if="notInCurriculum(row, rowProblems)" class="chip outside-chip" data-test="not-in-curriculum">
+                      {{ m.notInCurriculum }}
+                    </span>
                   </td>
                   <td :data-label="m.columns.credits">
                     <input
@@ -323,10 +337,6 @@ usePageTitle(() => m.value.title);
                     />
                     <span v-else class="t3">{{ m.noGrade }}</span>
                   </td>
-                  <td class="check-cell" :data-label="m.columns.check" data-test="check">
-                    <span v-if="rowProblems.length" class="st bad"><Icon name="alert" size="sm" />{{ m.needsFixShort }}</span>
-                    <span v-else class="st ok"><Icon name="check" size="sm" />{{ m.ok }}</span>
-                  </td>
                   <td class="r">
                     <button :id="`remove-${row.key}`" class="btn sm ghost icon-only" type="button" :aria-label="m.removeRow(label(i))" :title="m.removeRow(label(i))" @click="removeRow(i, $event)">
                       <Icon name="trash" size="sm" />
@@ -334,7 +344,7 @@ usePageTitle(() => m.value.title);
                   </td>
                 </tr>
                 <tr v-if="rowProblems.length" class="problems">
-                  <td :id="`problems-${row.key}`" colspan="8" :data-test="`problems-${i}`">
+                  <td :id="`problems-${row.key}`" colspan="7" :data-test="`problems-${i}`">
                     {{ m.needsFix }} {{ rowProblems.map((p) => m.problems[p]).join(', ') }}
                   </td>
                 </tr>
@@ -343,8 +353,6 @@ usePageTitle(() => m.value.title);
           </table>
         </fieldset>
       </section>
-      <p class="small t3">{{ m.engineNote }}</p>
-
       <PasteTranscriptDialog
         :open="pasteOpen"
         :current-count="rows.length"
@@ -352,56 +360,68 @@ usePageTitle(() => m.value.title);
         @append="appendPastedRows"
         @replace="replaceWithPastedRows"
       />
-    </template>
+      </div>
+    </LoadSwap>
+
+    <ModalDialog :open="answerLeaving !== null" role="alertdialog" labelledby="leave-title" :title="m.leaveTitle" @close="settleLeaving(false)">
+      <div class="acts">
+        <button class="btn" type="button" autofocus data-test="leave-stay" @click="settleLeaving(false)">{{ m.leaveStay }}</button>
+        <button class="btn danger" type="button" data-test="leave-discard" @click="settleLeaving(true)">{{ m.leaveDiscard }}</button>
+      </div>
+    </ModalDialog>
   </div>
 </template>
 
 <style scoped>
-.transcript-page .notes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .rows-fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
-.status-strip { display: flex; flex-wrap: wrap; gap: 14px 20px; align-items: center; }
-.status-strip .est { display: flex; gap: 12px; align-items: center; flex: 0 1 auto; min-width: 0; }
-.status-strip .cap { width: 40px; height: 40px; border-radius: var(--r-sm); display: grid; place-items: center; background: color-mix(in oklab, var(--ok) 15%, var(--surface)); color: var(--ok); flex: none; }
-.status-strip.bad .cap { background: color-mix(in oklab, var(--bad) 14%, var(--surface)); color: var(--bad); }
-.status-strip .est b { display: block; }
-.status-strip .est small { display: block; color: var(--ink-3); font-size: var(--fs-sm); }
-.diff-summary { display: inline-block; margin-top: 2px; font-family: var(--mono); font-size: var(--fs-sm); font-weight: 600; color: var(--info); }
-.counts { flex: 1 1 260px; list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: var(--fs-sm); color: var(--ink-2); }
-.counts li { display: inline-flex; align-items: center; gap: 6px; }
-.status-strip .head-actions { margin-left: auto; }
+.status-strip { display: flex; flex-wrap: wrap; gap: 12px 22px; align-items: center; justify-content: space-between; min-height: 84px; }
+.status-strip.dirty { position: sticky; top: calc(var(--topbar-height, 0px) + 8px); z-index: 20; box-shadow: var(--shadow-lg); }
+.state { display: grid; gap: 4px; min-width: 0; font-variant-numeric: tabular-nums; }
+.what { display: flex; flex-wrap: wrap; gap: 0 16px; }
+.status-strip > .callout { flex: 1 0 100%; }
+.tools { display: flex; flex-wrap: wrap; gap: 8px; }
+.full { padding: 0 22px 8px; }
 .review-card { container-type: inline-size; }
 .review td { padding: 8px 6px; }
 .review th { padding: 10px 6px; }
-.review th:first-child, .review td:first-child { padding-left: 16px; }
-.review th:last-child, .review td:last-child { padding-right: 12px; }
-.review :deep(.select), .review .input { min-height: 36px; padding: 4px 8px; border-radius: var(--r-sm); }
+.review .line { display: none; }
+.review th:first-child, .review td.term { padding-left: 22px; }
+.review th:last-child, .review td:last-child { padding-right: 16px; }
+.review :deep(.select), .review .input { min-height: 36px; padding: 4px 8px; }
 .review .term :deep(.select) { width: auto; }
 .review .code-input { width: 104px; text-transform: uppercase; }
-.code-cell { vertical-align: middle; }
-.outside-chip { display: inline-flex; margin-top: 4px; min-height: 22px; padding: 0 8px; font-size: var(--fs-xs); }
-.review .num-input { width: 64px; }
-.review td:nth-child(3) .input { min-width: 140px; }
+.outside-chip { margin-top: 4px; }
+.review .num-input { width: 64px; font-variant-numeric: tabular-nums; }
+.review .name-cell { width: 45%; }
+.review .name-cell .input { min-width: 180px; }
 .review tr.err td, .review tr.problems td { background: color-mix(in oklab, var(--bad) 7%, var(--surface)); }
 .review tr.err td { border-bottom: 0; }
-.review tr.problems td { padding-top: 0; font-size: var(--fs-sm); font-weight: 600; color: color-mix(in oklab, var(--bad) 85%, var(--ink)); }
-.st { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-sm); font-weight: 600; white-space: nowrap; }
-.st.ok { color: color-mix(in oklab, var(--ok) 80%, var(--ink)); }
-.st.bad { color: color-mix(in oklab, var(--bad) 85%, var(--ink)); }
-.empty { padding: 32px 22px; text-align: center; }
-@media (max-width: 900px) {
-  .transcript-page .notes { grid-template-columns: 1fr; }
-}
-@container (max-width: 860px) {
+.review tr.problems td { padding: 0 22px 12px; font-size: var(--fs-sm); font-weight: 600; color: color-mix(in oklab, var(--bad) 85%, var(--ink)); }
+@container (max-width: 820px) {
   .review thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .review, .review tbody { display: block; }
-  .review tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; padding: 14px 16px; border-top: 1px solid var(--line); }
+  .review tr { display: block; border-top: 1px solid var(--line); }
+  .review tr:not(.editing, .problems) > td:not(.line) { display: none; }
+  .review tr:not(.editing) > .line { display: block; padding: 0; border: 0; }
+  .line button > span { grid-column: 1; }
+  .line button { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 12px 16px; border: 0; background: none; color: inherit; font: inherit; font-size: var(--fs-md); text-align: left; cursor: pointer; }
+  .line button:focus-visible { outline: 2px solid var(--info); outline-offset: -2px; }
+  .line b { grid-column: 2; grid-row: 1 / span 3; font-variant-numeric: tabular-nums; }
+  .line-name { font-weight: 600; overflow-wrap: anywhere; }
+  .review tr.editing { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 16px; background: var(--surface-2); }
   .review tr.err, .review tr.problems { background: color-mix(in oklab, var(--bad) 7%, var(--surface)); }
-  .review tr.problems { border-top: 0; padding-top: 0; display: block; }
-  .review td { display: grid; gap: 4px; padding: 0 !important; border: 0; min-width: 0; background: none !important; }
-  .review td[data-label]::before { content: attr(data-label); font-size: var(--fs-xs); font-weight: 600; color: var(--ink-3); }
-  .review .term, .review td:nth-child(3) { grid-column: 1 / -1; }
-  .review .term :deep(.select), .review .code-input, .review .num-input, .review td:nth-child(3) .input { width: 100%; min-width: 0; }
-  .outside-chip { justify-self: start; }
-  .review td.r { justify-self: end; align-self: end; }
+  .review tr.problems { border-top: 0; padding: 0 16px 12px; }
+  .review tr.editing td, .review tr.problems td { padding: 0; border: 0; min-width: 0; background: none; }
+  .review tr.editing > td:not(.line) { display: grid; gap: 4px; align-content: start; }
+  .review td[data-label]::before { content: attr(data-label); font-size: var(--fs-sm); font-weight: 600; color: var(--ink-2); }
+  .review .term, .review .name-cell { grid-column: 1 / -1; width: auto; }
+  .review .term :deep(.select), .review .code-input, .review .num-input, .review .name-cell .input { width: 100%; min-width: 0; }
+  .outside-chip { justify-self: start; white-space: normal; }
+  .review tr.editing td.r { grid-column: 1 / -1; justify-self: end; }
+}
+@media (max-width: 680px) {
+  .status-strip .head-actions { flex: 1 0 100%; }
+  .status-strip .head-actions .btn { flex: 1; }
+  .full { padding-inline: 16px; }
 }
 </style>

@@ -1,0 +1,59 @@
+<script setup lang="ts">
+import { computed } from 'vue';
+import { useLocale, useMessages } from '../locale.js';
+import { termKey, type Term } from '../terms.js';
+import { AUDIT_MESSAGES } from './messages.js';
+import { formatAverage, termTick } from './present.js';
+
+const SCALE_MARGIN = 0.4;
+const FULL_PERCENT = 100;
+
+const props = defineProps<{ points: readonly { term: Term; average: number }[] }>();
+const locale = useLocale();
+const m = useMessages(AUDIT_MESSAGES);
+
+const plotted = computed(() => {
+  const averages = props.points.map((point) => point.average);
+  const low = Math.min(...averages) - SCALE_MARGIN;
+  const high = Math.max(...averages) + SCALE_MARGIN;
+  return props.points.map(({ term, average }, i) => ({
+    key: termKey(term),
+    tick: termTick(term, locale.lang),
+    value: formatAverage(average, locale.lang),
+    x: ((i + 0.5) / props.points.length) * FULL_PERCENT,
+    y: ((high - average) / (high - low)) * FULL_PERCENT,
+  }));
+});
+const line = computed(() => plotted.value.map(({ x, y }) => `${x},${y}`).join(' '));
+</script>
+
+<template>
+  <figure class="trend" data-test="grade-trend">
+    <figcaption class="small t2">{{ m.gradesByTerm }}</figcaption>
+    <div class="scroll">
+      <div class="chart" :style="{ '--points': points.length }">
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline :points="line" /></svg>
+        <ol>
+        <li v-for="point in plotted" :key="point.key" data-test="grade-point">
+          <span class="plot"><span class="point" :style="{ top: `${point.y}%` }"><b>{{ point.value }}</b></span></span>
+          <span class="tick">{{ point.tick }}</span>
+        </li>
+        </ol>
+      </div>
+    </div>
+  </figure>
+</template>
+
+<style scoped>
+.trend { margin: 0; display: grid; gap: 12px; min-width: 0; }
+.scroll { overflow-x: auto; }
+.chart { --plot: 96px; position: relative; padding-top: 22px; min-width: calc(var(--points) * 68px); }
+ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(var(--points), minmax(68px, 1fr)); }
+li { display: grid; justify-items: center; gap: 8px; }
+.plot { position: relative; width: 100%; height: var(--plot); }
+.point { position: absolute; left: 50%; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: var(--info); box-shadow: 0 0 0 2px var(--surface); z-index: 1; }
+.point b { position: absolute; bottom: calc(100% + 4px); left: 50%; transform: translateX(-50%); font-size: var(--fs-sm); font-weight: 600; font-variant-numeric: tabular-nums; }
+.tick { font-size: var(--fs-xs); color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+svg { position: absolute; left: 0; top: 22px; width: 100%; height: var(--plot); }
+polyline { fill: none; stroke: var(--info); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+</style>

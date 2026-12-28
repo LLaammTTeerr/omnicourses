@@ -8,7 +8,7 @@ const QUARTER = 90;
 const HALF = 180;
 
 const state = (key: string, required: number, d: number, c: number, left: number | null): RowState => ({
-  row: { key, hash: `#group-${key}`, name: key, nameEn: null, colour: 'core', required, groupIds: [key], codes: [] },
+  row: { key, hash: `#group-${key}`, name: key, nameEn: null, colour: 'core', required, kind: 'group', compulsory: true, block: key, groupIds: [key], codes: [] },
   d,
   c,
   left,
@@ -16,6 +16,7 @@ const state = (key: string, required: number, d: number, c: number, left: number
   fail: [],
   todo: [],
   unplaced: null,
+  missing: [],
   done: [],
 });
 
@@ -30,12 +31,33 @@ describe('the donut', () => {
   });
 
   it('shares the turn by credits: passed arcs capped at the minimum, then in progress, then remaining, with a gap between arcs', () => {
-    const drawn = segments([state('a', 4, 6, 1, null), state('b', 8, 0, 1, 2)]);
-    expect(drawn.map((s) => [s.state.row.key, s.kind, s.hit, s.path])).toEqual([
+    const drawn = segments([state('a', 4, 6, 1, null), state('b', 8, 0, 1, 2)], 8);
+    expect(drawn.map((s) => [s.state?.row.key, s.kind, s.hit, s.path])).toEqual([
       ['a', 'd', sector(0, 180), sector(HALF_GAP, 180 - HALF_GAP)],
       ['a', 'c', sector(180, 225), sector(180 + HALF_GAP, 225 - HALF_GAP)],
       ['b', 'c', sector(225, 270), sector(225 + HALF_GAP, 270 - HALF_GAP)],
       ['b', 'left', sector(270, 360), sector(270 + HALF_GAP, 360 - HALF_GAP)],
+    ]);
+  });
+});
+
+describe('the ring on the true total', () => {
+  it('leaves the credits no group asks for as a neutral arc, so the passed arcs keep their share of the total', () => {
+    const drawn = segments([state('a', 4, 4, 0, 0)], 16);
+    expect(drawn.map((s) => [s.state?.row.key ?? null, s.kind, s.hit])).toEqual([
+      ['a', 'd', sector(0, 90)],
+      [null, 'left', sector(90, 360)],
+    ]);
+  });
+
+  it('counts a combined minimum once: its groups draw what is passed, and it adds only what they do not already lack', () => {
+    const b = state('b', 8, 0, 0, 8);
+    const c = { ...state('c', 0, 3, 0, null), row: { ...state('c', 0, 3, 0, null).row, required: null } };
+    const together = { ...state('bc', 43, 3, 0, 40), row: { ...state('bc', 43, 3, 0, 40).row, kind: 'together' as const, groupIds: ['b', 'c'] } };
+    expect(segments([b, c, together], 43).map((s) => [s.state?.row.key, s.kind, s.hit])).toEqual([
+      ['c', 'd', sector(0, (3 / 43) * 360)],
+      ['b', 'left', sector((3 / 43) * 360, (3 / 43) * 360 + (8 / 43) * 360)],
+      ['bc', 'left', sector((3 / 43) * 360 + (8 / 43) * 360, 360)],
     ]);
   });
 });

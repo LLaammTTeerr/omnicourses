@@ -40,7 +40,7 @@ function auditWithChange(change: number) {
   return degreeAudit({ terms: [first, graded] });
 }
 
-async function render(change: number, audit = auditWithChange(change)) {
+async function render(change: number, audit = auditWithChange(change), drawn = '[data-test="stats"]') {
   let markAuditServed = () => {};
   const auditServed = new Promise<void>((resolve) => (markAuditServed = resolve));
   const routes = {
@@ -57,7 +57,7 @@ async function render(change: number, audit = auditWithChange(change)) {
   const app = await setup('/dashboard');
   wrapper = mount(DashboardView, { global: { plugins: [app.pinia, app.router] }, attachTo: document.body });
   await auditServed;
-  await vi.waitFor(() => expect(wrapper?.find('.db-top').exists()).toBe(true), { timeout: DRAWN_TIMEOUT_MS });
+  await vi.waitFor(() => expect(wrapper?.find(drawn).exists()).toBe(true), { timeout: DRAWN_TIMEOUT_MS });
   await flushPromises();
   await expectEveryRouteCalledAndNoneUnexpected(fetchSpy, routes);
   return wrapper;
@@ -80,14 +80,14 @@ describe('DashboardView in a real browser', () => {
     delete document.documentElement.dataset.theme;
   });
 
-  it.each(['en', 'vi'] as const)('keeps the dashboard cards and legend inside the page at 360 px in %s', async (lang) => {
+  it.each(['en', 'vi'] as const)('keeps the dashboard cards and groups inside the page at 360 px in %s', async (lang) => {
     const phoneWidth = 360;
     await page.viewport(phoneWidth, HEIGHT);
     const w = await render(CHANGES[0]!);
     useLocale().set(lang);
     await flushPromises();
     const hero = w.get('.db-top').element.getBoundingClientRect();
-    for (const card of w.findAll('.db-stat, .db-key')) {
+    for (const card of w.findAll('.db-stat, .db-g')) {
       const rect = card.element.getBoundingClientRect();
       expect(rect.left).toBeGreaterThanOrEqual(hero.left);
       expect(rect.right).toBeLessThanOrEqual(hero.right);
@@ -95,33 +95,34 @@ describe('DashboardView in a real browser', () => {
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(phoneWidth);
   });
 
-  it.each(['en', 'vi'] as const)('uses unique swatches and the same curriculum names in both legends in %s', async (lang) => {
-    const base = auditWithChange(CHANGES[0]!);
-    const math = base.groups.find((group) => group.nameEn?.includes('Math')) ?? base.groups[1]!;
-    const coreMath = { ...math, name: 'Toán học - Bắt buộc', nameEn: 'Compulsory Mathematics' };
-    const electives = { ...math, id: 'zz-math-b', name: 'Toán học (B) - Tự chọn', nameEn: 'Elective Mathematics (B)', courses: [] };
-    const combinedMinimums = [{ ...base.combinedMinimums[0]!, name: 'Kiến thức tự chọn', groupIds: [electives.id] }];
-    const w = await render(CHANGES[0]!, degreeAudit({ ...base, groups: [coreMath, electives], combinedMinimums }));
+  it.each(['en', 'vi'] as const)('gives each group one hue on the ring, in its row and in the terms, and no hue to the row that adds groups together (%s)', async (lang) => {
+    const w = await render(CHANGES[0]!);
     useLocale().set(lang);
     await flushPromises();
-    const labels = lang === 'en'
-      ? ['Compulsory Mathematics', 'Elective Mathematics (B)', 'Kiến thức tự chọn']
-      : ['Toán học - Bắt buộc', 'Toán học (B) - Tự chọn', 'Kiến thức tự chọn'];
-    const ring = w.findAll('.db-key a');
-    const byTerm = w.findAll('.db-terms-key > [class^="g-"]');
-    expect(ring.map((item) => item.text())).toEqual(labels);
-    expect(byTerm.map((item) => item.text())).toEqual(labels);
-    const swatches = ring.map((item) => getComputedStyle(item.get('i').element).backgroundColor);
-    expect(new Set(swatches).size).toBe(labels.length);
-    expect(byTerm.map((item) => getComputedStyle(item.get('i').element).backgroundColor)).toEqual(swatches);
+    const hue = (el: Element) => getComputedStyle(el).getPropertyValue('--c');
+    const rows = w.findAll('[data-test="group"]');
+    expect(new Set(rows.map((row) => hue(row.element))).size).toBe(rows.length);
+    const together = w.get('[data-test="together"]').element;
+    expect(rows.map((row) => hue(row.element))).toContain(hue(together));
+    expect(w.find('[class*="extra-"]').exists()).toBe(false);
   });
 
-  it('shows Import transcript in By term only before the first transcript', async () => {
-    const withTranscript = await render(CHANGES[0]!);
-    expect(withTranscript.find('.db-terms-card a[href="/transcript"]').exists()).toBe(false);
-    withTranscript.unmount();
-    const withoutTranscript = await render(CHANGES[0]!, degreeAudit({ terms: [] }));
-    expect(withoutTranscript.find('.db-terms-card a[href="/transcript"]').exists()).toBe(true);
+  it('leads a student without a transcript to one first task', async () => {
+    const w = await render(CHANGES[0]!, degreeAudit({ terms: [] }), '[data-test="no-transcript"]');
+    expect(w.findAll('a, button').map((control) => control.attributes('href'))).toEqual(['/transcript']);
+  });
+
+  it.each([1101, 1200, 1320, 360])('shows the whole GPA line at %i px', async (width) => {
+    const base = auditWithChange(CHANGES[0]!);
+    const [first, second] = base.terms;
+    const third = { ...second!, term: { year: 2025, number: 2 as const } };
+    await page.viewport(width, HEIGHT);
+    const w = await render(CHANGES[0]!, degreeAudit({ terms: [first!, second!, third] }));
+    const line = w.get('.db-spark').element.getBoundingClientRect();
+    const card = w.get('[data-test="stats"]').element.getBoundingClientRect();
+    expect(line.width).toBeGreaterThan(0);
+    expect(line.left).toBeGreaterThanOrEqual(card.left);
+    expect(line.right).toBeLessThanOrEqual(card.right);
   });
 
   describe('keyboard focus on the terms', () => {

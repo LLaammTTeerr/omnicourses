@@ -7,6 +7,7 @@ import { NOT_STARTED } from '../onboarding/api.js';
 import { mockApi, status } from '../testing/fetch.js';
 import { setup } from '../testing/signed-in.js';
 import { statusRegionOf, statusRegions } from '../testing/status-region.js';
+import { chooseOption } from '../testing/select.js';
 import { course, degreeAudit, emptyAudit, GROUP_A } from './testing/fixtures.js';
 
 let wrapper: VueWrapper | undefined;
@@ -55,27 +56,50 @@ it('opens Grades from the degree audit and returns to the audit', async () => {
   expect(w.get('h1').text()).toBe('Degree audit');
 });
 
-it('uses recorded averages including zero and narrows attempts by recorded term', async () => {
+const sectionsOf = (w: VueWrapper) => w.findAll('[data-test="grade-term"]').map((row) => [row.get('th').text(), row.get('[data-test="grade-term-average"]').text()]);
+const codesOf = (w: VueWrapper) => w.findAll('[data-test="grade-course"] h3 .code').map((code) => code.text());
+const word = (text: string) => text.replace(/\s+/g, ' ');
+
+it('groups the courses by the term whose result counts, newest first, and filters by term', async () => {
   const { w } = await render();
-  const trend = w.findAll('[data-test="grade-term"]');
-  expect(trend.map((button) => button.get('span').text())).toEqual(['Term 1 2024–2025', 'Term 3 2024–2025', 'Term 1 2025–2026']);
-  expect(trend.map((button) => button.get('.trend-score').text())).toEqual(['7.75', '0', 'No average']);
-  expect(trend[1]!.get('.meter i').attributes('style')).toBe('width: 0%;');
-  expect(trend[2]!.find('.meter').exists()).toBe(false);
-  await trend[2]!.trigger('click');
-  expect(trend[2]!.attributes('aria-pressed')).toBe('true');
-  expect(w.get('[data-test="grade-term-filter"]').element).toHaveProperty('value', '2025-1');
-  expect(w.findAll('[data-test="grade-attempt"]')).toHaveLength(1);
-  expect(w.get('[data-test="grade-attempt"]').text()).toContain('In progress');
-  expect(w.find('[data-test="grade-failed"]').exists()).toBe(false);
-  await w.get('[data-test="grade-term-filter"]').setValue('2024-3');
-  const row = w.get('[data-test="grade-attempt"]');
-  expect(row.get('[data-test="grade-score"]').text()).toBe('0');
-  expect(row.get('[data-test="grade-failed"]').text()).toBe('Not passed');
-  await trend[1]!.trigger('click');
-  expect(trend[1]!.attributes('aria-pressed')).toBe('false');
-  expect(w.get('[data-test="grade-term-filter"]').element).toHaveProperty('value', '');
+  expect(sectionsOf(w)).toEqual([['Term 1 2024–2025', 'Average 7.75']]);
+  await chooseOption(w.get('[data-test="grade-term-filter"]'), 'Term 1 2025–2026');
+  expect(sectionsOf(w)).toEqual([['Term 1 2025–2026', '']]);
+  expect(w.get('[data-test="grade-result"]').text()).toBe('In progress');
+  await chooseOption(w.get('[data-test="grade-term-filter"]'), 'Term 3 2024–2025');
+  expect(sectionsOf(w)).toEqual([['Term 3 2024–2025', 'Average 0.00']]);
+  expect(w.get('[data-test="grade-result"]').text()).toBe('Failed 0.0');
+  await chooseOption(w.get('[data-test="grade-term-filter"]'), 'All terms');
   expect(w.findAll('[data-test="grade-course"]')).toHaveLength(3);
+});
+
+it('draws the averages as a line with a value at each point only from three terms with an average on', async () => {
+  const first = degreeAudit().terms[0]!;
+  const termsOf = (averages: (number | null)[]) => averages.map((average, i) => ({ ...first, term: { year: 2023 + i, number: 1 as const }, average }));
+  const two = await render(degreeAudit({ terms: termsOf([7, null, 8]) }));
+  expect(two.w.find('[data-test="grade-trend"]').exists()).toBe(false);
+  two.w.unmount();
+  const { w } = await render(degreeAudit({ terms: termsOf([7, 0, 8.25]) }));
+  const points = w.findAll('[data-test="grade-point"]').map((point) => point.text());
+  expect(points).toHaveLength(3);
+  for (const [i, value] of ['7.00', '0.00', '8.25'].entries()) expect(points[i]).toContain(value);
+});
+
+it('sorts by a column, says so with aria-sort, turns around, and goes back to the terms', async () => {
+  const { w } = await render(degreeAudit());
+  const button = w.get('[data-test="sort-grade"]');
+  const header = () => button.element.closest('th')!.getAttribute('aria-sort');
+  expect(header()).toBe('none');
+  await button.trigger('click');
+  expect([header(), codesOf(w)[0], w.find('[data-test="grade-term"]').exists()]).toEqual(['descending', 'ZZ201', false]);
+  await button.trigger('click');
+  expect([header(), codesOf(w)[0]]).toEqual(['ascending', 'ZZ201']);
+  await button.trigger('click');
+  expect([header(), w.find('[data-test="grade-term"]').exists()]).toEqual(['none', true]);
+  await w.get('[data-test="sort-credits"]').trigger('click');
+  expect(codesOf(w).at(-1)).toBe('ZZ090');
+  await w.get('[data-test="sort-course"]').trigger('click');
+  expect(codesOf(w)).toEqual(['ZZ090', 'ZZ101', 'ZZ201']);
 });
 
 it('exposes one heading for each course, including a retaken course with collapsed attempts', async () => {
@@ -97,17 +121,16 @@ it('matches names and codes, and exposes every returned attempt including multip
   const details = course.get('details');
   expect(details.attributes('open')).toBeUndefined();
   expect(details.get('summary').text()).toContain('4 attempts');
-  expect(details.get('summary').text()).toContain('Includes a failed attempt');
   const rows = course.findAll('[data-test="grade-attempt"]');
   expect(rows).toHaveLength(4);
-  expect(rows.map((row) => row.get('[data-test="grade-score"]').text())).toEqual(['8', '4', '0', '—']);
+  expect(rows.map((row) => word(row.get('.outcome').text()))).toEqual(['Passed 8.0', 'Failed 4.0', 'Failed 0.0', 'In progress']);
   await search.setValue('zz101');
-  expect(w.get('[data-test="grade-attempt"]').text()).toContain('Exempt');
+  expect(w.get('[data-test="grade-result"]').text()).toBe('Exempt');
   await search.setValue('zz090');
-  expect(w.get('[data-test="grade-attempt"]').text()).toContain('Passed');
+  expect(w.get('[data-test="grade-result"]').text()).toBe('Passed');
   await search.setValue('zz999');
   const empty = w.get('[data-test="grade-empty"]');
-  expect(empty.text()).toBe('No courses match your filters.');
+  expect(empty.text()).toBe('No courses found');
   expect(regions).toContain(statusRegionOf(empty));
   expect(w.find('[data-test="grade-course"]').exists()).toBe(false);
 });
@@ -117,7 +140,7 @@ it('says on the course that the worse of two attempts in one term counts, as the
   const warning = { code: 'same_term_attempts' as const, courseCode: counted!.code, message: '', transcriptCredits: null, curriculumCredits: null };
   const { w } = await render(degreeAudit({ warnings: [warning] }));
   const card = (code: string) => w.findAll('[data-test="grade-course"]').find((item) => item.get('.code').text() === code)!;
-  const note = 'several attempts finished in the same term; the worse result counts.';
+  const note = 'taken more than once in one term; the lower result counts.';
   expect(card(counted!.code).text()).toContain(note);
   expect(card(other!.code).text()).not.toContain(note);
 });
@@ -150,12 +173,10 @@ it('renders non-graded failed attempts with a missing score and matches alternat
   );
   await w.get('[data-test="grade-search"]').setValue('renamed');
   const course = w.get('[data-test="grade-course"]');
-  expect(course.get('summary').text()).toContain('Includes a failed attempt');
   const attempts = course.findAll('[data-test="grade-attempt"]');
   expect(attempts).toHaveLength(2);
   expect(attempts[1]!.text()).toContain('Renamed course ZZ201');
-  expect(attempts[1]!.get('[data-test="grade-failed"]').text()).toBe('Not passed');
-  expect(attempts[1]!.get('[data-test="grade-score"]').text()).toBe('—');
+  expect(attempts[1]!.get('.outcome').text()).toBe('Failed');
 });
 
 it('reuses the transcript, onboarding, curriculum, and retry guidance when grades are unavailable', async () => {
@@ -178,8 +199,8 @@ it('reuses the transcript, onboarding, curriculum, and retry guidance when grade
     }
     return Response.json(degreeAudit());
   });
-  expect(retried.w.get('[data-test="load-failed"]').text()).toContain('The degree audit could not be loaded.');
-  await retried.w.get('[data-test="load-failed"] button').trigger('click');
+  expect(retried.w.get('.load-failed').text()).toContain('Could not load your degree audit.');
+  await retried.w.get('.load-failed button').trigger('click');
   await flushPromises();
   expect(document.activeElement).toBe(retried.w.get('h1').element);
   expect(retried.w.findAll('[data-test="grade-term"]')).toHaveLength(1);

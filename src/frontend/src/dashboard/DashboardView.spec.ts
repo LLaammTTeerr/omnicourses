@@ -132,7 +132,7 @@ describe('DashboardView (F3, UC-03)', () => {
     mockApi(routes(dashboardAudit()));
     const app = await setup('/dashboard');
     wrapper = mount(DashboardView, { global: { plugins: [app.pinia, app.router] }, attachTo: document.body });
-    expect(wrapper.get('[data-test="loading"]').attributes('aria-busy')).toBe('true');
+    expect(wrapper.get('.load-swap').attributes('aria-busy')).toBe('true');
     await flushPromises();
     const w = wrapper;
     expect(w.find('[aria-busy="true"]').exists()).toBe(false);
@@ -159,18 +159,22 @@ describe('DashboardView (F3, UC-03)', () => {
     expect(w.findAll('[data-test="who"] > span:not(.sep)').map((s) => s.text())).toEqual([user().displayName, '24CTT0']);
   });
 
-  it('shows one row per minimum, with a group that has no minimum of its own only inside its combined row', async () => {
+  it('shows one row per group, and the combined minimum once, under the groups it spans', async () => {
     const { w } = await render();
     const rows = Object.fromEntries(w.findAll('[data-test="group"]').map((g) => [g.attributes('data-group'), g]));
-    expect(Object.keys(rows).sort()).toEqual([COMBINED, GROUP_A, GROUP_MATH].sort());
+    expect(Object.keys(rows).sort()).toEqual([GROUP_A, GROUP_C, GROUP_MATH].sort());
     expect(rows[GROUP_A]!.get('[data-test="group-credits"]').text()).toBe('4/8');
     expect(rows[GROUP_MATH]!.get('[data-test="group-credits"]').text()).toBe('4/4');
-    expect(rows[COMBINED]!.get('[data-test="group-credits"]').text()).toBe('0/12');
+    expect(rows[GROUP_C]!.get('[data-test="group-credits"]').text()).toBe('0 TC');
+    const together = w.get('[data-test="together"]');
+    expect(together.attributes('data-group')).toBe(COMBINED);
+    expect(together.get('[data-test="group-credits"]').text()).toBe('0/12');
+    expect(together.element.parentElement).toBe(rows[GROUP_C]!.element.parentElement);
     expect(rows[GROUP_A]!.text()).not.toContain('Chưa đạt');
     expect(rows[GROUP_A]!.get('.db-sec:has(.chip.bad)').text()).toContain('Học kỳ 1, 2027–28');
     expect(rows[GROUP_A]!.get('.chip.bad').text()).toBe('Học lại');
-    expect(rows[COMBINED]!.text()).toContain('Tự chọn chưa chọn môn');
-    expect(rows[COMBINED]!.text()).toContain('ZZ414');
+    expect(rows[GROUP_C]!.text()).toContain('Môn tự chọn, chưa chọn');
+    expect(rows[GROUP_C]!.text()).toContain('ZZ414');
   });
 
   it('opens a group spoiler and keeps it open', async () => {
@@ -181,13 +185,13 @@ describe('DashboardView (F3, UC-03)', () => {
     expect((w.get(`[data-group="${GROUP_A}"]`).element as HTMLDetailsElement).open).toBe(true);
   });
 
-  it('focuses a group in the donut, the key and the list when an arc is hovered, with a tooltip', async () => {
+  it('focuses a group in the donut and the list when an arc is hovered, with a tooltip', async () => {
     const { w } = await render();
     const arc = w.get(`.arc[data-g="${GROUP_A}"] path`);
     await arc.trigger('pointermove');
     expect(w.get('[data-test="donut"]').classes()).toContain('focus');
     expect(w.get(`.arc[data-g="${GROUP_A}"]`).classes()).toContain('on');
-    expect(w.get(`.db-key [data-g="${GROUP_A}"]`).classes()).toContain('on');
+    expect(w.get(`.db-g[data-g="${GROUP_A}"]`).classes()).toContain('on');
     const tip = document.querySelector('.db-tip')!;
     expect(tip.classList.contains('show')).toBe(true);
     expect(tip.textContent).toContain('Kiến thức Computer Science (A): bắt buộc');
@@ -202,7 +206,10 @@ describe('DashboardView (F3, UC-03)', () => {
     const { w } = await render();
     const links = w.findAll('[data-test="terms"] .db-term:not(.grad)');
     expect(links.map((link) => link.classes('now'))).toContain(true);
-    for (const link of links) expect(link.attributes('aria-label')).toContain(link.get('.lb').text());
+    for (const link of links) {
+      expect(link.attributes('aria-label')).toBeUndefined();
+      expect(link.text()).toContain(`${link.get('.lb').text()} ${link.get('.amount').text()}`);
+    }
   });
 
   it('steps back to a past term and shows the audit as of that term, then returns with the arrow key', async () => {
@@ -214,7 +221,7 @@ describe('DashboardView (F3, UC-03)', () => {
     expect(w.get('.dashboard-page').classes()).toContain('db-past');
     expect(text(w, 'term-label')).toBe('HK1 24–25');
     expect(w.get('#db-term-title').text()).toBe('Học kỳ 1, 2024–25');
-    expect(text(w, 'term-gpa')).toBe('7,75/10ĐTB học kỳ');
+    expect(text(w, 'term-gpa')).toBe('ĐTB học kỳ7,75/10');
     expect(text(w, 'attention')).toContain('Tổng kết học kỳ');
     expect(text(w, 'term-card')).toContain('4,5');
     expect(text(w, 'term-cumulative')).toBe('8,00 · Giỏi');
@@ -250,7 +257,7 @@ describe('DashboardView (F3, UC-03)', () => {
     const options = w.findAll('[role="option"]');
     expect(options.map((o) => o.get('b').text())).toEqual(['HK1 26–27', 'HK1 24–25']);
     expect(options[0]!.attributes('aria-selected')).toBe('true');
-    expect(options[1]!.text()).toContain(`${PAST_TOWARD_TOTAL} TC`);
+    expect(options[1]!.text()).toContain('9 TC');
     expect(document.activeElement).toBe(options[0]!.element);
     await w.get('#db-tpick').trigger('keydown', { key: 'ArrowDown' });
     expect(text(w, 'term-label')).toContain('xem trước');
@@ -266,15 +273,18 @@ describe('DashboardView (F3, UC-03)', () => {
   });
 
   it('previews a past term while a point of the GPA line is hovered, and keeps it on click', async () => {
-    const { w } = await render();
+    const audit = dashboardAudit();
+    const [first, live] = audit.terms;
+    const later = [2, 3].map((number) => ({ ...first!, term: { year: 2024, number: number as 2 | 3 } }));
+    const { w } = await render({ ...audit, terms: [first!, ...later, live!] });
     const dot = w.get('.db-spark [data-hi="0"]');
     await dot.trigger('mouseover');
     expect(w.get('.dashboard-page').classes()).toContain('db-past');
-    await w.get('[data-test="row1"]').trigger('mouseleave');
+    await w.get('[data-test="stats"]').trigger('mouseleave');
     await wait(150);
     expect(w.get('.dashboard-page').classes()).not.toContain('db-past');
     await dot.trigger('click');
-    await w.get('[data-test="row1"]').trigger('mouseleave');
+    await w.get('[data-test="stats"]').trigger('mouseleave');
     await wait(150);
     expect(w.get('.dashboard-page').classes()).toContain('db-past');
   });
@@ -283,17 +293,43 @@ describe('DashboardView (F3, UC-03)', () => {
     const { w } = await render();
     const items = w.findAll('[data-test="attention"] a');
     expect(items.map((a) => a.get('b').text())).toEqual([
-      '2 vi phạm trong lộ trình',
-      'Ngoại ngữ: chưa kiểm tra',
-      '4 TC tự chọn chưa chọn môn',
+      'Sửa lỗi trong lộ trình',
+      'Kiểm tra chứng chỉ ngoại ngữ',
+      'Chọn môn tự chọn',
       expect.any(String),
     ]);
+    expect(items.map((a) => a.find('.chip').exists() ? a.get('.chip').text() : null)).toEqual(['2', null, '4 TC', null]);
     expect(items[0]!.attributes('href')).toBe(`/plans/${PLAN_ID}`);
     expect(items[1]!.attributes('href')).toBe('/audit#graduation');
     expect(items[3]!.attributes('href')).toBe('/audit');
   });
 
-  it('has no conduct score, which the school does not share (Lâm 1A), and says the app does not know the certificate', async () => {
+  it('puts a failed course the plan does not hold first, with its grade and a way to plan it', async () => {
+    const { w } = await render(dashboardAudit(), { [`GET /plans/${PLAN_ID}`]: { ...plan, terms: [] } });
+    const first = w.get('[data-test="attention"] a');
+    expect([first.get('b').text(), first.get('.chip.bad').text(), first.attributes('href')]).toEqual(['Học phần thử ZZ202: chưa đạt', '4,5', `/plans/${PLAN_ID}`]);
+  });
+
+  it('leads a student without a transcript to the one first task, with nothing else on the page', async () => {
+    const { w } = await render({ ...dashboardAudit(), terms: [] });
+    const links = w.findAll('a, button').map((control) => control.attributes('href') ?? control.text());
+    expect(links).toEqual(['/transcript']);
+    expect(w.find('[data-test="group"]').exists()).toBe(false);
+  });
+
+  it('lists the compulsory courses missing from the plan, with one button to add them', async () => {
+    const { w } = await render(dashboardAudit(), { [`GET /plans/${PLAN_ID}`]: { ...plan, terms: [] } });
+    const group = w.get(`[data-group="${GROUP_A}"]`);
+    expect(group.get('[data-test="add-to-plan"]').attributes('href')).toBe(`/plans/${PLAN_ID}`);
+    expect(group.text()).toContain('Chưa có trong lộ trình4 tín chỉ');
+  });
+
+  it('draws the GPA line only from three terms on', async () => {
+    const { w } = await render();
+    expect(w.find('.db-spark').exists()).toBe(false);
+  });
+
+  it('has no conduct score, which the school does not share (Lâm 1A), and asks the student to check the certificate the app does not know', async () => {
     const { w } = await render();
     expect(w.find('[data-test="conduct"]').exists()).toBe(false);
     expect(w.text()).not.toContain('Điểm rèn luyện');
@@ -303,22 +339,21 @@ describe('DashboardView (F3, UC-03)', () => {
     await w.get('[data-test="next-term"]').trigger('click');
     useLocale().set('en');
     await flushPromises();
-    expect(text(w, 'attention')).toContain('Language: not checked');
-    expect(text(w, 'attention')).toContain("App doesn't know your certificate");
+    expect(text(w, 'attention')).toContain('Check your language certificate');
   });
 
   it('shows the onboarding graduation target and its calendar end month', async () => {
     const { w } = await render();
-    expect(text(w, 'target-graduation')).toBe('HK2 2028–29Mục tiêu tốt nghiệp06/2029');
+    expect(text(w, 'target-graduation')).toBe('Mục tiêu tốt nghiệpHK2 2028–2906/2029');
     useLocale().set('en');
     await flushPromises();
-    expect(text(w, 'target-graduation')).toBe('T2 2028–29Target graduation06/2029');
+    expect(text(w, 'target-graduation')).toBe('Target graduationT2 2028–2906/2029');
     expect(w.get('[data-test="credits-remaining"] + small').text()).toBe('cr');
   });
 
   it.each([
-    ['advanced', 'HK3 2028–29Mục tiêu tốt nghiệp', 'T3 2028–29Target graduation', 'Học kỳ 3, 2028–29'],
-    ['standard', 'Hè 2028–29Mục tiêu tốt nghiệp', 'Summer 2028–29Target graduation', 'Học kỳ hè, 2028–29'],
+    ['advanced', 'Mục tiêu tốt nghiệpHK3 2028–29', 'Target graduationT3 2028–29', 'Học kỳ 3, 2028–29'],
+    ['standard', 'Mục tiêu tốt nghiệpHè 2028–29', 'Target graduationSummer 2028–29', 'Học kỳ hè, 2028–29'],
   ] as const)('names a term 3 target by the term kind of a %s program (#425)', async (trainingType, vi, en, title) => {
     const target = { 'GET /users/me/onboarding': { ...NOT_STARTED, targetGraduationTerm: { year: 2028, number: 3 } } };
     const { w } = await render({ ...dashboardAudit(), trainingType }, target);
@@ -331,7 +366,7 @@ describe('DashboardView (F3, UC-03)', () => {
 
   it('hides the graduation target when onboarding has no target even if a plan exists', async () => {
     const { w } = await render(dashboardAudit(), { 'GET /users/me/onboarding': NOT_STARTED });
-    expect(w.get('[data-test="row1"]').findAll('.db-stat')).toHaveLength(1);
+    expect(w.find('[data-test="target-graduation"]').exists()).toBe(false);
     expect(text(w, 'gpa-accumulated-average')).toBe('8,00/10');
   });
 
@@ -361,7 +396,7 @@ describe('DashboardView (F3, UC-03)', () => {
       groups: audit.groups.map((group) => group.id === GROUP_A ? { ...group, remainingCredits: null } : group),
     });
     expect(text(w, 'credits-remaining')).toBe('—');
-    expect(w.get(`[data-group="${GROUP_A}"] .db-bar`).attributes('aria-label')).toContain('còn lại —');
+    expect(w.get(`[data-group="${GROUP_A}"]  [role="progressbar"]`).attributes('aria-valuetext')).toContain('còn lại —');
     const arc = w.get(`.arc[data-g="${GROUP_A}"] path`);
     await arc.trigger('pointermove');
     expect(document.querySelector('.db-tip')?.textContent).toContain('Còn lại—');
@@ -405,7 +440,7 @@ describe('DashboardView (F3, UC-03)', () => {
     });
     expect(text(w, 'credits-toward-total')).toBe('8');
     expect(w.findAll('[data-test="group"]')).toHaveLength(3);
-    expect(text(w, 'target-graduation')).toBe('HK2 2028–29Mục tiêu tốt nghiệp');
+    expect(text(w, 'target-graduation')).toBe('Mục tiêu tốt nghiệpHK2 2028–29');
   });
 
   it('plays the intro once per browser session', async () => {

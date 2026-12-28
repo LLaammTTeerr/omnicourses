@@ -17,7 +17,7 @@ function groupsWiderThanTheScreen(): string[] {
   const screen = document.documentElement.clientWidth;
   return [...document.querySelectorAll<HTMLElement>('[data-test="group"]')]
     .filter((group) => [...group.children].some((part) => part.getBoundingClientRect().right > screen))
-    .map((group) => group.querySelector('h2')?.textContent ?? '');
+    .map((group) => group.querySelector('h3')?.textContent ?? '');
 }
 
 it.each(['vi', 'en'] as const)('fits every requirement group on a 360 px phone screen in %s', async (lang) => {

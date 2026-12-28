@@ -1,5 +1,5 @@
 import { mount, type VueWrapper } from '@vue/test-utils';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { RouterView } from 'vue-router';
 import { CURRICULUM } from '../plans/testing/fixtures.js';
@@ -24,6 +24,9 @@ const rendered = { timeout: FULL_TRANSCRIPT_RENDER_MS };
 const LONG_TRANSCRIPT_ROWS = 100;
 const REMOVED_ROW = 79;
 const SHORT_TRANSCRIPT_ROWS = 5;
+const DESKTOP = 1280;
+const PHONE = 360;
+const HEIGHT = 800;
 
 async function holdEnterOn(el: Element): Promise<void> {
   (el as HTMLElement).focus();
@@ -32,6 +35,8 @@ async function holdEnterOn(el: Element): Promise<void> {
 
 describe('TranscriptView in a real browser: where focus goes when the pressed control goes away (APG dialog pattern, note 2)', () => {
   let wrapper: VueWrapper | undefined;
+
+  beforeEach(() => page.viewport(DESKTOP, HEIGHT));
 
   async function render(rows: TranscriptRow[], routes: Record<string, unknown> = {}): Promise<VueWrapper> {
     mockApi({ 'GET /users/me/transcript': { rows }, 'GET /programs/APCS/curricula/2024': CURRICULUM, ...routes });
@@ -46,6 +51,26 @@ describe('TranscriptView in a real browser: where focus goes when the pressed co
     await pressEnterOn(w.get('[data-test="cancel-edits"]').element);
     await expect.poll(() => w.find('[data-test="cancel-edits"]').exists(), rendered).toBe(false);
   }
+
+  it('shows one line for each course on a phone, and the whole form only for the course the student opens', async () => {
+    await page.viewport(PHONE, HEIGHT);
+    const w = await render(FULL_TRANSCRIPT.slice(0, SHORT_TRANSCRIPT_ROWS));
+    const codeShown = (i: number) => w.get(`[data-test="row-${i}"] .code-input`).element.getBoundingClientRect().height > 0;
+    const line = w.get('[data-test="edit-0"]').element as HTMLElement;
+    expect([codeShown(0), codeShown(1), line.offsetHeight > 0]).toEqual([false, false, true]);
+    await pressEnterOn(line);
+    await expect.poll(() => codeShown(0)).toBe(true);
+    expect(document.activeElement).toBe(w.get('[data-test="row-0"] .code-input').element);
+    expect(codeShown(1)).toBe(false);
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(PHONE);
+  });
+
+  it('keeps every column of the table on the screen on a desktop', async () => {
+    const w = await render(FULL_TRANSCRIPT.slice(0, SHORT_TRANSCRIPT_ROWS));
+    const frame = w.get('.table-wrap').element;
+    expect(frame.scrollWidth).toBeLessThanOrEqual(frame.clientWidth);
+    expect((w.get('[data-test="edit-0"]').element as HTMLElement).offsetHeight).toBe(0);
+  });
 
   it('keeps the page where it is when a row far down is removed, and focuses the row that takes its place', async () => {
     const w = await render(FULL_TRANSCRIPT.slice(0, LONG_TRANSCRIPT_ROWS));
