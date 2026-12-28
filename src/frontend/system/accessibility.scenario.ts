@@ -369,9 +369,9 @@ test('student screens', async ({ page }) => {
     PLAN_LIST,
     { name: 'plan editor', url: planUrl, ready: byTestId('share-plan') },
     { name: 'plan share dialog', url: planUrl, ready: byTestId('share-plan'), open: opens('share-plan') },
-    { name: 'plan generator', url: '/plans/generate', ready: generator },
-    { name: 'plan generator preview', url: '/plans/generate', ready: generator, open: generate },
-    { name: 'plan generator save dialog', url: '/plans/generate', ready: generator, open: async (p) => {
+    { name: 'plan generator', url: '/plans/new', ready: generator },
+    { name: 'plan generator preview', url: '/plans/new', ready: generator, open: generate },
+    { name: 'plan generator save dialog', url: '/plans/new', ready: generator, open: async (p) => {
       await generate(p);
       await p.getByRole('button', { name: 'Save plan', exact: true }).click();
       await shows(dialog(p));

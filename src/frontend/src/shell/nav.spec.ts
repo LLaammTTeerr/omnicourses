@@ -30,7 +30,7 @@ describe('navigation', () => {
   });
 
   it('lists the pages in route order, and the phone tabs in their own order', () => {
-    expect(NAV.map((item) => item.route)).toEqual(['dashboard', 'calendar', 'notifications', 'audit', 'transcript', 'explorer', 'plans', 'plan-generate', 'advisor', 'guides', 'settings', 'admin']);
+    expect(NAV.map((item) => item.route)).toEqual(['dashboard', 'calendar', 'notifications', 'audit', 'transcript', 'explorer', 'plans', 'advisor', 'guides', 'settings', 'admin']);
     expect(PHONE_TABS.map((item) => item.route)).toEqual(['dashboard', 'plans', 'audit', 'explorer']);
     expect(PUBLIC_NAV.map((item) => item.route)).toEqual(['guides']);
   });
@@ -44,7 +44,6 @@ describe('navigation', () => {
       { route: 'transcript', sidebar: true, icon: 'file' },
       { route: 'explorer', sidebar: true, icon: 'graph' },
       { route: 'plans', sidebar: true, icon: 'columns' },
-      { route: 'plan-generate', sidebar: true, icon: 'flag' },
       { route: 'advisor', sidebar: true, icon: 'chat' },
       { route: 'guides', sidebar: true, icon: 'book' },
       { route: 'settings', sidebar: undefined, icon: 'sliders' },
@@ -62,7 +61,7 @@ describe('navigation', () => {
     expect(NAV.filter((item) => item.grant).map((item) => item.route)).toEqual(['admin']);
     expect(listed(NAV, false).map((item) => item.route)).not.toContain('admin');
     expect(listed(NAV, true).map((item) => item.route)).toEqual(NAV.map((item) => item.route));
-    expect(listed(PHONE_MORE, false).map((item) => item.route)).toEqual(['calendar', 'notifications', 'transcript', 'plan-generate', 'advisor', 'guides', 'settings']);
+    expect(listed(PHONE_MORE, false).map((item) => item.route)).toEqual(['calendar', 'notifications', 'transcript', 'advisor', 'guides', 'settings']);
     expect(listed(PHONE_MORE, true).at(-1)!.route).toBe('admin');
     expect(record('admin')!.meta.auth).toBe('required');
   });

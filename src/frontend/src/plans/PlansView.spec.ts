@@ -7,6 +7,7 @@ import { useToast } from '../shell/toast.js';
 import { closeNatively, hung, mockApi, sentBody, status, callsOf as calls } from '../testing/fetch.js';
 import { setup } from '../testing/signed-in.js';
 import { statusRegionOf, statusRegions } from '../testing/status-region.js';
+import { nameTypedForGenerator } from './actions.js';
 import { listItem, OTHER_ID, PLAN_ID, plan, report } from './testing/fixtures.js';
 
 let wrapper: VueWrapper | undefined;
@@ -62,10 +63,29 @@ describe('PlansView (F5, UC-05 A6)', () => {
     expect(w.get('[data-test="empty"]').text()).toContain('Chưa có lộ trình nào');
     expect(w.findAll('[data-test="new-plan"]')).toHaveLength(1);
     expect(w.findAll('[data-test="generate-plan"]')).toHaveLength(1);
-    expect(w.get('[data-test="empty"] [data-test="generate-plan"]').attributes('href')).toBe('/plans/generate');
+    expect(w.get('[data-test="empty"] [data-test="generate-plan"]').attributes('href')).toBe('/plans/new');
     await w.get('[data-test="empty"] [data-test="new-plan"]').trigger('click');
     await flushPromises();
     expect(w.get('dialog[open] h2').text()).toBe('Tạo lộ trình');
+  });
+
+  it('offers the generator inside New plan, and carries the typed name to it', async () => {
+    const { w } = await render();
+    expect(w.find('[data-test="generate-plan"]').exists()).toBe(false);
+    await w.get('[data-test="new-plan"]').trigger('click');
+    await flushPromises();
+    await w.get('dialog[open] input').setValue(' Học vượt thử ');
+    await w.get('dialog[open] [data-test="generate-plan"]').trigger('click');
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('plan-generate'));
+    expect(nameTypedForGenerator(router)).toBe('Học vượt thử');
+    await flushPromises();
+  });
+
+  it('does not offer the generator when a plan is only renamed', async () => {
+    const { w } = await render();
+    await card(w, 0).get('[data-test="rename"]').trigger('click');
+    await flushPromises();
+    expect(w.get('dialog[open]').find('[data-test="generate-plan"]').exists()).toBe(false);
   });
 
   it('offers a new plan on the cohort the API knows, not on the copy a reload starts from', async () => {
