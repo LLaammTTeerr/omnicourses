@@ -52,8 +52,9 @@ async function signIn(email: string, password: string): Promise<void> {
 const VISIBLE_MOVE_PX = 0.5;
 const CLOSE_TO_THE_BUTTON_PX = 24;
 type Places = Map<Element, number>;
+const motionEnded = () => Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => undefined)));
 async function places(): Promise<Places> {
-  await Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => undefined)));
+  await motionEnded();
   const parts = [...document.querySelectorAll('h1, label, input, form button[type="submit"], .auth-other')];
   return new Map(parts.map((part) => [part, part.getBoundingClientRect().top + window.scrollY]));
 }
@@ -201,6 +202,7 @@ describe('signing in (UC-01)', () => {
     await open('/sign-up', {});
     await page.getByRole('button', { name: AUTH_MESSAGES.vi.signUp }).click();
     await expect.element(page.getByText(AUTH_MESSAGES.vi.consentRequired)).toBeVisible();
+    await motionEnded();
     const leftOf = (id: string) => document.getElementById(id)!.getBoundingClientRect().left;
     expect(leftOf('sign-up-consent-error')).toBe(leftOf('sign-up-consent-detail'));
   });

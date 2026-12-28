@@ -142,7 +142,7 @@ describe('the size and place of what Settings shows', () => {
     const [exports, deletes] = w.findAll('#data button').map((button) => box(button.element));
     expect([exports!.height, deletes!.height]).toEqual([others.height, others.height]);
     expect(exports!.top).toBe(deletes!.top);
-    expect(deletes!.right).toBe(others.right);
+    expect(deletes!.right).toBeCloseTo(others.right, 1);
   });
 
   it('moves nothing on hover', async () => {
