@@ -200,5 +200,5 @@ async function focusOnceShown(target: () => HTMLElement | null): Promise<void> {
 .choices { display: grid; gap: 12px; }
 .under-check { margin: 4px 0 0 28px; }
 .stop { margin-right: auto; }
-@media (max-width: 520px) { .url-row { flex-direction: column; } .acts > * { flex: 1 1 100%; } .acts .primary { order: -1; } .stop { margin-right: 0; order: 3; } }
+@media (max-width: 520px) { .url-row { flex-direction: column; } .acts > * { flex: 1 1 100%; } .stop { margin-right: 0; } }
 </style>
