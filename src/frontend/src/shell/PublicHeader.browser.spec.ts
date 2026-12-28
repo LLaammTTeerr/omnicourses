@@ -1,0 +1,76 @@
+import { mount } from '@vue/test-utils';
+import { createPinia } from 'pinia';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
+import { createMemoryHistory } from 'vue-router';
+import { LANG_STORAGE_KEY } from '../locale.js';
+import { createAppRouter } from '../router.js';
+import '../scale.css';
+import '../styles.css';
+import PublicHeader from './PublicHeader.vue';
+
+const DESKTOP_WIDTH = 1280;
+const PHONE_WIDTH = 360;
+const VIEWPORT_HEIGHT = 800;
+const ONE_ROW_MAX_PX = 64;
+
+describe('the header of the public pages', () => {
+  let host: HTMLDivElement;
+
+  beforeEach(async () => {
+    localStorage.setItem(LANG_STORAGE_KEY, 'en');
+    host = document.createElement('div');
+    document.body.append(host);
+  });
+  afterEach(async () => {
+    host.remove();
+    localStorage.clear();
+    await page.viewport(DESKTOP_WIDTH, VIEWPORT_HEIGHT);
+  });
+
+  async function open(width: number) {
+    await page.viewport(width, VIEWPORT_HEIGHT);
+    const router = createAppRouter(createMemoryHistory());
+    await router.push('/sign-in');
+    mount(PublicHeader, { attachTo: host, global: { plugins: [createPinia(), router] } });
+    return router;
+  }
+  const guides = () => page.getByRole('link', { name: 'Guides', exact: true });
+  const menu = () => page.getByRole('button', { name: 'Menu', exact: true });
+
+  it('fits one row on a phone, with the product name, sign-in and a menu', async () => {
+    await open(PHONE_WIDTH);
+    await expect.element(page.getByText('OmniCourse', { exact: true })).toBeVisible();
+    await expect.element(page.getByRole('link', { name: 'Sign in', exact: true })).toBeVisible();
+    expect(host.querySelector('.pub-head')!.getBoundingClientRect().height).toBeLessThanOrEqual(ONE_ROW_MAX_PX);
+    await expect.element(guides()).not.toBeInTheDocument();
+  });
+
+  it('opens the menu, and closes it on Escape with focus back, on a tap outside and on a new page', async () => {
+    const router = await open(PHONE_WIDTH);
+    await menu().click();
+    await expect.element(menu()).toHaveAttribute('aria-expanded', 'true');
+    await expect.element(guides()).toBeVisible();
+    await expect.element(page.getByRole('button', { name: 'Dark theme' })).toBeVisible();
+    await expect.element(page.getByRole('button', { name: 'Tiếng Việt' })).toBeVisible();
+
+    await userEvent.keyboard('{Escape}');
+    await expect.element(guides()).not.toBeInTheDocument();
+    await expect.element(menu()).toHaveFocus();
+
+    await menu().click();
+    document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    await expect.element(menu()).toHaveAttribute('aria-expanded', 'false');
+
+    await menu().click();
+    await router.push('/guides');
+    await expect.element(menu()).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('shows every link on a desktop, with no menu button', async () => {
+    await open(DESKTOP_WIDTH);
+    await expect.element(guides()).toBeVisible();
+    await expect.element(page.getByRole('link', { name: 'Create account', exact: true })).toBeVisible();
+    await expect.element(menu()).not.toBeInTheDocument();
+  });
+});
