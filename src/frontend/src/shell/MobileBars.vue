@@ -115,7 +115,7 @@ onBeforeUnmount(() => document.removeEventListener('keyup', liftTabbedControl));
     background: var(--surface-3); color: var(--ink); font-weight: 600; font-size: var(--fs-sm); text-decoration: none;
   }
   .tabbar {
-    display: grid; grid-template-columns: repeat(var(--tabs), auto); position: fixed; left: max(10px, var(--safe-left)); right: max(10px, var(--safe-right));
+    container-type: inline-size; display: grid; grid-template-columns: repeat(var(--tabs), auto); position: fixed; left: max(10px, var(--safe-left)); right: max(10px, var(--safe-right));
     bottom: var(--tabbar-offset); z-index: 50;
     background: var(--surface); border: 1px solid var(--edge); border-radius: var(--r); box-shadow: var(--shadow-lg); padding: 6px;
   }
@@ -129,6 +129,9 @@ onBeforeUnmount(() => document.removeEventListener('keyup', liftTabbedControl));
   .tabbar { padding-inline: 4px; }
   .tabbar :is(a, button) { font-weight: 500; }
   .mobile-top :deep(.brand .name) { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
+}
+@container (max-width: 16.5rem) {
+  .tabbar :not([aria-current='page']) > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 .more-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .more-list a { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: var(--r-sm); text-decoration: none; color: var(--ink); font-weight: 600; line-height: var(--label-line); }
