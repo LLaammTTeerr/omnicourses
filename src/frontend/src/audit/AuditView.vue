@@ -10,7 +10,7 @@ import type { GroupId } from '../groups.js';
 import { useLocale, useMessages } from '../locale.js';
 import { usePageTitle } from '../page-title.js';
 import Icon from '../shell/Icon.vue';
-import type { CombinedMinimumCoverage, CourseCoverage, GroupCoverage } from './api.js';
+import type { CombinedMinimumCoverage, CourseCoverage, DegreeAudit, GroupCoverage } from './api.js';
 import AuditBasis from './AuditBasis.vue';
 import AuditCourseDrawer from './AuditCourseDrawer.vue';
 import AuditCoverage from './AuditCoverage.vue';
@@ -19,7 +19,7 @@ import AuditGroup from './AuditGroup.vue';
 import AuditTerms from './AuditTerms.vue';
 import CourseOutcome from './CourseOutcome.vue';
 import { AUDIT_MESSAGES } from './messages.js';
-import { conditionLabel, coursesOf, formatAverage, groupBlocks, passedByGroup, pendingNote, unfinishedOptions, useAudit, withoutOwnRow } from './present.js';
+import { conditionLabel, coursesOf, formatAverage, groupBlocks, groupName, passedByGroup, pendingNote, unfinishedOptions, useAudit, withoutOwnRow } from './present.js';
 
 const locale = useLocale();
 const m = useMessages(AUDIT_MESSAGES);
@@ -56,6 +56,13 @@ const conditions = computed(() => {
   const { unmet, met } = a.graduation;
   return { unmet: withoutOwnRow(a, unmet), met: withoutOwnRow(a, met) };
 });
+const IN_PROGRESS_PART = 'in-progress';
+const hoveredPart = ref<string | null>(null);
+const litGroup = computed(() => (hoveredPart.value === IN_PROGRESS_PART ? null : hoveredPart.value));
+const creditParts = (audit: DegreeAudit): BarSegment[] => [
+  ...passedByGroup(audit).map((part) => ({ ...part, text: `${groupName(audit, part.key, locale.lang) ?? m.value.creditsTitle} · ${m.value.creditsShort(part.value)}` })),
+  { key: IN_PROGRESS_PART, value: audit.credits.inProgressTowardTotal, tone: 'planned', text: m.value.inProgress(audit.credits.inProgressTowardTotal) },
+];
 const togetherBar = (combined: CombinedMinimumCoverage): BarSegment[] => [
   { key: 'passed', value: combined.credits, tone: 'neutral' },
   { key: 'in-progress', value: combined.inProgressCredits, tone: 'planned' },
@@ -106,8 +113,9 @@ const warnings = computed(() => {
                 :label="m.creditsTitle"
                 :max="a.credits.totalRequired"
                 :value="a.credits.towardTotal"
-                :segments="[...passedByGroup(a), { key: 'in-progress', value: a.credits.inProgressTowardTotal, tone: 'planned' }]"
+                :segments="creditParts(a)"
                 amount="none"
+                @part="hoveredPart = $event"
               />
               <span v-if="a.credits.inProgressTowardTotal" class="small t2" data-test="credits-in-progress"><CountUp :value="a.credits.inProgressTowardTotal" :format="(value: number) => m.inProgress(Math.round(value))" /></span>
             </div>
@@ -135,7 +143,7 @@ const warnings = computed(() => {
           <div class="card-head"><h2 id="au-groups-title">{{ m.groupsTitle }}</h2></div>
           <div class="card-rows au-groups">
             <div v-for="block in blocks" :key="block.key" :class="{ 'au-block': block.combined.length }">
-              <AuditGroup v-for="shown in block.groups" :key="shown.group.id" :audit="a" :shown="shown" :open="isOpen(shown.group)" @toggle="toggle(shown.group)" @course="drawer = { course: $event, colour: shown.colour }" />
+              <AuditGroup v-for="shown in block.groups" :key="shown.group.id" :audit="a" :shown="shown" :class="{ lit: litGroup === shown.group.id, dim: litGroup !== null && litGroup !== shown.group.id }" :open="isOpen(shown.group)" @toggle="toggle(shown.group)" @course="drawer = { course: $event, colour: shown.colour }" />
               <div v-for="combined in block.combined" :id="`combined-${combined.id}`" :key="combined.id" class="figure-row au-together" data-test="combined">
                 <span class="row-name">{{ m.together }}</span>
                 <div class="row-bar au-progress">
@@ -206,4 +214,7 @@ const warnings = computed(() => {
   .au-conditions { gap: 10px; padding-top: 10px; }
   .au-conditions ul { gap: 0; }
 }
+.lit, .dim { transition: opacity var(--dur-small) var(--ease-out), box-shadow var(--dur-small) var(--ease-out); }
+.lit { box-shadow: 0 0 0 2px var(--info); }
+.dim { opacity: 0.45; }
 </style>

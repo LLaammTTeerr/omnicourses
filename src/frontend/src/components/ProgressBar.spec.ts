@@ -57,4 +57,12 @@ describe('ProgressBar', () => {
     expect([bar.attributes('tabindex'), bar.attributes('title')]).toEqual(['0', 'zz-a\nzz-label · 10 trên 100']);
     expect(render({ value: 48 }).bar.attributes('tabindex')).toBeUndefined();
   });
+
+  it('names the part under the pointer, and nothing once the pointer leaves', async () => {
+    const { w } = render({ segments: [{ key: 'zz-a', value: 10, tone: 'core' }, { key: 'zz-b', value: 5, tone: 'math' }] });
+    const second = w.findAll('.progress-part')[1]!;
+    await second.trigger('pointerenter');
+    await second.trigger('pointerleave');
+    expect(w.emitted('part')).toEqual([['zz-b'], [null]]);
+  });
 });

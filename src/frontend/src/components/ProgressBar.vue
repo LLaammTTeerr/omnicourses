@@ -29,6 +29,7 @@ const props = withDefaults(
   }>(),
   { tone: 'neutral', amount: 'beside', size: 'regular' },
 );
+const emit = defineEmits<{ part: [key: string | null] }>();
 const m = useMessages(COMPONENT_MESSAGES);
 
 const parts = computed<readonly BarSegment[]>(() => (props.segments ?? [{ key: 'value', value: props.value ?? 0, tone: props.tone }]).filter((part) => part.value > 0));
@@ -58,7 +59,7 @@ const toneClass = (tone: BarTone) => (STATUS_TONES.includes(tone) ? `tone-${tone
     >
       <div class="progress-track">
         <div class="progress-fill">
-          <span v-for="part in parts" :key="part.key" class="progress-part" :class="toneClass(part.tone)" :title="partText(part)" :style="{ width: `${percentOf(part.value, scale)}%` }"></span>
+          <span v-for="part in parts" :key="part.key" class="progress-part" :class="toneClass(part.tone)" :title="partText(part)" :style="{ width: `${percentOf(part.value, scale)}%` }" @pointerenter="emit('part', part.key)" @pointerleave="emit('part', null)"></span>
         </div>
       </div>
       <span v-if="target !== undefined" class="progress-target" :style="{ left: `${percentOf(target, scale)}%` }" :title="targetText"></span>
