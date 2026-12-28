@@ -22,16 +22,16 @@ import { useAuth } from '../auth/store.js';
 import AuditCourseDrawer from '../audit/AuditCourseDrawer.vue';
 import AuditGate from '../audit/AuditGate.vue';
 import CourseOutcome from '../audit/CourseOutcome.vue';
-import type { CourseCoverage, TermKind } from '../audit/api.js';
+import type { CourseCoverage, CourseStatus, TermKind } from '../audit/api.js';
 import type { GroupId } from '../groups.js';
-import { calendarEnd, colourClass, Dashboard, termShort, type Colour } from './dashboard.js';
+import { calendarEnd, colourClass, Dashboard, termShort, type Colour, type TermCourse } from './dashboard.js';
 import { DASHBOARD_MESSAGES } from './messages.js';
 import ProgressSummary, { type GpaFigure, type TermFigure } from './ProgressSummary.vue';
 import RequirementGroups from './RequirementGroups.vue';
 import TermPicker, { type PickerTerm } from './TermPicker.vue';
 import TermStrip from './TermStrip.vue';
 import { AUDIT_MESSAGES } from '../audit/messages.js';
-import { conditionAnchor, conditionLabel, formatAverage, shownGroups, useAudit } from '../audit/present.js';
+import { codeLook, conditionAnchor, conditionLabel, formatAverage, shownGroups, useAudit } from '../audit/present.js';
 
 const locale = useLocale();
 const m = useMessages(DASHBOARD_MESSAGES);
@@ -133,6 +133,7 @@ const hasTranscript = computed(() => (audit.value?.terms.length ?? 0) > 0);
 const termCredits = computed(() => (snap.value?.live ? (audit.value?.credits.inProgressTowardTotal ?? 0) : (snap.value?.summary?.credits ?? 0)));
 
 const plannerTo = computed(() => (extras.value?.plan ? { name: 'plan', params: { id: extras.value.plan.id } } : { name: 'plans' }));
+const statusOf = ({ inProgress, failed }: TermCourse): CourseStatus => (inProgress ? 'in_progress' : failed ? 'failed' : 'passed');
 const auditTo = (hash: string | null) => ({ name: 'audit', ...(hash && { hash }) });
 
 const focus = ref<string | null>(null);
@@ -294,8 +295,8 @@ onMounted(loadExtras);
               <div class="card-rows db-cur" :style="{ '--slots': coursesInLongestTerm }">
                 <RouterLink v-for="(c, i) in snap.courses" :key="`${c.code}-${i}`" class="row" :to="auditTo(c.rowHash)">
                   <span class="name">{{ c.name }}</span>
-                  <span><span :class="['code', 'c', colourClass(c.colour)]">{{ c.code }}</span></span>
-                  <CourseOutcome :status="c.inProgress ? 'in_progress' : c.failed ? 'failed' : 'passed'" :result="c.result" :grade="c.grade" />
+                  <span><span :class="['code', 'c', colourClass(c.colour), codeLook(statusOf(c))]">{{ c.code }}</span></span>
+                  <CourseOutcome :status="statusOf(c)" :result="c.result" :grade="c.grade" />
                 </RouterLink>
                 <div v-if="!snap.courses.length" class="none">
                   <span>{{ m.noCoursesThisTerm }}</span>

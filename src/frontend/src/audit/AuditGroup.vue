@@ -9,7 +9,7 @@ import Icon from '../shell/Icon.vue';
 import type { CourseCoverage, CourseStatus, DegreeAudit } from './api.js';
 import CourseOutcome from './CourseOutcome.vue';
 import { AUDIT_MESSAGES } from './messages.js';
-import { coursesOf, groupName, pendingNote, unfinishedOptions, withoutOwnCondition, type ShownGroup } from './present.js';
+import { codeLook, coursesOf, groupName, pendingNote, unfinishedOptions, withoutOwnCondition, type ShownGroup } from './present.js';
 
 const props = defineProps<{ audit: DegreeAudit; shown: ShownGroup; open: boolean }>();
 const emit = defineEmits<{ toggle: []; course: [course: CourseCoverage] }>();
@@ -28,7 +28,6 @@ const bar = computed<BarSegment[]>(() => [
 ]);
 const pending = computed(() => pendingNote(group.value, m.value));
 const options = computed(() => unfinishedOptions(group.value, locale.lang));
-const badge = computed(() => ['code', 'c', groupClass(props.shown.colour)]);
 
 interface Band {
   status: CourseStatus;
@@ -79,13 +78,13 @@ const overflow = computed(() =>
             </thead>
             <tbody v-for="band in bands" v-show="!band.extra || showsAll" :key="`${band.extra}-${band.status}`" data-test="band">
               <tr class="band">
-                <th scope="rowgroup" colspan="2"><span :class="['icon-label', { bad: band.status === 'failed' }]"><Icon v-if="band.status === 'failed'" name="x" size="sm" />{{ m.statuses[band.status] }}</span></th>
+                <th scope="rowgroup" colspan="2"><span :class="['icon-label', { bad: band.status === 'failed' }]"><Icon v-if="band.status === 'failed'" name="x" size="sm" /><i v-else :class="['band-mark', codeLook(band.status)]"></i>{{ m.statuses[band.status] }}</span></th>
                 <td class="num">{{ band.credits }}</td>
                 <td></td>
               </tr>
               <tr v-for="course in band.courses" :key="course.code" class="course" :data-test="`course-${course.code}`" @click="emit('course', course)">
                 <th scope="row"><button type="button" class="name" @click.stop="emit('course', course)">{{ courseName(course, locale.lang) }}</button><span v-if="!course.countsTowardTotal" class="excluded small t2">{{ m.notInTotal(audit.credits.totalRequired) }}</span></th>
-                <td class="code-cell"><span :class="badge">{{ course.code }}</span></td>
+                <td class="code-cell"><span :class="['code', 'c', groupClass(shown.colour), codeLook(course.status)]">{{ course.code }}</span></td>
                 <td class="num cr">{{ course.credits }}</td>
                 <td class="num"><CourseOutcome class="result" :status="course.status" :result="course.result" :grade="course.grade" quiet-not-taken /></td>
               </tr>

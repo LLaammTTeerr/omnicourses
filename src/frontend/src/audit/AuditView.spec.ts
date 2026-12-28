@@ -69,6 +69,23 @@ describe('AuditView (F3, ADR 0013)', () => {
     expect(section(w, GROUP_A).findAll('.code').every((code) => code.classes().includes('g-core'))).toBe(true);
   });
 
+  it('gives a course code and the head of its band one look for each state, in the colour of the group', async () => {
+    const statuses = ['passed', 'in_progress', 'not_taken', 'failed', 'counted_in_other_group'] as const;
+    const courses = statuses.map((state, n) => course(`ZZ30${n}`, { status: state }));
+    const { w } = await render(degreeAudit({ groups: [group(GROUP_A, 'Nhóm thử', { courses })] }));
+    const looks = Object.fromEntries(section(w, GROUP_A).findAll('[data-test="band"]').map((band) => [
+      band.get('.band th').text(),
+      [band.get('.code').classes().filter((name) => name !== 'code' && name !== 'c'), band.find('.band-mark').exists() ? band.get('.band-mark').classes().slice(1) : 'icon'],
+    ]));
+    expect(looks).toEqual({
+      'Đã đạt': [['g-core', 'solid'], ['solid']],
+      'Đang học': [['g-core', 'tinted'], ['tinted']],
+      'Chưa học': [['g-core', 'hollow'], ['hollow']],
+      'Chưa đạt': [['g-core', 'hollow', 'failed'], 'icon'],
+      'Tính ở nhóm khác': [['g-core', 'solid'], ['solid']],
+    });
+  });
+
   it('says the total is still needed only when no figure above can say how much is left', async () => {
     const { w } = await render();
     expect(w.get('[data-test="credits-remaining"]').text()).toBe('Còn 12 TC');

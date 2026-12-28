@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import App from './App.vue';
 import { adminPrograms, curriculum, NO_GRANTS, PROGRAM_ADMIN } from './admin/testing/fixtures.js';
-import { degreeAudit, GROUP_A } from './audit/testing/fixtures.js';
+import { course as auditCourse, degreeAudit, group, GROUP_A } from './audit/testing/fixtures.js';
 import { CALENDAR_MESSAGES } from './calendar/messages.js';
 import { calendar, event, REGISTRATION } from './calendar/testing/fixtures.js';
 import { NOT_STARTED } from './onboarding/api.js';
@@ -204,6 +204,20 @@ describe.skipIf(!browserForcesColours)('forced-colours states and indicators', (
       expect(planned.borderTopColor).toBe(systemColour('CanvasText'));
       expect(failed.borderTopColor).toBe(systemColour('CanvasText'));
     }
+  });
+
+  it('tells the states of a course code and of its band apart without the colours of the group', async () => {
+    const courses = (['passed', 'in_progress', 'not_taken', 'failed'] as const).map((state) => auditCourse(`ZZ-${state}`, { status: state }));
+    await open('/audit', { 'GET /users/me/audit': degreeAudit({ groups: [group(GROUP_A, 'Nhóm thử', { courses })] }) });
+    (await drawn('[data-test="show-all"]')).click();
+    const code = async (state: string) => getComputedStyle(await drawn(`[data-test="course-ZZ-${state}"] .code`));
+    const passed = await code('passed');
+    expect([passed.backgroundColor, passed.color]).toEqual([systemColour('CanvasText'), systemColour('Canvas')]);
+    const outlines = [await code('in_progress'), await code('not_taken'), await code('failed')].map((look) => `${look.outlineWidth} ${look.outlineStyle}`);
+    expect(outlines).toEqual(['1px solid', '1px dashed', '2px solid']);
+    expect(getComputedStyle(await drawn('.band-mark.solid')).backgroundColor).toBe(systemColour('CanvasText'));
+    patterned(await drawn('.band-mark.tinted'));
+    expect(getComputedStyle(await drawn('.band-mark.hollow')).borderTopStyle).toBe('dashed');
   });
 
   it('distinguishes calendar modes, ranges and dates and names event kinds when their colour is absent', async () => {

@@ -198,6 +198,12 @@ input, select, textarea { font: inherit; color: inherit; }
   padding: 1px 6px; border-radius: var(--r-xs); background: var(--surface-3); color: var(--ink); white-space: nowrap;
 }
 .code.c { background: var(--c); color: var(--on); }
+.code.c.tinted { background: var(--c-soft); color: var(--c-ink); }
+.code.c.hollow { background: transparent; color: var(--c-ink); box-shadow: inset 0 0 0 1px currentColor; }
+.code.c.hollow.failed { color: color-mix(in oklab, var(--bad) 80%, var(--ink)); }
+.band-mark { flex: none; width: 12px; height: 12px; border-radius: 2px; background: var(--c); }
+.band-mark.tinted { background: repeating-linear-gradient(135deg, var(--c) 0 2px, color-mix(in oklab, var(--c) 24%, var(--surface)) 2px 4.5px); }
+.band-mark.hollow { background: transparent; box-shadow: inset 0 0 0 1.5px var(--c-ink); }
 button.code { border: 0; min-height: 24px; cursor: pointer; }
 .link { color: var(--info); font-weight: 600; text-decoration: none; }
 @media (hover: hover) { .link:hover { text-decoration: underline; text-underline-offset: 3px; } }
