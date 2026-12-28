@@ -74,7 +74,7 @@ const LIFT = 0.03;
 const HALFWAY = 0.5;
 const THREE_TERMS_FIT = 678;
 const BOARD = {
-  phone: { firstTerm: 9, row: 150, tile: 99, tileHeight: 104, gap: 8, left: 15, top: 36 },
+  phone: { firstTerm: 9, row: 150, tile: 103, tileHeight: 104, gap: 8, left: 9, top: 36 },
   desktop: { firstTerm: 8, row: 142, tile: 172, tileHeight: 120, gap: 10, left: 107, top: 11 },
 };
 const board = computed(() => (props.phone ? { ...BOARD.phone, firstTerm: props.height < THREE_TERMS_FIT ? RULE_TERM : BOARD.phone.firstTerm } : BOARD.desktop));
@@ -208,9 +208,12 @@ const NO_PLANS = new Map<string, string>();
 .rail { list-style: none; margin: 0; padding: 0 16px; align-self: start; opacity: 0; transform: translateY(16px); transition: opacity var(--dur-medium) var(--ease-out), transform var(--dur-large) var(--ease-out); }
 .rail :deep(.vitem) { border-top: 0; }
 .phone .planner { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-.phone .trow { grid-template-columns: minmax(0, 1fr); align-content: start; padding: 9px 14px; gap: 7px; }
+.phone .trow { grid-template-columns: minmax(0, 1fr); align-content: start; padding: 9px 8px; gap: 7px; }
 .phone .trow > p { display: flex; justify-content: space-between; align-items: baseline; line-height: 19px; }
-.phone .board .tile { gap: 4px; padding-top: 8px; }
+.phone .board .tile { grid-template-rows: 22px minmax(0, 1fr) var(--line-height); gap: 4px; padding-top: 8px; }
+.phone .tile :deep(.course-say .icon) { display: none; }
+.phone .tile :deep(:is(.course-top, .course-line)) { padding-inline: 8px 2px; }
+.phone .tile :deep(.course-name) { align-self: start; margin-inline: 8px; }
 .phone .tile :deep(.course-credits) { display: none; }
 .phone .tile :deep(.course-name) { font-size: var(--fs-xs); line-height: 16px; }
 

@@ -6,6 +6,7 @@ import { CURRICULUM } from '../plans/testing/fixtures.js';
 import '../styles.css';
 import { mockApi, status } from '../testing/fetch.js';
 import { focused, pressEnterOn } from '../testing/focus.js';
+import { expectStillUnderThePointer } from '../testing/steady.js';
 import { setup } from '../testing/signed-in.js';
 import type { TranscriptRow } from './api.js';
 import { MAX_ROWS } from './rows.js';
@@ -79,6 +80,41 @@ describe('TranscriptView in a real browser: where focus goes when the pressed co
     expect(frame.scrollWidth).toBeLessThanOrEqual(frame.clientWidth);
     const lefts = (selector: string) => new Set(w.findAll(selector).map(({ element }) => element.getBoundingClientRect().left));
     expect(lefts('tr:not(.editing) .line-code').size).toBe(1);
+  });
+
+  describe.each([PHONE, DESKTOP])('at %i px', (width) => {
+    const attempt = (code: string, over: Partial<TranscriptRow>): TranscriptRow => ({ ...savedRow(1), courseCode: code, result: 'graded', grade: 8.5, ...over });
+    const RECORD = [
+      attempt('ZZ101', { grade: 3.5 }),
+      attempt('ZZ102', { grade: 10 }),
+      attempt('ZZ103', { result: 'fail', grade: null }),
+      attempt('ZZ101', { term: { year: 2024, number: 2 }, credits: 10 }),
+      attempt('ZZ104', { term: { year: 2024, number: 2 }, result: 'in_progress', grade: null }),
+    ];
+
+    it('ends every score and every credit figure on one line, and moves nothing under the pointer', async () => {
+      await page.viewport(width, HEIGHT);
+      const w = await render(RECORD);
+      const edges = (selector: string, edge: 'left' | 'right') => new Set(w.findAll(selector).map(({ element }) => Math.round(element.getBoundingClientRect()[edge])));
+      expect(edges('.line-result', 'right').size).toBe(1);
+      if (width === DESKTOP) {
+        expect(edges('.line-credits', 'right').size).toBe(1);
+        expect(new Set(w.findAll('.record').map(({ element }) => (element as HTMLElement).offsetHeight)).size).toBe(1);
+      }
+      await expectStillUnderThePointer(w.get('.review-card').element, w.findAll('.record').map(({ element }) => element));
+      expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
+    });
+
+    it('keeps the bar above the courses one height when there is something to save', async () => {
+      await page.viewport(width, HEIGHT);
+      const w = await render(RECORD);
+      const height = () => (w.get('.status-strip').element as HTMLElement).offsetHeight;
+      const clean = height();
+      await openRow(w, 0);
+      await userEvent.fill(w.get('[data-test="row-0"] .code-input').element, 'ZZ999');
+      await expect.poll(() => w.find('.status-strip.dirty').exists()).toBe(true);
+      expect(height()).toBe(clean);
+    });
   });
 
   it('keeps the save bar on the screen while the student edits a row far down', async () => {
@@ -172,8 +208,8 @@ describe('TranscriptView in a real browser: where focus goes when the pressed co
     await userEvent.fill(w.get('[data-test="row-0"] .code-input').element, edited.courseCode);
     const trigger = page.getByRole('button', { name: 'Lưu bảng điểm' }).element();
     await pressEnterOn(trigger);
-    await expect.element(page.getByRole('button', { name: 'Đang lưu…' })).toHaveFocus();
-    await expect.element(page.getByRole('button', { name: 'Đang lưu…' })).toHaveAttribute('aria-disabled', 'true');
+    await expect.element(page.getByRole('button', { name: 'Lưu bảng điểm' })).toHaveAttribute('aria-disabled', 'true');
+    await expect.element(page.getByRole('button', { name: 'Lưu bảng điểm' })).toHaveFocus();
     await userEvent.keyboard('{Enter}');
     expect(writes).toBe(1);
 
