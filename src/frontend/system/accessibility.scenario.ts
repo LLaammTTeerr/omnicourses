@@ -195,7 +195,10 @@ async function freshOnboardingSession(page: Page): Promise<void> {
   const response = await page.request.post(`${API_URL}/auth/sign-up`, { data: { ...syntheticAccount(), acceptedTerms: true } });
   expect(response.status()).toBe(201);
   const { token } = await response.json();
-  await page.evaluate((value) => sessionStorage.setItem('omnicourse.session', value), token);
+  await page.evaluate((value) => {
+    sessionStorage.removeItem('omnicourse.session-account');
+    sessionStorage.setItem('omnicourse.session', value);
+  }, token);
   await page.goto('/onboarding');
 }
 

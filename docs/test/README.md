@@ -1,6 +1,6 @@
 # Test
 
-Test plan, test cases and test reports. Automated tests live next to the code (`*.spec.ts`, `src/backend/test/*.e2e-spec.ts`) and run in CI on every pull request.
+Test plan, test cases and test reports. Automated tests live next to the code (`*.spec.ts`, `src/backend/test/*.e2e-spec.ts`). CI runs the unit tests on every pull request, and the e2e, browser and system tests on every push to `main`.
 
 See [Test plan v2](test-plan.md) for B0 carry-over, B1–B3 checks, performance measurements and acceptance criteria. It is a plan for review, not a report that the builds have passed. [B0 detailed cases](test-cases-b0.md) retain their existing IDs; Dũng expands the later-build checks into detailed cases and execution reports. The [B0 test report](report-b0.md) records what happened to each B0 case.
 
@@ -12,7 +12,7 @@ See [Browser tests](browser-tests.md) for installing Chromium, Firefox and WebKi
 
 [B3 detailed cases](test-cases-b3.md) hold the B3 checks, the B1 and B2 checks repeated on B3 and the retests of B2 defects. Cases whose feature is not built yet are blocked and name what they wait for.
 
-[Advisor red team](advisor-red-team.md) records the adversarial test of the F8 advisor harness: 81 attacks, how each one ended, the fixes and the residual risks. Its replies run in CI as `src/backend/src/advisor/red-team/red-team.spec.ts`.
+[Advisor red team](advisor-red-team.md) records the adversarial test of the F8 advisor harness: 81 attacks, how each one ended, the fixes and the residual risks. Its replies run in CI as `src/backend/src/advisor/testing/red-team/red-team.spec.ts`.
 
 The test plan and the reports are dated records. What is built today is in the [README feature table](../../README.md#what-is-built).
 

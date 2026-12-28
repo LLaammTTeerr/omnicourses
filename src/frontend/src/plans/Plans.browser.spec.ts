@@ -1,14 +1,19 @@
 import { mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
+import { createPinia } from 'pinia';
 import { RouterView } from 'vue-router';
 import { onboarding } from '../onboarding/testing/fixtures.js';
+import ToastHost from '../shell/ToastHost.vue';
+import { useToast } from '../shell/toast.js';
 import '../styles.css';
 import { textContrast } from '../testing/contrast.js';
 import { mockApi, sentBody, status } from '../testing/fetch.js';
 import { setup } from '../testing/signed-in.js';
 import { applyTextSpacing } from '../testing/text-spacing.js';
+import { PLAN_NAME_MAX_CODE_POINTS } from './actions.js';
 import type { PlanIssues, PlanListItem, PlanTerm } from './api.js';
+import DeletePlanDialog from './DeletePlanDialog.vue';
 import { CORE_GROUP, course, CURRICULUM, curriculumCourse, ELECTIVE_GROUP, issue, listItem, OTHER_ID, plan, PLAN_ID, report, summary } from './testing/fixtures.js';
 
 const PHONE = 360;
@@ -18,6 +23,7 @@ const MOUSE_POINTER = '(hover: hover) and (pointer: fine)';
 const PAGE_DRAG_SELECTOR = 'body.dragging';
 const TEXT_CONTRAST_MIN = 4.5;
 const PIXEL_TOLERANCE = 1;
+const LIST_THAT_SCROLLS = 30;
 const NO_AUDIT = status(409, { statusCode: 409, code: 'onboarding_required', message: 'Onboarding first' });
 const TAKEN_BEFORE = {
   credits: { accumulated: 0, towardTotal: 0, inProgressTowardTotal: 0, totalRequired: 20, remaining: 20, yearLevel: 1 },
@@ -58,6 +64,50 @@ const REPORT: PlanIssues = report({
     graduation: 'not_yet',
   },
 });
+
+describe('long plan names on a phone', () => {
+  const HELD_LINES = 3;
+  let wrapper: VueWrapper | undefined;
+
+  afterEach(async () => {
+    wrapper?.unmount();
+    wrapper = undefined;
+    await page.viewport(DESKTOP, HEIGHT);
+  });
+
+  it('wraps a name with no space inside the toast', async () => {
+    await page.viewport(PHONE, HEIGHT);
+    const pinia = createPinia();
+    wrapper = mount(ToastHost, { attachTo: document.body, global: { plugins: [pinia] } });
+    useToast(pinia).show('a'.repeat(PLAN_NAME_MAX_CODE_POINTS));
+    await wrapper.vm.$nextTick();
+    expect(wrapper.element.scrollWidth).toBeLessThanOrEqual(wrapper.element.clientWidth);
+  });
+
+  it('shows no sliver of a fourth line in the delete dialog', async () => {
+    await page.viewport(PHONE, HEIGHT);
+    const name = 'Kế hoạch học vượt '.repeat(6).slice(0, PLAN_NAME_MAX_CODE_POINTS);
+    wrapper = mount(DeletePlanDialog, { attachTo: document.body, props: { open: true, name, busy: false, error: null }, global: { plugins: [createPinia()] } });
+    await wrapper.vm.$nextTick();
+    const quote = wrapper.get('[data-test="delete-name"]').element;
+    expect(quote.scrollHeight).toBeGreaterThan(quote.clientHeight);
+    expect(quote.clientHeight).toBeLessThanOrEqual(HELD_LINES * parseFloat(getComputedStyle(quote).lineHeight) + PIXEL_TOLERANCE);
+  });
+});
+
+const LONG_CITATION = 'Chương trình đào tạo: Kiến thức tốt nghiệp; thông báo của Bộ phận Giáo vụ';
+
+async function expectFocusBackFromDialog(w: VueWrapper, opener: string, dialog: string): Promise<void> {
+  const trigger = w.get<HTMLButtonElement>(opener).element;
+  expect(document.activeElement).not.toBe(trigger);
+  trigger.click();
+  await expect.poll(() => w.find(`${dialog}[open]`).exists()).toBe(true);
+
+  await userEvent.keyboard('{Escape}');
+
+  await expect.poll(() => w.find(`${dialog}[open]`).exists()).toBe(false);
+  expect(document.activeElement).toBe(trigger);
+}
 
 describe('PlanEditorView and StatusStrip in a real browser', () => {
   let host: HTMLDivElement;
@@ -100,6 +150,30 @@ describe('PlanEditorView and StatusStrip in a real browser', () => {
     return w;
   }
 
+  it.each(['light', 'dark'])('keeps previous plan results readable while a save is checked (%s, #613)', async (theme) => {
+    document.documentElement.dataset.theme = theme;
+    let answer!: (response: Response) => void;
+    const pending = new Promise<Response>((resolve) => (answer = resolve));
+    const w = await mountEditor(DESKTOP, { [`PUT /plans/${PLAN_ID}/placements`]: () => pending });
+    const estimate = '[data-test="estimate"]';
+    const later = '[data-test="tile-ZZ102"] [data-test="later"]';
+    try {
+      await expect.poll(() => w.find(estimate).exists() && w.find(later).exists()).toBe(true);
+      const strip = stripHeight();
+      await w.get(later).trigger('click');
+      await expect.poll(() => w.find('[data-test="checking"]').exists()).toBe(true);
+      expect(Math.abs(stripHeight() - strip)).toBeLessThanOrEqual(PIXEL_TOLERANCE);
+
+      for (const selector of [`${estimate} small`, '[data-test="strip-group"] .num', '[data-test="load"]', '[data-test="coverage"] summary']) {
+        expect(w.findAll(selector).length).toBeGreaterThan(0);
+        for (const text of w.findAll(selector)) expect(textContrast(text.element), text.text()).toBeGreaterThanOrEqual(TEXT_CONTRAST_MIN);
+      }
+    } finally {
+      answer(Response.json({ ...plan(SAVED), check: REPORT }));
+      delete document.documentElement.dataset.theme;
+    }
+  });
+
   const curriculumShown = (w: VueWrapper) => w.find('.tray-head .chip').exists();
 
   async function renderWithCheckHeld(width: number) {
@@ -118,6 +192,18 @@ describe('PlanEditorView and StatusStrip in a real browser', () => {
   const box = (el: Element) => el.getBoundingClientRect();
   const boardTop = () => box(host.querySelector('.planner-layout')!).top;
   const stripHeight = () => box(host.querySelector('[data-test="status-strip"]')!).height;
+
+  it.each([
+    { opener: '[data-test="new-plan"]', dialog: 'dialog[aria-labelledby="plan-name-title"]' },
+    { opener: '[data-test="delete-plan"]', dialog: 'dialog[aria-labelledby="delete-plan-title"]' },
+    { opener: '[data-test="share-plan"]', dialog: 'dialog[data-test="share-dialog"]' },
+  ])('restores focus to $opener after closing the editor dialog (#408)', async ({ opener, dialog }) => {
+    const w = await mountEditor(DESKTOP, {
+      [`GET /plans/${PLAN_ID}/share`]: { share: null },
+    });
+    await expect.poll(() => w.find(opener).exists()).toBe(true);
+    await expectFocusBackFromDialog(w, opener, dialog);
+  });
 
   it.each([PHONE, DESKTOP])('offers a checked issue move by keyboard within the viewport at %i px', async (width) => {
     const destination = SAVED[1]!.term;
@@ -169,6 +255,21 @@ describe('PlanEditorView and StatusStrip in a real browser', () => {
     }
   });
 
+  it.each([PHONE, DESKTOP])('keeps a long name off the status line in a course list long enough to scroll at %i px', async (width) => {
+    const longName = 'Xác suất thống kê ứng dụng cho kỹ sư và nhà khoa học trong nghiên cứu liên ngành hiện đại';
+    const [core, ...otherGroups] = CURRICULUM.requirementGroups;
+    const many = Array.from({ length: LIST_THAT_SCROLLS }, (_, n) => curriculumCourse(`ZZ9${n + 10}`, longName));
+    const curriculum = { ...CURRICULUM, requirementGroups: [{ ...core!, courses: [...core!.courses, ...many] }, ...otherGroups] };
+    const w = await mountEditor(width, { 'GET /programs/APCS/curricula/2024': curriculum });
+    await expect.poll(() => w.find('[data-test="pool-ZZ910"]').exists()).toBe(true);
+    const tile = w.get('[data-test="pool-ZZ910"]');
+    const list = tile.element.parentElement!;
+    expect(list.scrollHeight).toBeGreaterThan(list.clientHeight);
+    expect(box(tile.get('.nm').element).bottom).toBeLessThanOrEqual(box(tile.get('.sub').element).top);
+    expect(box(tile.get('.sub').element).bottom).toBeLessThanOrEqual(box(tile.element).bottom);
+    expect(box(tile.get('.sub').element).height).toBeGreaterThanOrEqual(parseFloat(getComputedStyle(tile.get('.sub').element).fontSize));
+  });
+
   it.each([PHONE, DESKTOP])('renders the plan editor and status strip at %i px with no sideways scroll', async (width) => {
     const w = await render(width);
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
@@ -178,6 +279,16 @@ describe('PlanEditorView and StatusStrip in a real browser', () => {
     expect(w.findAll('[data-test="strip-group"]')).toHaveLength(2);
     expect(w.find('[data-test="tile-ZZ102"]').exists()).toBe(true);
     expect(w.find('[data-test="issues-panel"]').exists()).toBe(true);
+  });
+
+  it.each([PHONE, DESKTOP])('shows a long source of an issue whole and inside its card at %i px (#748)', async (width) => {
+    const cited = issue({ code: 'not_directly_after', kind: 'violation', term: { year: 2026, number: 2 }, position: 0, courseCode: 'ZZ201', missingCourseCodes: ['ZZ101'], citation: LONG_CITATION });
+    const w = await mountEditor(width, { [`GET /plans/${PLAN_ID}/issues`]: { ...REPORT, issues: [cited] } });
+    await vi.waitFor(() => expect(w.find('[data-test="citation"]').exists()).toBe(true));
+    const source = w.get('[data-test="citation"]').element;
+    expect(source.textContent).toBe(LONG_CITATION);
+    expect(source.scrollWidth).toBeLessThanOrEqual(source.clientWidth);
+    expect(box(source).right).toBeLessThanOrEqual(box(source.closest('.vfoot')!).right + PIXEL_TOLERANCE);
   });
 
   it('lays out the status strip in three columns on desktop and stacks it on a phone', async () => {
@@ -276,13 +387,23 @@ describe('PlansView in a real browser: where focus goes after a plan is deleted 
     vi.restoreAllMocks();
   });
 
-  async function renderList(plans: PlanListItem[], options: Parameters<typeof setup>[1] = {}) {
-    mockApi({ 'GET /plans': { plans }, ...Object.fromEntries(plans.map((p) => [`DELETE /plans/${p.id}`, status(204)])) });
-    const app = await setup('/plans/all', options);
+  async function renderList(plans: PlanListItem[], options: Parameters<typeof setup>[1] = {}, path = '/plans/all') {
+    mockApi({ 'GET /plans': { plans }, [`GET /plans/${PLAN_ID}/share`]: { share: null }, ...Object.fromEntries(plans.map((p) => [`DELETE /plans/${p.id}`, status(204)])) });
+    const app = await setup(path, options);
     wrapper = mount(RouterView, { attachTo: document.body, global: { plugins: [app.pinia, app.router] } });
     await expect.poll(() => wrapper!.findAll('[data-test="plan"]').length).toBe(plans.length);
     return wrapper;
   }
+
+  it.each([
+    { opener: 'new-plan', dialog: 'dialog[aria-labelledby="plan-name-title"]' },
+    { opener: 'rename', dialog: 'dialog[aria-labelledby="plan-name-title"]' },
+    { opener: 'delete', dialog: 'dialog[aria-labelledby="delete-plan-title"]' },
+    { opener: 'share-plan-from-list', dialog: 'dialog[data-test="share-dialog"]' },
+  ])('restores focus to $opener after closing the list dialog (#408)', async ({ opener, dialog }) => {
+    const w = await renderList([FIRST], {}, '/plans/all?share=1');
+    await expectFocusBackFromDialog(w, `[data-test="${opener}"]`, dialog);
+  });
 
   async function deleteWithKeyboard(w: VueWrapper, name: string) {
     const card = w.findAll('[data-test="plan"]').find((c) => c.get('.plan-name').text() === name)!;

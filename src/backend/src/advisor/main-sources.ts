@@ -3,12 +3,16 @@ import { CurriculumService } from '../curriculum/curriculum.service.js';
 import { GuidesService } from '../guides/guides.service.js';
 import { OnboardingService } from '../onboarding/onboarding.service.js';
 import { PlansService } from '../plans/plans.service.js';
-import { placedIssueCounts, requirementsShort } from '../rules/plan-issues.js';
+import { degreeAudit } from '../rules/audit.js';
+import { stillNeeded } from '../rules/coverage.js';
+import { termLoadRange } from '../rules/credit-caps.js';
+import { courseCodesOf, placedIssueCounts, requirementsShort } from '../rules/plan-issues.js';
 import { RulesService } from '../rules/rules.service.js';
-import type { DegreeAudit, PlanIssue, PlanIssuesReport } from '../rules/types.js';
+import type { CourseCoverage, DegreeAudit, PlanIssue, PlanIssuesReport, PlanUnderCheck } from '../rules/types.js';
+import { compareTerms, nextTerm, type Term } from '../terms/term.js';
 import { TranscriptService } from '../transcript/transcript.service.js';
 import { type AdvisorRecord, AuditSource, CourseSource, type EngineResult, GuideSource, PlanIssuesSource, type PublishedGuide, RecordSource } from './advisor-sources.js';
-import { planIssueReading } from './engine-facts.js';
+import { planIssueReading, type PlannedTerm } from './engine-facts.js';
 
 @Injectable()
 export class StudentRecordSource extends RecordSource {
@@ -58,6 +62,8 @@ export class PublishedGuideSource extends GuideSource {
   }
 }
 
+const neededCourse = ({ code, status }: CourseCoverage) => ({ code, inProgress: status === 'in_progress' });
+
 export function auditSummary(audit: DegreeAudit) {
   return {
     programCode: audit.programCode,
@@ -66,16 +72,21 @@ export function auditSummary(audit: DegreeAudit) {
     credits: audit.credits,
     gpa: audit.gpa,
     graduation: audit.graduation,
-    groups: audit.groups.map((g) => ({
-      id: g.id,
-      name: g.name,
-      kind: g.kind,
-      requiredCredits: g.requiredCredits,
-      passedCredits: g.passedCredits,
-      inProgressCredits: g.inProgressCredits,
-      remainingCredits: g.remainingCredits,
-      met: g.met,
-    })),
+    groups: audit.groups.map((g) => {
+      const needed = stillNeeded(g);
+      return {
+        id: g.id,
+        name: g.name,
+        kind: g.kind,
+        requiredCredits: g.requiredCredits,
+        passedCredits: g.passedCredits,
+        inProgressCredits: g.inProgressCredits,
+        remainingCredits: g.remainingCredits,
+        met: g.met,
+        missingCourses: needed.courses.map(neededCourse),
+        missingOptions: needed.options.map((courses) => courses.map(neededCourse)),
+      };
+    }),
     combinedMinimums: audit.combinedMinimums.map((m) => ({
       id: m.id,
       name: m.name,
@@ -97,13 +108,22 @@ export class DegreeAuditSource extends AuditSource {
   }
 
   async auditFor(userId: string): Promise<EngineResult<unknown>> {
-    const [outcome, nextTermLoad] = await Promise.all([this.rules.auditFor(userId), this.rules.nextTermLoadFor(userId)]);
-    return outcome.status === 'ok' ? { engine: 'available', result: { ...auditSummary(outcome.audit), nextTermLoad } } : { engine: 'unavailable', reason: outcome.status };
+    const outcome = await this.rules.planningFor(userId);
+    if (outcome.status !== 'ok') return { engine: 'unavailable', reason: outcome.status };
+    const { rules, transcript, currentTerm } = outcome;
+    return { engine: 'available', result: { ...auditSummary(degreeAudit(rules, transcript)), nextTermLoad: termLoadRange(rules, nextTerm(currentTerm)) } };
   }
 }
 
 const requirementName = ({ coverage }: PlanIssuesReport, issue: PlanIssue): string | null =>
   coverage.groups.find((g) => g.id === issue.requirementGroupId)?.name ?? coverage.combinedMinimums.find((m) => m.id === issue.combinedMinimumId)?.name ?? null;
+
+function nextPlannedTerm(plan: PlanUnderCheck, { terms: loads }: PlanIssuesReport, currentTerm: Term): PlannedTerm | null {
+  const next = plan.terms.find((t) => compareTerms(t.term, currentTerm) > 0);
+  if (!next) return null;
+  const { credits } = loads.find((load) => compareTerms(load.term, next.term) === 0)!;
+  return { term: next.term, courseCodes: courseCodesOf([next]), slots: next.placements.filter((p) => p.kind === 'slot').length, credits };
+}
 
 @Injectable()
 export class PlanCheckSource extends PlanIssuesSource {
@@ -116,7 +136,9 @@ export class PlanCheckSource extends PlanIssuesSource {
 
   async issuesFor(userId: string): Promise<EngineResult<unknown>> {
     const listed = await this.plans.list(userId);
-    const reports = await Promise.all(listed.map(async ({ id }) => this.rules.issuesFor(await this.plans.get(userId, id), userId)));
+    const plans = await Promise.all(listed.map(({ id }) => this.plans.get(userId, id)));
+    const reports = await Promise.all(plans.map((plan) => this.rules.issuesFor(plan, userId)));
+    const currentTerm = this.rules.currentTerm();
     const distinct = new Map<string, PlanIssue & { requirementName: string | null; plans: number[] }>();
     reports.forEach((report, index) => {
       for (const issue of report.issues) {
@@ -127,10 +149,16 @@ export class PlanCheckSource extends PlanIssuesSource {
         else if (!seen.plans.includes(index + 1)) seen.plans.push(index + 1);
       }
     });
-    const plans = listed.map(({ id }, index) => {
-      const { issues } = reports[index]!;
-      return { number: index + 1, planId: id, counts: placedIssueCounts(issues), requirementsShort: requirementsShort(issues) };
+    const checked = plans.map((plan, index) => {
+      const report = reports[index]!;
+      return {
+        number: index + 1,
+        planId: plan.id,
+        counts: placedIssueCounts(report.issues),
+        requirementsShort: requirementsShort(report.issues),
+        nextPlanned: nextPlannedTerm(plan, report, currentTerm),
+      };
     });
-    return { engine: 'available', result: { plans, issues: [...distinct.values()] } };
+    return { engine: 'available', result: { plans: checked, issues: [...distinct.values()] } };
   }
 }

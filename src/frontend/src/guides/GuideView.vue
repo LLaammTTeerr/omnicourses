@@ -6,11 +6,14 @@ import { useAsyncLoad } from '../async-load.js';
 import ExternalLink from '../components/ExternalLink.vue';
 import { formatDate, useLocale, useMessages } from '../locale.js';
 import { usePageTitle } from '../page-title.js';
+import NextTermCodes from '../plans/NextTermCodes.vue';
 import ContentLink from './ContentLink.vue';
 import { fetchGuide } from './api.js';
 import GuideLoadFailed from './GuideLoadFailed.vue';
 import { GUIDE_MESSAGES } from './messages.js';
 import { pickText } from './pick-text.js';
+
+const REGISTRATION_GUIDE_ID = 'register-courses';
 
 const props = defineProps<{ id: string }>();
 const locale = useLocale();
@@ -49,8 +52,11 @@ usePageTitle(() => t.value?.title ?? (missing.value ? m.value.notFoundTitle : m.
       <p>{{ m.notFoundText }}</p>
       <RouterLink :to="{ name: 'guides' }">{{ m.allGuides }}</RouterLink>
     </div>
-    <GuideLoadFailed v-else-if="status === 'failed'" @retry="retry" />
-    <p v-else-if="t === null">{{ m.loading }}</p>
+    <template v-else-if="t === null">
+      <h1>{{ m.guides }}</h1>
+      <GuideLoadFailed v-if="status === 'failed'" @retry="retry" />
+      <p v-else role="status">{{ m.loading }}</p>
+    </template>
 
     <article v-else class="guide">
       <header class="head">
@@ -65,6 +71,8 @@ usePageTitle(() => t.value?.title ?? (missing.value ? m.value.notFoundTitle : m.
 
       <div class="layout">
         <div class="column">
+          <NextTermCodes v-if="guide?.id === REGISTRATION_GUIDE_ID" />
+
           <section class="card">
             <h2>{{ m.steps }}</h2>
             <ol class="steps" :lang="textLang" data-test="steps">

@@ -297,7 +297,7 @@ export const calendarEventValues = (saved: CalendarEvent | null): CalendarEventV
   term: saved?.term ? (String(saved.term) as '1' | '2' | '3') : '',
   kind: saved?.kind ?? '',
   startsOn: saved?.startsOn ?? '',
-  endsOn: saved?.endsOn ?? '',
+  endsOn: saved && saved.endsOn !== saved.startsOn ? saved.endsOn : '',
   title: saved?.title ?? '',
   titleEn: saved?.titleEn ?? '',
   sourceUrl: saved?.sourceUrl ?? '',

@@ -1,6 +1,6 @@
 import { applyDecorators } from '@nestjs/common';
-import { ApiConflictResponse, ApiNotFoundResponse, ApiProperty } from '@nestjs/swagger';
-import { ApiErrorDto, badRequest, conflict, notFound } from '../common/api-errors.js';
+import { ApiConflictResponse, ApiProperty } from '@nestjs/swagger';
+import { badRequest, conflict, notFound } from '../common/api-errors.js';
 import { NO_CURRICULUM_MESSAGE } from '../curriculum/curriculum-errors.js';
 import { AUDIT_UNAVAILABLE_CODES } from '../rules/types.js';
 
@@ -44,9 +44,6 @@ export const requirementGroupsNotInCurriculum = (groupIds: string[]) =>
   badRequest(PLAN_ERROR_CODES.requirementGroupNotInCurriculum, `Requirement group ${groupIds.join(', ')} is not in the plan's curriculum`);
 
 export const planChanged = () => conflict(PLAN_ERROR_CODES.planChanged, 'The plan changed since this copy of it was loaded; load it again before saving');
-
-export const PlanNotFoundResponse = () =>
-  applyDecorators(ApiNotFoundResponse({ type: ApiErrorDto, description: '`not_found`: no plan with this id among the signed-in student’s plans (another student’s plan included).' }));
 
 export const programNotSupported = (programCode: string) =>
   conflict(PLAN_ERROR_CODES.programNotSupported, `The plan generator covers ${PLANNED_PROGRAMS.join(', ')} only, not ${programCode}`);

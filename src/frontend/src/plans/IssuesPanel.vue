@@ -6,7 +6,7 @@ import { useLocale, useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
 import { termName } from '../terms.js';
 import type { PlanIssue, PlanIssueKind } from './api.js';
-import { issueId, type AttachedIssues } from './board.js';
+import { issueId, shortCount, type AttachedIssues } from './board.js';
 import IssueCard from './IssueCard.vue';
 import IssueCounts from './IssueCounts.vue';
 import { KIND_STYLE } from './issue-view.js';
@@ -16,7 +16,6 @@ import UnknownIssueList from './UnknownIssueList.vue';
 const props = defineProps<{
   attached: AttachedIssues | null;
   status: 'loading' | 'failed' | 'idle';
-  fresh: boolean;
   ctx: IssueContext;
   collapsed: boolean;
   preview: { label: string; attached: AttachedIssues | null } | null;
@@ -31,7 +30,7 @@ const issues = computed(() => props.attached?.report.issues ?? []);
 const placed = computed(() => issues.value.filter((issue) => issue.term !== null));
 const ofKind = (kind: PlanIssueKind) => placed.value.filter((issue) => issue.kind === kind);
 const coverage = computed(() => props.attached?.report.coverage ?? null);
-const short = computed(() => [...(coverage.value?.groups ?? []), ...(coverage.value?.combinedMinimums ?? [])].filter((g) => !g.met).length);
+const short = computed(() => (coverage.value ? shortCount(coverage.value) : 0));
 const unknownItems = computed(() =>
   ofKind('unknown').map((issue) => ({ text: m.value.issue[issue.code](issue, props.ctx), place: issue.term ? termName(issue.term, locale.lang) : m.value.wholePlan })),
 );
@@ -93,15 +92,15 @@ const icon = (c: { issue: PlanIssue; state: string }) => (c.state === 'gone' ? '
       <div v-if="status === 'failed'" class="callout bad small" role="alert" data-test="issues-failed">
         <Icon name="alert" size="sm" />
         <div>
-          <p>{{ m.checkFailed }}</p>
+          <p>{{ m.checkFailed }} <template v-if="attached">{{ m.previousCheckShown }}</template></p>
           <button class="btn sm" type="button" @click="retry">{{ m.retry }}</button>
         </div>
       </div>
 
       <template v-if="attached">
-        <IssueCounts :class="{ stale: !fresh }" :count="(kind) => ofKind(kind).length" />
+        <IssueCounts :count="(kind) => ofKind(kind).length" />
 
-        <TransitionGroup v-if="cards.length" tag="ul" name="v" class="rail-list" :class="{ stale: !fresh && !preview }">
+        <TransitionGroup v-if="cards.length" tag="ul" name="v" class="rail-list">
           <IssueCard
             v-for="c in cards"
             :key="c.id"
@@ -133,13 +132,13 @@ const icon = (c: { issue: PlanIssue; state: string }) => (c.state === 'gone' ? '
           <span>{{ short ? m.groupsStillShort(short) : ofKind('unknown').length ? m.unknownsLeft(ofKind('unknown').length) : m.noIssues }}</span>
         </div>
 
-        <details v-if="ofKind('unknown').length" class="unknowns" :class="{ stale: !fresh }" data-test="unknowns">
+        <details v-if="ofKind('unknown').length" class="unknowns" data-test="unknowns">
           <summary>{{ m.kindHeadings.unknown }} ({{ ofKind('unknown').length }})</summary>
           <p class="xs t2">{{ m.notRecordedYet }}</p>
           <UnknownIssueList :items="unknownItems" />
         </details>
 
-        <details v-if="coverage" class="coverage" :class="{ stale: !fresh }" data-test="coverage">
+        <details v-if="coverage" class="coverage" data-test="coverage">
           <summary>
             {{ m.coverage }} · <b>{{ m.totalCredits(coverage.totalCredits, coverage.totalRequired) }}</b>
             <span v-if="short" class="chip bad" data-test="groups-short">{{ m.groupsShort(short) }}</span>
@@ -217,9 +216,13 @@ const icon = (c: { issue: PlanIssue; state: string }) => (c.state === 'gone' ? '
 .option-choices { display: block; }
 .cov-list .v { white-space: nowrap; font-weight: 600; }
 .cov-list li.short .v { color: color-mix(in oklab, var(--bad) 80%, var(--ink)); }
-.rail .stale { opacity: 0.55; }
-@media (max-width: 1180px) {
+@media print, (max-width: 1180px) {
   .rail.mini .rail-head { flex-direction: row; padding: 14px 14px 12px; }
   .rail.mini .rail-head h2 { display: block; }
+}
+@media print {
+  .rail-toggle { display: none; }
+  .rail-body { display: grid !important; }
+  .coverage::details-content { content-visibility: visible; }
 }
 </style>

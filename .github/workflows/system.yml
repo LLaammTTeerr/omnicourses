@@ -1,13 +1,20 @@
 name: System
 
 on:
-  pull_request:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'docs/**'
+      - 'report/**'
+      - '.changeset/**'
+      - '*.md'
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: system-${{ github.ref }}
+  group: system-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
   cancel-in-progress: true
 
 env:
@@ -15,8 +22,12 @@ env:
 
 jobs:
   system:
-    if: github.head_ref != 'changeset-release/main'
+    name: system (${{ matrix.shard }}/${{ strategy.job-total }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     timeout-minutes: 30
     services:
       postgres:
@@ -42,11 +53,11 @@ jobs:
       - run: npm run build -w src/backend
       - name: Install Chromium for system tests
         run: npm exec -w src/frontend -- playwright install --with-deps --only-shell chromium
-      - run: npm run test:system -w src/frontend -- --project=chromium --project=phone-chromium
+      - run: npm run test:system -w src/frontend -- --project=chromium --project=phone-chromium --shard=${{ matrix.shard }}/${{ strategy.job-total }}
       - name: Upload system test results
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: system-results
+          name: system-results-${{ matrix.shard }}
           path: src/frontend/test-artifacts/system
           if-no-files-found: ignore

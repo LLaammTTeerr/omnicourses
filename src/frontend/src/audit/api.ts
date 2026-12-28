@@ -18,6 +18,7 @@ import type {
   TermCourseCoverageDto,
   TermGroupCoverageDto,
   TermSummaryDto,
+  TranscriptRowsDto,
   UnmatchedCourseDto,
 } from '../api-contract.generated.js';
 import { statusOf, type HttpError } from '../api.js';
@@ -95,3 +96,5 @@ export async function fetchAudit(): Promise<AuditOutcome> {
     throw e;
   }
 }
+
+export const previewAudit = (rows: TranscriptRowsDto['rows']) => requestAsUser<DegreeAudit>('POST', '/users/me/audit/preview', { body: { rows } satisfies TranscriptRowsDto });

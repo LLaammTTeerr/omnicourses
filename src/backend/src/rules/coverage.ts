@@ -1,6 +1,6 @@
 import { byText } from '../common/collections.js';
 import type { CurriculumRuleCourse, CurriculumRuleGroup, CurriculumRules } from '../curriculum/curriculum-rules.js';
-import { courseStatus, type CourseRecord } from './attempts.js';
+import { courseStatus, type CourseRecord, takenOrTaking } from './attempts.js';
 import type { CombinedMinimumCoverage, CourseCoverage, GroupCoverage, GroupOptionCoverage, TranscriptCourseStatus } from './types.js';
 
 export interface CountedLink {
@@ -27,7 +27,6 @@ export function recordCredits(record: CourseRecord): number {
   return (record.official ?? record.attempts.at(-1)!).credits;
 }
 
-const takenOrTaking = (record: CourseRecord | undefined): boolean => record !== undefined && (record.passed || record.inProgress);
 const passedRecord = (record: CourseRecord | undefined): boolean => record?.passed === true;
 
 export type OptionCredit = 'earned' | 'pending' | 'withheld';
@@ -150,6 +149,15 @@ export function groupCoverage(
       courses: t.courses,
     };
   });
+}
+
+export function stillNeeded({ kind, met, courses, options }: GroupCoverage): { courses: CourseCoverage[]; options: CourseCoverage[][] } {
+  const unfinished = met ? [] : courses.filter((c) => c.status !== 'passed' && c.status !== 'counted_in_other_group');
+  const byCode = new Map(unfinished.map((c) => [c.code, c]));
+  return {
+    courses: kind === 'compulsory' ? unfinished : [],
+    options: met || options.some((o) => o.passed) ? [] : options.map((o) => o.courseCodes.flatMap((code) => byCode.get(code) ?? [])),
+  };
 }
 
 export function combinedMinimumCoverage(rules: CurriculumRules, groups: readonly GroupCoverage[]): CombinedMinimumCoverage[] {

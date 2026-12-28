@@ -26,10 +26,6 @@ const SEED_CODE = [
 const SERVER_UNLOADED = [
   'src/advisor/regulations/regulation-document.ts',
   'src/advisor/handbook/handbook-document.ts',
-  'src/advisor/rt77/rt77-cases.ts',
-  'src/advisor/rt77/rt77-round2-cases.ts',
-  'src/advisor/retrieval/labelled-questions.ts',
-  'src/advisor/red-team/red-team-cases.ts',
   'src/guides/validate-guide.ts',
   'src/openapi-document.ts',
   'src/openapi.ts',

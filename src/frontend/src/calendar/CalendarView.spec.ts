@@ -1,6 +1,7 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useLocale } from '../locale.js';
+import { useToast } from '../shell/toast.js';
 import { mockApi, status } from '../testing/fetch.js';
 import { setup } from '../testing/signed-in.js';
 import CalendarView from './CalendarView.vue';
@@ -9,6 +10,9 @@ import { calendar, event, EXAMS, HOLIDAY, PROGRAM, REGISTRATION, TERM_END, TERM_
 
 const THURSDAY_12_NOV_10AM_IN_VIETNAM = new Date('2026-11-12T03:00:00Z');
 const SUNDAY_15_NOV_10AM_IN_VIETNAM = new Date('2026-11-15T03:00:00Z');
+const MONDAY_16_NOV_10AM_IN_VIETNAM = new Date('2026-11-16T03:00:00Z');
+const MONDAY_30_NOV_10AM_IN_VIETNAM = new Date('2026-11-30T03:00:00Z');
+const MONTHS_IN_A_YEAR = 12;
 
 let wrapper: VueWrapper | undefined;
 
@@ -22,6 +26,16 @@ async function render(answer: unknown = calendar()) {
 
 const text = (w: VueWrapper, test: string) => w.get(`[data-test="${test}"]`).text();
 const cell = (w: VueWrapper, day: string) => w.get(`[data-day="${day}"]`);
+
+function catchDownloads() {
+  const create = vi.fn((_: Blob) => 'blob:zz');
+  Object.assign(URL, { createObjectURL: create, revokeObjectURL: vi.fn() });
+  const downloads: string[] = [];
+  vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+    downloads.push(this.download);
+  });
+  return { create, downloads };
+}
 
 describe('CalendarView (F10 school dates)', () => {
   beforeEach(() => {
@@ -64,6 +78,72 @@ describe('CalendarView (F10 school dates)', () => {
     expect(text(w, 'range')).toBe('9/11 – 15/11');
     expect(cell(w, '2026-11-15').classes()).toContain('today');
     expect(w.get('[data-test="today"]').attributes('disabled')).toBeDefined();
+  });
+
+  it.each([
+    ['a school day', THURSDAY_12_NOV_10AM_IN_VIETNAM],
+    ['a Monday whose week ends in the next month', MONDAY_30_NOV_10AM_IN_VIETNAM],
+  ])('comes back from the week view to the month that was shown, on %s', async (_when, now) => {
+    vi.setSystemTime(now);
+    const { w } = await render();
+    await w.get('[data-test="tab-month"]').trigger('click');
+    for (let shown = 0; shown < MONTHS_IN_A_YEAR; shown += 1) {
+      const month = text(w, 'range');
+      await w.get('[data-test="tab-week"]').trigger('click');
+      await w.get('[data-test="tab-month"]').trigger('click');
+      expect(text(w, 'range')).toBe(month);
+      await w.get('[data-test="next"]').trigger('click');
+    }
+  });
+
+  it.each([
+    ['next', 3, '30/11 – 6/12', 'Tháng 12, 2026'],
+    ['prev', 2, '26/10 – 1/11', 'Tháng 10, 2026'],
+  ])('shows the month of the week moved to with %s, though it still touches the month left behind', async (arrow, presses, range, month) => {
+    const { w } = await render();
+    for (let pressed = 0; pressed < presses; pressed += 1) await w.get(`[data-test="${arrow}"]`).trigger('click');
+    expect(text(w, 'range')).toBe(range);
+    await w.get('[data-test="tab-month"]').trigger('click');
+    expect(text(w, 'range')).toBe(month);
+  });
+
+  it('comes back to the month after opening a week of it from a day that runs into the next month', async () => {
+    const { w } = await render();
+    await w.get('[data-test="tab-month"]').trigger('click');
+    await cell(w, '2026-11-30').get('.n').trigger('click');
+    await w.get('[data-test="tab-month"]').trigger('click');
+    expect(text(w, 'range')).toBe('Tháng 11, 2026');
+  });
+
+  it('takes the new day when the pointer reaches the unusable Today button on a page that stayed in view', async () => {
+    vi.setSystemTime(SUNDAY_15_NOV_10AM_IN_VIETNAM);
+    const { w } = await render();
+    vi.setSystemTime(MONDAY_16_NOV_10AM_IN_VIETNAM);
+    w.get('[data-test="today"]').element.dispatchEvent(new Event('pointerover', { bubbles: true }));
+    await flushPromises();
+    expect(w.get('[data-test="today"]').attributes('disabled')).toBeUndefined();
+  });
+
+  it('takes the new day when the page is seen again after midnight', async () => {
+    vi.setSystemTime(SUNDAY_15_NOV_10AM_IN_VIETNAM);
+    const { w } = await render();
+    vi.setSystemTime(MONDAY_16_NOV_10AM_IN_VIETNAM);
+    document.dispatchEvent(new Event('visibilitychange'));
+    await flushPromises();
+    expect(cell(w, '2026-11-15').classes()).not.toContain('today');
+    await w.get('[data-test="today"]').trigger('click');
+    expect(text(w, 'range')).toBe('16/11 – 22/11');
+    expect(cell(w, '2026-11-16').classes()).toContain('today');
+  });
+
+  it('takes the new day at the next press on a page that stayed in view over midnight', async () => {
+    vi.setSystemTime(SUNDAY_15_NOV_10AM_IN_VIETNAM);
+    const { w } = await render();
+    vi.setSystemTime(MONDAY_16_NOV_10AM_IN_VIETNAM);
+    await w.get('[data-test="next"]').trigger('click');
+    await w.get('[data-test="today"]').trigger('click');
+    expect(text(w, 'range')).toBe('16/11 – 22/11');
+    expect(cell(w, '2026-11-16').classes()).toContain('today');
   });
 
   it('moves between weeks and months without asking the API again', async () => {
@@ -297,11 +377,47 @@ describe('CalendarView (F10 school dates)', () => {
     expect(document.activeElement).toBe(trigger.element);
   });
 
+  it.each([
+    { lang: 'vi' as const, label: 'Thêm vào lịch của tôi', title: REGISTRATION.title, said: 'Đã tải về omnicourse-2026-2027.ics. Mở tệp để thêm các mốc vào lịch.' },
+    { lang: 'en' as const, label: 'Add to my calendar', title: REGISTRATION.titleEn!, said: 'Downloaded omnicourse-2026-2027.ics. Open it to add the dates.' },
+  ])('saves the school dates as a calendar file in the page language ($lang), and says so', async ({ lang, label, title, said }) => {
+    const { create, downloads } = catchDownloads();
+    const { w, pinia, fetch } = await render();
+    useLocale(pinia).set(lang);
+    await flushPromises();
+    const button = w.get('[data-test="save-calendar"]');
+    expect(button.text()).toBe(label);
+    await button.trigger('click');
+    expect(downloads).toEqual(['omnicourse-2026-2027.ics']);
+    const saved = create.mock.calls[0]![0];
+    expect(saved.type).toBe('text/calendar;charset=utf-8');
+    expect(await saved.text()).toContain(`SUMMARY:${title}`);
+    expect(useToast(pinia).message).toBe(said);
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('names the calendar file by the day it is saved, not by the day the page was opened', async () => {
+    const { downloads } = catchDownloads();
+    const nextYear = event({ id: 'e-next-year', kind: 'registration', academicYear: 2027, startsOn: '2027-12-01', title: 'Đăng ký học phần' });
+    const { w } = await render(calendar([REGISTRATION, nextYear]));
+    vi.setSystemTime(new Date('2027-11-12T03:00:00Z'));
+    await w.get('[data-test="save-calendar"]').trigger('click');
+    expect(downloads).toEqual(['omnicourse-2027-2028.ics']);
+  });
+
+  it('keeps the view switch and the save button together at the end of the header', async () => {
+    const { w } = await render();
+    const actions = w.get('.page-head > .head-actions');
+    expect(actions.find('[data-test="tab-week"]').exists()).toBe(true);
+    expect(actions.find('[data-test="save-calendar"]').exists()).toBe(true);
+  });
+
   it('says there are no school dates yet, with no made-up ones', async () => {
     const { w } = await render(calendar([]));
     expect(text(w, 'no-dates')).toContain('Chưa có lịch của trường');
     expect(w.findAll('[data-test="event"]')).toHaveLength(0);
     expect(w.text()).toContain(`quản trị chương trình ${PROGRAM.code}`);
+    expect(w.find('[data-test="save-calendar"]').exists()).toBe(false);
   });
 
   it('says loading failed on a 404, not that there are no school dates (the route exists since #108)', async () => {

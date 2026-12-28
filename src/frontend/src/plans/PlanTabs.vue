@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { RouterLink, useRouter } from 'vue-router';
+import { statusOf } from '../api.js';
 import { reportFailure } from '../async-load.js';
+import { focusDialogOpener } from '../focus.js';
 import { useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
 import { useToast } from '../shell/toast.js';
@@ -12,6 +14,7 @@ import { PLANNER_MESSAGES } from './messages.js';
 import PlanNameDialog from './PlanNameDialog.vue';
 
 const props = defineProps<{ id: string; name: string; curriculum: PlanCurriculum; busy?: boolean }>();
+const emit = defineEmits<{ planMissing: [] }>();
 const router = useRouter();
 const toast = useToast();
 const m = useMessages(PLANNER_MESSAGES);
@@ -38,15 +41,19 @@ async function copy(name: string): Promise<void> {
   if (busy.value) return;
   const { id } = props;
   await attemptOrToast('Copying the plan', async () => {
-    const made = await duplicatePlan(id, fitPlanName(name));
+    const made = await duplicatePlan(id, fitPlanName(name)).catch((e: unknown) => {
+      if (statusOf(e) === 404) emit('planMissing');
+      throw e;
+    });
     toast.show(m.value.copied(made.name));
     await openPlan(made.id);
   });
 }
 defineExpose({ copy });
 
-function openNaming(): void {
+function openNaming(event: MouseEvent): void {
   if (busy.value) return;
+  focusDialogOpener(event);
   clearDialogError();
   naming.value = true;
 }
@@ -61,8 +68,9 @@ async function create(name: string): Promise<void> {
   });
 }
 
-function askDelete(): void {
+function askDelete(event: MouseEvent): void {
   if (busy.value) return;
+  focusDialogOpener(event);
   clearDialogError();
   deleting.value = true;
 }

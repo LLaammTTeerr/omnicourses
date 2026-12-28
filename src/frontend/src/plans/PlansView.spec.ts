@@ -4,6 +4,8 @@ import { RouterView, type Router } from 'vue-router';
 import { useAuth } from '../auth/store.js';
 import { onboarding } from '../onboarding/testing/fixtures.js';
 import { useToast } from '../shell/toast.js';
+import { GENERATOR_MESSAGES } from './generator-messages.js';
+import { PLANNER_MESSAGES } from './messages.js';
 import { closeNatively, hung, mockApi, sentBody, status, callsOf as calls } from '../testing/fetch.js';
 import { setup } from '../testing/signed-in.js';
 import { statusRegionOf, statusRegions } from '../testing/status-region.js';
@@ -52,6 +54,35 @@ describe('PlansView (F5, UC-05 A6)', () => {
   it('says so when there is no plan yet', async () => {
     const { w } = await render({ 'GET /plans': { plans: [] } });
     expect(w.get('[data-test="empty"]').text()).toContain('Bạn chưa có kế hoạch nào.');
+  });
+
+  it('offers a new plan on the cohort the API knows, not on the copy a reload starts from', async () => {
+    const { w } = await render({ 'GET /users/me/onboarding': onboarding({ cohort: 2025 }) }, { reloaded: true });
+    await w.get('[data-test="new-plan"]').trigger('click');
+    await flushPromises();
+    expect(w.get('dialog[open]').text()).toContain('APCS 2025');
+  });
+
+  it('offers no new plan while the API has yet to confirm the cohort a reload starts from', async () => {
+    const { w } = await render({ 'GET /users/me/onboarding': hung }, { reloaded: true });
+    expect(w.get('[data-test="new-plan"]').attributes('disabled')).toBeDefined();
+  });
+
+  it('offers no new plan on the copy a reload starts from when the API could not confirm it, until a retry does', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    let down = true;
+    const { w } = await render(
+      { 'GET /users/me/onboarding': () => (down ? new Response(null, { status: 500 }) : Response.json(onboarding({ cohort: 2025 }))) },
+      { reloaded: true },
+    );
+    expect(w.get('[data-test="program-failed"]').text()).toContain('Chưa tải được chương trình và khóa của bạn.');
+    expect(w.get('[data-test="new-plan"]').attributes('disabled')).toBeDefined();
+    down = false;
+    await w.get('[data-test="program-failed"] button').trigger('click');
+    await flushPromises();
+    await w.get('[data-test="new-plan"]').trigger('click');
+    await flushPromises();
+    expect(w.get('dialog[open]').text()).toContain('APCS 2025');
   });
 
   it('creates a plan on the student’s program and cohort, then opens it', async () => {
@@ -154,6 +185,38 @@ describe('PlansView (F5, UC-05 A6)', () => {
     await flushPromises();
     expect(body).toEqual({ name: 'Bản sao của Kế hoạch thử' });
     expect(names(w)).toEqual(['Kế hoạch thử', 'Nhẹ tải thử', 'Bản sao của Kế hoạch thử']);
+  });
+
+  it('asks for a name when the one typed has no visible character', async () => {
+    const { w, fetch } = await render();
+    await card(w, 0).get('[data-test="rename"]').trigger('click');
+    await flushPromises();
+    await w.get('dialog[open] input').setValue('\u200B \u200B\u3164');
+    await w.get('dialog[open] form').trigger('submit');
+    await flushPromises();
+    expect(w.get('dialog[open] .field-error').text()).toBe(PLANNER_MESSAGES.vi.nameRequired);
+    expect(calls(fetch, 'PATCH')).toHaveLength(0);
+  });
+
+  const full = status(400, { statusCode: 400, code: 'plan_limit_reached', message: 'A student may keep at most 50 plans' });
+
+  it('says the saved-plan limit is reached when creating a plan', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { w } = await render({ 'POST /plans': full });
+    await w.get('[data-test="new-plan"]').trigger('click');
+    await flushPromises();
+    await w.get('dialog[open] input').setValue('Đổi tên thử');
+    await w.get('dialog[open] form').trigger('submit');
+    await flushPromises();
+    expect(w.get('dialog[open] [role="alert"]').text()).toBe(GENERATOR_MESSAGES.vi.planLimit);
+  });
+
+  it('says the saved-plan limit is reached when copying a plan', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { w } = await render({ [`POST /plans/${PLAN_ID}/duplicate`]: full });
+    await card(w, 0).get('[data-test="copy"]').trigger('click');
+    await flushPromises();
+    expect(useToast().message).toBe(GENERATOR_MESSAGES.vi.planLimit);
   });
 
   it('asks before deleting, and deletes only on confirmation', async () => {

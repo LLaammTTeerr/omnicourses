@@ -7,12 +7,12 @@ import { useAuth } from '../auth/store.js';
 import { groupClass } from '../groups.js';
 import { LANGUAGES, useLocale, useMessages } from '../locale.js';
 import NotificationPreview from '../notifications/NotificationPreview.vue';
-import UnreadBadge from '../notifications/UnreadBadge.vue';
 import BrandLink from './BrandLink.vue';
 import Icon from './Icon.vue';
 import LangButton from './LangButton.vue';
 import { SHELL_MESSAGES } from './messages.js';
 import { listed, NAV, useCurrentNav } from './nav.js';
+import { firstCharacter } from './initial.js';
 import { isSidebarKey, useSidebar } from './sidebar.js';
 import { useTheme } from './theme.js';
 import ThemeButton from './ThemeButton.vue';
@@ -35,7 +35,7 @@ const initials = computed(() =>
     .split(/\s+/)
     .filter(Boolean)
     .slice(-AVATAR_INITIALS)
-    .map((word) => word[0]!.toUpperCase())
+    .map((word) => firstCharacter(word).toUpperCase())
     .join(''),
 );
 const tip = (text: string) => (sidebar.mini ? text : undefined);
@@ -54,7 +54,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
     <BrandLink :to="HOME_SIGNED_IN" />
     <nav class="nav" :aria-label="m.nav">
       <RouterLink v-for="item in main" :key="item.route" :class="groupClass(item.group)" :to="{ name: item.route }" active-class="" :aria-current="currentNav === item.route ? 'page' : undefined" :title="tip(item.label[locale.lang])" :data-test="`nav-${item.route}`">
-        <span class="ico"><Icon :name="item.icon" /></span><span class="tx">{{ item.label[locale.lang] }}</span><UnreadBadge v-if="item.unreadBadge" />
+        <span class="ico"><Icon :name="item.icon" /></span><span class="tx">{{ item.label[locale.lang] }}</span>
       </RouterLink>
       <span class="nav-label" aria-hidden="true"><span class="tx">{{ m.account }}</span></span>
       <RouterLink v-for="item in account" :key="item.route" :class="groupClass(item.group)" :to="{ name: item.route }" active-class="" :aria-current="currentNav === item.route ? 'page' : undefined" :title="tip(item.label[locale.lang])" :data-test="`nav-${item.route}`">
@@ -114,8 +114,6 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
 .side-mini .nav-label { height: 0; padding: 6px 0 0; margin: 6px 10px; border-top: 1px solid var(--edge); }
 .side-mini .me { background: none; padding: 3px; }
 .side-mini .me b { white-space: nowrap; transition: none; }
-.nav a :deep(.badge) { margin-left: auto; }
-.side-mini .nav a :deep(.badge) { position: absolute; top: 2px; right: 2px; min-width: 16px; height: 16px; padding: 0 4px; font-size: 10.5px; }
 .side-mini .nav a, .side-mini .side :deep(.side-toggle) { width: 40px; height: 36px; padding: 0; justify-content: center; justify-self: center; gap: 0; }
 .side-mini .nav a .tx, .side-mini .side :deep(.side-toggle .tx) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 </style>

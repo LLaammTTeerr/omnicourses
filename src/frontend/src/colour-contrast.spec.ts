@@ -23,7 +23,7 @@ const THEME_RULES: Record<Theme, readonly string[]> = {
 };
 
 const GROUP_RULES: Record<Theme, (group: string) => readonly string[]> = {
-  light: (group) => [`.${group}`, "[class*='g-']", `:root:not([data-theme='dark']) .${group}`],
+  light: (group) => ["[class*='g-']", `.${group}`],
   dark: (group) => [`.${group}`, `:root[data-theme='dark'] .${group}`, "[class*='g-']", ":root[data-theme='dark'] [class*='g-']"],
 };
 

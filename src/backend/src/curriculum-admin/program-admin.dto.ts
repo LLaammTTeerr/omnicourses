@@ -1,12 +1,13 @@
 import { applyDecorators } from '@nestjs/common';
 import { ApiProperty, OmitType } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsBoolean, IsIn, IsInt, IsString, Matches, Max, Min } from 'class-validator';
-import { CreditTotalField, ifPresent, ifSet, MaxCodePoints, NullableTextField, RequiredTextField } from '../common/field-validators.js';
+import { IsBoolean, IsIn, IsString, Matches } from 'class-validator';
+import { CreditTotalField, fieldsOf, ifPresent, ifSet, MaxCodePoints, NullableTextField, RequiredTextField } from '../common/field-validators.js';
 import { LANGUAGE_MAX_LENGTH } from '../curriculum/curriculum.entity.js';
 import { TRAINING_TYPES, type TrainingType } from '../curriculum/curriculum-rules.js';
 import { PatchType } from '../common/patch-type.js';
 import { FACULTY_MAX_LENGTH } from '../curriculum/program.entity.js';
+import { AcademicYear } from '../terms/term.dto.js';
 import { MAX_ACADEMIC_YEAR, MIN_ACADEMIC_YEAR } from '../terms/term.js';
 import { CODE_MAX_LENGTH, NAME_MAX_LENGTH } from '../common/column-limits.js';
 
@@ -51,7 +52,7 @@ export class CreateProgramDto {
   trainingType?: TrainingType | null;
 }
 
-export const PROGRAM_FIELDS = ['nameVi', 'nameEn', 'faculty'] as const;
+export const PROGRAM_FIELDS = fieldsOf<UpdateProgramDto>({ nameVi: true, nameEn: true, faculty: true });
 
 export class UpdateProgramDto extends PatchType(OmitType(CreateProgramDto, ['code', 'trainingType'] as const)) {}
 
@@ -86,9 +87,7 @@ const OfferedField = () =>
 
 export class CreateCohortDto {
   @ApiProperty({ type: 'integer', example: 2026, minimum: MIN_ACADEMIC_YEAR, maximum: MAX_ACADEMIC_YEAR, description: 'The year the cohort entered the program. One cohort per program and year. Cannot change later.' })
-  @IsInt()
-  @Min(MIN_ACADEMIC_YEAR)
-  @Max(MAX_ACADEMIC_YEAR)
+  @AcademicYear()
   cohortYear!: number;
 
   @ApiProperty({
@@ -119,7 +118,7 @@ export class CreateCohortDto {
   offered?: boolean;
 }
 
-export const COHORT_FIELDS = ['nameVi', 'nameEn', 'language', 'totalCreditsMin', 'offered'] as const;
+export const COHORT_FIELDS = fieldsOf<UpdateCohortDto>({ nameVi: true, nameEn: true, language: true, totalCreditsMin: true, offered: true });
 
 export class UpdateCohortDto extends PatchType(OmitType(CreateCohortDto, ['cohortYear', 'code'] as const)) {}
 

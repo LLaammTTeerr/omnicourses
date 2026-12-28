@@ -1,23 +1,23 @@
-import { groupBy } from '../common/collections.js';
+import { byText, groupBy } from '../common/collections.js';
 import type { CurriculumRules } from '../curriculum/curriculum-rules.js';
-import { NO_INTERNSHIP } from '../onboarding/onboarding.dto.js';
-import { courseRecords, type CourseRecord } from '../rules/attempts.js';
+import { type GoalTermAnswer, goalTermOf } from '../onboarding/onboarding-options.js';
+import { courseRecords, type CourseRecord, takenOrTaking } from '../rules/attempts.js';
 import { creditCaps, mainTermMaximum, minimumCitation, termKind } from '../rules/credit-caps.js';
 import { type CountedLink, placements } from '../rules/coverage.js';
-import { canPlace, checkPlan, type PlacementFacts, type PlanCheckInput, projectedRegistrationCredits, projectedRequirementCoverage } from '../rules/plan-issues.js';
+import { canPlace, checkPlan, type PlacementFacts, type PlanCheckInput } from '../rules/plan-issues.js';
+import { projectedRegistrationCredits, projectedRequirementCoverage } from '../rules/plan-projection.js';
 import { checkOfferingTerm, passedOrAssumedBefore } from '../rules/prerequisites.js';
 import { checkDirectlyAfter, checkEarliestTerm, earliestTermOf, internshipCourseOf, takenTermsOf } from '../rules/registration.js';
 import { type BoardTerm, CITATIONS, type Placement, type PlanIssue, type PlanIssuesReport, type RequirementCoverage } from '../rules/types.js';
 import { compareTerms, copyTerm, nextTerm, type Term, termKey } from '../terms/term.js';
 import type { TranscriptEntry } from '../transcript/transcript-entry.js';
-import { MAX_BOARD_TERMS, MAX_TERM_PLACEMENTS } from './plan-board.js';
+import { MAX_BOARD_TERMS, MAX_SLOT_CREDITS, MAX_TERM_PLACEMENTS } from './plan-board.js';
 import type { GeneratedPlanDto, GeneratedPlanTermDto, GoalNotMetDto, LeftOutDto, LeftOutReasonCode, PlacementReasonCode } from './plan-generator.dto.js';
-import { MAX_SLOT_CREDITS } from './plans.dto.js';
 
 export interface PlanningGoal {
   targetGraduationTerm: Term | null;
   creditsPerTerm: number | null;
-  internshipTerm?: Term | typeof NO_INTERNSHIP | null;
+  internshipTerm?: GoalTermAnswer;
   coursesToTake: readonly string[];
   coursesToAvoid: readonly string[];
 }
@@ -29,13 +29,13 @@ export interface PlannerInput {
   goal: PlanningGoal;
 }
 
-interface ReasonParameters {
+export interface ReasonParameters {
   courseCode: string | null;
   term: Term | null;
   requirementGroupId: string | null;
 }
 
-interface Reason<C extends string> extends ReasonParameters {
+export interface Reason<C extends string> extends ReasonParameters {
   code: C;
 }
 
@@ -81,12 +81,7 @@ const leftOutOf = (code: LeftOutReasonCode, subject: Partial<Pick<LeftOutDto, 'c
 
 const contextOf = (input: PlannerInput, excluded: ReadonlySet<string> = new Set()): Context => ({ input, counted: placements(input.rules), records: courseRecords(input.transcript), excluded });
 
-const byCode = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
-
-function settled(ctx: Context, code: string): boolean {
-  const record = ctx.records.get(code);
-  return record !== undefined && (record.passed || record.inProgress);
-}
+const settled = (ctx: Context, code: string): boolean => takenOrTaking(ctx.records.get(code));
 
 const countedGroupId = (ctx: Context, code: string): string => ctx.counted.get(code)!.group.id;
 
@@ -115,7 +110,7 @@ export function selectCourses(input: PlannerInput, excluded: ReadonlySet<string>
   return { items: withPrerequisites(ctx, [...chosen.values(), ...slots]), leftOut };
 }
 
-const internshipTermOf = ({ goal }: PlannerInput): Term | null => (goal.internshipTerm && goal.internshipTerm !== NO_INTERNSHIP ? goal.internshipTerm : null);
+const internshipTermOf = ({ goal }: PlannerInput): Term | null => goalTermOf(goal.internshipTerm);
 
 function internshipDecidedApart(input: PlannerInput): string[] {
   const code = internshipCourseOf(input.rules);
@@ -262,7 +257,7 @@ const toPlacement = (item: PlannedItem) => ({ ...item.placement, reason: item.re
 function latestInProgressRows(ctx: Context): TranscriptEntry[] {
   const rows = ctx.input.transcript.filter((e) => e.result === 'in_progress' && ctx.records.get(e.courseCode)?.inProgress && ctx.counted.has(e.courseCode));
   const latest = [...groupBy(rows, (e) => e.courseCode).values()].map((courseRows) => [...courseRows].sort((a, b) => compareTerms(a.term, b.term)).at(-1)!);
-  return latest.sort((a, b) => compareTerms(a.term, b.term) || byCode(a.courseCode, b.courseCode));
+  return latest.sort((a, b) => compareTerms(a.term, b.term) || byText(a.courseCode, b.courseCode));
 }
 
 const beforeCurrentTerm = (ctx: Context, entry: TranscriptEntry): boolean => compareTerms(entry.term, ctx.input.currentTerm) < 0;

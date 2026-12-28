@@ -138,6 +138,7 @@ export interface AuthResultDto {
   expiresAt: string;
   user: UserDto;
   accountRestored: boolean;
+  onboarding: OnboardingDto;
 }
 
 export interface CalendarProgramDto {
@@ -1068,6 +1069,7 @@ export interface SessionDto {
   userAgent: string | null;
   createdAt: string;
   expiresAt: string;
+  lastUsedAt?: string;
   current: boolean;
 }
 
@@ -1282,6 +1284,10 @@ export interface TranscriptRowDto {
   result: 'graded' | 'in_progress' | 'exempt' | 'pass' | 'fail';
   grade?: number | null;
   term: TermDto;
+}
+
+export interface TranscriptRowsDto {
+  rows: TranscriptRowDto[];
 }
 
 export interface UnmatchedCourseDto {

@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue';
 import { RouterLink } from 'vue-router';
 import StatusRegion from '../components/StatusRegion.vue';
-import { courseName, matches } from '../curriculum/present.js';
+import { courseNamesByCode, matches } from '../curriculum/present.js';
 import { runThenFocus } from '../focus.js';
 import { useLocale, useMessages } from '../locale.js';
 import { usePageTitle } from '../page-title.js';
@@ -11,6 +11,7 @@ import type { TermAttempt } from './api.js';
 import AuditGate from './AuditGate.vue';
 import { AUDIT_MESSAGES } from './messages.js';
 import { formatScore, share, useAudit } from './present.js';
+import WhatIfGrades from './WhatIfGrades.vue';
 
 type RecordedAttempt = TermAttempt & { term: Term; key: string };
 
@@ -24,7 +25,7 @@ const retry = runThenFocus(reload, heading);
 const selectedTerm = ref('');
 const query = ref('');
 const terms = computed(() => audit.value?.terms ?? []);
-const catalog = computed(() => new Map(audit.value?.groups.flatMap((group) => group.courses.map((course) => [course.code, course] as const)) ?? []));
+const names = computed(() => courseNamesByCode(audit.value?.groups ?? [], locale.lang));
 
 const courses = computed(() => {
   const histories = new Map<string, RecordedAttempt[]>();
@@ -38,10 +39,7 @@ const courses = computed(() => {
     }
   }
   return [...histories]
-    .map(([code, attempts]) => {
-      const course = catalog.value.get(code);
-      return { code, name: course ? courseName(course, locale.lang) : attempts[0]!.name, attempts };
-    })
+    .map(([code, attempts]) => ({ code, name: names.value.get(code) ?? attempts[0]!.name, attempts }))
     .filter(({ code, name, attempts }) => matches(query.value, code, name, ...attempts.map((attempt) => attempt.name)))
     .sort((a, b) => a.code.localeCompare(b.code));
 });
@@ -56,6 +54,11 @@ function chooseTerm(term: Term): void {
   const key = termKey(term);
   selectedTerm.value = selectedTerm.value === key ? '' : key;
 }
+
+const sameTermNotes = computed(() => {
+  const warnings = (audit.value?.warnings ?? []).filter(({ code }) => code === 'same_term_attempts');
+  return new Map(warnings.map((warning) => [warning.courseCode, m.value.warnings.same_term_attempts(warning)]));
+});
 
 const score = (value: number | null) => formatScore(value, locale.lang);
 const termLabel = (term: Term) => termName(term, locale.lang);
@@ -95,6 +98,8 @@ usePageTitle(() => m.value.gradesTitle);
           </ul>
         </section>
 
+        <WhatIfGrades v-if="audit" :audit="audit" />
+
         <section id="grades-courses" class="card grades-section" aria-labelledby="grades-courses-title">
           <h2 id="grades-courses-title">{{ m.gradesCourses }}</h2>
           <div class="grade-filters">
@@ -116,6 +121,7 @@ usePageTitle(() => m.value.gradesTitle);
           <ul v-if="courses.length" class="grades-list course-list">
             <li v-for="course in courses" :key="course.code" data-test="grade-course">
               <h3 class="course-heading"><span class="code">{{ course.code }}</span> {{ course.name }}</h3>
+              <p v-if="sameTermNotes.has(course.code)" class="same-term-note small t2">{{ sameTermNotes.get(course.code) }}</p>
               <component :is="course.attempts.length > 1 ? 'details' : 'div'">
                 <summary v-if="course.attempts.length > 1" class="course-attempts">
                   <span class="sr-only">{{ course.code }} </span>
@@ -161,6 +167,7 @@ usePageTitle(() => m.value.gradesTitle);
 .course-list > li { border-top: 1px solid var(--edge); }
 .course-heading { padding-block: 10px; overflow-wrap: anywhere; }
 .course-heading > * { margin-inline-end: 6px; }
+.same-term-note { padding-bottom: 10px; overflow-wrap: anywhere; }
 .course-attempts { cursor: pointer; padding-bottom: 10px; overflow-wrap: anywhere; }
 .course-attempts .chip { margin-block: 3px; }
 .attempt-list { display: grid; gap: 6px; margin-bottom: 10px; }

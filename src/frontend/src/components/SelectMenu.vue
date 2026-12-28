@@ -215,22 +215,24 @@ onBeforeUnmount(() => {
 .ui-select.open .ui-select-trigger { border-color: var(--info); box-shadow: 0 0 0 3px color-mix(in oklab, var(--info) 22%, transparent); }
 .ui-select.open .ui-select-trigger :deep(.icon) { transform: rotate(180deg); }
 .ui-select-list {
-  position: fixed; z-index: 120; margin: 0; padding: 5px; list-style: none; max-height: min(300px, 50vh); overflow-y: auto;
-  max-width: min(420px, calc(100vw - 24px)); background: var(--surface); border: 1px solid var(--edge); border-radius: 12px;
+  position: fixed; z-index: 120; margin: 0 8px 0 0; padding: 5px; list-style: none; max-height: min(300px, 50vh); overflow-y: auto;
+  max-width: 420px; background: var(--surface); border: 1px solid var(--edge); border-radius: 12px;
   box-shadow: var(--shadow-lg); transform-origin: top center; animation: ui-select-in 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .ui-select-list.up { transform: translateY(-100%); transform-origin: bottom center; animation-name: ui-select-in-up; }
 .ui-select-list li {
   display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: 8px;
-  font-size: 14px; cursor: pointer; color: var(--ink); white-space: nowrap;
+  font-size: 14px; cursor: pointer; color: var(--ink); overflow-wrap: anywhere;
 }
 .ui-select-list li.active { background: var(--surface-2); outline: var(--forced-colours-ring); outline-offset: -2px; }
 .ui-select-trigger:focus-visible ~ .ui-select-list li.active { outline: 2px solid var(--info); }
 .ui-select-list li[aria-selected='true'] { font-weight: 650; color: color-mix(in oklab, var(--info) 80%, var(--ink)); }
 .ui-select-list li[aria-selected='true'] :deep(.icon) { color: var(--info); }
 .ui-select-list li[aria-disabled='true'] { color: var(--ink-3); cursor: not-allowed; }
-:root[data-theme='dark'] .ui-select-list { background: var(--surface-2); border-color: var(--edge-strong); }
-:root[data-theme='dark'] .ui-select-list li.active { background: var(--surface-3); }
+@media screen {
+  :root[data-theme='dark'] .ui-select-list { background: var(--surface-2); border-color: var(--edge-strong); }
+  :root[data-theme='dark'] .ui-select-list li.active { background: var(--surface-3); }
+}
 @keyframes ui-select-in { from { opacity: 0.4; clip-path: inset(0 0 100% 0 round 12px); transform: translateY(-6px); } to { opacity: 1; clip-path: inset(0 0 0 0 round 12px); } }
 @keyframes ui-select-in-up { from { opacity: 0.4; clip-path: inset(100% 0 0 0 round 12px); transform: translateY(calc(-100% + 6px)); } to { opacity: 1; clip-path: inset(0 0 0 0 round 12px); transform: translateY(-100%); } }
 .ui-select-list li { animation: ui-select-item 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
