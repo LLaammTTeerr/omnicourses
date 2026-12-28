@@ -70,7 +70,7 @@ h3 { grid-area: name; min-width: 0; font-size: var(--fs-body); font-weight: 600;
 .load { grid-area: load; display: flex; flex-direction: row-reverse; gap: 8px; margin: 0; font-size: var(--fs-sm); color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .load-bar { grid-area: bar; height: 8px; border-radius: var(--r-pill); background: var(--surface-3); }
 .load-bar > .cap { opacity: var(--meter-opacity, 1); }
-@container board (max-width: 540px) {
+@container board (max-width: 460px) {
   .term-head { grid-template: 'name name load' 26px 'mark status status' 26px 'bar bar bar' 8px / auto minmax(0, 1fr) minmax(136px, auto); }
 }
 </style>
