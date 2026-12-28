@@ -1,0 +1,43 @@
+import { describe, expect, it } from 'vitest';
+import { RESULTS_PER_GROUP, resultGroups, type SearchCourse, type SearchLists } from './results.js';
+import { SCREENS, SEARCH_GUIDES } from './testing/fixtures.js';
+
+const COURSE_COUNT = 8;
+const COURSES: SearchCourse[] = Array.from({ length: COURSE_COUNT }, (_, i) => ({
+  course: { code: `ZZ10${i}`, nameVi: `Môn thử ${i}`, nameEn: `Test course ${i}` },
+  group: 'core',
+  standing: null,
+}));
+const lists = (overrides: Partial<SearchLists> = {}): SearchLists => ({ screens: SCREENS, courses: COURSES, guides: SEARCH_GUIDES, coursesLoading: false, guidesLoading: false, ...overrides });
+const outline = (groups: ReturnType<typeof resultGroups>) => groups.map(({ id, results, rest }) => [id, results.map((result) => result.id), rest]);
+
+describe('resultGroups', () => {
+  it('shows every screen before anything is typed, after what was opened last', () => {
+    const screens = ['screens', SCREENS.map((screen) => `screen-${screen.route}`), 0];
+    expect(outline(resultGroups(' ', lists(), []))).toEqual([screens]);
+    expect(outline(resultGroups('', lists(), ['guide-zz-fees', 'course-ZZ103']))).toEqual([['recent', ['guide-zz-fees', 'course-ZZ103'], 0], screens]);
+  });
+
+  it('leaves out something opened that is in no list any more', () => {
+    expect(resultGroups('', lists({ courses: null }), ['course-ZZ103']).map((group) => group.id)).toEqual(['screens']);
+  });
+
+  it('limits a group and counts the rest', () => {
+    const [courses] = resultGroups('zz10', lists(), []);
+    expect(courses).toMatchObject({ id: 'courses', rest: COURSE_COUNT - RESULTS_PER_GROUP });
+    expect(courses!.results).toHaveLength(RESULTS_PER_GROUP);
+  });
+
+  it('finds a screen, a course and a guide by its name in the other language', () => {
+    const ids = (query: string) => resultGroups(query, lists(), []).flatMap((group) => group.results.map((result) => result.id));
+    expect(ids('dashboard')).toEqual(['screen-dashboard']);
+    expect(ids('test course 3')).toEqual(['course-ZZ103']);
+    expect(ids('reset')).toEqual(['guide-zz-reset']);
+  });
+
+  it('keeps a place for a list that is still loading, only while something is typed', () => {
+    const waiting = lists({ courses: null, coursesLoading: true });
+    expect(resultGroups('zz', waiting, [])).toEqual([{ id: 'courses', results: [], rest: 0, loading: true }]);
+    expect(resultGroups('', waiting, []).map((group) => group.id)).toEqual(['screens']);
+  });
+});

@@ -12,6 +12,7 @@ import { authResult, session, user } from './auth/testing/fixtures.js';
 import { CURRICULUM, PLAN_ID, plan, report } from './plans/testing/fixtures.js';
 import { SKELETON_DELAY_MS } from './components/load-swap.js';
 import { createAppRouter } from './router.js';
+import { useSearch } from './search/store.js';
 import { useSidebar } from './shell/sidebar.js';
 import { useToast } from './shell/toast.js';
 import { mockApi } from './testing/fetch.js';
@@ -186,6 +187,29 @@ describe('App shell', () => {
     input.dispatchEvent(new KeyboardEvent('keydown', { key: '[', bubbles: true }));
     input.remove();
     expect(useSidebar().mini).toBe(false);
+  });
+
+  const pressCtrlK = () => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true, cancelable: true }));
+
+  it('opens search with Ctrl+K for a student only, with Administration only for a user who holds a grant', async () => {
+    const visitor = await render('/guides', false);
+    pressCtrlK();
+    expect(useSearch().open).toBe(false);
+    expect(visitor.w.find('.search-dialog').exists()).toBe(false);
+    visitor.w.unmount();
+
+    const screensFor = async (grants: unknown): Promise<string[]> => {
+      const { w } = await render('/guides', true, { 'GET /admin/grants': grants, 'GET /programs/APCS/curricula/2024': CURRICULUM, 'GET /programs/APCS/curricula/2024/standing': { courses: [] } });
+      pressCtrlK();
+      await vi.waitFor(() => expect(w.find('.search-dialog[open] [role="option"]').exists()).toBe(true));
+      const names = w.findAll('.search-dialog [role="option"]').map((row) => row.text());
+      w.unmount();
+      return names;
+    };
+    const student = await screensFor(NO_GRANTS);
+    expect(student).toContain('Tổng quan');
+    expect(student).not.toContain('Quản trị');
+    expect(await screensFor(EVERY_GRANT)).toEqual([...student, 'Quản trị']);
   });
 
   it('switches the theme from the sidebar, naming the theme it switches to', async () => {

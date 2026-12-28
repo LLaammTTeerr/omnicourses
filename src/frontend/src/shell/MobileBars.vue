@@ -8,6 +8,7 @@ import ModalDialog from '../components/ModalDialog.vue';
 import { useLocale, useMessages } from '../locale.js';
 import NotificationPreview from '../notifications/NotificationPreview.vue';
 import UnreadBadge from '../notifications/UnreadBadge.vue';
+import SearchEntry from '../search/SearchEntry.vue';
 import BrandLink from './BrandLink.vue';
 import Icon from './Icon.vue';
 import LangButton from './LangButton.vue';
@@ -59,6 +60,7 @@ onBeforeUnmount(() => document.removeEventListener('keyup', liftTabbedControl));
   <header v-if="part === 'top'" ref="top" class="mobile-top">
     <BrandLink :to="HOME_SIGNED_IN" />
     <div class="end">
+      <SearchEntry mobile />
       <ThemeButton icon-only class="btn sm ghost icon-only" />
       <LangButton short class="btn sm ghost" />
       <NotificationPreview mobile />
@@ -102,6 +104,7 @@ onBeforeUnmount(() => document.removeEventListener('keyup', liftTabbedControl));
     background: var(--surface); border-bottom: 1px solid var(--edge); position: sticky; top: 0; z-index: 30;
   }
   .mobile-top .end { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+  .mobile-top :deep(.lang-btn .ico) { display: none; }
   .avatar {
     width: 34px; height: 34px; border-radius: var(--r-pill); display: grid; place-items: center; flex: none;
     background: var(--surface-3); color: var(--ink); font-weight: 600; font-size: var(--fs-sm); text-decoration: none;
