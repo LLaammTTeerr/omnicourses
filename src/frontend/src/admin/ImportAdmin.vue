@@ -340,12 +340,12 @@ function pickCohort(curriculumId: string): void {
 
         <div v-if="errors.length" class="import-errors" data-test="import-errors">
           <p class="callout bad" role="alert"><Icon name="alert" /><span>{{ refusal?.kind === 'file' ? m.problem.file : text.errorsTitle(errors.length) }}</span></p>
-          <div class="table-wrap long">
-            <table class="table admin-cards" @pointerdown="keepSelectionInCell">
+          <div class="table-wrap long table-panel">
+            <table class="panel-table admin-cards import-faults" @pointerdown="keepSelectionInCell">
               <thead>
                 <tr>
-                  <th scope="col">{{ text.errorColumns.record }}</th>
-                  <th scope="col">{{ text.errorColumns.field }}</th>
+                  <th scope="col" class="record">{{ text.errorColumns.record }}</th>
+                  <th scope="col" class="fault-field">{{ text.errorColumns.field }}</th>
                   <th scope="col">{{ text.errorColumns.message }}</th>
                 </tr>
               </thead>
@@ -362,15 +362,15 @@ function pickCohort(curriculumId: string): void {
 
         <template v-if="preview && preview.result.rows.length">
           <h4>{{ text.rowsTitle(preview.result.rows.length) }}</h4>
-          <div class="table-wrap long">
-            <table v-if="catalogRows.length" class="table admin-cards admin-table import-rows" @pointerdown="keepSelectionInCell">
+          <div class="table-wrap long table-panel">
+            <table v-if="catalogRows.length" class="panel-table admin-cards import-rows" @pointerdown="keepSelectionInCell">
               <thead>
                 <tr>
-                  <th scope="col">{{ text.columns.record }}</th>
-                  <th scope="col">{{ text.columns.action }}</th>
-                  <th scope="col">{{ text.columns.code }}</th>
+                  <th scope="col" class="record">{{ text.columns.record }}</th>
+                  <th scope="col" class="change">{{ text.columns.action }}</th>
+                  <th scope="col" class="course">{{ text.columns.code }}</th>
                   <th scope="col">{{ text.columns.name }}</th>
-                  <th scope="col" class="r">{{ text.columns.credits }}</th>
+                  <th scope="col" class="num num-cell">{{ text.columns.credits }}</th>
                   <th scope="col">{{ text.columns.changes }}</th>
                 </tr>
               </thead>
@@ -380,7 +380,7 @@ function pickCohort(curriculumId: string): void {
                   <td data-own-selection :data-label="text.columns.action"><span class="chip" :class="chip[row.action]">{{ text.actions[row.action] }}</span></td>
                   <td data-own-selection :data-label="text.columns.code"><span class="code">{{ row.code }}</span></td>
                   <td data-own-selection class="wide" :data-label="text.columns.name">{{ row.nameVi }}</td>
-                  <td data-own-selection class="r" :data-label="text.columns.credits">{{ row.credits }}</td>
+                  <td data-own-selection class="num" :data-label="text.columns.credits">{{ row.credits }}</td>
                   <td data-own-selection class="wide" :data-label="text.columns.changes">
                     <ul v-if="row.action === 'update'" class="import-changes">
                       <li v-for="item in changesOf(row)" :key="item">{{ item }}</li>
@@ -389,13 +389,13 @@ function pickCohort(curriculumId: string): void {
                 </tr>
               </tbody>
             </table>
-            <table v-else class="table admin-cards admin-table import-rows" @pointerdown="keepSelectionInCell">
+            <table v-else class="panel-table admin-cards import-rows" @pointerdown="keepSelectionInCell">
               <thead>
                 <tr>
-                  <th scope="col">{{ text.columns.record }}</th>
-                  <th scope="col">{{ text.columns.action }}</th>
+                  <th scope="col" class="record">{{ text.columns.record }}</th>
+                  <th scope="col" class="change">{{ text.columns.action }}</th>
                   <th scope="col">{{ text.columns.group }}</th>
-                  <th scope="col">{{ text.columns.course }}</th>
+                  <th scope="col" class="course">{{ text.columns.course }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -441,19 +441,18 @@ function pickCohort(curriculumId: string): void {
 .import-type-row { display: flex; flex-wrap: wrap; gap: 8px 22px; }
 .import-file { display: grid; gap: 8px; justify-items: start; }
 .import-file > :first-child, .import-file > .callout { justify-self: stretch; }
-.import-preview { border-top: 1px solid var(--edge); padding: 18px 22px 22px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.import-preview { border-top: 1px solid var(--line); padding: 18px var(--inset) var(--inset); display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .import-preview h3 { font-size: var(--fs-lg); }
 .import-preview h4 { font-size: var(--fs-md); font-weight: 600; margin: 0; }
-.import-preview .table-wrap { border: 1px solid var(--edge); border-radius: var(--r-sm); }
+.import-preview .record { width: 104px; }
+.import-preview .change { width: 148px; }
+.import-preview .course { width: 116px; }
+.import-preview .fault-field { width: 160px; }
 .import-summary { font-weight: 600; }
 .import-errors { display: grid; gap: 8px; }
-.import-rows td.wide, .import-errors td.wide { overflow-wrap: anywhere; min-width: 140px; }
 .import-changes { margin: 0; padding-left: 16px; font-size: var(--fs-sm); }
 .import-affected > div { display: grid; gap: 4px; min-width: 0; }
 .import-affected ul { margin: 0; padding-left: 18px; font-size: var(--fs-md); }
 .import-rows .chip { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .import-acts { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
-@media (max-width: 620px) {
-  .import-preview { padding: 16px; }
-}
 </style>

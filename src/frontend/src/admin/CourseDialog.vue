@@ -76,8 +76,8 @@ const changes = computed(() =>
     </StatusRegion>
     <div v-if="review && course" ref="reviewed" class="admin-form" tabindex="-1" role="group" aria-labelledby="course-dialog-title" data-test="impact-review">
       <p v-if="review.changed" class="callout bad small" role="alert" data-test="impact-changed"><Icon name="alert" size="sm" /><span>{{ text.reviewChanged }}</span></p>
-      <div class="table-wrap">
-        <table class="table impact-changes">
+      <div class="table-panel">
+        <table class="panel-table">
           <caption class="sr-only">{{ text.reviewChanges }}</caption>
           <thead>
             <tr><th scope="col">{{ text.reviewField }}</th><th scope="col">{{ text.reviewOld }}</th><th scope="col">{{ text.reviewNew }}</th></tr>
@@ -153,7 +153,5 @@ const changes = computed(() =>
 <style scoped>
 [data-test='impact-review']:focus { outline: none; }
 .course-numbers { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; align-items: start; }
-.impact-changes th[scope='row'] { text-align: left; font-size: var(--fs-md); color: var(--ink-2); padding: 12px 14px; border-bottom: 1px solid var(--line); white-space: normal; font-weight: 600; }
-.impact-changes td { overflow-wrap: anywhere; }
 .impact-list { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 2px; font-size: var(--fs-md); }
 </style>

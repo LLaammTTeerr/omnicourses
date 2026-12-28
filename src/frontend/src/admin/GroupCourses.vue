@@ -91,7 +91,7 @@ const noteExpanded = ref(false);
         <h3 id="group-panel-title" :class="{ 'sr-only': inDrawer }">{{ text.coursesIn(name, group.courses.length) }}</h3>
         <p class="facts t2 small">
           <span data-test="group-kind">{{ text.kinds[group.kind] }}</span>
-          <span class="locked" :title="text.totalsReadOnly"><Icon name="lock" size="sm" />{{ credits }}<span class="sr-only">{{ text.totalsReadOnly }}</span></span>
+          <span class="icon-label" :title="text.totalsReadOnly"><Icon name="lock" size="sm" />{{ credits }}<span class="sr-only">{{ text.totalsReadOnly }}</span></span>
         </p>
       </div>
       <div class="panel-acts">
@@ -134,7 +134,7 @@ const noteExpanded = ref(false);
             @input="emit('code-input')"
           />
         </div>
-        <button class="btn" type="submit" :disabled="!linkCode.trim() || linkBusy || stale" data-test="link-submit"><Icon name="plus" size="sm" />{{ text.linkSubmit }}</button>
+        <button class="btn action" type="submit" :disabled="!linkCode.trim() || linkBusy || stale" data-test="link-submit"><Icon name="plus" size="sm" />{{ text.linkSubmit }}</button>
       </form>
     </div>
     <FieldErrors id="link-error" class="tools-msg" :problem="linkProblem && { fields: linkProblem.fields }" field="courseCode" />
@@ -145,18 +145,18 @@ const noteExpanded = ref(false);
       <div class="gap" data-test="terms-gap">
         <template v-if="pickedCourses.length">
           <span>{{ text.pickedCount(pickedCourses.length) }}</span>
-          <button class="btn sm" type="button" :disabled="stale" data-test="bulk-terms" @click="emit('edit-terms-of', pickedCourses, $event)">{{ text.setTerms }}</button>
+          <button class="btn sm action" type="button" :disabled="stale" data-test="bulk-terms" @click="emit('edit-terms-of', pickedCourses, $event)">{{ text.setTerms }}</button>
         </template>
         <template v-else-if="missingTerms.length">
           <span class="chip warn"><Icon name="alert" size="sm" />{{ text.termsMissing(missingTerms.length, group.courses.length) }}</span>
-          <button class="btn sm" type="button" :disabled="stale" data-test="fill-terms" @click="emit('edit-terms-of', missingTerms, $event)">{{ text.fillTerms }}</button>
+          <button class="btn sm action" type="button" :disabled="stale" data-test="fill-terms" @click="emit('edit-terms-of', missingTerms, $event)">{{ text.fillTerms }}</button>
         </template>
       </div>
       <EmptyState v-if="shown.length === 0" icon="search" :title="text.noMatch(query.trim())" data-test="no-match">
         <button class="btn sm" type="button" @click="query = ''">{{ text.clearSearch }}</button>
       </EmptyState>
       <div v-else class="table-wrap long">
-        <table class="table admin-cards admin-table admin-courses" @pointerdown="keepSelectionInCell">
+        <table class="panel-table admin-cards admin-courses" @pointerdown="keepSelectionInCell">
           <thead>
             <tr>
               <th scope="col" class="pick"><label class="check"><input type="checkbox" :checked="allPicked" :indeterminate="pickedCourses.length > 0 && !allPicked" data-test="pick-all" @change="pickAll" /><span class="sr-only">{{ text.pickAll }}</span></label></th>
@@ -173,8 +173,8 @@ const noteExpanded = ref(false);
             <tr v-for="course in shown" :key="course.code" :class="['clickable', { on: picked.has(course.code) || course.code === openCode }]" data-test="course-row" :data-course="course.code" @click="openRow(course, $event)">
               <td class="pick"><label class="check"><input type="checkbox" :checked="picked.has(course.code)" data-test="pick-course" @change="pick(course.code)" /><span class="sr-only">{{ text.pickLabel(course.code) }}</span></label></td>
               <th scope="row"><button class="code c open-course" type="button" data-test="course-open" @click="openCode = course.code">{{ course.code }}</button></th>
-              <td class="name">{{ courseName(course, locale.lang) }}</td>
-              <td class="r" :data-label="text.courseColumns.credits">{{ course.credits }}</td>
+              <td class="name"><span class="one-line" :title="courseName(course, locale.lang)">{{ courseName(course, locale.lang) }}</span></td>
+              <td class="num" :data-label="text.courseColumns.credits">{{ course.credits }}</td>
               <td data-own-selection class="rule" data-test="prerequisites" :data-state="prerequisiteState(course)" :data-label="text.courseColumns.prerequisites">
                 <div class="rule-value">
                   <span v-if="course.prerequisites === null" class="gap-mark">{{ m.notRecorded }}</span>
@@ -193,7 +193,7 @@ const noteExpanded = ref(false);
                   <template v-else><span v-for="word in ruleChips(course.registrationRule, text.shortRule)" :key="word" class="rule-word">{{ word }}</span></template>
                 </div>
               </td>
-              <td class="r last">
+              <td class="last">
                 <button class="btn sm ghost icon-only remove" type="button" :disabled="stale" :aria-label="text.unlinkLabel(course.code)" :title="text.unlinkLabel(course.code)" data-test="unlink-course" @click="emit('unlink', group, course, $event)"><Icon name="x" size="sm" /></button>
               </td>
             </tr>
@@ -206,12 +206,11 @@ const noteExpanded = ref(false);
 </template>
 
 <style scoped>
-.group-panel { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; min-width: 0; --pad: 16px; }
+.group-panel { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; min-width: 0; --pad: var(--inset); }
 .group-panel:not(.card) { --pad: 0px; }
 .panel-head { display: flex; align-items: center; gap: 12px; padding: 14px var(--pad) 8px; }
 .panel-name { flex: 1; min-width: 0; }
 .facts { display: flex; flex-wrap: wrap; gap: 2px 12px; }
-.locked { display: inline-flex; align-items: center; gap: 4px; }
 .panel-acts { display: flex; gap: 4px; }
 .note { display: flex; align-items: baseline; gap: 12px; padding: 0 var(--pad) 8px; }
 .note p { flex: 1; min-width: 0; white-space: pre-line; overflow-wrap: anywhere; }
@@ -226,17 +225,16 @@ const noteExpanded = ref(false);
 .tools-msg { margin-inline: var(--pad); }
 .gap { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 var(--pad) 8px; font-size: var(--fs-md); }
 .table-wrap.long { border-top: 1px solid var(--line); }
-.admin-courses { table-layout: fixed; }
-.admin-courses :is(td, th) { padding-inline: 5px; }
+.admin-courses { --cell-pad: 5px; }
 .admin-courses .code-column { width: 68px; }
 .admin-courses .credits { width: 44px; }
 .admin-courses .prerequisites { width: 112px; }
 .admin-courses .terms { width: 112px; }
 .admin-courses .registration { width: 90px; }
 .admin-courses thead th { white-space: normal; vertical-align: bottom; }
-.admin-courses .pick { width: 38px; padding-left: var(--pad); padding-right: 0; }
-.admin-courses .last { width: 42px; padding-inline: 0 10px; }
-.admin-courses td.name { overflow-wrap: anywhere; }
+.admin-courses .pick { width: 46px; padding-right: 0; }
+.admin-courses .last { width: 46px; padding-left: 0; text-align: right; }
+.one-line { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rule-value { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
 .rule-word { white-space: nowrap; }
 .gap-mark { white-space: nowrap; color: var(--ink-2); text-decoration: underline dotted var(--warn) 2px; text-underline-offset: 4px; }
@@ -248,6 +246,7 @@ const noteExpanded = ref(false);
   .admin-cards.admin-courses th[scope='row'] { grid-column: 2; grid-row: 1; align-self: center; }
   .admin-cards.admin-courses td.last { grid-column: 3; grid-row: 1; }
   .admin-cards.admin-courses td.name, .admin-cards.admin-courses td[data-label] { grid-column: 1 / -1; }
+  .one-line { white-space: normal; overflow-wrap: anywhere; }
   .admin-cards.admin-courses td.name { font-weight: 600; min-width: 0; }
   .admin-cards.admin-courses td[data-label]:not([data-state='not-recorded']) { display: none; }
   .tools .search { max-width: none; flex-basis: 100%; }

@@ -14,7 +14,9 @@ const RULE = { earliest: { yearOfStudy: 4, number: 2 as const }, creditMinimum: 
 const BARE = course('ZZ101');
 const FILLED = course('ZZ102', { prerequisites: [], offeringTerms: [1, 3] });
 const RULED = course('ZZ103', { prerequisites: ['ZZ101'], offeringTerms: [1], registrationRule: RULE });
-const SAVED = curriculum([group(GROUP_BASE_ID, 'Nhóm thử một', { courses: [BARE, FILLED, RULED] }), group(GROUP_ELECTIVE_ID, 'Nhóm thử hai', { courses: [FILLED] })]);
+const LONG_NAME = 'Học phần thử có một cái tên rất dài để không vừa một dòng của bảng';
+const LONG = course('ZZ104', { nameVi: LONG_NAME });
+const SAVED = curriculum([group(GROUP_BASE_ID, 'Nhóm thử một', { courses: [BARE, FILLED, RULED, LONG] }), group(GROUP_ELECTIVE_ID, 'Nhóm thử hai', { courses: [FILLED] })]);
 const SETTLED_MS = 700;
 
 let unmount = (): void => {};
@@ -55,6 +57,23 @@ describe('a part of an admin screen has one size in all its states', () => {
   it('keeps every course row as high as the others, whatever is recorded', async () => {
     await open('/admin/curriculum', at('course-row'));
     expect(new Set(boxes(at('course-row')).map(([, , , height]) => height)).size).toBe(1);
+  });
+
+  it('sets the credits under their heading, on the right', async () => {
+    await open('/admin/curriculum', at('course-row'));
+    const right = document.querySelector('.admin-courses thead .credits')!.getBoundingClientRect().right;
+    for (const cell of all('.admin-courses tbody .num')) {
+      expect(getComputedStyle(cell).textAlign).toBe('right');
+      expect(cell.getBoundingClientRect().right).toBeCloseTo(right, 0);
+    }
+    expect(all('.admin-courses tbody .num').length).toBe(all(at('course-row')).length);
+  });
+
+  it('cuts a long course name to one line and keeps it whole for the tooltip', async () => {
+    await open('/admin/curriculum', at('course-row'));
+    const name = document.querySelector<HTMLElement>('[data-course="ZZ104"] .name [title]')!;
+    expect(name.scrollWidth).toBeGreaterThan(name.clientWidth);
+    expect(name.title).toBe(LONG_NAME);
   });
 
   it('keeps what is recorded inside its column', async () => {

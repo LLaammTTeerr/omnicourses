@@ -193,7 +193,7 @@ watch(
             <h3 id="calendar-events-title" data-test="events-title">{{ text.eventsTitle(events.length) }}</h3>
             <div v-if="events.length" class="head-acts">
               <span class="search search-field"><Icon name="search" size="sm" /><input v-model="query" class="input" type="search" autocomplete="off" :aria-label="text.searchEvents" :placeholder="text.searchEvents" data-test="event-filter" /></span>
-              <button id="add-event" class="btn sm" type="button" :disabled="stale" data-test="add-event" @click="open({ type: 'event', event: null }, $event)">
+              <button id="add-event" class="btn action" type="button" :disabled="stale" data-test="add-event" @click="open({ type: 'event', event: null }, $event)">
                 <Icon name="plus" size="sm" />{{ text.addEvent }}
               </button>
             </div>
@@ -206,7 +206,7 @@ watch(
             <button class="btn sm" type="button" @click="query = ''">{{ text.clearSearch }}</button>
           </EmptyState>
           <div v-else class="table-wrap long">
-            <table class="table admin-cards admin-table admin-events" @pointerdown="keepSelectionInCell">
+            <table class="panel-table admin-cards admin-events" @pointerdown="keepSelectionInCell">
               <thead>
                 <tr>
                   <SortHeader :label="text.columns.title" :order="ariaSort('title')" @sort="sortBy('title')" />
@@ -230,7 +230,7 @@ watch(
                   <td class="dates" data-own-selection data-test="event-dates" :data-starts-on="event.startsOn" :data-ends-on="event.endsOn" :data-label="text.columns.dates">
                     {{ datesOf(event) }}
                   </td>
-                  <td class="r acts">
+                  <td class="acts">
                     <div class="row-acts">
                       <a v-if="event.sourceUrl" class="btn sm ghost icon-only" :href="event.sourceUrl" target="_blank" rel="noopener noreferrer" :aria-label="text.sourceLabel(titleIn(event))" :title="text.sourceLabel(titleIn(event))" data-test="event-source"><Icon name="external" size="sm" /></a>
                       <button
@@ -293,14 +293,11 @@ watch(
 <style scoped>
 .admin-section .card-head .head-acts { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
 .search { width: 220px; }
-.admin-events { table-layout: fixed; }
-.admin-events :is(td, th):not(:first-child) { padding-inline: 8px; }
-.admin-events :is(td, th):first-child { padding-left: 22px; }
+.admin-events { --cell-pad: 8px; }
 .admin-events th:nth-child(2) { width: 186px; }
 .admin-events th:nth-child(3) { width: 172px; }
 .admin-events th:nth-child(4) { width: 196px; }
 .admin-events th:nth-child(5) { width: 124px; }
-.admin-events :is(td, th) { overflow-wrap: anywhere; }
 .admin-events .dates { font-variant-numeric: tabular-nums; white-space: nowrap; }
 @media (max-width: 760px) {
   .admin-section .card-head .head-acts { flex: 1 1 100%; min-width: 0; flex-wrap: nowrap; }

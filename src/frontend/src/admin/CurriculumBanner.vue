@@ -17,7 +17,7 @@ const m = useMessages(ADMIN_MESSAGES);
     </template>
     <template #cohort-acts>
       <button v-if="cohort" id="cohort-edit" class="btn ghost icon-only" type="button" :disabled="busy" :aria-label="m.programs.editCohortLabel(cohort.cohortYear)" :title="m.programs.editCohortLabel(cohort.cohortYear)" data-test="cohort-edit" @click="emit('edit-cohort', $event)"><Icon name="edit" size="sm" /></button>
-      <button id="cohort-add" class="btn" type="button" :disabled="busy" data-test="cohort-add" @click="emit('add-cohort', $event)"><Icon name="plus" size="sm" />{{ m.programs.addCohort }}</button>
+      <button id="cohort-add" class="btn action" type="button" :disabled="busy" data-test="cohort-add" @click="emit('add-cohort', $event)"><Icon name="plus" size="sm" />{{ m.programs.addCohort }}</button>
     </template>
   </ScopeBar>
 </template>

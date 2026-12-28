@@ -48,12 +48,12 @@ function openRow(to: RouteLocationRaw, event: MouseEvent): void {
             <h3 :id="`overview-${item.program.id}`" lang="vi">{{ item.program.code }} · {{ item.program.nameVi }}</h3>
           </div>
           <div class="table-wrap">
-            <table class="table overview-table">
+            <table class="panel-table overview-table">
               <thead>
                 <tr>
                   <th scope="col">{{ text.columns.cohort }}</th>
-                  <th scope="col" class="r figure">{{ text.columns.groups }}</th>
-                  <th scope="col" class="r figure">{{ text.columns.courses }}</th>
+                  <th scope="col" class="num num-cell">{{ text.columns.groups }}</th>
+                  <th scope="col" class="num num-cell">{{ text.columns.courses }}</th>
                   <th v-for="record in RECORDS" :key="record" scope="col" class="record">{{ text.columns[record] }}</th>
                   <th scope="col" class="go"><span class="sr-only">{{ m.curriculum.columns.actions }}</span></th>
                 </tr>
@@ -62,16 +62,19 @@ function openRow(to: RouteLocationRaw, event: MouseEvent): void {
                 <tr v-for="row in item.cohorts" :key="row.cohort.id" class="clickable" data-test="overview-cohort" :data-cohort="row.cohort.cohortYear" @click="openRow(cohortRoute(item, row), $event)">
                   <th scope="row"><RouterLink class="row-link" :to="cohortRoute(item, row)">{{ m.curriculum.cohortOption(row.cohort.cohortYear) }}</RouterLink></th>
                   <template v-if="row.records.state === 'read'">
-                    <td class="r figure" :data-label="text.columns.groups">{{ row.records.missing.groups }}</td>
-                    <td class="r figure" :data-label="text.columns.courses">{{ row.records.missing.courses }}</td>
+                    <td class="num num-cell" :data-label="text.columns.groups">{{ row.records.missing.groups }}</td>
+                    <td class="num num-cell" :data-label="text.columns.courses">{{ row.records.missing.courses }}</td>
                     <td v-for="record in RECORDS" :key="record" class="record" :data-label="text.columns[record]" :data-test="`overview-${record}`">
                       <span v-if="row.records.missing[record]" class="chip warn"><Icon name="alert" size="sm" />{{ text.missing(row.records.missing[record]) }}</span>
                       <span v-else-if="row.records.missing.courses" class="chip ok"><Icon name="check" size="sm" />{{ text.complete }}</span>
                     </td>
                   </template>
-                  <td v-else colspan="4" class="wide">
-                    <span class="chip warn"><Icon name="alert" size="sm" />{{ row.records.state === 'none' ? text.noCurriculum : text.readFailed }}</span>
-                  </td>
+                  <template v-else>
+                    <td colspan="2" class="blank"></td>
+                    <td colspan="2" class="record next">
+                      <span class="chip warn"><Icon name="alert" size="sm" />{{ row.records.state === 'none' ? text.noCurriculum : text.readFailed }}</span>
+                    </td>
+                  </template>
                   <td class="go"><Icon name="chev" size="sm" /></td>
                 </tr>
                 <tr v-if="item.cohorts.length === 0" class="clickable" data-test="overview-no-cohorts" @click="openRow({ name: 'admin-curriculum', query: { program: item.program.id } }, $event)">
@@ -97,25 +100,22 @@ function openRow(to: RouteLocationRaw, event: MouseEvent): void {
 </template>
 
 <style scoped>
-.overview-table { table-layout: fixed; }
-.overview-table :is(th, td) { padding-inline: 8px; }
-.overview-table :is(th, td):first-child { padding-left: 22px; }
-.overview-table .figure { width: 88px; }
+.overview-table { --cell-pad: 8px; }
 .overview-table .record { width: 168px; padding-left: 32px; }
 .overview-table td.next { width: auto; overflow-wrap: anywhere; }
-.overview-table .go { width: 48px; padding-right: 22px; text-align: right; color: var(--ink-3); }
+.overview-table .go { width: 48px; text-align: right; color: var(--ink-3); }
 .row-link { color: inherit; text-decoration: none; }
 @media (max-width: 760px) {
   .overview-table, .overview-table tbody { display: block; }
   .overview-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .overview-table tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 24px; gap: 8px 12px; align-items: center; padding: 12px 16px; border-top: 1px solid var(--line); }
-  .overview-table tr > :is(th[scope='row'], td) { width: auto; padding: 0; border: 0; text-align: left; }
+  .overview-table tr > :is(th[scope='row'], td) { width: auto; height: auto; padding: 0; border: 0; text-align: left; }
   .overview-table th[scope='row'] { grid-column: 1 / 3; grid-row: 1; }
   .overview-table .go { grid-column: 3; grid-row: 1; }
-  .overview-table :is(.figure, .blank) { display: none; }
+  .overview-table :is(.num-cell, .blank) { display: none; }
   .overview-table .record { grid-column: 1; grid-row: 2; }
   .overview-table .record + .record { grid-column: 2 / -1; }
-  .overview-table :is(.wide, td.next) { grid-column: 1 / -1; }
+  .overview-table td.next { grid-column: 1 / -1; }
   .overview-table td[data-label]::before { content: attr(data-label); display: block; font-size: var(--fs-xs); font-weight: 600; color: var(--ink-3); }
 }
 </style>

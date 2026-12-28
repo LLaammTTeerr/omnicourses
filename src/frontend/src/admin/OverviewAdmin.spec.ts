@@ -33,7 +33,7 @@ describe('OverviewAdmin: what the data of each program still lacks', () => {
     const { w } = await render();
     const program = w.get('[data-test="overview-program"][data-program="ZZPROG"]');
     const cohort = program.get('[data-cohort="2024"]');
-    expect(cohort.findAll('.figure').map((cell) => cell.text())).toEqual(['2', '3']);
+    expect(cohort.findAll('td.num-cell').map((cell) => cell.text())).toEqual(['2', '3']);
     expect(get(cohort, 'overview-prerequisites').text()).toBe('Đủ');
     expect(get(cohort, 'overview-terms').text()).toBe('Thiếu 2');
     expect(program.get('[data-cohort="2025"]').text()).toContain('Chưa có chương trình đào tạo');

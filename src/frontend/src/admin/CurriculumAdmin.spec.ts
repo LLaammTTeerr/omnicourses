@@ -141,7 +141,7 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
     await get(w, 'add-group').trigger('click');
     await flushPromises();
     expect(topDialog(w).findAll('input, textarea').map((field) => field.attributes('id') ?? field.attributes('name'))).toEqual(['group-name', 'group-kind', 'group-kind', 'group-notes']);
-    expect(get(w, 'group-panel').get('.locked').attributes('title')).toBe(ADMIN_MESSAGES.vi.curriculum.totalsReadOnly);
+    expect(get(w, 'group-panel').get('.icon-label').attributes('title')).toBe(ADMIN_MESSAGES.vi.curriculum.totalsReadOnly);
   });
 
   it('shows "not recorded" (null) differently from "none" ([]), in words, for prerequisites and offering terms', async () => {
