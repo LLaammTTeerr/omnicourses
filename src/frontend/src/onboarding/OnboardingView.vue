@@ -1,14 +1,16 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue';
-import { runThenFocus } from '../focus.js';
-import { useRoute, useRouter } from 'vue-router';
+import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { afterSignIn } from '../auth/redirect.js';
 import { useAuth } from '../auth/store.js';
-import { groupClass } from '../groups.js';
+import LoadSwap from '../components/LoadSwap.vue';
+import Skeleton from '../components/Skeleton.vue';
+import StatusRegion from '../components/StatusRegion.vue';
+import { runThenFocus } from '../focus.js';
 import { useMessages } from '../locale.js';
+import { shake } from '../motion.js';
 import { usePageTitle } from '../page-title.js';
 import BrandLink from '../shell/BrandLink.vue';
-import StatusRegion from '../components/StatusRegion.vue';
 import Icon from '../shell/Icon.vue';
 import LangButton from '../shell/LangButton.vue';
 import { CONTENT_ID } from '../shell/skip.js';
@@ -25,6 +27,7 @@ const m = useMessages(ONBOARDING_MESSAGES);
 
 const step = ref<Step>('program');
 const position = computed(() => STEPS.indexOf(step.value));
+const travel = ref<'forward' | 'back'>('forward');
 const { status, reload, program, cohort, goal, choices, cohorts, programName, saving, saveFailed, apiErrors, goalErrors, otherErrors, save } = useAnswerForm((answers) => {
   step.value = resumeStep(answers);
 });
@@ -32,6 +35,7 @@ const offered = computed(() => choices.value.filter((choice) => choice.offered))
 const notOffered = computed(() => choices.value.filter((choice) => !choice.offered));
 
 const notListed = ref(false);
+const noProgramToPick = computed(() => step.value === 'program' && (notListed.value || offered.value.length === 0));
 
 function pickProgram(code: string): void {
   program.value = code;
@@ -46,6 +50,11 @@ function pickNotListed(): void {
   missing.value = null;
 }
 
+function pickCohort(year: number): void {
+  cohort.value = year;
+  missing.value = null;
+}
+
 const auth = useAuth();
 async function signOut(): Promise<void> {
   await router.push({ name: 'home' });
@@ -54,23 +63,36 @@ async function signOut(): Promise<void> {
 
 const missing = ref<'program' | 'cohort' | null>(null);
 
+const form = ref<HTMLFormElement | null>(null);
 const heading = ref<HTMLElement | null>(null);
 const content = ref<HTMLElement | null>(null);
 
 const retry = runThenFocus(reload, content);
 async function show(next: Step): Promise<void> {
+  travel.value = STEPS.indexOf(next) < position.value ? 'back' : 'forward';
   step.value = next;
   missing.value = null;
   await nextTick();
   heading.value?.focus();
 }
 
+function refuse(unanswered: 'program' | 'cohort'): void {
+  missing.value = unanswered;
+  shake(form.value);
+  form.value?.querySelector<HTMLElement>('input[type="radio"]')?.focus();
+}
+
 async function onNext(): Promise<void> {
-  if (step.value === 'program' && program.value === null) return void (missing.value = 'program');
-  if (step.value === 'cohort' && cohort.value === null) return void (missing.value = 'cohort');
+  if (saving.value || noProgramToPick.value) return;
+  if (step.value === 'program' && program.value === null) return refuse('program');
+  if (step.value === 'cohort' && cohort.value === null) return refuse('cohort');
   missing.value = null;
   if (step.value === 'program') return show('cohort');
-  if (step.value === 'load' && creditsProblem(goal.credits)) return;
+  if (step.value === 'load' && creditsProblem(goal.credits)) {
+    shake(form.value);
+    document.getElementById('onboarding-credits')?.focus();
+    return;
+  }
   const last = position.value === STEPS.length - 1;
   if (!(await save(last))) return showRejected();
   if (!last) return show(STEPS[position.value + 1]!);
@@ -78,14 +100,13 @@ async function onNext(): Promise<void> {
   await router.replace(afterSignIn(route.query.redirect));
 }
 
-const STEP_OF: Record<AnswerField, Step> = { program: 'program', cohort: 'cohort', finished: 'program', targetGraduationTerm: 'graduation', creditsPerTerm: 'load', internshipTerm: 'load' };
-function showRejected(): Promise<void> | void {
+const STEP_OF: Record<AnswerField, Step> = { program: 'program', cohort: 'cohort', finished: 'program', targetGraduationTerm: 'graduation', creditsPerTerm: 'load', internshipTerm: 'graduation' };
+async function showRejected(): Promise<void> {
   const steps = (Object.keys(apiErrors.value) as AnswerField[]).map((field) => STEP_OF[field]);
   const first = STEPS.find((name) => steps.includes(name));
-  if (first && !steps.includes(step.value)) return show(first);
+  if (first && !steps.includes(step.value)) await show(first);
+  shake(form.value);
 }
-
-const goalFields = computed(() => (step.value === 'graduation' ? (['graduation'] as const) : (['credits', 'internship'] as const)));
 
 usePageTitle(() => m.value.title);
 </script>
@@ -94,11 +115,6 @@ usePageTitle(() => m.value.title);
   <div class="wizard">
     <div class="wizard-top">
       <BrandLink :to="{ name: 'home' }" />
-      <ol class="dots" :aria-label="m.steps">
-        <li v-for="(name, i) in STEPS" :key="name" :class="{ on: name === step, done: i < position }">
-          <span class="sr-only">{{ m.stepNames[name] }}</span>
-        </li>
-      </ol>
       <div class="wizard-tools">
         <ThemeButton icon-only class="btn sm ghost icon-only" />
         <LangButton short class="btn sm ghost" />
@@ -106,149 +122,158 @@ usePageTitle(() => m.value.title);
       </div>
     </div>
 
-    <div :id="CONTENT_ID" ref="content" class="wizard-body" tabindex="-1">
-      <template v-if="status !== 'loaded'">
-        <h1 class="q">{{ m.title }}</h1>
-        <p v-if="status === 'loading'" class="t3" role="status">{{ m.loading }}</p>
-        <div v-else class="callout bad" role="alert">
-          <Icon name="alert" />
-          <div>
-            <p>{{ m.loadFailed }}</p>
-            <button class="btn sm" type="button" @click="retry">{{ m.retry }}</button>
+    <div :id="CONTENT_ID" ref="content" class="wizard-body card" tabindex="-1">
+      <h1 v-if="status !== 'loaded'" class="sr-only">{{ m.title }}</h1>
+      <LoadSwap :status="status" :failed-text="m.loadFailed" @retry="retry">
+        <template #skeleton>
+          <div class="wizard-step">
+            <Skeleton shape="block" height="20px" />
+            <div class="step-panel">
+              <Skeleton shape="block" width="60%" height="36px" />
+              <Skeleton shape="block" height="60px" />
+              <Skeleton shape="block" height="60px" />
+            </div>
+            <div class="wizard-nav"><Skeleton class="next" shape="block" width="120px" height="38px" /></div>
           </div>
-        </div>
-      </template>
+        </template>
 
-      <form v-else class="stack wizard-step" novalidate @submit.prevent="onNext">
-        <div>
-          <p class="eyebrow" data-test="eyebrow">{{ m.step(position + 1, STEPS.length, m.stepNames[step]) }}</p>
-          <h1 id="question" ref="heading" class="q" tabindex="-1">{{ m.questions[step] }}</h1>
-        </div>
-
-        <template v-if="step === 'program'">
-          <div class="options" role="group" aria-labelledby="question" :aria-describedby="missing === 'program' ? 'missing' : undefined">
-            <button
-              v-for="choice in offered"
-              :key="choice.code"
-              type="button"
-              :class="['opt', groupClass('core')]"
-              :aria-pressed="program === choice.code"
-              :data-test="`program-${choice.code}`"
-              @click="pickProgram(choice.code)"
-            >
-              <span class="glyph" aria-hidden="true">&lt;/&gt;</span>
-              <b>{{ programName(choice) }}</b>
-              <small>{{ choice.code }}</small>
-            </button>
-            <button type="button" class="opt" :aria-pressed="notListed" data-test="not-listed-choice" @click="pickNotListed">
-              <b>{{ m.programNotListed }}</b>
-            </button>
+        <form ref="form" class="wizard-step" novalidate :aria-busy="saving" @submit.prevent="onNext">
+          <div class="progress">
+            <span data-test="eyebrow">{{ m.step(position + 1, STEPS.length) }}</span>
+            <span class="marks" aria-hidden="true"><i v-for="(name, i) in STEPS" :key="name" :class="{ reached: i <= position }" /></span>
           </div>
+
+          <div class="steps">
+            <Transition name="swap">
+              <div :key="step" :class="['step-panel', travel]">
+                <h1 id="question" ref="heading" tabindex="-1">{{ m.headings[step] }}</h1>
+
+                <template v-if="step === 'program'">
+                  <div v-if="offered.length" class="options" role="radiogroup" aria-labelledby="question" :aria-describedby="missing ? 'missing' : undefined">
+                    <label v-for="choice in offered" :key="choice.code" class="opt radio press" :data-test="`program-${choice.code}`">
+                      <input type="radio" name="onboarding-program" :checked="program === choice.code" @change="pickProgram(choice.code)" />
+                      <span><b>{{ programName(choice) }}</b><small>{{ choice.code }}</small></span>
+                    </label>
+                    <label class="opt radio press" data-test="not-listed-choice">
+                      <input type="radio" name="onboarding-program" :checked="notListed" @change="pickNotListed" />
+                      <b>{{ m.programNotListed }}</b>
+                    </label>
+                  </div>
+                  <details v-if="notOffered.length" class="not-offered" data-test="not-offered">
+                    <summary><Icon name="chev" size="sm" />{{ m.otherPrograms(notOffered.length) }}</summary>
+                    <ul>
+                      <li v-for="choice in notOffered" :key="choice.code">{{ programName(choice) }} <span class="t3">· {{ choice.code }}</span></li>
+                    </ul>
+                  </details>
+                </template>
+
+                <div v-else-if="step === 'cohort'" class="options" role="radiogroup" aria-labelledby="question" :aria-describedby="missing ? 'missing' : undefined">
+                  <label v-for="year in cohorts" :key="year" class="opt radio press" :data-test="`cohort-${year}`">
+                    <input type="radio" name="onboarding-cohort" :checked="cohort === year" @change="pickCohort(year)" />
+                    <b>{{ year }}</b>
+                  </label>
+                </div>
+
+                <GoalFields
+                  v-else
+                  v-model:graduation="goal.graduation"
+                  v-model:credits="goal.credits"
+                  v-model:internship="goal.internship"
+                  id-prefix="onboarding"
+                  :fields="step === 'graduation' ? ['graduation', 'internship'] : ['credits']"
+                  :labelled-by-heading="step === 'load'"
+                  :errors="goalErrors"
+                  errors-lang="en"
+                />
+              </div>
+            </Transition>
+          </div>
+
           <StatusRegion>
-            <div v-if="notListed" class="callout info" data-test="not-listed">
+            <div v-if="noProgramToPick" class="callout info" data-test="not-listed">
               <Icon name="info" />
               <div class="way-out">
-                <p>{{ m.notListedNote }}</p>
+                <p data-test="program-note">{{ offered.length ? m.notListedNote : m.noProgramOffered }}</p>
                 <RouterLink class="btn sm" :to="{ name: 'guides' }">{{ m.guides }}</RouterLink>
                 <RouterLink class="btn sm" :to="{ name: 'settings' }">{{ m.settings }}</RouterLink>
-                <button class="btn sm ghost" type="button" data-test="sign-out" @click="signOut"><Icon name="logout" size="sm" />{{ m.signOut }}</button>
+                <button class="btn sm" type="button" data-test="sign-out" @click="signOut"><Icon name="logout" size="sm" />{{ m.signOut }}</button>
               </div>
             </div>
           </StatusRegion>
-          <details v-if="notOffered.length" class="not-offered" data-test="not-offered">
-            <summary>{{ m.otherPrograms(notOffered.length) }}</summary>
-            <ul>
-              <li v-for="choice in notOffered" :key="choice.code">{{ programName(choice) }} <span class="t3">· {{ choice.code }}</span></li>
-            </ul>
-          </details>
-          <p class="small t3" data-test="program-note">{{ offered.length ? m.programNote(offered.map((choice) => choice.code).join(', ')) : m.noProgramOffered }}</p>
-        </template>
 
-        <template v-else-if="step === 'cohort'">
-          <div class="options" role="group" aria-labelledby="question" :aria-describedby="missing === 'cohort' ? 'missing' : undefined">
-            <button
-              v-for="year in cohorts"
-              :key="year"
-              type="button"
-              class="opt"
-              :aria-pressed="cohort === year"
-              :data-test="`cohort-${year}`"
-              @click="(cohort = year), (missing = null)"
-            >
-              <b>{{ m.cohortOption(year) }}</b>
-              <small>{{ m.cohortSub(program ?? '', year) }}</small>
-            </button>
-          </div>
-          <p class="small t3">{{ m.cohortNote }}</p>
-        </template>
+          <template v-if="!noProgramToPick">
+            <div class="form-msg">
+              <p v-if="missing" id="missing" class="callout bad small" role="alert"><Icon name="alert" size="sm" /><span>{{ missing === 'program' ? m.pickProgram : m.pickCohort }}</span></p>
+              <div v-else-if="otherErrors.length" class="callout bad small" role="alert" data-test="rejected">
+                <Icon name="alert" size="sm" />
+                <div><p>{{ m.rejected }}</p><p v-for="error in otherErrors" :key="error" lang="en">{{ error }}</p></div>
+              </div>
+              <p v-else-if="saveFailed" class="callout bad small" role="alert" data-test="save-failed"><Icon name="alert" size="sm" /><span>{{ m.saveFailed }}</span></p>
+            </div>
 
-        <template v-else>
-          <div class="card">
-            <GoalFields
-              v-model:graduation="goal.graduation"
-              v-model:credits="goal.credits"
-              v-model:internship="goal.internship"
-              id-prefix="onboarding"
-              :fields="[...goalFields]"
-              :errors="goalErrors"
-              errors-lang="en"
-            />
-          </div>
-          <p v-if="step === 'graduation'" class="small t3">{{ m.graduationNote }}</p>
-        </template>
-
-        <p v-if="missing" id="missing" class="callout bad" role="alert"><Icon name="alert" /><span>{{ missing === 'program' ? m.pickProgram : m.pickCohort }}</span></p>
-        <div v-if="otherErrors.length" class="callout bad" role="alert" data-test="rejected">
-          <Icon name="alert" />
-          <div><p>{{ m.rejected }}</p><p v-for="error in otherErrors" :key="error" class="small" lang="en">{{ error }}</p></div>
-        </div>
-        <p v-if="saveFailed" class="callout bad" role="alert" data-test="save-failed"><Icon name="alert" /><span>{{ m.saveFailed }}</span></p>
-
-        <div class="wizard-nav">
-          <button v-if="position > 0" class="btn" type="button" @click="show(STEPS[position - 1]!)"><Icon name="left" size="sm" />{{ m.back }}</button>
-          <span v-else />
-          <button v-if="!notListed" class="btn primary" type="submit" :disabled="saving">
-            {{ saving ? m.saving : position === STEPS.length - 1 ? m.finish : m.next }}<Icon name="right" size="sm" />
-          </button>
-        </div>
-      </form>
+            <div class="wizard-nav">
+              <button v-if="position > 0" class="btn" type="button" @click="show(STEPS[position - 1]!)"><Icon name="left" size="sm" />{{ m.back }}</button>
+              <button class="btn primary next" type="submit" :aria-disabled="saving ? 'true' : undefined">
+                {{ position === STEPS.length - 1 ? m.finish : m.next }}<Icon :name="position === STEPS.length - 1 ? 'check' : 'right'" size="sm" />
+              </button>
+            </div>
+          </template>
+        </form>
+      </LoadSwap>
     </div>
   </div>
 </template>
 
 <style scoped>
-.wizard { max-width: 860px; margin: 0 auto; display: grid; gap: 26px; padding: 24px 16px 96px; align-content: start; min-height: 100vh; }
-.wizard-body { display: grid; gap: 26px; }
+.wizard { min-height: 100vh; display: grid; align-content: start; padding: 16px 16px 48px; }
+.wizard-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: min(860px, 100%); margin: 0 auto; }
+.wizard-tools { display: flex; gap: 8px; align-items: center; }
+.wizard-tools :deep(.ico .icon) { width: 16px; height: 16px; }
+.wizard-body { width: min(560px, 100%); margin: clamp(22px, 6vh, 48px) auto 0; }
 .wizard-body:focus { outline: none; }
-.wizard-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
-.wizard-tools { display: flex; gap: 6px; align-items: center; }
-.dots { display: flex; gap: 8px; align-items: center; list-style: none; margin: 0; padding: 0; }
-.dots li { height: 6px; width: 6px; border-radius: var(--r-pill); background: var(--surface-3); transition: width var(--dur-small) var(--ease-move), background var(--dur-small) var(--ease-out); }
-.dots li.on { width: 24px; background: var(--info); }
-.dots li.done { background: var(--acc); }
-.eyebrow { font-size: var(--fs-sm); font-weight: 600; color: var(--ink-3); margin-bottom: 8px; }
-.q { font: 700 clamp(var(--fs-3xl), 4vw, var(--fs-hero))/1.08 var(--display); letter-spacing: -0.03em; }
-.q:focus { outline: none; }
-.options { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
-.opt {
-  position: relative; text-align: left; padding: 18px; border-radius: var(--r); background: var(--surface); color: var(--ink);
-  border: 1px solid var(--edge); box-shadow: var(--shadow-sm); cursor: pointer; display: grid; gap: 8px; font: inherit;
+.wizard-step { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 16px; min-height: 420px; }
+.wizard-step :deep(.goal-select) { max-width: none; }
+.progress { display: flex; align-items: center; gap: 12px; font-size: var(--fs-sm); font-weight: 600; color: var(--ink-2); white-space: nowrap; }
+.marks { flex: 1; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; }
+.marks i { height: 4px; border-radius: var(--r-pill); background: var(--surface-3); transition: background-color var(--dur-medium) var(--ease-out); }
+.marks .reached { background: var(--info); }
+.steps { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; }
+.step-panel { grid-area: 1 / 1; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; }
+.step-panel.forward { --travel: 16px; }
+.step-panel.back { --travel: -16px; }
+.step-panel.swap-enter-active { transition: opacity var(--dur-medium) var(--ease-out), filter var(--dur-medium) var(--ease-out), transform var(--dur-medium) var(--ease-out); }
+.step-panel.swap-leave-active { pointer-events: none; transition: opacity var(--dur-press) var(--ease-out), filter var(--dur-press) var(--ease-out), transform var(--dur-press) var(--ease-out); }
+.step-panel.swap-enter-from { transform: translateX(var(--travel)); }
+.step-panel.swap-leave-to { transform: translateX(calc(var(--travel) * -1)); }
+h1:focus { outline: none; }
+.options { display: grid; gap: 8px; }
+.opt { min-height: 56px; padding: 12px 16px; border: 1px solid var(--edge-strong); border-radius: var(--r-sm); background: var(--surface); }
+label.opt { align-items: center; gap: 12px; font-size: var(--fs-body); }
+.opt input { margin: 0; }
+.opt b { font-weight: 600; }
+.opt small { display: block; color: var(--ink-2); font-size: var(--fs-sm); }
+.opt:has(input:checked) { background: var(--hi); border-color: var(--info); }
+@media (hover: hover) {
+  .opt:hover:not(:has(input:checked)) { background: var(--surface-2); }
 }
-.opt:hover:not([disabled]) { border-color: var(--edge-strong); }
-.opt[aria-pressed='true'] { background: var(--hi); border-color: var(--info); box-shadow: 0 0 0 1px var(--info); }
-.opt[aria-pressed='true']::after {
-  content: '✓'; position: absolute; top: 12px; right: 14px; width: 22px; height: 22px; border-radius: var(--r-pill);
-  background: var(--info); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: var(--fs-sm);
-}
-.opt small { color: var(--ink-2); font-size: var(--fs-sm); }
 .not-offered { font-size: var(--fs-md); color: var(--ink-2); }
-.not-offered summary { cursor: pointer; font-weight: 600; }
-.not-offered ul { margin: 8px 0 0; padding-left: 1.2em; display: grid; gap: 4px; }
+.not-offered summary { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 600; list-style: none; }
+.not-offered summary::-webkit-details-marker { display: none; }
+.not-offered summary .icon { transition: transform var(--dur-small) var(--ease-move); }
+.not-offered[open] summary .icon { transform: rotate(90deg); }
+.not-offered ul { margin: 8px 0 0; padding: 0 0 0 24px; list-style: none; display: grid; gap: 4px; }
 .way-out { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .way-out p { flex-basis: 100%; }
 .wizard-nav { display: flex; justify-content: space-between; gap: 12px; }
-.wizard-nav .btn.primary { min-width: 140px; justify-content: center; }
+.wizard-nav .next { margin-left: auto; min-width: 120px; }
+@media (max-width: 620px) {
+  .wizard-step { min-height: 440px; }
+}
 @media (max-width: 420px) {
   .wizard-top :deep(.brand .name) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+@media (forced-colors: active) {
+  .opt:has(input:checked) { forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; }
+  .opt:has(input:checked) small { color: HighlightText; }
 }
 </style>

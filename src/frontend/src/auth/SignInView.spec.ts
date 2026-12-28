@@ -73,9 +73,9 @@ describe('SignInView (F1, issue #13)', () => {
 
   it.each([
     [401, 'Email hoặc mật khẩu không đúng.'],
-    [429, 'Quá nhiều lần thử từ mạng này. Đợi một phút rồi thử lại.'],
-    [400, 'Có ô chưa hợp lệ. Kiểm tra lại rồi gửi lần nữa.'],
-    [503, 'Chưa kết nối được OmniCourse. Kiểm tra mạng rồi thử lại sau ít phút.'],
+    [429, AUTH_MESSAGES.vi.rateLimited],
+    [400, AUTH_MESSAGES.vi.checkFields],
+    [503, AUTH_MESSAGES.vi.unreachable],
   ])('says what went wrong on a %i, and stays signed out', async (code, message) => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     mockApi({ 'POST /auth/sign-in': status(code) });
@@ -90,7 +90,7 @@ describe('SignInView (F1, issue #13)', () => {
     mockApi({ 'POST /auth/sign-in': status(429, { statusCode: 429, code: 'too_many_sign_in_attempts', message: 'locked' }) });
     const { w } = await render();
     await fill(w, 'zz-student@example.com', 'zz-password-1');
-    expect(w.get('[role="alert"]').text()).toBe('Nhập sai mật khẩu quá nhiều lần nên tài khoản bị tạm khóa tối đa 15 phút. Đợi rồi thử lại.');
+    expect(w.get('[role="alert"]').text()).toBe('Tài khoản tạm khóa. Thử lại sau 15 phút.');
     expect(useAuth().signedIn).toBe(false);
   });
 
@@ -99,7 +99,52 @@ describe('SignInView (F1, issue #13)', () => {
     vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('Failed to fetch'));
     const { w } = await render();
     await fill(w, 'zz-student@example.com', 'zz-password-1');
-    expect(w.get('[role="alert"]').text()).toContain('Chưa kết nối được OmniCourse');
+    expect(w.get('[role="alert"]').text()).toBe(AUTH_MESSAGES.vi.unreachable);
+  });
+
+  it('clears the password and puts the cursor back in it after a failed sign-in, and keeps the email', async () => {
+    mockApi({ 'POST /auth/sign-in': status(401) });
+    const { w } = await render();
+    await fill(w, 'zz-student@example.com', 'zz-password-1');
+    expect((w.get('#sign-in-password').element as HTMLInputElement).value).toBe('');
+    expect((w.get('#sign-in-email').element as HTMLInputElement).value).toBe('zz-student@example.com');
+    expect(document.activeElement?.id).toBe('sign-in-password');
+    expect(w.find('#sign-in-password-error').exists()).toBe(false);
+  });
+
+  it('shakes the form once for each failed submit', async () => {
+    mockApi({ 'POST /auth/sign-in': status(401) });
+    const { w } = await render();
+    const shaking = () => w.get('form').classes('shake');
+    expect(shaking()).toBe(false);
+    await fill(w, 'zz-student@example.com', 'zz-password-1');
+    expect(shaking()).toBe(true);
+    w.get('form').element.dispatchEvent(new Event('animationend'));
+    expect(shaking()).toBe(false);
+  });
+
+  it('drops a field’s error as soon as the field is right', async () => {
+    mockApi({});
+    const { w } = await render();
+    await fill(w, 'not-an-email', 'zz-password-1');
+    expect(w.find('#sign-in-email-error').exists()).toBe(true);
+    await w.get('#sign-in-email').setValue('zz-student@example.com');
+    expect(w.find('#sign-in-email-error').exists()).toBe(false);
+  });
+
+  it('keeps the button’s label and sends once while the sign-in is running', async () => {
+    let answer!: (response: Response) => void;
+    const fetch = mockApi({ 'POST /auth/sign-in': () => new Promise<Response>((resolve) => (answer = resolve)) });
+    const { w } = await render();
+    await fill(w, 'zz-student@example.com', 'zz-password-1');
+    const button = w.get('button[type="submit"]');
+    expect(button.text()).toBe(AUTH_MESSAGES.vi.signIn);
+    expect(button.attributes('aria-disabled')).toBe('true');
+    await w.get('form').trigger('submit');
+    expect(fetch).toHaveBeenCalledTimes(1);
+    answer(Response.json(authResult()));
+    await flushPromises();
+    expect(button.attributes('aria-disabled')).toBeUndefined();
   });
 
   it('keeps the redirect on the link to sign-up', async () => {

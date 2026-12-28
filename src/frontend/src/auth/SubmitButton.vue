@@ -1,0 +1,17 @@
+<script setup lang="ts">
+import Icon from '../shell/Icon.vue';
+
+defineProps<{ busy: boolean }>();
+</script>
+
+<template>
+  <button class="btn primary block big submit" type="submit" :aria-disabled="busy ? 'true' : undefined">
+    <slot />
+    <Icon v-if="busy" name="refresh" size="sm" class="spin" />
+  </button>
+</template>
+
+<style scoped>
+.submit { position: relative; }
+.submit .spin { position: absolute; right: 16px; }
+</style>

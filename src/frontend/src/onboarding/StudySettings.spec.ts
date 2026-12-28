@@ -126,6 +126,17 @@ describe('StudySettings (UC-01 A9)', () => {
     expect(own.w.get('[data-test="credits-error"]').attributes('lang')).toBeUndefined();
   });
 
+  it('says the degree audit will change once another cohort is picked, and not before', async () => {
+    const { w } = await render(onboarding());
+    const notice = () => w.find('[data-test="audit-changes"]').exists();
+    const [, cohort] = w.findAll('.study-program [role="combobox"]');
+    expect(notice()).toBe(false);
+    await chooseOption(cohort!, 'Khóa 2025');
+    expect(notice()).toBe(true);
+    await chooseOption(cohort!, 'Khóa 2024');
+    expect(notice()).toBe(false);
+  });
+
   it('sends a student who has not finished onboarding back to it', async () => {
     const { w } = await render({ ...NOT_STARTED, program: 'APCS', cohort: 2024 });
     expect(w.find('[data-test="study-form"]').exists()).toBe(false);

@@ -9,10 +9,10 @@ import { GOAL_MESSAGES } from './messages.js';
 
 type Field = 'graduation' | 'credits' | 'internship';
 
-const props = withDefaults(defineProps<{ fields?: Field[]; idPrefix: string; errors?: Partial<Record<Field, string[] | undefined>> | undefined; errorsLang?: Lang }>(), {
-  fields: () => ['graduation', 'credits', 'internship'],
-  errors: () => ({}),
-});
+const props = withDefaults(
+  defineProps<{ fields?: Field[]; idPrefix: string; errors?: Partial<Record<Field, string[] | undefined>> | undefined; errorsLang?: Lang; labelledByHeading?: boolean }>(),
+  { fields: () => ['graduation', 'credits', 'internship'], errors: () => ({}) },
+);
 const graduation = defineModel<string>('graduation', { required: true });
 const credits = defineModel<string>('credits', { required: true });
 const internship = defineModel<string>('internship', { required: true });
@@ -26,7 +26,7 @@ const shows = (field: Field) => props.fields.includes(field);
 const id = (field: Field) => `${props.idPrefix}-${field}`;
 const errorsOf = (field: Field) => props.errors[field] ?? [];
 const creditsErrors = computed(() => (creditsCheck.value ? [m.value.creditsProblems[creditsCheck.value]] : errorsOf('credits')));
-const describedBy = (field: Field, hasError: boolean) => (hasError ? `${id(field)}-hint ${id(field)}-error` : `${id(field)}-hint`);
+const describedBy = (field: Field, errors: string[]) => (errors.length ? `${id(field)}-error` : undefined);
 </script>
 
 <template>
@@ -40,14 +40,13 @@ const describedBy = (field: Field, hasError: boolean) => (hasError ? `${id(field
         :aria-label="m.graduation"
         :options="[{ value: '', label: m.notSure }, ...termOptions]"
         :aria-invalid="errorsOf('graduation').length > 0 || undefined"
-        :aria-describedby="describedBy('graduation', errorsOf('graduation').length > 0)"
+        :aria-describedby="describedBy('graduation', errorsOf('graduation'))"
       />
-      <small :id="`${id('graduation')}-hint`" class="hint">{{ m.graduationHint }}</small>
-      <small v-if="errorsOf('graduation').length" :id="`${id('graduation')}-error`" class="field-error" role="alert" :lang="errorsLang">{{ errorsOf('graduation').join(' ') }}</small>
+      <p class="field-msg"><span v-if="errorsOf('graduation').length" :id="`${id('graduation')}-error`" role="alert" :lang="errorsLang">{{ errorsOf('graduation').join(' ') }}</span></p>
     </div>
 
     <div v-if="shows('credits')" class="field">
-      <label :for="id('credits')">{{ m.credits }}</label>
+      <label :class="['label', { 'sr-only': labelledByHeading }]" :for="id('credits')">{{ m.credits }}</label>
       <div class="credits-row">
         <input
           :id="id('credits')"
@@ -55,13 +54,13 @@ const describedBy = (field: Field, hasError: boolean) => (hasError ? `${id(field
           class="input"
           inputmode="numeric"
           autocomplete="off"
+          :placeholder="m.notSure"
           :aria-invalid="creditsErrors.length > 0 || undefined"
-          :aria-describedby="describedBy('credits', creditsErrors.length > 0)"
+          :aria-describedby="describedBy('credits', creditsErrors)"
         />
-        <span class="t3">{{ m.creditsUnit }}</span>
+        <span class="t2">{{ m.creditsUnit }}</span>
       </div>
-      <small :id="`${id('credits')}-hint`" class="hint">{{ m.creditsHint }}</small>
-      <small v-if="creditsErrors.length" :id="`${id('credits')}-error`" class="field-error" role="alert" :lang="creditsCheck ? undefined : errorsLang" data-test="credits-error">{{ creditsErrors.join(' ') }}</small>
+      <p class="field-msg"><span v-if="creditsErrors.length" :id="`${id('credits')}-error`" role="alert" :lang="creditsCheck ? undefined : errorsLang" data-test="credits-error">{{ creditsErrors.join(' ') }}</span></p>
     </div>
 
     <div v-if="shows('internship')" class="field">
@@ -71,21 +70,20 @@ const describedBy = (field: Field, hasError: boolean) => (hasError ? `${id(field
         v-model="internship"
         class="goal-select"
         :aria-label="m.internship"
-        :options="[{ value: '', label: m.notAnswered }, { value: NO_INTERNSHIP, label: m.noInternship }, ...termOptions]"
+        :options="[{ value: '', label: m.notSure }, { value: NO_INTERNSHIP, label: m.noInternship }, ...termOptions]"
         :aria-invalid="errorsOf('internship').length > 0 || undefined"
-        :aria-describedby="describedBy('internship', errorsOf('internship').length > 0)"
+        :aria-describedby="describedBy('internship', errorsOf('internship'))"
       />
-      <small :id="`${id('internship')}-hint`" class="hint">{{ m.internshipHint }}</small>
-      <small v-if="errorsOf('internship').length" :id="`${id('internship')}-error`" class="field-error" role="alert" :lang="errorsLang">{{ errorsOf('internship').join(' ') }}</small>
+      <p class="field-msg"><span v-if="errorsOf('internship').length" :id="`${id('internship')}-error`" role="alert" :lang="errorsLang">{{ errorsOf('internship').join(' ') }}</span></p>
     </div>
   </div>
 </template>
 
 <style scoped>
-.goal-fields { display: grid; gap: 18px; }
-.goal-fields .goal-select { max-width: 320px; }
-.goal-fields .field > span, .goal-fields .field > label { font-weight: 600; font-size: var(--fs-md); }
-.goal-fields .hint { font-weight: 400; }
-.credits-row { display: flex; align-items: center; gap: 10px; }
-.credits-row .input { width: 120px; }
+.goal-fields { display: grid; gap: 8px; }
+.goal-select { max-width: 320px; }
+.goal-fields :is(.input, :deep(.select)) { min-height: 44px; }
+.credits-row { display: flex; align-items: center; gap: 12px; }
+.credits-row .input { width: 140px; }
+.credits-row .t2 { font-size: var(--fs-md); }
 </style>

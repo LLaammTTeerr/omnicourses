@@ -37,6 +37,7 @@ async function render(saved: Onboarding = NOT_STARTED, routes: Record<string, un
 }
 
 const eyebrow = (w: VueWrapper) => w.get('[data-test="eyebrow"]').text();
+const picked = (w: VueWrapper, choice: string) => (w.get(`[data-test="${choice}"] input`).element as HTMLInputElement).checked;
 const next = async (w: VueWrapper) => {
   await w.get('form').trigger('submit');
   await flushPromises();
@@ -48,48 +49,42 @@ beforeAll(() => warmRoutes('transcript', 'home'));
 describe('OnboardingView (UC-01 steps 6–9)', () => {
   it('offers only the programs of this release, and says why another cannot be picked (A7)', async () => {
     const { w } = await render();
-    expect(eyebrow(w)).toBe('Câu 1 / 4 · Chương trình');
-    expect(w.get('h1').text()).toBe(ONBOARDING_MESSAGES.vi.questions.program);
+    expect(eyebrow(w)).toBe('Bước 1 / 4');
+    expect(w.get('h1').text()).toBe(ONBOARDING_MESSAGES.vi.headings.program);
     const apcs = w.get('[data-test="program-APCS"]');
     expect(apcs.text()).toContain('Chương trình Tiên tiến thử');
-    expect(apcs.attributes('disabled')).toBeUndefined();
     expect(w.find('[data-test="program-ZZCLC"]').exists()).toBe(false);
     const other = w.get('[data-test="not-offered"]');
-    expect(other.get('summary').text()).toBe('1 chương trình khác chưa hỗ trợ trong bản này');
+    expect(other.get('summary').text()).toBe('1 chương trình chưa có');
     expect(other.text()).toContain('Chương trình thử chưa hỗ trợ · ZZCLC');
 
     await next(w);
     expect(w.get('[role="alert"]').text()).toBe(ONBOARDING_MESSAGES.vi.pickProgram);
-    expect(eyebrow(w)).toBe('Câu 1 / 4 · Chương trình');
+    expect(eyebrow(w)).toBe('Bước 1 / 4');
   });
 
   it('says no program is open yet when no cohort is offered at all, instead of an empty list (#480)', async () => {
     const { w } = await render(NOT_STARTED, { 'GET /programs': { programs: [PROGRAMS[1]] } });
-    expect(w.findAll('button[data-test^="program-"]')).toEqual([]);
+    expect(w.findAll('[data-test^="program-"] input')).toEqual([]);
     expect(w.get('[data-test="program-note"]').text()).toBe(ONBOARDING_MESSAGES.vi.noProgramOffered);
     expect(w.get('[data-test="not-offered"]').text()).toContain('Chương trình thử chưa hỗ trợ · ZZCLC');
   });
 
-  it('names the offered programs in the note when there are some', async () => {
+  it('offers another program as one more option of the program question, in both languages (#115)', async () => {
     const { w } = await render();
-    expect(w.get('[data-test="program-note"]').text()).toBe(ONBOARDING_MESSAGES.vi.programNote('APCS'));
-  });
-
-  it('offers "My program isn’t listed" as one more option of the program question, in both languages (#115)', async () => {
-    const { w } = await render();
-    const choice = w.get('[role="group"] button[data-test="not-listed-choice"]');
+    const choice = w.get('[role="radiogroup"] [data-test="not-listed-choice"]');
     expect(choice.text()).toBe(ONBOARDING_MESSAGES.vi.programNotListed);
-    expect(choice.attributes('aria-pressed')).toBe('false');
+    expect(picked(w, 'not-listed-choice')).toBe(false);
     useLocale().set('en');
     await nextTick();
-    expect(choice.text()).toBe('My program isn’t listed');
+    expect(choice.text()).toBe('Another program');
   });
 
   it('says only the listed programs are supported, gives a way out and saves nothing when the program is not listed (A7, #115)', async () => {
     const { w, fetch } = await render();
     const regions = statusRegions(w);
     await w.get('[data-test="not-listed-choice"]').trigger('click');
-    expect(w.get('[data-test="not-listed-choice"]').attributes('aria-pressed')).toBe('true');
+    expect(picked(w, 'not-listed-choice')).toBe(true);
     const wayOut = w.get('[data-test="not-listed"]');
     expect(regions).toContain(statusRegionOf(wayOut));
     expect(wayOut.get('p').text()).toBe(ONBOARDING_MESSAGES.vi.notListedNote);
@@ -113,12 +108,33 @@ describe('OnboardingView (UC-01 steps 6–9)', () => {
     const { w, fetch } = await render();
     await w.get('[data-test="not-listed-choice"]').trigger('click');
     await w.get('[data-test="program-APCS"]').trigger('click');
-    expect(w.get('[data-test="not-listed-choice"]').attributes('aria-pressed')).toBe('false');
+    expect(picked(w, 'not-listed-choice')).toBe(false);
     expect(w.find('[data-test="not-listed"]').exists()).toBe(false);
     await next(w);
     await w.get('[data-test="cohort-2024"]').trigger('click');
     await next(w);
     expect(puts(fetch)).toEqual([{ ...NOT_STARTED, program: 'APCS', cohort: 2024 }]);
+  });
+
+  it('sends a refused answer about the internship to the step that asks for it, and shakes the form (400)', async () => {
+    const { w } = await render(onboarding({ finished: false }), {
+      'PUT /users/me/onboarding': status(400, { statusCode: 400, code: 'validation_failed', message: ['internshipTerm must be a term of the plan'] }),
+    });
+    await next(w);
+    expect(eyebrow(w)).toBe('Bước 3 / 4');
+    expect(w.get('#onboarding-internship-error').text()).toContain('internshipTerm must be');
+    expect(w.get('form').classes('shake')).toBe(true);
+  });
+
+  it('keeps every answer when the student goes back and forward', async () => {
+    const { w } = await render(onboarding({ finished: false, creditsPerTerm: 18 }));
+    await w.get('.wizard-nav button[type="button"]').trigger('click');
+    expect(picked(w, 'cohort-2024')).toBe(true);
+    await w.get('.wizard-nav button[type="button"]').trigger('click');
+    expect(picked(w, 'program-APCS')).toBe(true);
+    expect(w.find('.wizard-nav button[type="button"]').exists()).toBe(false);
+    for (const _step of ['cohort', 'graduation', 'load']) await next(w);
+    expect((w.get('#onboarding-credits').element as HTMLInputElement).value).toBe('18');
   });
 
   it('drops the error of a step when the student goes back', async () => {
@@ -135,23 +151,23 @@ describe('OnboardingView (UC-01 steps 6–9)', () => {
   it('saves the whole object after each step, then finishes and opens the page asked for', async () => {
     const { w, fetch } = await render();
     await w.get('[data-test="program-APCS"]').trigger('click');
-    expect(w.get('[data-test="program-APCS"]').attributes('aria-pressed')).toBe('true');
+    expect(picked(w, 'program-APCS')).toBe(true);
     await next(w);
 
-    expect(w.findAll('[data-test^="cohort-"]').map((b) => b.text())).toEqual([expect.stringContaining('Khóa 2024'), expect.stringContaining('Khóa 2025')]);
+    expect(w.findAll('[data-test^="cohort-"]').map((b) => b.text())).toEqual(['2024', '2025']);
     expect(document.activeElement).toBe(w.get('h1').element);
     await w.get('[data-test="cohort-2025"]').trigger('click');
     await next(w);
     expect(puts(fetch)).toEqual([{ ...NOT_STARTED, program: 'APCS', cohort: 2025 }]);
 
-    expect(eyebrow(w)).toBe('Câu 3 / 4 · Mục tiêu');
+    expect(eyebrow(w)).toBe('Bước 3 / 4');
     await chooseOption(w.get('#onboarding-graduation'), 'HK2 2027–2028');
+    await chooseOption(w.get('#onboarding-internship'), 'Không thực tập');
     await next(w);
 
-    expect(eyebrow(w)).toBe('Câu 4 / 4 · Tải học');
+    expect(eyebrow(w)).toBe('Bước 4 / 4');
     await w.get('#onboarding-credits').setValue('40');
-    await chooseOption(w.get('#onboarding-internship'), 'Không thực tập');
-    expect(w.get('button[type="submit"]').text()).toBe('Xong');
+    expect(w.get('button[type="submit"]').text()).toBe(ONBOARDING_MESSAGES.vi.finish);
     await next(w);
 
     expect(puts(fetch).at(-1)).toEqual({
@@ -168,7 +184,7 @@ describe('OnboardingView (UC-01 steps 6–9)', () => {
 
   it('resumes at the first unanswered step (A8)', async () => {
     const { w } = await render(onboarding({ finished: false, targetGraduationTerm: null }));
-    expect(eyebrow(w)).toBe('Câu 3 / 4 · Mục tiêu');
+    expect(eyebrow(w)).toBe('Bước 3 / 4');
   });
 
   it('returns to the question that was left when Back is pressed during its save', async () => {
@@ -177,10 +193,10 @@ describe('OnboardingView (UC-01 steps 6–9)', () => {
     const { w } = await render(saved, { 'PUT /users/me/onboarding': () => new Promise<Response>((resolve) => (answer = resolve)) });
     await next(w);
     await w.get('.wizard-nav button[type="button"]').trigger('click');
-    expect(eyebrow(w)).toBe('Câu 2 / 4 · Khóa');
+    expect(eyebrow(w)).toBe('Bước 2 / 4');
     answer(Response.json(saved));
     await flushPromises();
-    expect(eyebrow(w)).toBe('Câu 3 / 4 · Mục tiêu');
+    expect(eyebrow(w)).toBe('Bước 3 / 4');
   });
 
   it('takes any whole number of credits of 1 or more, and refuses the rest before sending', async () => {
@@ -199,9 +215,9 @@ describe('OnboardingView (UC-01 steps 6–9)', () => {
     const { w } = await render(onboarding({ finished: false }), {
       'PUT /users/me/onboarding': status(400, { statusCode: 400, code: 'validation_failed', message: ['creditsPerTerm is too large to store'] }),
     });
-    expect(eyebrow(w)).toBe('Câu 3 / 4 · Mục tiêu');
+    expect(eyebrow(w)).toBe('Bước 3 / 4');
     await next(w);
-    expect(eyebrow(w)).toBe('Câu 4 / 4 · Tải học');
+    expect(eyebrow(w)).toBe('Bước 4 / 4');
     expect(w.get('[data-test="credits-error"]').text()).toBe('creditsPerTerm is too large to store');
     expect(router.currentRoute.value.name).toBe('onboarding');
   });
@@ -220,7 +236,7 @@ describe('OnboardingView (UC-01 steps 6–9)', () => {
     });
     await next(w);
     const rejected = w.get('[data-test="rejected"]');
-    expect(rejected.text()).toContain('Máy chủ chưa nhận câu trả lời này:');
+    expect(rejected.text()).toContain(ONBOARDING_MESSAGES.vi.rejected);
     expect(rejected.findAll('[lang="en"]').map((p) => p.text())).toEqual(['cohort must be a cohort of the program']);
   });
 
@@ -229,7 +245,7 @@ describe('OnboardingView (UC-01 steps 6–9)', () => {
     const { w } = await render(onboarding({ finished: false }), { 'PUT /users/me/onboarding': status(503) });
     await chooseOption(w.get('#onboarding-graduation'), 'HK1 2028–2029');
     await next(w);
-    expect(w.get('[data-test="save-failed"]').text()).toContain('Câu trả lời vẫn còn ở đây');
+    expect(w.get('[data-test="save-failed"]').text()).toBe(ONBOARDING_MESSAGES.vi.saveFailed);
     expect(w.get('#onboarding-graduation').text()).toBe('HK1 2028–2029');
   });
 
@@ -271,7 +287,7 @@ describe('OnboardingView (UC-01 steps 6–9)', () => {
     failInitial = false;
     await wrapper.get('[role="alert"] button').trigger('click');
     await flushPromises();
-    expect(wrapper.text()).toContain(ONBOARDING_MESSAGES.vi.loading);
+    expect(wrapper.find('[data-test="skeleton"]').exists()).toBe(true);
     expect(wrapper.find('form').exists()).toBe(false);
 
     resolvePrograms(Response.json({ programs: PROGRAMS }));
@@ -285,17 +301,18 @@ describe('OnboardingView (UC-01 steps 6–9)', () => {
     const grad = w.get('#onboarding-graduation');
     expect(grad.attributes('aria-label')).toBe(GOAL_MESSAGES.vi.graduation);
     expect(grad.element.closest('label')).toBeNull();
-    expect(grad.attributes('aria-describedby')).toBe('onboarding-graduation-hint');
+    expect(grad.attributes('aria-describedby')).toBeUndefined();
+    const internship = w.get('#onboarding-internship');
+    expect(internship.attributes('aria-label')).toBe(GOAL_MESSAGES.vi.internship);
+    expect(internship.element.closest('label')).toBeNull();
+    expect(internship.attributes('aria-describedby')).toBeUndefined();
 
     await next(w);
     const credits = w.get('#onboarding-credits');
-    const internship = w.get('#onboarding-internship');
-    expect(credits.attributes('aria-describedby')).toBe('onboarding-credits-hint');
-    expect(internship.attributes('aria-label')).toBe(GOAL_MESSAGES.vi.internship);
-    expect(internship.element.closest('label')).toBeNull();
-    expect(internship.attributes('aria-describedby')).toBe('onboarding-internship-hint');
+    expect(w.get('label[for="onboarding-credits"]').text()).toBe(GOAL_MESSAGES.vi.credits);
+    expect(credits.attributes('aria-describedby')).toBeUndefined();
 
     await credits.setValue('0');
-    expect(credits.attributes('aria-describedby')).toBe('onboarding-credits-hint onboarding-credits-error');
+    expect(credits.attributes('aria-describedby')).toBe('onboarding-credits-error');
   });
 });

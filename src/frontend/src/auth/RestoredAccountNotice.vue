@@ -3,6 +3,7 @@ import { watch } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
 import StatusRegion from '../components/StatusRegion.vue';
 import { useMessages } from '../locale.js';
+import Icon from '../shell/Icon.vue';
 import { MAIN_ID } from '../shell/skip.js';
 import { AUTH_MESSAGES } from './messages.js';
 import { useAuth } from './store.js';
@@ -26,9 +27,12 @@ function dismiss(): void {
 <template>
   <div :class="{ 'callout info restored': auth.restoredNotice }" data-test="restored-account">
     <StatusRegion>
-      <div v-if="auth.restoredNotice">
-        <b>{{ m.restored }}</b>
-        <p>{{ m.restoredSharing }}</p>
+      <div v-if="auth.restoredNotice" class="news">
+        <Icon name="info" />
+        <div>
+          <b>{{ m.restored }}</b>
+          <p>{{ m.restoredSharing }}</p>
+        </div>
       </div>
     </StatusRegion>
     <div v-if="auth.restoredNotice" class="actions">
@@ -40,6 +44,7 @@ function dismiss(): void {
 
 <style scoped>
 .restored { display: grid; gap: 8px; margin-bottom: 16px; }
+.news { display: flex; gap: 12px; }
 .restored p { margin: 2px 0 0; }
-.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.actions { display: flex; margin-left: 32px; flex-wrap: wrap; gap: 8px; }
 </style>

@@ -56,7 +56,7 @@ describe('SignUpView (F1, issue #13)', () => {
     expect(fetch).not.toHaveBeenCalled();
     expect(w.get('#sign-up-displayName-error').text()).toBe(AUTH_MESSAGES.vi.displayNameRequired);
     expect(w.get('#sign-up-email-error').text()).toBe(AUTH_MESSAGES.vi.emailInvalid);
-    expect(w.get('#sign-up-password-error').text()).toBe('Còn thiếu 5 ký tự.');
+    expect(w.get('#sign-up-password-strength.field-msg').text()).toBe('Cần thêm 5 ký tự');
     expect(w.get('#sign-up-consent-error').text()).toBe(AUTH_MESSAGES.vi.consentRequired);
     expect(w.get('#sign-up-consent').attributes('aria-invalid')).toBe('true');
     expect(document.activeElement?.id).toBe('sign-up-displayName');
@@ -78,16 +78,16 @@ describe('SignUpView (F1, issue #13)', () => {
   it('rates the password as the student types, in words as well as colour', async () => {
     const { w } = await render();
     const strength = () => w.get('[data-test="strength"]').text();
-    expect(strength()).toBe(AUTH_MESSAGES.vi.passwordHint);
+    expect(strength()).toBe('Ít nhất 10 ký tự');
     await w.get('#sign-up-password').setValue('abc');
-    expect(strength()).toBe('Còn thiếu 7 ký tự.');
+    expect(strength()).toBe('Cần thêm 7 ký tự');
     await w.get('#sign-up-password').setValue('abcdefghij');
-    expect(strength()).toBe('Độ mạnh mật khẩu: Yếu');
+    expect(strength()).toBe('Mật khẩu yếu');
     await w.get('#sign-up-password').setValue('abcdefghijklm1!');
-    expect(strength()).toBe('Độ mạnh mật khẩu: Rất mạnh');
+    expect(strength()).toBe('Mật khẩu rất mạnh');
     useLocale().set('en');
     await nextTick();
-    expect(strength()).toBe('Password strength: Very strong');
+    expect(strength()).toBe('Very strong password');
     expect(w.get('#sign-up-password').attributes('aria-describedby')).toBe('sign-up-password-strength');
   });
 
@@ -95,7 +95,7 @@ describe('SignUpView (F1, issue #13)', () => {
     mockApi({});
     const { w } = await render();
     await fill(w, { consent: false });
-    const link = w.get('.box [data-test="privacy-link"]');
+    const link = w.get('[data-test="privacy-link"]');
     expect(link.attributes('href')).toBe('/privacy');
     expect(link.attributes('target')).toBe('_blank');
     expect(link.element.closest('label')).toBeNull();
@@ -113,13 +113,15 @@ describe('SignUpView (F1, issue #13)', () => {
     await submit(w);
     const alert = w.get('[role="alert"]');
     expect(alert.text()).toContain(AUTH_MESSAGES.vi.emailTaken);
+    expect(document.activeElement?.id).toBe('sign-up-email');
+    expect((w.get('#sign-up-password').element as HTMLInputElement).value).toBe('zz-password-1');
     expect(alert.get('a').attributes('href')).toBe('/sign-in?redirect=/settings');
     expect(useAuth().signedIn).toBe(false);
   });
 
   it.each([
-    [429, 'Quá nhiều lần thử từ mạng này. Đợi một phút rồi thử lại.'],
-    [400, 'Có ô chưa hợp lệ. Kiểm tra lại rồi gửi lần nữa.'],
+    [429, AUTH_MESSAGES.vi.rateLimited],
+    [400, AUTH_MESSAGES.vi.checkFields],
   ])('says what went wrong on a %i', async (code, message) => {
     mockApi({ 'POST /auth/sign-up': status(code, { message: ['password must be longer than or equal to 10 characters'] }) });
     const { w } = await render();
