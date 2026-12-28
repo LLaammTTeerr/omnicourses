@@ -103,14 +103,15 @@ it('sorts by a column, says so with aria-sort, turns around, and goes back to th
   expect(codesOf(w)).toEqual(['ZZ090', 'ZZ101', 'ZZ201']);
 });
 
-it('exposes one heading for each course, including a retaken course with collapsed attempts', async () => {
+it('exposes one heading for each course, including a retaken course with folded attempts', async () => {
   const { w } = await render();
   const courses = w.findAll('[data-test="grade-course"]');
   expect(courses.map((course) => course.findAll('h3').length)).toEqual([1, 1, 1]);
-  const retake = courses.find((course) => course.find('details').exists())!;
+  const retake = courses.find((course) => course.find('[data-test="grade-attempts"]').exists())!;
   expect(retake.get('h3').text()).toContain('ZZ201');
-  expect(retake.get('h3').element.closest('summary')).toBeNull();
-  expect(retake.get('details').attributes('open')).toBeUndefined();
+  expect(retake.get('h3').element.closest('button')).toBeNull();
+  expect(retake.get('[data-test="grade-attempts"]').attributes()).toMatchObject({ 'aria-expanded': 'false', 'aria-label': 'Attempts at ZZ201' });
+  expect(w.find('[data-test="grade-attempt"]').exists()).toBe(false);
 });
 
 it('matches names and codes, and exposes every returned attempt including multiple in one term', async () => {
@@ -119,10 +120,9 @@ it('matches names and codes, and exposes every returned attempt including multip
   const search = w.get('[data-test="grade-search"]');
   await search.setValue('hoc phan zz201');
   const course = w.get('[data-test="grade-course"]');
-  const details = course.get('details');
-  expect(details.attributes('open')).toBeUndefined();
-  expect(details.get('summary').text()).toContain('4 attempts');
-  const rows = course.findAll('[data-test="grade-attempt"]');
+  expect(course.text()).toContain('4 attempts');
+  await course.get('[data-test="grade-attempts"]').trigger('click');
+  const rows = w.findAll('[data-test="grade-attempt"]');
   expect(rows).toHaveLength(4);
   expect(rows.map((row) => word(row.get('.outcome').text()))).toEqual(['Passed 8.0', 'Failed 4.0', 'Failed 0.0', 'In progress']);
   await search.setValue('zz101');
@@ -182,7 +182,8 @@ it('renders non-graded failed attempts with a missing score and matches alternat
   );
   await w.get('[data-test="grade-search"]').setValue('renamed');
   const course = w.get('[data-test="grade-course"]');
-  const attempts = course.findAll('[data-test="grade-attempt"]');
+  await course.get('[data-test="grade-attempts"]').trigger('click');
+  const attempts = w.findAll('[data-test="grade-attempt"]');
   expect(attempts).toHaveLength(2);
   expect(attempts[1]!.text()).toContain('Renamed course ZZ201');
   expect(attempts[1]!.get('.outcome').text()).toBe('Failed');

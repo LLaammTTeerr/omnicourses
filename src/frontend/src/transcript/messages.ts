@@ -42,6 +42,9 @@ interface TranscriptMessages {
   removeRow: (row: string) => string;
   needsFix: string;
   notInCurriculum: string;
+  outside: string;
+  otherAttempt: (term: string) => string;
+  termAverage: string;
   problems: Record<Problem, string>;
   removed: (code: string) => string;
   noGrade: string;
@@ -100,13 +103,16 @@ export const TRANSCRIPT_MESSAGES: Record<Lang, TranscriptMessages> = {
     removeRow: (row) => `Xóa ${row}`,
     needsFix: 'Cần sửa:',
     notInCurriculum: 'Không tính: ngoài chương trình',
+    outside: 'Ngoài chương trình',
+    otherAttempt: (term) => `Lần học khác: ${term}`,
+    termAverage: 'ĐTB',
     problems: { term: 'học kỳ', courseCode: 'mã môn (2–20 chữ hoặc số)', courseName: 'tên môn (tối đa 255 ký tự)', credits: 'số TC (0–30)', result: 'kết quả', grade: 'điểm (0–10, tối đa một chữ số thập phân)' },
     removed: (code) => (code ? `Đã xóa ${code}` : 'Đã xóa dòng trống'),
     noGrade: 'Không có điểm',
     pasteTitle: 'Dán bảng điểm',
     pasteLabel: 'Bảng điểm từ cổng sinh viên hoặc Excel',
     pastePlaceholder: 'HK1 2024-2025\tCSC10001\tNhập môn lập trình\t4\t8,5',
-    pasteHint: 'Thứ tự cột: học kỳ, mã môn, tên môn, số tín chỉ, điểm. Chưa đọc được file PDF.',
+    pasteHint: 'Chưa đọc được file PDF.',
     pasteParsedCount: (rows) => `Đọc được ${rows} môn`,
     pasteErrorCount: (errors) => `${errors} dòng lỗi`,
     pasteFixFirst: 'Sửa hoặc xóa các dòng này',
@@ -164,13 +170,16 @@ export const TRANSCRIPT_MESSAGES: Record<Lang, TranscriptMessages> = {
     removeRow: (row) => `Remove ${row}`,
     needsFix: 'Fix:',
     notInCurriculum: 'Will not count: outside your curriculum',
+    outside: 'Outside curriculum',
+    otherAttempt: (term) => `Other attempt: ${term}`,
+    termAverage: 'Average',
     problems: { term: 'term', courseCode: 'code (2–20 letters or digits)', courseName: 'course name (at most 255 characters)', credits: 'credits (0–30)', result: 'result', grade: 'grade (0–10, at most one decimal)' },
     removed: (code) => (code ? `Removed ${code}` : 'Removed the empty row'),
     noGrade: 'No grade',
     pasteTitle: 'Paste grades table',
     pasteLabel: 'Grades table text',
     pastePlaceholder: '2024-1\tCSC10001\tIntroduction to Programming\t4\t8.5',
-    pasteHint: 'Columns in order: term, code, course, credits, grade. PDF files cannot be read yet.',
+    pasteHint: 'PDF files cannot be read yet.',
     pasteParsedCount: (rows) => `Found ${rows} course${rows === 1 ? '' : 's'}`,
     pasteErrorCount: (errors) => `${errors} line${errors === 1 ? '' : 's'} with errors`,
     pasteFixFirst: 'Fix or remove these lines',

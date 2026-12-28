@@ -66,6 +66,7 @@ export interface TermCourse {
   credits: number;
   colour: Colour;
   rowHash: string | null;
+  result: TermAttempt['result'];
   grade: number | null;
   failed: boolean;
   inProgress: boolean;
@@ -97,6 +98,7 @@ export interface StripTerm {
   now: boolean;
   cells: StripCell[];
   credits: number;
+  average: number | null;
 }
 
 export interface Standing {
@@ -237,7 +239,7 @@ export class Dashboard {
 
   private termCourse(a: TermAttempt, lang: Lang): TermCourse {
     const row = this.rowOf(a.requirementGroupId);
-    return { code: a.code, name: this.name(a.code, lang), credits: a.credits, colour: row?.colour ?? 'none', rowHash: row?.hash ?? null, grade: a.grade, failed: !a.passed && !a.inProgress, inProgress: a.inProgress };
+    return { code: a.code, name: this.name(a.code, lang), credits: a.credits, colour: row?.colour ?? 'none', rowHash: row?.hash ?? null, result: a.result, grade: a.grade, failed: !a.passed && !a.inProgress, inProgress: a.inProgress };
   }
 
   strip(lang: Lang): StripTerm[] {
@@ -245,10 +247,10 @@ export class Dashboard {
     const fromAttempt = (a: TermAttempt) => cell(a.code, a.credits, this.rowOf(a.requirementGroupId)?.colour ?? 'none', a.inProgress ? 'cur' : a.passed ? 'done' : 'fail');
     const past = this.history.map((summary, index) => {
       const cells = summary.attempts.map(fromAttempt);
-      return { term: summary.term, index, now: false, cells, credits: sum(cells) };
+      return { term: summary.term, index, now: false, cells, credits: sum(cells), average: summary.average };
     });
     const nowCells = (this.live?.attempts ?? []).map(fromAttempt);
-    const now = { term: this.liveTerm, index: this.nowIndex, now: true, cells: nowCells, credits: sum(nowCells) };
+    const now = { term: this.liveTerm, index: this.nowIndex, now: true, cells: nowCells, credits: sum(nowCells), average: null };
     const future = (this.input.plan?.terms ?? [])
       .filter((t) => compare(t.term, this.liveTerm) > 0)
       .sort((a, b) => compare(a.term, b.term))
@@ -259,7 +261,7 @@ export class Dashboard {
           if (!c || c.status === 'passed' || c.status === 'in_progress') return [];
           return [cell(c.code, c.credits, this.rows.find((r) => r.codes.includes(c.code))?.colour ?? 'none', 'todo')];
         });
-        return { term: t.term, index: null, now: false, cells, credits: sum(cells) };
+        return { term: t.term, index: null, now: false, cells, credits: sum(cells), average: null };
       });
     return [...past, now, ...future].filter((t) => t.now || t.cells.length > 0);
   }

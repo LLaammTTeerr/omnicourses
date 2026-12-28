@@ -7,15 +7,16 @@ import { useLocale } from '../locale.js';
 import { degreeAudit } from '../audit/testing/fixtures.js';
 import type { Theme } from '../shell/theme.js';
 import '../styles.css';
+import '../forced-colours.css';
 import { axeFindings } from '../testing/axe.js';
 import { textContrast } from '../testing/contrast.js';
 import { mockApi } from '../testing/fetch.js';
 import { focused, pressEnterOn } from '../testing/focus.js';
 import { browserForcesColours, drawsRing, expectVisibleRing, forceColours, outlineOf } from '../testing/forced-colours.js';
 import { setup } from '../testing/signed-in.js';
+import { expectStillUnderThePointer, movedSince, settledLayout } from '../testing/steady.js';
 import DashboardView from './DashboardView.vue';
 
-const INTRO_KEY = 'oc-dashboard-intro';
 const THEMES: readonly Theme[] = ['light', 'dark'];
 const CHANGES = [0.12, -0.12];
 const TEXT_CONTRAST_MIN = 4.5;
@@ -72,7 +73,6 @@ async function expectEveryRouteCalledAndNoneUnexpected(fetchSpy: MockInstance, r
 
 describe('DashboardView in a real browser', () => {
   beforeEach(async () => {
-    sessionStorage.setItem(INTRO_KEY, '1');
     await page.viewport(DESKTOP, HEIGHT);
     await parkPointerInTheBottomRightCorner();
   });
@@ -119,7 +119,7 @@ describe('DashboardView in a real browser', () => {
   it.each(['en', 'vi'] as const)('names every term with the words it shows, so a speech user can say them (%s)', async (lang) => {
     useLocale().set(lang);
     const w = await render(CHANGES[0]!);
-    expect(w.findAll('a[data-hi]').length).toBeGreaterThan(0);
+    expect(w.findAll('button[data-term]').length).toBeGreaterThan(0);
     expect(w.findAll('.db-term.now').length).toBe(1);
     expect(await axeFindings(['label-content-name-mismatch', 'heading-order'])).toEqual([]);
   });
@@ -138,7 +138,7 @@ describe('DashboardView in a real browser', () => {
   it.each([DESKTOP, 360])('opens a group as a table whose columns stay on one line from the header down, starting where the card starts (%i px)', async (width) => {
     await page.viewport(width, HEIGHT);
     const w = await render(CHANGES[0]!);
-    const title = w.get('#db-g-title').element.getBoundingClientRect().left;
+    const title = w.get('.db-g-title').element.getBoundingClientRect().left;
     expect(w.get('.db-groups .row-lead').element.getBoundingClientRect().left).toBeCloseTo(title, 0);
     await w.get('.db-g summary').trigger('click');
     const table = w.get('.db-g[open] .panel-table');
@@ -146,6 +146,30 @@ describe('DashboardView in a real browser', () => {
     const [credits, grades] = table.findAll('thead .num').map((column) => right(column.element));
     for (const row of table.findAll('tbody tr')) expect(row.findAll('.num, td:last-child').slice(-2).map((cell) => right(cell.element))).toEqual([credits, grades]);
     expect(table.element.scrollWidth).toBeLessThanOrEqual(w.get('.db-g[open] .table-panel').element.clientWidth);
+  });
+
+  const termsOfUnequalLength = () => {
+    const [first, second] = auditWithChange(CHANGES[0]!).terms;
+    return degreeAudit({ terms: [first!, second!, { ...second!, term: { year: 2025, number: 2 as const }, attempts: first!.attempts.slice(0, 1) }] });
+  };
+
+  it.each([DESKTOP, 360])('moves nothing under the pointer (%i px)', async (width) => {
+    await page.viewport(width, HEIGHT);
+    const w = await render(CHANGES[0]!, termsOfUnequalLength());
+    const targets = ['.db-spark g', '.arc .hit', '.db-term', '.db-terms-key span', '.db-g > summary', '.db-cur .row', '.db-attn a', '.db-scrub > button'];
+    await expectStillUnderThePointer(w.element, targets.flatMap((selector) => w.findAll(selector).slice(0, 2).map((found) => found.element)));
+  });
+
+  it.each([DESKTOP, 360])('keeps every region one size when another term is chosen (%i px)', async (width) => {
+    await page.viewport(width, HEIGHT);
+    const w = await render(CHANGES[0]!, termsOfUnequalLength());
+    const regions = () => w.findAll('.page-head, .db-scrub, section, .db-stat, .db-g, .db-term').map(({ element }) => element);
+    const parked = new Map([...(await settledLayout(w.element))].filter(([element]) => regions().includes(element)));
+    for (let step = 0; step < 3; step++) {
+      await w.get('[data-test="previous-term"]').trigger('click');
+      await settledLayout(w.element);
+      expect(movedSince(parked), `${step + 1} terms back`).toEqual([]);
+    }
   });
 
   it('leads a student without a transcript to one first task', async () => {
@@ -276,20 +300,16 @@ describe('DashboardView in a real browser', () => {
 
 describe('DashboardView in a real browser: where focus goes from "Back to now" (APG dialog pattern, note 2)', () => {
   beforeEach(async () => {
-    sessionStorage.setItem(INTRO_KEY, '1');
     await page.viewport(DESKTOP, HEIGHT);
   });
 
-  it.each([
-    { where: 'beside the term picker', selector: '[data-test="back-to-now"]' },
-    { where: 'in the summary of a past term', selector: '.db-sum + button' },
-  ])('moves focus to the term picker from "Back to now" $where', async ({ selector }) => {
+  it('moves focus to the term picker, because the button is off once the term is the current one', async () => {
     const w = await render(CHANGES[0]!);
-    await expect.poll(() => w.find('[data-test="previous-term"]').exists()).toBe(true);
+    const backToNow = () => w.get<HTMLButtonElement>('[data-test="back-to-now"]').element;
     await pressEnterOn(w.get('[data-test="previous-term"]').element);
-    await expect.poll(() => w.find(selector).exists()).toBe(true);
-    await pressEnterOn(w.get(selector).element);
-    await expect.poll(() => w.find(selector).exists()).toBe(false);
+    await expect.poll(() => backToNow().disabled).toBe(false);
+    await pressEnterOn(backToNow());
+    await expect.poll(() => backToNow().disabled).toBe(true);
     await expect.poll(focused).toBe('term-label');
   });
 });

@@ -57,6 +57,7 @@ const togetherBar = (combined: CombinedMinimumCoverage): BarSegment[] => [
   { key: 'in-progress', value: combined.inProgressCredits, tone: 'planned' },
 ];
 const brokenRules = computed(() => [...new Set((audit.value?.terms ?? []).flatMap((term) => term.capViolations.map((violation) => violation.rule)))] as CapRule[]);
+const violations = computed(() => (audit.value?.terms ?? []).flatMap(({ term, capViolations }) => capViolations.map((violation) => ({ key: `${termKey(term)}-${violation.rule}`, term, violation }))));
 const warnings = computed(() => {
   const listed = new Set(audit.value?.unmatchedCourses.map((course) => course.code));
   return (audit.value?.warnings ?? []).filter((warning) => warning.code !== 'not_in_curriculum' || !listed.has(warning.courseCode));
@@ -146,14 +147,16 @@ const warnings = computed(() => {
 
         <section class="card flush" aria-labelledby="au-groups-title">
           <div class="card-head"><h2 id="au-groups-title">{{ m.groupsTitle }}</h2></div>
-          <div class="au-groups">
+          <div class="card-rows au-groups">
             <div v-for="block in blocks" :key="block.key" :class="{ 'au-block': block.combined.length }">
               <AuditGroup v-for="shown in block.groups" :key="shown.group.id" :audit="a" :shown="shown" :open="isOpen(shown.group)" @toggle="toggle(shown.group)" @course="drawer = { course: $event, colour: shown.colour }" />
-              <div v-for="combined in block.combined" :id="`combined-${combined.id}`" :key="combined.id" class="au-together" data-test="combined">
-                <span class="name">{{ m.together }}</span>
-                <ProgressBar class="bar" :label="m.together" :max="combined.creditsMin" :value="combined.credits" :segments="togetherBar(combined)" amount="none" />
-                <span class="amount">{{ m.creditsOf(combined.credits, combined.creditsMin) }}</span>
-                <span class="state"><template v-if="combined.met"><Icon name="check" size="sm" class="tick" />{{ m.met }}</template><template v-else>{{ pendingNote(combined, m) }}</template></span>
+              <div v-for="combined in block.combined" :id="`combined-${combined.id}`" :key="combined.id" class="figure-row au-together" data-test="combined">
+                <span class="row-name">{{ m.together }}</span>
+                <div class="row-bar au-progress">
+                  <ProgressBar :label="m.together" :max="combined.creditsMin" :value="combined.credits" :segments="togetherBar(combined)" amount="none" />
+                  <span class="state"><template v-if="combined.met"><Icon name="check" size="sm" class="tick" />{{ m.met }}</template><template v-else>{{ pendingNote(combined, m) }}</template></span>
+                </div>
+                <span class="figure"><b>{{ combined.credits }}</b><span>/{{ combined.creditsMin }}</span></span>
               </div>
             </div>
           </div>
@@ -177,15 +180,15 @@ const warnings = computed(() => {
                   <td class="au-term-name">
                     <b>{{ termName(t.term, locale.lang) }}</b>
                     <span v-if="t.kind === 'summer'" class="small t2"> · {{ m.termKinds.summer }}</span>
-                    <span v-for="v in t.capViolations" :key="v.rule" class="chip warn" data-test="cap-violation">{{ m.capRules[v.rule](v.credits, v.limit) }}</span>
                   </td>
                   <td class="r" :data-label="m.load">
+                    <span v-for="v in t.capViolations" :key="v.rule" class="mark warn" :title="m.capRules[v.rule](v.credits, v.limit)"><Icon name="alert" size="sm" /><span class="sr-only" data-test="cap-violation">{{ m.capRules[v.rule](v.credits, v.limit) }}</span></span>
+                    <span v-if="hasCreditsLeftOutOfLoad(t)" class="mark" :title="m.exemptNotCounted"><Icon name="info" size="sm" /><span class="sr-only" data-test="term-exempt-note">{{ m.exemptNotCounted }}</span></span>
                     <span data-test="term-credits">{{ t.loadCredits }}</span>
-                    <span v-if="hasCreditsLeftOutOfLoad(t)" class="note small t3" data-test="term-exempt-note">{{ m.exemptNotCounted }}</span>
                   </td>
                   <td class="r" :data-label="m.passed">
+                    <span v-if="hasPassedCreditsLeftOut(t)" class="mark" :title="m.passedHint"><Icon name="info" size="sm" /><span class="sr-only" data-test="term-passed-note">{{ m.passedHint }}</span></span>
                     <span data-test="term-passed">{{ t.passedCredits }}</span>
-                    <span v-if="hasPassedCreditsLeftOut(t)" class="note small t3" data-test="term-passed-note">{{ m.passedHint }}</span>
                   </td>
                   <td class="r" :data-label="m.termAverage" data-test="term-average">{{ average(t.average) }}</td>
                   <td class="r" :data-label="m.cumulative" data-test="term-cumulative">{{ average(t.cumulativeAccumulatedAverage) }}</td>
@@ -193,14 +196,17 @@ const warnings = computed(() => {
               </tbody>
             </table>
           </div>
+          <ul v-if="violations.length" class="au-violations" data-test="cap-violations">
+            <li v-for="{ key, term, violation } in violations" :key="key"><Icon name="alert" size="sm" /><span><b>{{ termName(term, locale.lang) }}</b> · {{ m.capRules[violation.rule](violation.credits, violation.limit) }}</span></li>
+          </ul>
           <p v-for="rule in brokenRules" :key="rule" class="au-route small t2" data-test="cap-route">{{ m.capRoutes[rule] }}</p>
         </section>
 
         <section v-if="a.unmatchedCourses.length" class="card" aria-labelledby="au-unmatched-title" data-test="unmatched">
           <h2 id="au-unmatched-title">{{ m.unmatchedTitle }}</h2>
-          <ul class="au-list">
+          <ul class="au-list outside">
             <li v-for="course in a.unmatchedCourses" :key="course.code">
-              <span class="name">{{ course.name }} <span class="code">{{ course.code }}</span></span>
+              <span class="name">{{ course.name }}</span>{{ ' ' }}<span><span class="code">{{ course.code }}</span></span>
               <CourseOutcome :status="course.inProgress ? 'in_progress' : course.passed ? 'passed' : 'failed'" :result="course.result" :grade="course.grade" />
             </li>
           </ul>
@@ -239,33 +245,29 @@ const warnings = computed(() => {
 .au-basis dl { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 22px; margin: 12px 0 0; font-size: var(--fs-md); }
 .au-basis dt { color: var(--ink-2); overflow-wrap: anywhere; }
 .au-basis dd { margin: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
-.au-groups { display: grid; gap: 4px; padding: 0 12px 12px; }
-.au-block { border-radius: var(--r-sm); box-shadow: inset 0 0 0 1px var(--edge); }
-.au-together { display: grid; grid-template-columns: 26px minmax(0, 1fr) minmax(120px, 0.8fr) 120px 130px 18px; align-items: center; gap: 16px; padding: 12px; font-size: var(--fs-md); scroll-margin-top: 16px; }
-.au-together > .name { grid-column: 2; color: var(--ink-2); }
-.amount { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.state { display: inline-flex; align-items: center; gap: 8px; color: var(--ink-2); }
-.au-terms td { vertical-align: top; font-variant-numeric: tabular-nums; }
-.au-term-name .chip { display: flex; width: fit-content; margin-top: 4px; white-space: normal; }
+.au-groups { gap: 4px; }
+.au-block { border-radius: var(--r-sm); box-shadow: inset 0 0 0 1px var(--line); }
+.au-together { scroll-margin-top: 16px; }
+.au-together .row-name { font-size: var(--fs-md); font-weight: 400; color: var(--ink-2); }
+.au-progress { display: grid; grid-template-columns: minmax(0, 1fr) 128px; align-items: center; gap: 12px; }
+.state { display: flex; align-items: center; gap: 8px; font-size: var(--fs-sm); line-height: 1.3; color: var(--ink-2); }
+.au-terms td { font-variant-numeric: tabular-nums; }
+.mark { display: inline-flex; margin-right: 8px; vertical-align: middle; color: var(--ink-3); }
+.mark.warn, .au-violations .icon { color: color-mix(in oklab, var(--warn) 72%, var(--ink)); }
+.au-violations { list-style: none; margin: 0; padding: 12px var(--inset) 0; display: grid; gap: 8px; font-size: var(--fs-md); }
+.au-violations li { display: grid; grid-template-columns: 18px minmax(0, 1fr); align-items: center; gap: 8px; }
 @media (min-width: 681px) {
   .au-terms :is(th, td):first-child { padding-left: 22px; }
   .au-terms :is(th, td):last-child { padding-right: 22px; }
 }
-.note { display: block; }
-.au-route { padding: 12px 22px 0; }
+.au-route { padding: 8px var(--inset) 0; }
 .au-route:last-child { padding-bottom: 16px; }
 .au-list { list-style: none; margin: 8px 0 0; padding: 0; font-size: var(--fs-md); }
 .au-list > li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; overflow-wrap: anywhere; }
+.outside > li { display: grid; grid-template-columns: minmax(0, 1fr) 92px 88px; }
 .au-list > li + li { border-top: 1px solid var(--line); }
-@media (max-width: 1000px) {
-  .au-together { grid-template-columns: 26px minmax(0, 1fr) auto 18px; gap: 8px 12px; }
-  .au-together .amount { grid-column: 3; grid-row: 1; }
-  .au-together .bar { grid-column: 2; grid-row: 2; }
-  .au-together .state { grid-column: 3 / -1; grid-row: 2; justify-self: end; }
-}
 @media (max-width: 680px) {
   .au-figures { grid-template-columns: minmax(0, 1fr); }
-  .au-groups { padding: 0 4px 8px; }
   .au-basis dl { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .au-basis dd { margin-bottom: 12px; font-weight: 600; }
   .au-terms thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

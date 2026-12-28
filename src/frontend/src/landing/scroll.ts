@@ -4,7 +4,6 @@ import { prefersReducedMotion } from '../motion.js';
 const FOLLOW_MS = 110;
 const FRAME_MS = 1000 / 60;
 const SETTLED = 0.0004;
-const INTRO_MS = 1500;
 const SHORTEST_STAGE_PX = 480;
 
 export const clamp = (value: number, low = 0, high = 1): number => Math.min(high, Math.max(low, value));
@@ -67,23 +66,6 @@ export function useCalm(): Ref<boolean> {
   onMounted(() => window.addEventListener('resize', recheck));
   onBeforeUnmount(() => window.removeEventListener('resize', recheck));
   return calm;
-}
-
-export function useIntro(): Ref<number> {
-  const shown = ref(prefersReducedMotion() ? 1 : 0);
-  let frame = 0;
-  onMounted(() => {
-    if (shown.value === 1) return;
-    let begin = 0;
-    const step = (now: number): void => {
-      begin ||= now;
-      shown.value = eased(now - begin, 0, INTRO_MS);
-      if (shown.value < 1) frame = requestAnimationFrame(step);
-    };
-    frame = requestAnimationFrame(step);
-  });
-  onBeforeUnmount(() => cancelAnimationFrame(frame));
-  return shown;
 }
 
 export function useSize(target: Ref<HTMLElement | null>): { width: Ref<number>; height: Ref<number> } {

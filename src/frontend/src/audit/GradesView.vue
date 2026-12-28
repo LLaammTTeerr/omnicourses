@@ -2,11 +2,13 @@
 import { computed, ref } from 'vue';
 import { RouterLink } from 'vue-router';
 import EmptyState from '../components/EmptyState.vue';
+import ProgressBar from '../components/ProgressBar.vue';
 import SelectMenu from '../components/SelectMenu.vue';
 import Skeleton from '../components/Skeleton.vue';
 import StatusRegion from '../components/StatusRegion.vue';
 import { courseNamesByCode, matches } from '../curriculum/present.js';
 import { runThenFocus } from '../focus.js';
+import { groupClass, type GroupId } from '../groups.js';
 import { useLocale, useMessages } from '../locale.js';
 import { usePageTitle } from '../page-title.js';
 import Icon from '../shell/Icon.vue';
@@ -16,7 +18,7 @@ import AuditGate from './AuditGate.vue';
 import CourseOutcome from './CourseOutcome.vue';
 import GradesTrend from './GradesTrend.vue';
 import { AUDIT_MESSAGES } from './messages.js';
-import { formatAverage, useAudit } from './present.js';
+import { formatAverage, shownGroups, useAudit } from './present.js';
 import WhatIfGrades from './WhatIfGrades.vue';
 
 type RecordedAttempt = TermAttempt & { term: Term; key: string };
@@ -30,6 +32,7 @@ interface GradedCourse {
 }
 
 const TREND_MIN_TERMS = 3;
+const TOP_GRADE = 10;
 const EVERY_TERM = '';
 
 const locale = useLocale();
@@ -49,6 +52,16 @@ const termOptions = computed(() => [{ value: EVERY_TERM, label: m.value.gradesAl
 const trend = computed(() => terms.value.flatMap(({ term, average }) => (average === null ? [] : [{ term, average }])));
 const names = computed(() => courseNamesByCode(audit.value?.groups ?? [], locale.lang));
 const catalog = computed(() => new Map(audit.value?.groups.flatMap((group) => group.courses.filter((course) => course.status !== 'counted_in_other_group').map((course) => [course.code, course] as const)) ?? []));
+
+const colours = computed(() => new Map<string, GroupId>((audit.value ? shownGroups(audit.value) : []).flatMap(({ group, colour }) => group.courses.filter((course) => course.status !== 'counted_in_other_group').map((course) => [course.code, colour] as const))));
+const badgeOf = (code: string) => ['code', ...(colours.value.has(code) ? ['c', groupClass(colours.value.get(code)!)] : [])];
+
+const opened = ref<ReadonlySet<string>>(new Set());
+function toggle(code: string): void {
+  const next = new Set(opened.value);
+  if (!next.delete(code)) next.add(code);
+  opened.value = next;
+}
 
 const outcomeOf = (attempt: TermAttempt) => (attempt.inProgress ? 'in_progress' : attempt.passed ? 'passed' : 'failed');
 
@@ -129,13 +142,13 @@ const termLabel = (term: Term) => termName(term, locale.lang);
         </div>
       </template>
       <template #default="{ audit: a }">
-        <section class="card overview" :aria-label="m.cumulativeGpa">
-          <div class="gpa">
-            <span class="small t2">{{ m.cumulativeGpa }}</span>
-            <span><b data-test="gpa-accumulated-average">{{ average(a.gpa.accumulatedAverage) }}</b><span class="t3">{{ m.outOfTen }}</span></span>
-            <span v-if="a.gpa.classification" class="small">{{ m.classifications[a.gpa.classification] }}</span>
+        <section :class="['card', 'overview', { alone: trend.length < TREND_MIN_TERMS }]" :aria-label="m.cumulativeGpa">
+          <div class="tiles">
+            <div class="stat-tile"><div class="stat-label">{{ m.cumulativeGpa }}</div><div class="stat-value"><span data-test="gpa-accumulated-average">{{ average(a.gpa.accumulatedAverage) }}</span><small>{{ m.outOfTen }}</small></div></div>
+            <div class="stat-tile"><div class="stat-label">{{ m.passed }}</div><div class="stat-value">{{ a.credits.towardTotal }}<small v-if="a.credits.totalRequired !== null">/{{ a.credits.totalRequired }}</small></div></div>
+            <div class="stat-tile"><div class="stat-label">{{ m.classification }}</div><div class="stat-value">{{ a.gpa.classification ? m.classifications[a.gpa.classification] : '–' }}</div></div>
           </div>
-          <GradesTrend v-if="trend.length >= TREND_MIN_TERMS" :points="trend" />
+          <GradesTrend v-if="trend.length >= TREND_MIN_TERMS" class="stat-tile" :points="trend" />
         </section>
 
         <WhatIfGrades :audit="a" />
@@ -150,35 +163,52 @@ const termLabel = (term: Term) => termName(term, locale.lang);
           <table v-if="courses.length" class="table grades">
             <thead>
               <tr>
-                <th v-for="key in COLUMNS" :key="key" scope="col" :class="{ r: key !== 'course' }" :aria-sort="ariaSort(key)">
-                  <button type="button" :data-test="`sort-${key}`" @click="sortBy(key)">{{ columnName(key) }}<Icon v-if="sort?.key === key" :name="sort.descending ? 'down' : 'up'" size="sm" /></button>
-                </th>
+                <template v-for="key in COLUMNS" :key="key">
+                  <th scope="col" :class="['col', key, { r: key !== 'course' }]" :aria-sort="ariaSort(key)">
+                    <button type="button" :data-test="`sort-${key}`" @click="sortBy(key)"><span>{{ columnName(key) }}</span><span class="sorted"><Icon v-if="sort?.key === key" :name="sort.descending ? 'down' : 'up'" size="sm" /></span></button>
+                  </th>
+                  <td v-if="key === 'course'" class="col bar"></td>
+                </template>
+                <td class="col more"></td>
               </tr>
             </thead>
             <tbody v-for="section in sections" :key="section.key">
               <tr v-if="section.summary" class="term" data-test="grade-term">
-                <th scope="rowgroup" colspan="2">{{ termLabel(section.summary.term) }}</th>
+                <th scope="rowgroup">{{ termLabel(section.summary.term) }}</th>
+                <td class="bar"></td>
+                <td class="r">{{ section.summary.credits }}</td>
                 <td class="r" data-test="grade-term-average">{{ section.summary.average === null ? '' : m.gradesAverage(average(section.summary.average)) }}</td>
+                <td></td>
               </tr>
-              <tr v-for="course in section.courses" :key="course.code" data-test="grade-course">
-                <td class="course">
-                  <h3><span>{{ course.name }}</span> <span class="code">{{ course.code }}</span></h3>
-                  <p v-if="outside.has(course.code)"><span class="chip" data-test="grade-outside">{{ m.gradesOutside }}</span></p>
-                  <p v-if="!section.summary" class="small t3">{{ termLabel(course.shown.term) }}</p>
-                  <p v-if="sameTermNotes.has(course.code)" class="small t2">{{ sameTermNotes.get(course.code) }}</p>
-                  <details v-if="course.attempts.length > 1">
-                    <summary><span class="sr-only">{{ course.code }} </span>{{ m.gradesAttempts(course.attempts.length) }}<Icon name="down" size="sm" /></summary>
-                    <ul>
-                      <li v-for="attempt in course.attempts" :key="attempt.key" data-test="grade-attempt">
-                        <span>{{ termLabel(attempt.term) }}<span v-if="attempt.name !== course.name" class="small t3"> · {{ attempt.name }}</span></span>
-                        <CourseOutcome :status="outcomeOf(attempt)" :result="attempt.result" :grade="attempt.grade" />
-                      </li>
-                    </ul>
-                  </details>
-                </td>
-                <td class="r">{{ course.shown.credits }}</td>
-                <td class="r"><CourseOutcome :status="outcomeOf(course.shown)" :result="course.shown.result" :grade="course.shown.grade" data-test="grade-result" /></td>
-              </tr>
+              <template v-for="course in section.courses" :key="course.code">
+                <tr :class="{ retaken: course.attempts.length > 1 }" data-test="grade-course" @click="course.attempts.length > 1 && toggle(course.code)">
+                  <td>
+                    <div class="course">
+                      <h3><span class="name">{{ course.name }}</span> <span class="badge"><span :class="badgeOf(course.code)">{{ course.code }}</span></span></h3>
+                      <span class="about small t2">
+                        <span v-if="!section.summary">{{ termLabel(course.shown.term) }}</span>
+                        <span v-if="course.attempts.length > 1">{{ m.gradesAttempts(course.attempts.length) }}</span>
+                        <span v-if="outside.has(course.code)" data-test="grade-outside">{{ m.gradesOutside }}</span>
+                        <span v-if="sameTermNotes.has(course.code)" :title="sameTermNotes.get(course.code)"><Icon name="info" size="sm" /><span class="sr-only">{{ sameTermNotes.get(course.code) }}</span></span>
+                      </span>
+                    </div>
+                  </td>
+                  <td class="bar" aria-hidden="true"><ProgressBar v-if="course.shown.grade !== null && colours.has(course.code)" :label="course.name" :max="TOP_GRADE" :value="course.shown.grade" :tone="colours.get(course.code)!" amount="none" /></td>
+                  <td class="r">{{ course.shown.credits }}</td>
+                  <td class="r"><CourseOutcome :status="outcomeOf(course.shown)" :result="course.shown.result" :grade="course.shown.grade" data-test="grade-result" /></td>
+                  <td class="more"><button v-if="course.attempts.length > 1" type="button" class="btn ghost sm icon-only" :aria-label="m.attemptsOf(course.code)" :aria-expanded="opened.has(course.code)" data-test="grade-attempts" @click.stop="toggle(course.code)"><Icon name="down" size="sm" class="chevron" /></button></td>
+                </tr>
+                <template v-if="opened.has(course.code)">
+                  <tr v-for="attempt in course.attempts" :key="attempt.key" class="attempt" data-test="grade-attempt">
+                    <td>{{ termLabel(attempt.term) }}<span v-if="attempt.name !== course.name" class="small t2"> · {{ attempt.name }}</span></td>
+                    <td class="bar" aria-hidden="true"><ProgressBar v-if="attempt.grade !== null && colours.has(course.code)" :label="course.name" :max="TOP_GRADE" :value="attempt.grade" :tone="colours.get(course.code)!" amount="none" /></td>
+                    <td class="r">{{ attempt.credits }}</td>
+                    <td class="r"><CourseOutcome :status="outcomeOf(attempt)" :result="attempt.result" :grade="attempt.grade" /></td>
+                    <td></td>
+                  </tr>
+                  <tr v-if="sameTermNotes.has(course.code)" class="attempt"><td colspan="5" class="small t2">{{ sameTermNotes.get(course.code) }}</td></tr>
+                </template>
+              </template>
             </tbody>
           </table>
         </section>
@@ -188,41 +218,49 @@ const termLabel = (term: Term) => termName(term, locale.lang);
 </template>
 
 <style scoped>
-.overview { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 22px 48px; align-items: center; }
-.gpa { display: grid; gap: 4px; }
-.gpa b { font: 700 var(--fs-hero)/1 var(--display); letter-spacing: -0.035em; font-variant-numeric: proportional-nums; }
-.filters { display: grid; grid-template-columns: minmax(0, 1fr) minmax(180px, 240px); gap: 12px; padding: 18px 22px 12px; }
+.overview { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 12px; }
+.tiles { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.overview.alone { grid-template-columns: minmax(0, 1fr); }
+.alone .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.filters { display: grid; grid-template-columns: minmax(0, 1fr) minmax(180px, 240px); gap: 12px; padding: 18px var(--inset) 12px; }
+.grades { table-layout: fixed; }
+.col.bar { width: 28%; }
+.col.credits { width: 92px; }
+.col.grade { width: 140px; }
+.col.more { width: 58px; }
+.grades thead :is(th, td) { border-bottom: 0; }
 .grades thead button { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; border-radius: var(--r-xs); }
+.grades thead .r button { flex-direction: row-reverse; }
 .grades thead button:focus-visible { outline: 2px solid var(--info); outline-offset: 4px; }
+.sorted { display: grid; flex: none; width: 16px; height: 16px; }
 @media (hover: hover) { .grades thead button:hover { color: var(--ink); } }
-.grades :is(th, td):first-child { padding-left: 22px; }
-.grades :is(th, td):last-child { padding-right: 22px; }
-.grades td { vertical-align: top; font-variant-numeric: tabular-nums; }
-.term :is(th, td) { padding-block: 8px; background: var(--surface-2); color: var(--ink); font-weight: 600; font-size: var(--fs-md); vertical-align: middle; white-space: nowrap; }
-.course h3 { display: grid; grid-template-columns: minmax(0, 1fr) 110px; align-items: center; gap: 12px; font-size: var(--fs-md); font-weight: 500; overflow-wrap: anywhere; }
-.course h3 .code { justify-self: start; }
-.course p { margin-top: 4px; }
-.course .chip { white-space: normal; }
-summary { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; list-style: none; cursor: pointer; font-size: var(--fs-sm); color: var(--ink-2); border-radius: var(--r-xs); }
-summary::-webkit-details-marker { display: none; }
-summary .icon { transition: transform var(--dur-small) var(--ease-move); }
-details[open] summary .icon { transform: rotate(180deg); }
-ul { list-style: none; margin: 8px 0 0; padding: 0 12px; background: var(--surface-2); border-radius: var(--r-sm); }
-li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; padding: 8px 0; }
-li + li { border-top: 1px solid var(--edge); }
-@media (max-width: 680px) {
-  .overview { grid-template-columns: minmax(0, 1fr); }
-  .filters { padding: 16px 16px 8px; grid-template-columns: minmax(0, 1fr); }
-  .course h3 { grid-template-columns: minmax(0, 1fr); gap: 4px; }
-  .grades .outcome { flex-wrap: wrap; gap: 4px 8px; }
-  .grades :is(th, td) { padding-inline: 8px; }
-  .grades :is(th, td):first-child { padding-left: 16px; }
-  .grades :is(th, td):last-child { padding-right: 16px; }
-}
-@media (max-width: 380px) {
+.grades :is(th, td):first-child { padding-left: var(--inset); }
+.grades :is(th, td).more, .grades tr > :last-child { padding-inline: 0 14px; text-align: right; }
+.grades tbody td { height: 64px; padding-block: 8px; vertical-align: middle; font-variant-numeric: tabular-nums; }
+.grades tbody .term :is(th, td) { height: 40px; padding-block: 8px; background: var(--surface-2); color: var(--ink); font-weight: 600; font-size: var(--fs-md); white-space: nowrap; }
+.course { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px 12px; }
+.course h3 { display: contents; }
+.name { grid-column: 1 / -1; font-size: var(--fs-md); font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.badge { grid-area: 2 / 1; display: flex; }
+.about { grid-area: 2 / 2; display: flex; flex-wrap: wrap; gap: 0 12px; line-height: 1.35; }
+.about > span { display: inline-flex; align-items: center; }
+.grades :deep(.outcome b) { font-size: var(--fs-lg); }
+.retaken { cursor: pointer; }
+.chevron { transition: transform var(--dur-small) var(--ease-move); }
+[aria-expanded='true'] > .chevron { transform: rotate(180deg); }
+.grades tbody .attempt td { height: 44px; background: var(--surface-2); font-size: var(--fs-md); }
+.grades .attempt :deep(.outcome b) { font-size: var(--fs-md); }
+@media (hover: hover) { .grades tbody tr:not(.term, .attempt):hover td { background: color-mix(in oklab, var(--surface-2) 60%, var(--surface)); } }
+@media (max-width: 760px) {
+  .overview { grid-template-columns: minmax(0, 1fr); padding: 16px; }
+  .tiles, .alone .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tiles > :last-child { grid-column: 1 / -1; }
+  .filters { grid-template-columns: minmax(0, 1fr); }
+  .grades .bar { display: none; }
   .grades :is(th, td) { padding-inline: 4px; }
-  .grades .outcome :deep(.chip) { padding-inline: 6px; gap: 4px; }
-  .grades :is(th, td):first-child { padding-left: 12px; }
-  .grades :is(th, td):last-child { padding-right: 12px; }
+  .col.credits { width: 60px; }
+  .col.grade { width: 92px; }
+  .col.more { width: 42px; }
+  .grades tr > :last-child { padding-inline: 0 8px; }
 }
 </style>

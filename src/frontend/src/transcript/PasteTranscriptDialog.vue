@@ -3,9 +3,10 @@ import { computed, ref, watch } from 'vue';
 import ModalDialog from '../components/ModalDialog.vue';
 import { useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
+import { termKey } from '../terms.js';
 import { TRANSCRIPT_MESSAGES } from './messages.js';
 import { parseTranscriptPaste, type PastedRow } from './paste.js';
-import { MAX_ROWS } from './rows.js';
+import { groupedBy, MAX_ROWS } from './rows.js';
 
 const EMPTY_ROWS = 6;
 const READ_ROWS = 2;
@@ -26,6 +27,7 @@ watch(
 const hasInput = computed(() => raw.value.trim().length > 0);
 const parsed = computed(() => parseTranscriptPaste(raw.value));
 const clean = computed(() => parsed.value.rows.length > 0 && parsed.value.errors.length === 0);
+const terms = computed(() => [...groupedBy(parsed.value.rows, termKey)].map(([key, rows]) => ({ key, name: m.value.term(rows[0]!.year, rows[0]!.number), rows })));
 const overReplaceLimit = computed(() => parsed.value.rows.length > MAX_ROWS);
 const overAppendLimit = computed(() => props.currentCount + parsed.value.rows.length > MAX_ROWS);
 const canReplace = computed(() => clean.value && !overReplaceLimit.value);
@@ -89,25 +91,28 @@ const canAppend = computed(() => clean.value && !overAppendLimit.value);
 
       <div
         v-if="parsed.rows.length > 0"
-        class="table-wrap preview-table-wrap"
+        class="table-panel preview-table-wrap"
         role="region"
         tabindex="0"
         :aria-label="m.pastePreviewLabel"
         data-test="paste-preview"
       >
-        <table class="table preview-table">
+        <table class="panel-table">
           <thead>
             <tr>
+              <th scope="col" class="code-cell">{{ m.columns.courseCode }}</th>
               <th scope="col">{{ m.columns.courseName }}</th>
-              <th scope="col" class="r">{{ m.columns.credits }}</th>
-              <th scope="col" class="r">{{ m.columns.grade }}</th>
+              <th scope="col" class="num num-cell">{{ m.columns.credits }}</th>
+              <th scope="col" class="num result-cell">{{ m.columns.result }}</th>
             </tr>
           </thead>
-          <tbody>
-            <tr v-for="(row, i) in parsed.rows" :key="i" data-test="paste-preview-row">
-              <td>{{ row.courseName }}<span class="from t2">{{ row.courseCode }} · {{ m.term(row.year, row.number) }}</span></td>
-              <td class="r">{{ row.credits }}</td>
-              <td class="r"><b>{{ row.result === 'graded' ? row.grade : m.results[row.result] }}</b></td>
+          <tbody v-for="term in terms" :key="term.key">
+            <tr class="band"><th scope="rowgroup" colspan="4">{{ term.name }}</th></tr>
+            <tr v-for="(row, i) in term.rows" :key="i" data-test="paste-preview-row">
+              <td class="code-cell">{{ row.courseCode }}</td>
+              <td>{{ row.courseName }}</td>
+              <td class="num">{{ row.credits }}</td>
+              <td class="num"><b v-if="row.result === 'graded'">{{ row.grade }}</b><template v-else>{{ m.results[row.result] }}</template></td>
             </tr>
           </tbody>
         </table>
@@ -136,8 +141,8 @@ dialog.modal.paste-dialog { width: min(720px, calc(100vw - 24px)); }
 .error-content { min-width: 0; }
 .error-list { margin: 8px 0 0; padding-left: 16px; display: grid; gap: 4px; }
 .error-list code { word-break: break-all; }
-.preview-table-wrap { max-height: min(320px, 45dvh); overflow-y: auto; border: 1px solid var(--edge); border-radius: var(--r-sm); }
-.from { display: block; }
-.preview-table :is(th, td) { padding: 8px 12px; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
-@media (max-width: 680px) { .preview-table :is(th, td) { padding: 8px; } }
+.preview-table-wrap { max-height: min(320px, 45dvh); overflow-y: auto; }
+.preview-table-wrap thead th { position: sticky; top: 0; z-index: 1; background: var(--surface-2); }
+.result-cell { width: 104px; }
+@media (max-width: 620px) { .panel-table .num-cell { width: 40px; } .result-cell { width: 80px; } .panel-table .code-cell { width: 76px; } }
 </style>

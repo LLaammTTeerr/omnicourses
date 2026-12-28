@@ -1,4 +1,4 @@
-import type { SaveTranscriptDto, TranscriptDto, TranscriptRowDto } from '../api-contract.generated.js';
+import type { DegreeAuditDto, SaveTranscriptDto, TranscriptDto, TranscriptRowDto } from '../api-contract.generated.js';
 import { HttpError } from '../api.js';
 import { requestAsUser } from '../auth/store.js';
 
@@ -13,6 +13,8 @@ export const fetchTranscript = () => requestAsUser<Transcript>('GET', '/users/me
 
 export const saveTranscript = (rows: TranscriptRow[], expectedUpdatedAt: Transcript['updatedAt']) =>
   requestAsUser<Transcript>('PUT', '/users/me/transcript', { body: { rows, expectedUpdatedAt } satisfies SaveTranscriptDto });
+
+export const fetchRecordedTerms = async (): Promise<DegreeAuditDto['terms']> => (await requestAsUser<DegreeAuditDto>('GET', '/users/me/audit')).terms;
 
 const TRANSCRIPT_CHANGED = 'transcript_changed';
 

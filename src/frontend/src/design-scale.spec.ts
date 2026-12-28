@@ -17,9 +17,6 @@ type Rule = keyof typeof RULES;
 const STILL_TO_FIX: Readonly<Record<string, readonly Rule[]>> = {
   'advisor/AdvisorView.vue': ['buttonSize'],
   'advisor/ConsentCard.vue': ['buttonSize'],
-  'landing/AppWindow.vue': ['buttonSize'],
-  'landing/HeroCopy.vue': ['buttonSize'],
-  'landing/LandingEnd.vue': ['buttonSize'],
 };
 
 const BUTTON_SYSTEM_FILE = 'styles.css';

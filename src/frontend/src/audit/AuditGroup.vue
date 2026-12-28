@@ -6,7 +6,7 @@ import { courseName, localGroupName } from '../curriculum/present.js';
 import { groupClass } from '../groups.js';
 import { useLocale, useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
-import type { CourseCoverage, DegreeAudit } from './api.js';
+import type { CourseCoverage, CourseStatus, DegreeAudit } from './api.js';
 import CourseOutcome from './CourseOutcome.vue';
 import { AUDIT_MESSAGES } from './messages.js';
 import { coursesOf, groupName, pendingNote, withoutOwnCondition, type ShownGroup } from './present.js';
@@ -27,6 +27,19 @@ const bar = computed<BarSegment[]>(() => [
   { key: 'in-progress', value: group.value.inProgressCredits, tone: 'planned' },
 ]);
 const pending = computed(() => pendingNote(group.value, m.value));
+const badge = computed(() => ['code', 'c', groupClass(props.shown.colour)]);
+
+interface Band {
+  status: CourseStatus;
+  credits: number | null;
+  courses: CourseCoverage[];
+  extra: boolean;
+}
+const CREDITS_OF_BAND: Partial<Record<CourseStatus, () => number>> = { passed: () => earned.value, in_progress: () => group.value.inProgressCredits };
+const bandsOf = (courses: readonly CourseCoverage[], extra: boolean): Band[] =>
+  [...new Set(courses.map(({ status }) => status))].map((status) => ({ status, extra, credits: CREDITS_OF_BAND[status]?.() ?? null, courses: courses.filter((course) => course.status === status) }));
+const bands = computed(() => [...bandsOf(lists.value.open, false), ...bandsOf(lists.value.rest, true)]);
+const shownBands = computed(() => bands.value.filter(({ extra }) => !extra || showsAll.value).length);
 const overflow = computed(() =>
   [
     group.value.overflowInCredits ? m.value.overflowIn(group.value.overflowInCredits) : null,
@@ -37,38 +50,50 @@ const overflow = computed(() =>
 
 <template>
   <section :id="`group-${group.id}`" :class="['au-group', groupClass(shown.colour)]" :aria-labelledby="`au-group-${group.id}`" data-test="group" :data-group="group.id">
-    <div class="au-head">
-      <GroupGlyph :group="shown.colour" size="sm" />
-      <h3 :id="`au-group-${group.id}`"><button type="button" :aria-expanded="open" :aria-controls="bodyId" @click="emit('toggle')">{{ name }}</button></h3>
-      <ProgressBar v-if="group.requiredCredits !== null" class="bar" :label="name" :max="group.requiredCredits" :value="earned" :segments="bar" amount="none" />
-      <span class="amount" data-test="group-amount">{{ m.creditsOf(earned, group.requiredCredits) }}</span>
-      <span v-if="!withoutOwnCondition(audit, group)" class="state" data-test="group-state">
-        <template v-if="group.met"><Icon name="check" size="sm" class="tick" />{{ m.met }}</template>
-        <span v-else-if="pending" data-test="missing">{{ pending }}</span>
-      </span>
-      <Icon name="down" size="sm" :class="['chev', { up: open }]" />
+    <div class="figure-row au-head">
+      <GroupGlyph class="row-lead" :group="shown.colour" size="sm" />
+      <h3 :id="`au-group-${group.id}`" class="row-name"><button type="button" :aria-expanded="open" :aria-controls="bodyId" @click="emit('toggle')">{{ name }}</button></h3>
+      <div class="row-bar au-progress">
+        <ProgressBar v-if="group.requiredCredits !== null" class="bar" :label="name" :max="group.requiredCredits" :value="earned" :segments="bar" amount="none" />
+        <span v-if="!withoutOwnCondition(audit, group)" class="state" data-test="group-state">
+          <template v-if="group.met"><Icon name="check" size="sm" class="tick" />{{ m.met }}</template>
+          <span v-else-if="pending" data-test="missing">{{ pending }}</span>
+        </span>
+      </div>
+      <span class="figure" data-test="group-amount"><b>{{ earned }}</b><span v-if="group.requiredCredits === null" class="unit">{{ ` ${m.creditUnit}` }}</span><span v-else>/{{ group.requiredCredits }}</span></span>
+      <Icon name="down" size="sm" :class="['row-chevron', { up: open }]" />
     </div>
     <div :id="bodyId" :class="['collapse', { open }]">
       <div>
-        <p v-for="line in overflow" :key="line" class="overflow small t2">{{ line }}</p>
-        <template v-for="(courses, part) in lists" :key="part">
-          <div v-if="courses.length" :class="['collapse', { open: part === 'open' || showsAll }]">
-            <ul>
-              <li v-for="course in courses" :key="course.code" :data-test="`course-${course.code}`">
-                <button type="button" class="course" @click="emit('course', course)">
-                  <span class="name">{{ courseName(course, locale.lang) }}</span>
-                  <span class="code">{{ course.code }}</span>
-                  <span class="cr"><template v-if="course.countsTowardTotal">{{ m.creditsShort(course.credits) }}</template><span v-else class="chip">{{ m.notInTotal(audit.credits.totalRequired) }}</span></span>
-                  <CourseOutcome class="result" :status="course.status" :result="course.result" :grade="course.grade" quiet-not-taken />
-                  <Icon name="chev" size="sm" class="go" />
-                </button>
-              </li>
-            </ul>
+        <div class="table-panel au-panel">
+          <table class="panel-table">
+            <thead v-show="shownBands">
+              <tr>
+                <th scope="col">{{ m.course }}</th>
+                <th scope="col" class="code-cell">{{ m.code }}</th>
+                <th scope="col" class="num num-cell">{{ m.credits }}</th>
+                <th scope="col" class="num result-cell">{{ m.status }}</th>
+              </tr>
+            </thead>
+            <tbody v-for="band in bands" v-show="!band.extra || showsAll" :key="`${band.extra}-${band.status}`" data-test="band">
+              <tr class="band">
+                <th scope="rowgroup" colspan="2"><span :class="['icon-label', { bad: band.status === 'failed' }]"><Icon v-if="band.status === 'failed'" name="x" size="sm" />{{ m.statuses[band.status] }}</span></th>
+                <td class="num">{{ band.credits }}</td>
+                <td></td>
+              </tr>
+              <tr v-for="course in band.courses" :key="course.code" class="course" :data-test="`course-${course.code}`" @click="emit('course', course)">
+                <th scope="row"><button type="button" class="name" @click.stop="emit('course', course)">{{ courseName(course, locale.lang) }}</button><span v-if="!course.countsTowardTotal" class="excluded small t2">{{ m.notInTotal(audit.credits.totalRequired) }}</span></th>
+                <td class="code-cell"><span :class="badge">{{ course.code }}</span></td>
+                <td class="num cr">{{ course.credits }}</td>
+                <td class="num"><CourseOutcome class="result" :status="course.status" :result="course.result" :grade="course.grade" quiet-not-taken /></td>
+              </tr>
+            </tbody>
+          </table>
+          <div v-if="overflow.length || lists.rest.length" class="panel-foot">
+            <button v-if="lists.rest.length" type="button" class="btn sm" data-test="show-all" :aria-expanded="showsAll" @click="showsAll = !showsAll">{{ showsAll ? m.showFewer : m.showAll(group.courses.length) }}</button>
+            <span v-for="line in overflow" :key="line" class="small t2">{{ line }}</span>
           </div>
-        </template>
-        <button v-if="lists.rest.length" type="button" class="btn sm more" data-test="show-all" :aria-expanded="showsAll" @click="showsAll = !showsAll">
-          {{ showsAll ? m.showFewer : m.showAll(group.courses.length) }}
-        </button>
+        </div>
       </div>
     </div>
   </section>
@@ -76,46 +101,25 @@ const overflow = computed(() =>
 
 <style scoped>
 .au-group { scroll-margin-top: 16px; }
-.au-head { position: relative; display: grid; grid-template-columns: 26px minmax(0, 1fr) minmax(120px, 0.8fr) 120px 130px 18px; align-items: center; gap: 16px; padding: 12px; border-radius: var(--r-sm); transition: background var(--dur-small) var(--ease-out); }
-.au-head > .glyph { grid-column: 1; }
-h3 { grid-column: 2; min-width: 0; font-size: var(--fs-body); }
+.au-head { position: relative; border-radius: var(--r-sm); transition: background-color var(--dur-small) var(--ease-out); }
+h3 { font-size: var(--fs-body); }
 h3 button { font: inherit; color: inherit; text-align: left; background: none; border: 0; padding: 0; cursor: pointer; overflow-wrap: anywhere; }
 h3 button::after { content: ''; position: absolute; inset: 0; border-radius: var(--r-sm); }
 h3 button:focus-visible { outline: none; }
 h3 button:focus-visible::after { outline: 2px solid var(--info); outline-offset: -2px; }
-@media (hover: hover) { .au-head:hover, .course:hover { background: var(--surface-2); } }
-.bar { grid-column: 3; }
-.amount { grid-column: 4; text-align: right; font-size: var(--fs-md); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.state { grid-column: 5; display: inline-flex; align-items: center; gap: 8px; font-size: var(--fs-md); color: var(--ink-2); }
+@media (hover: hover) { .au-head:hover { background: var(--surface-2); } }
+.au-progress { display: grid; grid-template-columns: minmax(0, 1fr) 128px; align-items: center; gap: 12px; }
+.state { grid-column: 2; display: flex; align-items: center; gap: 8px; font-size: var(--fs-sm); line-height: 1.3; color: var(--ink-2); }
 .tick { color: var(--ok); }
-.chev { grid-column: 6; color: var(--ink-3); transition: transform var(--dur-small) var(--ease-move); }
-.chev.up { transform: rotate(180deg); }
-.overflow { padding: 4px 12px 8px 54px; }
-ul { list-style: none; margin: 0; padding: 0; }
-li { border-top: 1px solid var(--line); }
-.course { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 100px 150px 150px 18px; align-items: center; gap: 16px; padding: 12px 12px 12px 54px; border: 0; background: none; color: inherit; font: inherit; font-size: var(--fs-md); text-align: left; cursor: pointer; transition: background var(--dur-small) var(--ease-out); }
-.course:focus-visible { outline: 2px solid var(--info); outline-offset: -2px; }
-.name { min-width: 0; overflow-wrap: anywhere; }
-.course .code { justify-self: start; }
-.cr { text-align: right; color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.result { justify-self: end; }
-.go { color: var(--ink-3); }
-.more { margin: 8px 0 12px 54px; }
-@media (max-width: 1000px) {
-  .au-head { grid-template-columns: 26px minmax(0, 1fr) auto 18px; gap: 8px 12px; }
-  .amount { grid-column: 3; grid-row: 1; }
-  .chev { grid-column: 4; grid-row: 1; }
-  .bar { grid-column: 2; grid-row: 2; }
-  .state { grid-column: 3 / -1; grid-row: 2; justify-self: end; }
-}
-@media (max-width: 680px) {
-  .course { grid-template-columns: minmax(0, 1fr) auto 18px; gap: 4px 12px; padding: 12px; }
-  .course .name { grid-column: 1; }
-  .course .result { grid-column: 2; grid-row: 1 / span 2; }
-  .course .code { grid-column: 1; }
-  .course .cr { grid-column: 1; justify-self: start; }
-  .course .go { grid-column: 3; grid-row: 1 / span 2; }
-  .overflow { padding-left: 12px; }
-  .more { margin-left: 12px; }
+.up { transform: rotate(180deg); }
+.au-panel { margin: 4px var(--row-pad) 12px; }
+.bad { color: color-mix(in oklab, var(--bad) 80%, var(--ink)); }
+.result-cell { width: 112px; }
+.course { cursor: pointer; }
+.name { padding: 0; border: 0; background: none; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.excluded { margin-left: 8px; }
+@media (max-width: 760px) {
+  .au-panel { margin-inline: 4px; }
+  .result-cell { width: 84px; }
 }
 </style>

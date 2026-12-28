@@ -323,25 +323,23 @@ test('student screens', async ({ page }) => {
     await shows(p.getByTestId('generated-preview'));
   };
   const retakeHeading = (p: Page) => p.getByRole('heading', { level: 3, name: /\bCS251$/ });
-  const retakeAttempts = (p: Page) => p.getByTestId('grade-course').filter({ has: retakeHeading(p) }).locator('details');
+  const attemptsButton = (p: Page) => p.getByTestId('grade-course').filter({ has: retakeHeading(p) }).getByTestId('grade-attempts');
   const grades: Screen = {
     name: 'grades with a retake',
     url: '/grades',
     ready: retakeHeading,
     open: async (p) => {
-      const attempts = retakeAttempts(p);
-      await expect(attempts).toHaveJSProperty('open', false);
-      await expect(attempts.getByTestId('grade-attempt')).toHaveCount(retakeRows.length);
+      await expect(attemptsButton(p)).toHaveAttribute('aria-expanded', 'false');
+      await expect(p.getByTestId('grade-attempt')).toHaveCount(0);
     },
   };
   const gradesWithOpenAttempts: Screen = {
     ...grades,
     name: 'grades with open retake attempts',
     open: async (p) => {
-      const attempts = retakeAttempts(p);
-      await attempts.locator('summary').click();
-      await expect(attempts).toHaveJSProperty('open', true);
-      const rows = attempts.getByTestId('grade-attempt');
+      await attemptsButton(p).click();
+      await expect(attemptsButton(p)).toHaveAttribute('aria-expanded', 'true');
+      const rows = p.getByTestId('grade-attempt');
       await expect(rows).toHaveCount(retakeRows.length);
       for (const row of await rows.all()) await expect(row).toBeVisible();
     },

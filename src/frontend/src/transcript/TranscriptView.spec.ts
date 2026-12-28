@@ -63,6 +63,7 @@ async function render(routes: Record<string, unknown> = {}) {
     'GET /users/me/transcript': { rows: SAVED },
     'GET /programs/APCS/curricula/2024': CURRICULUM,
     'GET /programs/APCS/curricula/2024/standing': { courses: [] },
+    'GET /users/me/audit': { terms: [] },
     ...routes,
   });
   const app = await setup('/transcript');
@@ -75,6 +76,7 @@ async function render(routes: Record<string, unknown> = {}) {
 const summary = (w: VueWrapper) => w.get('[data-test="summary"] b').text();
 const saveButton = (w: VueWrapper) => w.findAll('button').find((b) => b.text().includes('Lưu bảng điểm'))!;
 const row = (w: VueWrapper, i: number) => w.get(`[data-test="row-${i}"]`);
+const shownRows = (w: VueWrapper) => w.findAll('[data-test^="row-"]');
 const removeButton = (w: VueWrapper, i: number) => row(w, i).get('button.icon-only').element;
 
 describe('TranscriptView (F2, UC-02)', () => {
@@ -118,7 +120,7 @@ describe('TranscriptView (F2, UC-02)', () => {
 
   it('shows the saved rows for review, and nothing to save until something changes', async () => {
     const { w } = await render();
-    expect(w.findAll('tbody tr')).toHaveLength(2);
+    expect(shownRows(w)).toHaveLength(2);
     expect((row(w, 0).get('input.code-input').element as HTMLInputElement).value).toBe('ZZ101');
     expect((row(w, 0).get('input[inputmode="decimal"]').element as HTMLInputElement).value).toBe('8.5');
     expect(row(w, 1).text()).toContain(TRANSCRIPT_MESSAGES.vi.noGrade);
@@ -198,7 +200,7 @@ describe('TranscriptView (F2, UC-02)', () => {
     const initialCalls = fetch.mock.calls.length;
     await row(w, 0).get('button[aria-label="Xóa dòng 1 (ZZ101)"]').trigger('click');
     await flushPromises();
-    expect(w.findAll('tbody tr')).toHaveLength(1);
+    expect(shownRows(w)).toHaveLength(1);
     expect(fetch).toHaveBeenCalledTimes(initialCalls);
     expect(fetch).not.toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ method: 'PUT' }));
     expect(useToast().message).toBe('Đã xóa ZZ101');
@@ -246,7 +248,7 @@ describe('TranscriptView (F2, UC-02)', () => {
     await saveButton(w).trigger('click');
     await flushPromises();
     expect(w.get('[data-test="save-error"]').text()).toBe(TRANSCRIPT_MESSAGES.vi.saveRefused);
-    expect(w.findAll('tbody tr')).toHaveLength(2);
+    expect(shownRows(w)).toHaveLength(2);
   });
 
   it('says what to shorten, not to try again, when the API refuses the size of the transcript (413), and keeps the rows', async () => {
@@ -255,7 +257,7 @@ describe('TranscriptView (F2, UC-02)', () => {
     await saveButton(w).trigger('click');
     await flushPromises();
     expect(w.get('[data-test="save-error"]').text()).toBe(TRANSCRIPT_MESSAGES.vi.saveTooLarge);
-    expect(w.findAll('tbody tr')).toHaveLength(2);
+    expect(shownRows(w)).toHaveLength(2);
   });
 
   it('keeps the rows when saving fails for another reason', async () => {
@@ -396,7 +398,7 @@ describe('TranscriptView (F2, UC-02)', () => {
       await w.get('[data-test="cancel-edits"]').trigger('click');
       await flushPromises();
       expect(w.find('[data-test="save-error"]').exists()).toBe(false);
-      expect(w.findAll('tbody tr')).toHaveLength(3);
+      expect(shownRows(w)).toHaveLength(3);
       expect(summary(w)).toBe('3 môn · chưa có thay đổi');
     });
 
@@ -551,18 +553,89 @@ describe('TranscriptView (F2, UC-02)', () => {
   });
 
   it('shows the credits of each course on its line, and which one the student has failed', async () => {
-    const failing: TranscriptRow = { ...SAVED[0]!, courseCode: 'ZZ104', grade: 3.5 };
+    const failing: TranscriptRow = { ...SAVED[0]!, courseCode: 'ZZ104', grade: 3.5, term: SAVED[1]!.term };
     const { w } = await render({
       'GET /users/me/transcript': { rows: [...SAVED, failing, { ...SAVED[1]!, courseCode: 'ZZ105', result: 'fail' }] },
       'GET /programs/APCS/curricula/2024/standing': { courses: [{ code: 'ZZ104', transcriptStatus: 'failed', readiness: 'available', missingPrerequisites: [] }] },
     });
     const line = (i: number) => w.get(`[data-test="edit-${i}"]`);
     expect(line(0).get('.line-credits').text()).toBe('4 TC');
-    expect([0, 1, 2, 3].map((i) => line(i).get('.line-result').text())).toEqual(['8.5', 'Đang học', 'Chưa đạt 3.5', 'Chưa đạt']);
-    expect([0, 1, 2, 3].map((i) => line(i).find('.chip.bad .icon').exists())).toEqual([false, false, true, true]);
+    expect([0, 1, 2, 3].map((i) => line(i).get('.line-result').text())).toEqual(['8,5', 'Đang học', 'Chưa đạt 3,5', 'Chưa đạt']);
+    expect([0, 1, 2, 3].map((i) => line(i).find('.failed .icon').exists())).toEqual([false, false, true, true]);
 
     await row(w, 0).get('input.code-input').setValue('ZZ103');
-    expect(line(2).get('.line-result').text()).toBe('3.5');
+    expect(line(2).get('.line-result').text()).toBe('3,5');
+  });
+
+  describe('as the record of each term', () => {
+    const attempt = (code: string, grade: number, term: TranscriptRow['term']): TranscriptRow => ({ courseCode: code, courseName: 'Môn thử một', credits: 4, result: 'graded', grade, term });
+    const FIRST = { year: 2024, number: 1 } as const;
+    const SECOND = { year: 2024, number: 2 } as const;
+    const recorded = (grade: number, passed: boolean) => ({ code: 'ZZ101', grade, passed, inProgress: false });
+    const RETAKEN = {
+      'GET /users/me/transcript': { rows: [attempt('ZZ101', 7, SECOND), attempt('ZZ101', 3.5, FIRST), attempt('ZZ999', 6, FIRST)] },
+      'GET /users/me/audit': { terms: [{ term: FIRST, average: 4.75, attempts: [recorded(3.5, false)] }, { term: SECOND, average: 7, attempts: [recorded(7, true)] }] },
+    };
+    const headings = (w: VueWrapper) => w.findAll('[data-test="term-block"] .term-head').map((head) => head.text());
+    const codesIn = (w: VueWrapper) => w.findAll('[data-test="term-block"]').map((block) => block.findAll<HTMLInputElement>('input.code-input').map((input) => input.element.value));
+
+    it('groups the courses by term, oldest first, under the average the API gives', async () => {
+      const { w } = await render(RETAKEN);
+      expect(headings(w)).toEqual(['HK1 2024–2025ĐTB4,75', 'HK2 2024–2025ĐTB7,00']);
+      expect(codesIn(w)).toEqual([['ZZ101', 'ZZ999'], ['ZZ101']]);
+      expect(w.get('[data-test="edit-0"] .code').classes()).toContain('c');
+      expect(w.get('[data-test="edit-1"] .code').classes()).not.toContain('c');
+    });
+
+    it('ties a failed attempt to its retake, and marks only the attempt that failed', async () => {
+      const { w } = await render(RETAKEN);
+      const other = (i: number) => w.get(`[data-test="edit-${i}"] [data-test="other-attempt"]`);
+      expect([other(0).text(), other(2).text()]).toEqual(['HK2 2024–2025', 'HK1 2024–2025']);
+      expect(other(2).attributes('title')).toBe('Lần học khác: HK1 2024–2025 · 3,5');
+      expect(w.find('[data-test="edit-1"] [data-test="other-attempt"]').exists()).toBe(false);
+      expect([0, 1, 2].map((i) => w.find(`[data-test="edit-${i}"] .failed`).exists())).toEqual([true, false, false]);
+      await row(w, 0).trigger('pointerenter');
+      expect([0, 1, 2].map((i) => row(w, i).classes('tied'))).toEqual([true, false, true]);
+    });
+
+    it('shows no average for rows that are not saved yet', async () => {
+      const { w } = await render(RETAKEN);
+      await row(w, 0).get('input[inputmode="decimal"]').setValue('5');
+      expect(w.find('[data-test="term-average"]').exists()).toBe(false);
+    });
+
+    it('keeps a row in its place while its term is edited, and moves it once saved', async () => {
+      const { w } = await render({ ...RETAKEN, 'PUT /users/me/transcript': (init: RequestInit) => Response.json(sentBody(init)) });
+      await chooseOption(row(w, 1).get('[role="combobox"]'), 'HK2 2024–2025');
+      expect(codesIn(w)).toEqual([['ZZ101', 'ZZ999'], ['ZZ101']]);
+      await saveButton(w).trigger('click');
+      await flushPromises();
+      expect(codesIn(w)).toEqual([['ZZ101'], ['ZZ101', 'ZZ999']]);
+    });
+
+    it('removes the row that was pressed when the rows were saved in another order', async () => {
+      const { w } = await render(RETAKEN);
+      await row(w, 0).get('button.icon-only').trigger('click');
+      await flushPromises();
+      expect(codesIn(w)).toEqual([['ZZ999'], ['ZZ101']]);
+      expect(document.activeElement).toBe(w.get('[data-test="edit-0"]').element);
+    });
+
+    it('keeps the transcript when its averages cannot be loaded', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      const { w } = await render({ ...RETAKEN, 'GET /users/me/audit': status(503) });
+      expect(headings(w)).toEqual(['HK1 2024–2025', 'HK2 2024–2025']);
+    });
+  });
+
+  it('keeps the name of Save while it saves, and says so to a screen reader', async () => {
+    const { w } = await render({ 'PUT /users/me/transcript': () => new Promise<Response>(() => {}) });
+    await row(w, 0).get('input.code-input').setValue('ZZ103');
+    await saveButton(w).trigger('click');
+    await flushPromises();
+    expect(saveButton(w).text()).toBe('Lưu bảng điểm');
+    expect(saveButton(w).find('.spin').exists()).toBe(true);
+    expect(w.get('[data-test="saving"]').text()).toBe('Đang lưu…');
   });
 
   it('shows a load error with a way to try again', async () => {
@@ -572,7 +645,7 @@ describe('TranscriptView (F2, UC-02)', () => {
     expect(w.get('[role="alert"]').text()).toContain('Chưa tải được bảng điểm.');
     await w.get('[role="alert"] button').trigger('click');
     await flushPromises();
-    expect(w.findAll('tbody tr')).toHaveLength(2);
+    expect(shownRows(w)).toHaveLength(2);
   });
 
   it('asks before leaving with unsaved rows, with each answer named by what it does', async () => {
@@ -687,7 +760,7 @@ describe('TranscriptView (F2, UC-02)', () => {
 
     await dialog.get('[data-test="paste-append"]').trigger('click');
     await flushPromises();
-    expect(w.findAll('tbody tr')).toHaveLength(4);
+    expect(shownRows(w)).toHaveLength(4);
     expect(fetch.mock.calls.some(([, init]) => init?.method === 'PUT')).toBe(false);
     expect(w.get('[data-test="diff-summary"]').text()).toBe('+2 thêm / ~0 sửa / -0 xóa');
 
@@ -698,7 +771,7 @@ describe('TranscriptView (F2, UC-02)', () => {
     await w.get('[data-test="paste-replace"]').trigger('click');
     await flushPromises();
 
-    expect(w.findAll('tbody tr')).toHaveLength(2);
+    expect(shownRows(w)).toHaveLength(2);
     expect(w.get('[data-test="diff-summary"]').text()).toBe('+1 thêm / ~1 sửa / -1 xóa');
     expect(fetch.mock.calls.some(([, init]) => init?.method === 'PUT')).toBe(false);
 
@@ -726,7 +799,7 @@ describe('TranscriptView (F2, UC-02)', () => {
 
     await w.get('[data-test="cancel-edits"]').trigger('click');
     await flushPromises();
-    expect(w.findAll('tbody tr')).toHaveLength(2);
+    expect(shownRows(w)).toHaveLength(2);
     expect((row(w, 0).get('input.code-input').element as HTMLInputElement).value).toBe('ZZ101');
     expect((row(w, 1).get('input.code-input').element as HTMLInputElement).value).toBe('ZZ102');
     expect(summary(w)).toBe('2 môn · chưa có thay đổi');
@@ -764,7 +837,7 @@ describe('TranscriptView (F2, UC-02)', () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
     const { w } = await render({ 'GET /programs/APCS/curricula/2024': status(503) });
     expect(consoleError).not.toHaveBeenCalled();
-    expect(w.findAll('tbody tr')).toHaveLength(2);
+    expect(shownRows(w)).toHaveLength(2);
     expect(row(w, 0).find('[data-test="not-in-curriculum"]').exists()).toBe(false);
   });
 });

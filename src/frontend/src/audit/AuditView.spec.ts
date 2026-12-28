@@ -24,8 +24,8 @@ const section = (w: VueWrapper, id: string) => w.get(`#group-${id}`);
 const words = (text: string) => text.replace(/\s+/g, ' ').trim();
 const rowsOf = (w: VueWrapper, id: string) =>
   section(w, id)
-    .findAll('li')
-    .map((li) => ['.name', '.code', '.cr', '.result'].map((part) => words(li.get(part).text())));
+    .findAll('tr.course')
+    .map((row) => row.findAll('th, td').map((cell) => words(cell.text())));
 const isOpen = (w: VueWrapper, id: string) => section(w, id).get('h3 button').attributes('aria-expanded');
 
 async function openCourse(w: VueWrapper, code: string) {
@@ -42,18 +42,25 @@ describe('AuditView (F3, ADR 0013)', () => {
       'Kiến thức Math',
       'Tự chọn Computer Science (C)',
     ]);
-    expect(section(w, GROUP_A).get('[data-test="group-amount"]').text()).toBe('4 / 8 TC');
+    expect(section(w, GROUP_A).get('[data-test="group-amount"]').text()).toBe('4/8');
     expect(section(w, GROUP_A).get('[data-test="group-state"]').text()).toBe('');
     expect(section(w, GROUP_A).get('[role="progressbar"]').attributes('aria-valuenow')).toBe('4');
     expect(rowsOf(w, GROUP_A)).toEqual([
-      ['Học phần thử ZZ202', 'ZZ202', '4 TC', 'Chưa đạt 4,5'],
-      ['Học phần thử ZZ201', 'ZZ201', '4 TC', 'Đã đạt 8,0'],
+      ['Học phần thử ZZ202', 'ZZ202', '4', 'Chưa đạt 4,5'],
+      ['Học phần thử ZZ201', 'ZZ201', '4', 'Đã đạt 8,0'],
     ]);
     expect(rowsOf(w, GROUP_MATH)).toEqual([
-      ['Học phần thử ZZ101', 'ZZ101', '4 TC', 'Miễn'],
-      ['Học phần thử ZZ090', 'ZZ090', 'Không tính vào 20 TC', 'Đã đạt'],
+      ['Học phần thử ZZ101', 'ZZ101', '4', 'Miễn'],
+      ['Học phần thử ZZ090Không tính vào 20 TC', 'ZZ090', '1', 'Đã đạt'],
     ]);
     expect(section(w, GROUP_MATH).get('[data-test="group-state"]').text()).toBe('Đã đạt');
+  });
+
+  it('draws each opened group as a table with a band for each result, and only credit totals the server gave', async () => {
+    const { w } = await render();
+    expect(section(w, GROUP_A).findAll('thead th').map((column) => column.text())).toEqual(['Môn học', 'Mã', 'Tín chỉ', 'Kết quả']);
+    expect(section(w, GROUP_A).findAll('.band').map((band) => band.findAll('th, td').map((cell) => cell.text()))).toEqual([['Chưa đạt', '', ''], ['Đã đạt', '4', '']]);
+    expect(section(w, GROUP_A).findAll('.code').every((code) => code.classes().includes('g-core'))).toBe(true);
   });
 
   it('says the total is still needed only when no figure above can say how much is left', async () => {
@@ -75,7 +82,7 @@ describe('AuditView (F3, ADR 0013)', () => {
 
   it('gives a failed course its icon as well as its colour', async () => {
     const { w } = await render();
-    expect(w.find('[data-test="course-ZZ202"] .chip.bad .icon').exists()).toBe(true);
+    expect(w.find('[data-test="course-ZZ202"] .outcome.failed .icon').exists()).toBe(true);
   });
 
   it('opens a group that still needs work and folds a finished one, until the student says otherwise', async () => {
@@ -144,7 +151,7 @@ describe('AuditView (F3, ADR 0013)', () => {
       group(GROUP_MATH, 'Kiến thức Math', { courses: [course('ZZ210', { status: 'in_progress', result: 'in_progress' })], inProgressCredits: 4, remainingCredits: 4 }),
     ];
     const { w } = await render(degreeAudit({ groups }));
-    expect(rowsOf(w, GROUP_A)[0]).toEqual(['Học phần thử ZZ210', 'ZZ210', '4 TC', 'Đang học']);
+    expect(rowsOf(w, GROUP_A)[0]).toEqual(['Học phần thử ZZ210', 'ZZ210', '4', 'Đang học']);
     expect((await openCourse(w, 'ZZ210')).text()).toContain('Kiến thức Math');
   });
 
@@ -154,9 +161,9 @@ describe('AuditView (F3, ADR 0013)', () => {
     expect(elective.get('[data-test="group-amount"]').text()).toBe('0 TC');
     expect(elective.find('[data-test="group-state"]').exists()).toBe(false);
     expect(elective.find('[role="progressbar"]').exists()).toBe(false);
-    expect(rowsOf(w, GROUP_C)).toEqual([['Học phần thử ZZ414', 'ZZ414', '4 TC', 'Đang học']]);
+    expect(rowsOf(w, GROUP_C)).toEqual([['Học phần thử ZZ414', 'ZZ414', '4', 'Đang học']]);
     const combined = w.get(`#combined-${COMBINED}`);
-    expect(words(combined.text())).toBe('Cộng chung0 / 12 TC4 TC đang học');
+    expect(words(combined.text())).toBe('Cộng chung4 TC đang học0/12');
     expect(combined.element.parentElement).toBe(elective.element.parentElement);
     expect(w.get('[data-test="basis"]').text()).toContain('Ghi chú thử của khối tự chọn.');
   });
@@ -165,7 +172,7 @@ describe('AuditView (F3, ADR 0013)', () => {
     const base = degreeAudit();
     const combinedMinimums = [{ ...base.combinedMinimums[0]!, credits: 0, inProgressCredits: 12, remainingCredits: 0, met: false }];
     const { w } = await render(degreeAudit({ combinedMinimums }));
-    expect(words(w.get(`#combined-${COMBINED}`).text())).toBe('Cộng chung0 / 12 TCChờ kết quả 12 TC');
+    expect(words(w.get(`#combined-${COMBINED}`).text())).toBe('Cộng chungChờ kết quả 12 TC0/12');
   });
 
   it('names the group a course counts in, and the group surplus credits go to', async () => {
@@ -195,7 +202,7 @@ describe('AuditView (F3, ADR 0013)', () => {
     expect(section(w, GROUP_A).get('[data-test="group-state"]').text()).toBe('Đã đạt');
     expect(section(w, GROUP_A).text()).toContain('4 TC dư tính cho Tự chọn Computer Science (C)');
     expect(section(w, GROUP_C).text()).toContain('+4 TC dư từ nhóm khác');
-    expect(rowsOf(w, GROUP_C)[0]).toEqual(['Học phần thử ZZ303', 'ZZ303', '4 TC', 'Tính ở nhóm khác 7,0']);
+    expect(rowsOf(w, GROUP_C)[0]).toEqual(['Học phần thử ZZ303', 'ZZ303', '4', 'Tính ở nhóm khác 7,0']);
     expect((await openCourse(w, 'ZZ303')).text()).toContain('Kiến thức Computer Science (A): tự chọn');
   });
 
@@ -225,6 +232,7 @@ describe('AuditView (F3, ADR 0013)', () => {
     const row = w.get('[data-test="terms"] tbody tr');
     expect(row.text()).toContain('HK1 2024–2025');
     expect(row.get('[data-test="cap-violation"]').text()).toBe('5 TC, dưới mức tối thiểu 10 TC');
+    expect(w.get('[data-test="cap-violations"]').text()).toBe('HK1 2024–2025 · 5 TC, dưới mức tối thiểu 10 TC');
     expect(w.get('[data-test="cap-route"]').text()).toBe('Đăng ký dưới mức tối thiểu cần có văn bản chấp thuận của trường, qua đơn được khoa đồng ý và Hiệu trưởng phê duyệt.');
     expect(w.get('[data-test="cap-basis"]').text()).toBe('QĐ 1175/QĐ-KHTN Điều 7.2.b');
     useLocale().set('en');
@@ -296,7 +304,7 @@ describe('AuditView (F3, ADR 0013)', () => {
     const { w } = await render(emptyAudit());
     expect(w.get('[data-test="no-transcript"] a').attributes('href')).toBe('/transcript');
     expect(w.findAll('[data-test="group"]')).toHaveLength(3);
-    expect(section(w, GROUP_A).text()).toContain('0 / 8 TC');
+    expect(section(w, GROUP_A).text()).toContain('0/8');
     expect(rowsOf(w, GROUP_A).map((cells) => cells[3])).toEqual(['Chưa học', 'Chưa học']);
     expect(section(w, GROUP_C).find('[data-test="group-state"]').exists()).toBe(false);
     expect([GROUP_A, GROUP_MATH, GROUP_C].map((id) => isOpen(w, id))).toEqual(['false', 'false', 'false']);
@@ -346,7 +354,7 @@ describe('AuditView (F3, ADR 0013)', () => {
     useLocale().set('en');
     await flushPromises();
     expect(w.get('h1').text()).toBe(AUDIT_MESSAGES.en.auditTitle);
-    expect(rowsOf(w, GROUP_C)[0]).toEqual(['Test elective ZZ414', 'ZZ414', '4 cr', 'In progress']);
+    expect(rowsOf(w, GROUP_C)[0]).toEqual(['Test elective ZZ414', 'ZZ414', '4', 'In progress']);
     expect(rowsOf(w, GROUP_A)[0]![3]).toBe('Failed 4.5');
   });
 
@@ -357,7 +365,7 @@ describe('AuditView (F3, ADR 0013)', () => {
     useLocale().set('en');
     await flushPromises();
     expect(AUDIT_MESSAGES.en.remaining(1)).toBe('1 credit left');
-    expect(section(w, GROUP_A).text()).toContain('0 / 1 credit');
+    expect(section(w, GROUP_A).text()).toContain('0/1');
     expect(section(w, GROUP_A).text()).not.toMatch(/\b1 credits\b/);
   });
 
