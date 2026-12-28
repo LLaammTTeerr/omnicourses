@@ -169,10 +169,10 @@ const gpa = computed<GpaFigure>(() => {
 });
 
 const target = computed(() => extras.value?.targetGraduationTerm ?? null);
-const termFigure = computed<TermFigure>(() => {
+const termFigure = computed<TermFigure | null>(() => {
   const summary = snap.value?.summary;
   if (summary) return { test: 'term-gpa', label: m.value.termGpa, value: average(summary.average), unit: '/10', note: m.value.yearNumber(summary.cumulativeYearLevel) };
-  if (!target.value) return { test: 'term-credits', label: m.value.inProgress, value: String(termCredits.value), unit: ` ${m.value.creditUnit}` };
+  if (!target.value) return null;
   return {
     test: 'target-graduation',
     label: m.value.targetGraduation,
@@ -275,25 +275,28 @@ onMounted(loadExtras);
             @focus="focus = $event"
             @open="router.push(auditTo($event.hash))"
             @pick="selected = $event"
-          />
+          >
+            <template v-if="attention.length" #default>
+              <section class="db-attn-box" aria-labelledby="db-attn-title" data-test="attention">
+                <div class="attn-head"><h2 id="db-attn-title">{{ m.attention }}</h2><RouterLink class="link" :to="{ name: 'notifications' }" data-test="inbox">{{ nm.title }}</RouterLink></div>
+                <div class="db-attn">
+                  <RouterLink v-for="(item, i) in attention" :key="i" :to="item.to">
+                    <span :class="['mark', `tone-${item.tone}`]" aria-hidden="true"><Icon :name="item.icon" /></span>
+                    <span class="copy">
+                      <b>{{ item.title }}</b>
+                      <CourseOutcome v-if="item.failedGrade !== undefined" status="failed" result="graded" :grade="item.failedGrade" />
+                      <span v-else-if="item.problems" class="chip bad tl"><Icon name="alert" size="sm" /><span>{{ m.problems(item.problems) }}</span></span>
+                      <span v-else-if="item.mark" class="chip">{{ item.mark }}</span>
+                      <span v-else-if="item.when" class="when">{{ item.when }}</span>
+                    </span>
+                    <Icon name="chev" size="sm" class="chev" />
+                  </RouterLink>
+                </div>
+              </section>
+            </template>
+          </ProgressSummary>
 
           <div class="db-aside">
-            <section v-if="attention.length" class="card flush" aria-labelledby="db-attn-title" data-test="attention">
-              <div class="card-head"><h2 id="db-attn-title">{{ m.attention }}</h2><RouterLink class="link" :to="{ name: 'notifications' }" data-test="inbox">{{ nm.title }}</RouterLink></div>
-              <div class="card-rows db-attn">
-                <RouterLink v-for="(item, i) in attention" :key="i" :to="item.to">
-                  <span :class="['mark', `tone-${item.tone}`]" aria-hidden="true"><Icon :name="item.icon" /></span>
-                  <span class="copy">
-                    <b>{{ item.title }}</b>
-                    <CourseOutcome v-if="item.failedGrade !== undefined" status="failed" result="graded" :grade="item.failedGrade" />
-                    <span v-else-if="item.problems" class="chip bad tl"><Icon name="alert" size="sm" /><span>{{ m.problems(item.problems) }}</span></span>
-                    <span v-else-if="item.mark" class="chip">{{ item.mark }}</span>
-                    <span v-else-if="item.when" class="when">{{ item.when }}</span>
-                  </span>
-                  <Icon name="chev" size="sm" class="chev" />
-                </RouterLink>
-              </div>
-            </section>
             <section class="card flush" aria-labelledby="db-term-title" data-test="term-card">
               <div class="card-head">
                 <h2 id="db-term-title">{{ m.termSection(snap.term, kindOf(snap.term)) }}</h2>
@@ -343,7 +346,10 @@ onMounted(loadExtras);
 .db-cur .row > :nth-child(2) { order: -1; }
 .db-cur .name { overflow-wrap: anywhere; }
 .none { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px var(--row-pad); color: var(--ink-2); }
-.db-attn { gap: 8px; padding-top: 6px; }
+.db-attn-box { display: grid; gap: 8px; min-width: 0; }
+.attn-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.attn-head h2 { font-size: var(--fs-md); font-weight: 600; }
+.db-attn { display: grid; gap: 8px; }
 .db-attn a { grid-template-columns: 40px minmax(0, 1fr) 16px; min-height: 60px; padding: 10px 12px 10px 10px; background: var(--surface-2); }
 .db-attn .mark { display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--r-sm); background: color-mix(in oklab, var(--tone) 14%, var(--surface)); color: color-mix(in oklab, var(--tone) 80%, var(--ink)); }
 .tone-bad { --tone: var(--bad); }

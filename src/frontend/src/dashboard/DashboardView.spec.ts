@@ -491,8 +491,9 @@ describe('DashboardView (F3, UC-03)', () => {
 
   it('links the needs-attention card to the inbox, in every term, because the card stays', async () => {
     const { w } = await render();
-    const link = () => w.find('[data-test="attention"] .card-head a');
+    const link = () => w.find('[data-test="attention"] .attn-head a');
     expect([link().text(), link().attributes('href')]).toEqual([NOTIFICATION_MESSAGES.vi.title, '/notifications']);
+    expect([w.find('[data-test="stats"] [data-test="attention"]').exists(), w.find('[data-test="term-credits"]').exists()]).toEqual([true, false]);
     await w.get('[data-test="previous-term"]').trigger('click');
     expect(link().exists()).toBe(true);
   });

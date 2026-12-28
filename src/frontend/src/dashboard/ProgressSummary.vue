@@ -33,7 +33,7 @@ const props = defineProps<{
   total: number | null;
   remaining: number | null;
   gpa: GpaFigure;
-  term: TermFigure;
+  term?: TermFigure | null;
   selected?: number | null;
   focus?: string | null;
 }>();
@@ -58,21 +58,28 @@ const tone = computed(() => ((props.gpa.change?.points ?? 0) > 0 ? 'ok' : 'bad')
           <GpaLine v-if="hasLine" :points="gpa.line" :selected="selected ?? null" @pick="emit('pick', $event)" />
         </template>
       </FigureTile>
-      <FigureTile class="db-stat" :label="term.label" :title="term.hint" :data-test="term.test">
+      <FigureTile v-if="term" class="db-stat" :label="term.label" :title="term.hint" :data-test="term.test">
         {{ term.value }}<small v-if="term.unit">{{ term.unit }}</small>
         <template v-if="term.note" #end>{{ term.note }}</template>
       </FigureTile>
+      <div v-if="$slots.default" class="db-beside"><slot /></div>
     </div>
   </section>
 </template>
 
 <style scoped>
 .db-top { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 28px; align-items: center; }
-.db-stats { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 12px; min-width: 0; }
+.db-stats { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 12px; min-width: 0; align-items: start; }
+.db-stats > .db-stat { grid-column: 1; }
+.db-stats > :only-child, .db-stats:not(:has(.db-beside)) > .db-stat:not(.gpa) { grid-column: auto; }
+.db-beside { grid-area: 1 / 2 / span 2; min-width: 0; }
 .db-stat :deep(.stat-value) { font-weight: 700; }
 .stat-value small { margin-left: 2px; font-size: var(--fs-md); font-weight: 500; letter-spacing: 0; color: var(--ink-3); }
 .change { display: flex; justify-content: flex-end; min-width: 76px; }
-@media screen and (max-width: 1160px) { .db-stats { grid-template-columns: minmax(0, 1fr); } }
+@media screen and (max-width: 1160px) {
+  .db-stats { grid-template-columns: minmax(0, 1fr); }
+  .db-beside { grid-area: auto; }
+}
 @media screen and (max-width: 760px) {
   .db-top { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 22px; }
   .db-stats { width: 100%; }
