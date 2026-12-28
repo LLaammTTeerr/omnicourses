@@ -42,7 +42,7 @@ afterEach(() => {
 it('keeps the Settings user ID visible above the phone tabs on forward Tab', async () => {
   const { w } = await mountSettings([], PHONE_HEIGHT);
   const input = w.get<HTMLInputElement>('#user-id').element;
-  const beforeField = w.get<HTMLAnchorElement>('.snav a[href="#data"]').element;
+  const beforeField = w.get<HTMLButtonElement>('[data-test="profile-form"] button[type="submit"]').element;
   const tabBar = w.get('.tabbar').element;
   const field = input.getBoundingClientRect();
   const bar = tabBar.getBoundingClientRect();
@@ -76,7 +76,7 @@ it('restores focus to Delete account without scrolling or deleting when dismisse
 
   await userEvent.click(trigger);
   await expect.poll(() => w.find('dialog[open]').exists()).toBe(true);
-  await userEvent.click(w.get('dialog[open]').findAll('button').find((b) => b.text() === 'Giữ lại')!.element);
+  await userEvent.click(w.get('dialog[open]').findAll('button').find((b) => b.text() === 'Giữ tài khoản')!.element);
   await expect.poll(() => w.find('dialog[open]').exists()).toBe(false);
   expect(document.activeElement).toBe(trigger);
   expect(Math.abs(window.scrollY - scrollBefore)).toBeLessThanOrEqual(SCROLL_TOLERANCE_PX);
@@ -92,9 +92,9 @@ it('restores focus to Delete account without scrolling or deleting when dismisse
 });
 
 
-it('returns focus to the session Revoke button when dismissing its confirmation (#408)', async () => {
+it('returns focus to the device’s Sign out button when dismissing its confirmation (#408)', async () => {
   const { w, fetch } = await mountSettings([CURRENT_SESSION, session()]);
-  const trigger = w.get<HTMLButtonElement>('[data-test="sessions"] button[aria-label^="Thu hồi phiên"]').element;
+  const trigger = w.get<HTMLButtonElement>('[data-test="sessions"] button[aria-label^="Đăng xuất"]').element;
   expect(document.activeElement).not.toBe(trigger);
   trigger.click();
   await expect.poll(() => w.find('dialog[aria-labelledby="revoke-title"][open]').exists()).toBe(true);

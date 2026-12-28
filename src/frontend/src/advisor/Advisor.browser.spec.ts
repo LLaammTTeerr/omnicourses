@@ -123,8 +123,8 @@ describe('the advisor in a real browser: where focus goes when a control removes
 
   it('moves focus to the page heading after trying the consent again', async () => {
     let attempt = 0;
-    const w = await render({ 'GET /advisor/consent': () => (attempt++ ? Response.json(CONSENTED) : status(500)()) }, '[data-test="consent-failed"] button');
-    await pressEnterOn(w.get('[data-test="consent-failed"] button').element);
+    const w = await render({ 'GET /advisor/consent': () => (attempt++ ? Response.json(CONSENTED) : status(500)()) }, '.load-failed button');
+    await pressEnterOn(w.get('.load-failed button').element);
     await expect.poll(() => w.find('[data-test="question"]').exists()).toBe(true);
     await expect.poll(focused).toBe('h1');
   });
@@ -167,6 +167,8 @@ describe('the advisor in a real browser: where focus goes when a control removes
     const limit = ADVISOR_LIMITS.questionLength;
     const question = words.repeat(Math.ceil(limit / words.length)).slice(0, limit - 1) + '?';
     await ask(w, question);
+    await expect.poll(() => w.find('[data-test="new-conversation"]:enabled').exists()).toBe(true);
+    await pressEnterOn(w.get('[data-test="new-conversation"]').element);
 
     const preview = page.getByRole('button', { name: question, exact: true });
     await expect.element(preview).toBeEnabled();

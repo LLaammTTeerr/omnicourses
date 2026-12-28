@@ -3,6 +3,9 @@ import { computed, nextTick, onScopeDispose, ref, shallowRef, watch } from 'vue'
 import { RouterLink } from 'vue-router';
 import { reportFailure, useAsyncLoad } from '../async-load.js';
 import { useAuth } from '../auth/store.js';
+import EmptyState from '../components/EmptyState.vue';
+import LoadSwap from '../components/LoadSwap.vue';
+import Skeleton from '../components/Skeleton.vue';
 import { focusOnceRendered, runThenFocus } from '../focus.js';
 import { useLocale, useMessages } from '../locale.js';
 import { usePageTitle } from '../page-title.js';
@@ -29,23 +32,28 @@ import {
 import ConsentCard from './ConsentCard.vue';
 import { ADVISOR_MESSAGES } from './messages.js';
 
+interface Failure {
+  kind: AskFailure;
+  waitSeconds: number;
+}
+
 interface Turn {
   id: number;
   question: string;
-  state: 'pending' | 'answered' | 'stopped';
+  state: 'pending' | 'answered' | 'stopped' | 'failed';
   answer: AdvisorAnswer | null;
+  failure: Failure | null;
 }
 
 interface Conversation {
   id: number;
   turns: Turn[];
   draft: string;
-  failure: AskFailure | null;
-  waitSeconds: number;
 }
 
 const MAX_CONVERSATIONS = 5;
 const COUNT_SHOWN_FROM = 0.9 * ADVISOR_LIMITS.questionLength;
+const COURSE_CODE = /\b[A-Z]{2,4}\d{3,5}\b/i;
 
 const auth = useAuth();
 const locale = useLocale();
@@ -64,7 +72,7 @@ const choosing = computed(() => consent.data.value?.consented === false && !decl
 
 let nextConversationId = 1;
 let nextTurnId = 0;
-const emptyConversation = (): Conversation => ({ id: nextConversationId++, turns: [], draft: '', failure: null, waitSeconds: 0 });
+const emptyConversation = (): Conversation => ({ id: nextConversationId++, turns: [], draft: '' });
 const chat = ref(emptyConversation());
 const chats = ref([chat.value]);
 const announcement = ref('');
@@ -155,20 +163,24 @@ async function refreshConsent(): Promise<void> {
   }
 }
 
-async function send(): Promise<void> {
-  const current = chat.value;
-  const question = current.draft.trim();
-  if (!question || tooLong.value || conversationLocked.value || !auth.user || !consent.data.value || choosing.value) return;
-  const earlier = current.turns.flatMap((t) => (t.state === 'answered' && t.answer ? [{ question: t.question, answer: t.answer }] : []));
-  current.turns.push({ id: nextTurnId++, question, state: 'pending', answer: null });
-  const turn = current.turns.at(-1)!;
-  current.draft = '';
-  current.failure = null;
+const answeredBefore = (current: Conversation, turn: Turn) =>
+  current.turns
+    .slice(0, current.turns.indexOf(turn))
+    .flatMap((t) => (t.state === 'answered' && t.answer ? [{ question: t.question, answer: t.answer }] : []));
+
+function returnToBox(current: Conversation, turn: Turn): void {
+  current.turns = current.turns.filter((t) => t !== turn);
+  current.draft ||= turn.question;
+}
+
+async function answerTurn(current: Conversation, turn: Turn): Promise<void> {
+  turn.state = 'pending';
+  turn.failure = null;
   announcement.value = m.value.checking;
   void reveal(turn);
   const controller = (running.value = new AbortController());
   try {
-    const answer = await ask({ language: locale.lang, messages: conversation(earlier, question) }, controller.signal);
+    const answer = await ask({ language: locale.lang, messages: conversation(answeredBefore(current, turn), turn.question) }, controller.signal);
     if (running.value !== controller) return;
     controller.signal.throwIfAborted();
     turn.answer = answer;
@@ -184,16 +196,34 @@ async function send(): Promise<void> {
       announcement.value = m.value.stopped;
       return;
     }
-    current.turns = current.turns.filter((t) => t !== turn);
-    current.draft = question;
     announcement.value = '';
-    if (!reportFailure('Asking the advisor chat', error)) return;
-    current.failure = askFailure(error);
-    current.waitSeconds = secondsToWait(error);
-    void nextTick(() => document.getElementById('advisor-failure')?.scrollIntoView?.({ block: 'center' }));
+    if (!reportFailure('Asking the advisor chat', error)) {
+      returnToBox(current, turn);
+      return;
+    }
+    turn.failure = { kind: askFailure(error), waitSeconds: secondsToWait(error) };
+    turn.state = 'failed';
+    void reveal(turn);
   } finally {
     if (running.value === controller) running.value = null;
   }
+}
+
+const cannotAsk = () => conversationLocked.value || !auth.user || !consent.data.value || choosing.value;
+
+async function send(): Promise<void> {
+  const current = chat.value;
+  const question = current.draft.trim();
+  if (!question || tooLong.value || cannotAsk()) return;
+  current.turns.push({ id: nextTurnId++, question, state: 'pending', answer: null, failure: null });
+  current.draft = '';
+  await answerTurn(current, current.turns.at(-1)!);
+}
+
+function askAgain(turn: Turn): void {
+  if (cannotAsk()) return;
+  void answerTurn(chat.value, turn);
+  void focusOnceRendered(box);
 }
 
 function onEnter(event: KeyboardEvent): void {
@@ -262,202 +292,201 @@ onScopeDispose(() => {
   clearConversations();
 });
 
-const failureText = computed(() => {
-  if (chat.value.failure === 'daily_limit') return { title: m.value.dailyLimitTitle, text: m.value.dailyLimitText };
-  if (chat.value.failure === 'rate_limited') return { title: m.value.rateLimitedTitle, text: m.value.rateLimitedText(chat.value.waitSeconds) };
-  if (chat.value.failure === 'unavailable') return { title: m.value.unavailableTitle, text: m.value.unavailableText };
+const examples = computed(() => (consented.value ? m.value.examplesWithRecord : m.value.examplesInGeneral));
+
+function failureText({ kind, waitSeconds }: Failure): { title: string; text: string } {
+  if (kind === 'daily_limit') return { title: m.value.dailyLimitTitle, text: m.value.dailyLimitText };
+  if (kind === 'rate_limited') return { title: m.value.rateLimitedTitle, text: m.value.rateLimitedText(waitSeconds) };
+  if (kind === 'unavailable') return { title: m.value.unavailableTitle, text: m.value.unavailableText };
   return { title: m.value.failedTitle, text: m.value.failedText };
-});
+}
+
+const isLimit = ({ kind }: Failure): boolean => kind === 'daily_limit' || kind === 'rate_limited';
+const courseAskedAbout = (question: string): string | undefined => COURSE_CODE.exec(question)?.[0].toUpperCase();
 </script>
 
 <template>
-  <div class="advisor">
+  <div class="page advisor">
     <header class="page-head">
-      <div>
-        <h1 ref="heading" tabindex="-1">{{ m.title }}</h1>
-        <p>{{ m.lead }}</p>
-      </div>
+      <h1 ref="heading" tabindex="-1">{{ m.title }}</h1>
+      <button
+        v-if="consent.data.value && !choosing && (chats.length > 1 || !isBlank(chat))"
+        class="btn"
+        type="button"
+        :disabled="conversationLocked || isBlank(chat)"
+        :aria-describedby="chats.length === MAX_CONVERSATIONS ? 'advisor-conversation-limit' : undefined"
+        data-test="new-conversation"
+        @click="newConversation"
+      >
+        <Icon name="plus" size="sm" /><span class="new-label">{{ m.newConversation }}</span>
+      </button>
     </header>
 
-    <p v-if="consent.status.value === 'failed'" class="callout bad" role="alert" data-test="consent-failed">
-      {{ m.consentLoadFailed }} <button class="btn sm" type="button" @click="retryConsent">{{ m.retry }}</button>
-    </p>
-    <ConsentCard v-else-if="choosing" :busy="savingConsent" :error="consentError" @agree="agree" @later="later" />
-    <template v-else-if="consent.status.value === 'loaded' && consent.data.value">
-      <section v-if="!consented" class="callout warn" aria-labelledby="advisor-general-title" data-test="general-mode">
-        <Icon name="info" />
-        <div>
-          <h2 id="advisor-general-title" class="callout-title">{{ m.generalMode }}</h2>
-          <p>{{ m.generalModeText }}</p>
-          <button ref="shareButton" class="btn sm" type="button" :disabled="conversationLocked" data-test="toggle-sharing" @click="toggleSharing">{{ m.shareRecord }}</button>
-        </div>
-      </section>
-      <div v-if="consented" class="mode" data-test="mode">
-        <span class="chip ok"><Icon name="shield" size="sm" />{{ m.usingRecord }}</span>
-        <button ref="stopSharingButton" class="link" type="button" :disabled="savingConsent" data-test="toggle-sharing" @click="toggleSharing">{{ m.stopSharing }}</button>
-      </div>
-      <p v-if="consentError" class="field-error" role="alert">{{ consentError }}</p>
-
-      <section class="conversations" aria-labelledby="advisor-conversations-title">
-        <div class="conversation-heading">
-          <h2 id="advisor-conversations-title">{{ m.conversations }}</h2>
-          <button
-            v-if="chats.length > 1 || chat.turns.length || chat.draft"
-            class="btn sm"
-            type="button"
-            :disabled="conversationLocked"
-            :aria-describedby="chats.length === MAX_CONVERSATIONS ? 'advisor-conversation-limit' : undefined"
-            data-test="new-conversation"
-            @click="newConversation"
-          >
-            <Icon name="plus" size="sm" />{{ m.newConversation }}
-          </button>
-        </div>
-        <ul class="conversation-list">
-          <li v-for="item in chats" :key="item.id">
-            <button class="btn sm" type="button" :aria-current="item.id === chat.id ? 'true' : undefined" :disabled="conversationLocked" data-test="conversation" @click="openConversation(item)">
-              <span>{{ item.turns[0]?.question || m.conversationNumber(item.id) }}</span>
-            </button>
-          </li>
-        </ul>
-        <p v-if="chats.length === MAX_CONVERSATIONS" id="advisor-conversation-limit" class="hint">{{ m.conversationLimit }}</p>
-      </section>
-
-      <section v-if="!chat.turns.length" class="empty" aria-labelledby="advisor-empty-title">
-        <h2 id="advisor-empty-title">{{ m.emptyTitle }}</h2>
-        <p class="t2">{{ m.emptyText }}</p>
-        <h3 class="examples-title">{{ m.examplesTitle }}</h3>
-        <ul class="examples">
-          <li v-for="example in m.examples" :key="example">
-            <button type="button" :disabled="conversationLocked" data-test="example" @click="useExample(example)">{{ example }}</button>
-          </li>
-        </ul>
-      </section>
-
-      <ol v-if="chat.turns.length" class="thread" :aria-label="m.title">
-        <li v-for="turn in chat.turns" :id="`advisor-turn-${turn.id}`" :key="turn.id" class="turn" data-test="turn">
-          <h2 class="question"><span class="sr-only">{{ m.youAsked }}: </span>{{ turn.question }}</h2>
-          <div v-if="turn.state === 'pending'" class="checking" data-test="checking">
-            <span class="progress" aria-hidden="true"><i /></span>
-            <b>{{ m.checking }}</b>
-            <span class="t3 small">{{ m.checkingNote }}</span>
+    <LoadSwap :status="consent.status.value" :failed-text="m.consentLoadFailed" @retry="retryConsent">
+      <template #skeleton><Skeleton shape="block" height="320px" /></template>
+      <ConsentCard v-if="choosing" :busy="savingConsent" :error="consentError" @agree="agree" @later="later" />
+      <div v-else-if="consent.data.value" class="chat">
+        <div class="chat-top">
+          <div v-if="consented" class="mode" data-test="mode">
+            <span class="chip"><Icon name="shield" size="sm" />{{ m.usingRecord }}</span>
+            <button ref="stopSharingButton" class="btn sm" type="button" :disabled="savingConsent" data-test="toggle-sharing" @click="toggleSharing">{{ m.stopSharing }}</button>
           </div>
-          <p v-else-if="turn.state === 'stopped'" class="stopped" data-test="stopped">
-            <span class="chip">{{ m.stopped }}</span><span class="t2 small">{{ m.stoppedNote }}</span>
-          </p>
-          <AnswerCard v-else-if="turn.answer" :answer="turn.answer" :sharing="conversationLocked" :plan-names="planNames" @share="shareFrom(turn)" />
-        </li>
-      </ol>
-      <p class="sr-only" role="status" data-test="announcement">{{ announcement }}</p>
+          <div v-else class="mode" data-test="general-mode">
+            <span class="chip"><Icon name="lock" size="sm" />{{ m.generalMode }}</span>
+            <button ref="shareButton" class="btn sm" type="button" :disabled="conversationLocked" data-test="toggle-sharing" @click="toggleSharing">{{ m.shareRecord }}</button>
+          </div>
+          <p v-if="consentError" class="callout bad" role="alert"><Icon name="alert" /><span>{{ consentError }}</span></p>
+          <ul v-if="chats.length > 1" class="conversation-list" :aria-label="m.conversations">
+            <li v-for="item in chats" :key="item.id">
+              <button class="btn sm" type="button" :aria-current="item.id === chat.id ? 'true' : undefined" :disabled="conversationLocked" data-test="conversation" @click="openConversation(item)">
+                <span>{{ item.turns[0]?.question || m.conversationNumber(item.id) }}</span>
+              </button>
+            </li>
+          </ul>
+          <p v-if="chats.length === MAX_CONVERSATIONS" id="advisor-conversation-limit" class="hint">{{ m.conversationLimit }}</p>
+        </div>
 
-      <div v-if="chat.failure" id="advisor-failure" :class="['callout', chat.failure === 'failed' ? 'bad' : 'warn']" role="alert" data-test="failure" :data-failure="chat.failure">
-        <Icon :name="chat.failure === 'daily_limit' || chat.failure === 'rate_limited' ? 'clock' : 'alert'" />
-        <div>
-          <b>{{ failureText.title }}</b>
-          <p>{{ failureText.text }}</p>
-          <p class="manual">
-            <button v-if="chat.failure === 'failed'" class="btn sm" type="button" :disabled="conversationLocked" data-test="ask-again" @click="submit">{{ m.askAgain }}</button>
-            <template v-else>
-              <RouterLink class="link" :to="{ name: 'guides' }" data-test="manual-guides">{{ m.openGuides }}</RouterLink>
-              <RouterLink class="link" :to="{ name: 'explorer' }" data-test="manual-explorer">{{ m.openExplorer }}</RouterLink>
-            </template>
+        <section v-if="!chat.turns.length" class="card empty">
+          <EmptyState icon="chat" :title="consented ? m.scopeWithRecord : m.scopeInGeneral" as="h2">
+            <ul class="examples">
+              <li v-for="example in examples" :key="example">
+                <button class="btn" type="button" :disabled="conversationLocked" data-test="example" @click="useExample(example)">{{ example }}</button>
+              </li>
+            </ul>
+          </EmptyState>
+        </section>
+
+        <ol v-else class="thread" :aria-label="m.title">
+          <li v-for="turn in chat.turns" :id="`advisor-turn-${turn.id}`" :key="turn.id" class="turn" data-test="turn">
+            <h2 class="question"><span class="sr-only">{{ m.youAsked }}: </span>{{ turn.question }}</h2>
+            <div class="reply">
+              <Transition name="swap">
+                <div v-if="turn.state === 'pending'" class="card checking" data-test="checking">
+                  <span class="sr-only">{{ m.checking }}</span>
+                  <Skeleton shape="text" width="180px" />
+                  <Skeleton shape="block" height="72px" />
+                  <Skeleton shape="text" :lines="3" />
+                </div>
+                <div v-else-if="turn.state === 'stopped'" class="card stopped" data-test="stopped">
+                  <span class="chip"><Icon name="stop" size="sm" />{{ m.stopped }}</span>
+                  <span class="t2 small">{{ m.stoppedNote }}</span>
+                  <button class="btn sm" type="button" :disabled="conversationLocked" @click="askAgain(turn)"><Icon name="refresh" size="sm" />{{ m.askAgain }}</button>
+                </div>
+                <div v-else-if="turn.failure" :class="['callout', isLimit(turn.failure) ? 'warn' : 'bad']" role="alert" data-test="failure" :data-failure="turn.failure.kind">
+                  <Icon :name="isLimit(turn.failure) ? 'clock' : 'alert'" />
+                  <div>
+                    <b>{{ failureText(turn.failure).title }}</b>
+                    <p>{{ failureText(turn.failure).text }}</p>
+                    <div class="manual">
+                      <button class="btn sm" type="button" :disabled="conversationLocked" data-test="ask-again" @click="askAgain(turn)"><Icon name="refresh" size="sm" />{{ m.askAgain }}</button>
+                      <RouterLink class="link" :to="{ name: 'guides' }" data-test="manual-guides">{{ m.openGuides }}</RouterLink>
+                      <RouterLink class="link" :to="{ name: 'explorer', query: { course: courseAskedAbout(turn.question) } }" data-test="manual-explorer">
+                        {{ courseAskedAbout(turn.question) ? m.openCourse(courseAskedAbout(turn.question)!) : m.openExplorer }}
+                      </RouterLink>
+                    </div>
+                  </div>
+                </div>
+                <AnswerCard v-else-if="turn.answer" :answer="turn.answer" :sharing="conversationLocked" :plan-names="planNames" @share="shareFrom(turn)" />
+              </Transition>
+            </div>
+          </li>
+        </ol>
+        <p class="sr-only" role="status" data-test="announcement">{{ announcement }}</p>
+
+        <form class="composer" @submit.prevent="submit">
+          <div class="entry">
+            <label class="sr-only" for="advisor-question">{{ m.questionLabel }}</label>
+            <textarea
+              id="advisor-question"
+              ref="box"
+              v-model="chat.draft"
+              class="input"
+              rows="1"
+              :maxlength="ADVISOR_LIMITS.questionLength"
+              :placeholder="m.placeholder"
+              :readonly="conversationLocked"
+              :aria-invalid="tooLong || undefined"
+              aria-describedby="advisor-caution"
+              data-test="question"
+              @keydown.enter="onEnter"
+            />
+            <button v-if="pending" class="btn icon-only" type="button" :aria-label="m.stop" :title="m.stop" data-test="stop" @click="$event.detail > 1 || stop()"><Icon name="stop" /></button>
+            <button v-else class="btn primary icon-only" type="submit" :aria-label="m.send" :title="m.send" :disabled="savingConsent || tooLong || !chat.draft.trim()" data-test="send"><Icon name="send" /></button>
+          </div>
+          <p id="advisor-caution" class="hint">
+            <span v-if="tooLong" class="field-error" role="alert" data-test="too-long">{{ m.tooLong }}</span>
+            <template v-else>{{ m.caution }}</template>
+            <span v-if="shownLength >= COUNT_SHOWN_FROM" data-test="count">{{ ' ' + m.count(shownLength, ADVISOR_LIMITS.questionLength) }}</span>
           </p>
-        </div>
+        </form>
       </div>
-      <form class="composer" @submit.prevent="submit">
-        <div class="entry">
-          <label class="sr-only" for="advisor-question">{{ m.questionLabel }}</label>
-          <textarea
-            id="advisor-question"
-            ref="box"
-            v-model="chat.draft"
-            class="input"
-            rows="2"
-            :maxlength="ADVISOR_LIMITS.questionLength"
-            :placeholder="m.placeholder"
-            :readonly="conversationLocked"
-            :aria-invalid="tooLong || undefined"
-            :aria-describedby="tooLong ? 'advisor-too-long advisor-caution' : 'advisor-caution'"
-            data-test="question"
-            @keydown.enter="onEnter"
-          />
-          <button v-if="pending" class="btn icon-only" type="button" :aria-label="m.stop" :title="m.stop" data-test="stop" @click="$event.detail > 1 || stop()"><Icon name="stop" /></button>
-          <button v-else class="btn primary icon-only" type="submit" :aria-label="m.send" :title="m.send" :disabled="savingConsent || tooLong || !chat.draft.trim()" data-test="send"><Icon name="send" /></button>
-        </div>
-        <p v-if="tooLong" id="advisor-too-long" class="field-error" role="alert" data-test="too-long">{{ m.tooLong }}</p>
-        <p id="advisor-caution" class="hint">
-          {{ m.caution }} <span class="keys">{{ m.keys }}</span>
-          <span v-if="shownLength >= COUNT_SHOWN_FROM" data-test="count">{{ ' ' + m.count(shownLength, ADVISOR_LIMITS.questionLength) }}</span>
-        </p>
-      </form>
-    </template>
+    </LoadSwap>
   </div>
 </template>
 
 <style scoped>
-.advisor { --tap-height: 48px; max-width: 76ch; margin: 0 auto; display: grid; gap: 22px; }
-.mode { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.advisor {
+  --tap-height: 48px; --head-height: 38px; --gap: 22px; --above: 28px; --below: 80px;
+  max-width: 960px; gap: var(--gap);
+}
+.page-head { flex-wrap: nowrap; align-items: center; min-height: var(--head-height); }
+.chat {
+  display: flex; flex-direction: column; gap: var(--gap);
+  min-height: calc(100dvh - var(--above) - var(--head-height) - var(--gap)); margin-bottom: calc(-1 * var(--below));
+}
+.chat > * { min-width: 0; }
+.chat-top { display: grid; gap: 12px; }
+.mode { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; }
 .mode .chip { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
-.callout-title { font-size: var(--fs-body); }
-.callout .btn { margin-top: 10px; }
 
-.conversations { display: grid; gap: 8px; min-width: 0; }
-.conversation-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
-.conversation-heading h2 { font-size: var(--fs-body); }
-.conversation-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.conversation-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
 .conversation-list li { min-width: 0; }
-.conversation-list .btn { width: 100%; justify-content: flex-start; white-space: normal; }
-.conversations .btn { min-height: var(--tap-height); }
+.conversation-list .btn { width: 100%; min-height: var(--tap-height); justify-content: flex-start; text-align: left; white-space: normal; }
 .conversation-list .btn span {
-  min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden;
+  min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere;
 }
-.conversation-list .btn[aria-current="true"] { background: var(--hi); border-color: var(--info); font-weight: 600; }
+.conversation-list .btn[aria-current='true'] { background: var(--hi); border-color: var(--info); }
 
-.empty { display: grid; gap: 10px; padding: 8px 0 4px; }
-.empty h2 { font-size: var(--fs-2xl); }
-.examples-title { margin-top: 8px; font-size: var(--fs-sm); color: var(--ink-3); }
-.examples { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
-.examples button {
-  width: 100%; text-align: left; cursor: pointer; padding: 11px 14px; border-radius: var(--r-sm);
-  background: var(--surface); border: 1px solid var(--edge-strong); font-weight: 500;
-}
-.examples button:hover { background: var(--surface-2); }
+.empty :deep(.empty-action) { max-width: 100%; }
+.examples { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.examples .btn { min-height: 44px; padding-block: 8px; white-space: normal; }
 
-.thread { margin: 0; padding: 0; list-style: none; display: grid; gap: 30px; }
-.turn { display: grid; gap: 14px; scroll-margin-top: 16px; }
+.thread { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; }
+.turn { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; scroll-margin-top: 16px; }
 .question {
   justify-self: end; max-width: min(85%, 60ch); padding: 10px 14px; border-radius: var(--r) var(--r) var(--r-xs) var(--r);
   background: var(--hi); white-space: pre-line; overflow-wrap: anywhere; font: inherit; letter-spacing: inherit;
 }
-.checking { display: grid; gap: 4px; }
-.progress { display: block; height: 3px; width: 100%; max-width: 220px; border-radius: var(--r-pill); background: var(--surface-3); overflow: hidden; margin-bottom: 6px; }
-.progress i { display: block; height: 100%; width: 40%; border-radius: inherit; background: var(--info); animation: sweep 1.4s var(--ease-move) infinite; }
-@keyframes sweep {
-  from { transform: translateX(-100%); }
-  to { transform: translateX(250%); }
-}
-.stopped { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.reply { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; }
+.reply > * { grid-area: 1 / 1; }
+.checking { display: grid; gap: 16px; }
+.stopped { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; }
+.manual { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 12px; }
 
 .composer {
-  position: sticky; bottom: 0; z-index: 2; display: grid; gap: 8px;
-  padding: 12px 0 calc(14px + var(--tabbar-reserve, 0px)); background: var(--bg); border-top: 1px solid var(--edge);
+  position: sticky; bottom: 0; z-index: 2; display: grid; gap: 8px; margin-top: auto;
+  padding: 12px 0 calc(16px + var(--tabbar-reserve, 0px)); background: var(--bg);
 }
-.callout p { margin-top: 2px; }
-.manual { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 8px; }
-.entry { display: flex; gap: 10px; align-items: flex-end; }
+.entry { display: flex; gap: 8px; align-items: flex-end; }
 .entry .btn { flex: none; min-height: var(--tap-height); width: var(--tap-height); }
-textarea { display: block; field-sizing: content; min-height: var(--tap-height); max-height: 40vh; resize: none; line-height: 1.5; overflow-wrap: anywhere; }
+textarea { display: block; field-sizing: content; min-height: var(--tap-height); max-height: 40vh; padding-block: 11px; resize: none; line-height: 1.5; overflow-wrap: anywhere; }
 @media (max-width: 960px) {
+  .advisor { --head-height: 48px; --above: calc(var(--topbar-height, 55px) + 20px); --below: max(110px, var(--tabbar-reserve, 0px)); }
   .advisor:has(:focus-visible) .composer:not(:focus-within) { position: static; }
-  .callout .btn { min-height: var(--tap-height); white-space: normal; }
+  .chat .btn { min-height: var(--tap-height); }
+  .manual .link { display: inline-flex; align-items: center; min-height: var(--tap-height); }
 }
 @media (max-width: 620px) {
-  .callout .btn { width: 100%; }
+  .page-head .new-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .page-head .btn { width: var(--tap-height); min-height: var(--tap-height); padding: 0; }
+  .empty { padding: 0; }
+  .empty :deep(.empty-state) { padding: 16px; justify-items: stretch; }
+  .empty :deep(.empty-icon) { justify-self: center; }
+  .examples { display: grid; justify-content: stretch; }
+  .examples .btn { width: 100%; justify-content: flex-start; text-align: left; }
 }
 @media (max-height: 500px) {
-  .composer { position: static; padding-bottom: 14px; }
-}
-@media (pointer: coarse) {
-  .hint .keys { display: none; }
+  .chat { min-height: 0; margin-bottom: 0; }
+  .composer { position: static; padding-bottom: 16px; }
 }
 </style>

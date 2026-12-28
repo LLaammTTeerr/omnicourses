@@ -1,13 +1,17 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue';
 import { focusDialogOpener, runThenFocus } from '../focus.js';
-import { RouterLink, useRouter } from 'vue-router';
+import { useRouter } from 'vue-router';
 import { codePoints, failureKind, statusOf } from '../api.js';
 import { reportFailure, useAsyncLoad, useAttempt } from '../async-load.js';
 import type { Session } from '../auth/api.js';
 import { useAuth } from '../auth/store.js';
+import LoadFailed from '../components/LoadFailed.vue';
+import LoadSwap from '../components/LoadSwap.vue';
 import ModalDialog from '../components/ModalDialog.vue';
+import Skeleton from '../components/Skeleton.vue';
 import { formatDateTime, LANGUAGES, useLocale, useMessages, type Lang } from '../locale.js';
+import { shake } from '../motion.js';
 import { usePageTitle } from '../page-title.js';
 import Icon from '../shell/Icon.vue';
 import { useTheme } from '../shell/theme.js';
@@ -95,11 +99,16 @@ const className = ref(auth.user?.className ?? '');
 const profileChecked = ref(false);
 const profileSaving = ref(false);
 const profileFailed = ref(false);
+const profileForm = ref<HTMLFormElement | null>(null);
 const studentIdInvalid = computed(() => profileChecked.value && studentId.value.trim() !== '' && !STUDENT_ID_PATTERN.test(studentId.value.trim()));
 const classNameTooLong = computed(() => profileChecked.value && codePoints(className.value.trim()) > CLASS_NAME_MAX_LENGTH);
 async function saveProfile(): Promise<void> {
   profileChecked.value = true;
-  if (profileSaving.value || studentIdInvalid.value || classNameTooLong.value) return;
+  if (profileSaving.value) return;
+  if (studentIdInvalid.value || classNameTooLong.value) {
+    shake(profileForm.value);
+    return;
+  }
   profileSaving.value = true;
   profileFailed.value = false;
   try {
@@ -113,6 +122,7 @@ async function saveProfile(): Promise<void> {
     if (failureKind(e) === 'unauthorized') return;
     console.error('Saving the student ID and class failed with status', statusOf(e));
     profileFailed.value = true;
+    shake(profileForm.value);
   } finally {
     profileSaving.value = false;
   }
@@ -151,59 +161,44 @@ usePageTitle(() => m.value.title);
 <template>
   <div class="page settings-page">
     <header class="page-head">
-      <div>
-        <h1>{{ m.title }}</h1>
-        <p v-if="auth.user">{{ auth.user.email }}</p>
-      </div>
+      <h1>{{ m.title }}</h1>
+      <button class="btn sign-out" type="button" @click="signOut"><Icon name="logout" size="sm" />{{ m.signOut }}</button>
     </header>
     <div class="settings">
       <nav class="card snav" :aria-label="m.sections">
         <a href="#profile">{{ m.profile }}</a>
         <a href="#study">{{ m.study }}</a>
-        <a href="#security">{{ m.security }}</a>
         <a href="#look">{{ m.look }}</a>
+        <a href="#security">{{ m.sessions }}</a>
         <a href="#data">{{ m.data }}</a>
       </nav>
 
       <div class="stack">
         <section id="profile" class="card flush" aria-labelledby="profile-title">
           <div class="card-head"><h2 id="profile-title">{{ m.profile }}</h2></div>
-          <div class="srow">
-            <div class="txt"><b>{{ m.displayName }}</b><p>{{ m.displayNameNote }}</p></div>
-            <span class="value" data-test="display-name">{{ auth.user?.displayName }}</span>
-          </div>
-          <div class="srow">
-            <div class="txt"><b>{{ m.email }}</b></div>
-            <span class="value">{{ auth.user?.email }}</span>
-          </div>
-          <div class="srow">
-            <div class="txt"><label for="user-id"><b>{{ m.userId }}</b></label><p>{{ m.userIdNote }}</p></div>
-            <div class="user-id">
-              <input id="user-id" ref="userIdField" class="input mono" type="text" readonly :value="auth.user?.id" data-test="user-id" @focus="selectUserId" />
-              <button class="btn sm" type="button" data-test="copy-user-id" @click="copyUserId"><Icon name="copy" size="sm" />{{ m.copy }}</button>
-            </div>
-          </div>
-          <form class="srow profile-form" novalidate data-test="profile-form" @submit.prevent="saveProfile">
-            <div class="profile-field">
-              <label for="student-id"><b>{{ m.studentId }}</b></label>
-              <p id="student-id-note">{{ m.studentIdNote }}</p>
+          <dl class="identity">
+            <div><dt>{{ m.displayName }}</dt><dd data-test="display-name">{{ auth.user?.displayName }}</dd></div>
+            <div><dt>{{ m.email }}</dt><dd>{{ auth.user?.email }}</dd></div>
+          </dl>
+          <form ref="profileForm" class="profile-form" novalidate data-test="profile-form" @submit.prevent="saveProfile">
+            <div class="field">
+              <label class="label" for="student-id">{{ m.studentId }}</label>
               <input
                 id="student-id"
                 v-model="studentId"
-                class="input mono"
+                class="input"
                 type="text"
                 inputmode="numeric"
                 autocomplete="off"
                 placeholder="24120000"
                 data-test="student-id"
                 :aria-invalid="studentIdInvalid"
-                :aria-describedby="studentIdInvalid ? 'student-id-error' : 'student-id-note'"
+                :aria-describedby="studentIdInvalid ? 'student-id-error' : 'profile-note'"
               />
-              <p v-if="studentIdInvalid" id="student-id-error" class="field-error" role="alert">{{ m.studentIdInvalid }}</p>
+              <p id="student-id-error" class="field-msg" :role="studentIdInvalid ? 'alert' : undefined">{{ studentIdInvalid ? m.studentIdInvalid : '' }}</p>
             </div>
-            <div class="profile-field">
-              <label for="class-name"><b>{{ m.className }}</b></label>
-              <p id="class-name-note">{{ m.classNameNote }}</p>
+            <div class="field">
+              <label class="label" for="class-name">{{ m.className }}</label>
               <input
                 id="class-name"
                 v-model="className"
@@ -213,17 +208,40 @@ usePageTitle(() => m.value.title);
                 placeholder="24CTT0"
                 data-test="class-name"
                 :aria-invalid="classNameTooLong"
-                :aria-describedby="classNameTooLong ? 'class-name-error' : 'class-name-note'"
+                :aria-describedby="classNameTooLong ? 'class-name-error' : 'profile-note'"
               />
-              <p v-if="classNameTooLong" id="class-name-error" class="field-error" role="alert">{{ m.classNameTooLong }}</p>
+              <p id="class-name-error" class="field-msg" :role="classNameTooLong ? 'alert' : undefined">{{ classNameTooLong ? m.classNameTooLong : '' }}</p>
             </div>
-            <div class="profile-save">
-              <p v-if="profileFailed" class="field-error" role="alert" data-test="profile-save-failed">{{ m.profileSaveFailed }}</p>
-              <button class="btn sm primary" type="submit" :aria-disabled="profileSaving || undefined">{{ profileSaving ? m.savingProfile : m.saveProfile }}</button>
+            <div class="profile-foot">
+              <div class="form-msg">
+                <p v-if="profileFailed" class="callout bad" role="alert" data-test="profile-save-failed"><Icon name="alert" size="sm" /><span>{{ m.profileSaveFailed }}</span></p>
+                <p v-else id="profile-note" class="hint">{{ m.profileNote }}</p>
+              </div>
+              <button class="btn primary" type="submit" :aria-disabled="profileSaving || undefined">{{ m.saveProfile }}</button>
             </div>
           </form>
           <div class="srow">
-            <div class="txt"><b id="language-label">{{ m.language }}</b><p>{{ m.languageNote }}</p></div>
+            <div class="txt"><label class="label" for="user-id">{{ m.userId }}</label><p>{{ m.userIdNote }}</p></div>
+            <div class="user-id">
+              <input id="user-id" ref="userIdField" class="input mono" type="text" readonly :value="auth.user?.id" data-test="user-id" @focus="selectUserId" />
+              <button class="btn" type="button" data-test="copy-user-id" @click="copyUserId"><Icon name="copy" size="sm" />{{ m.copy }}</button>
+            </div>
+          </div>
+        </section>
+
+        <StudySettings />
+
+        <section id="look" class="card flush" aria-labelledby="look-title">
+          <div class="card-head"><h2 id="look-title">{{ m.look }}</h2></div>
+          <div class="srow">
+            <span id="theme-label" class="label">{{ m.theme }}</span>
+            <div class="seg" role="group" aria-labelledby="theme-label">
+              <button type="button" :aria-pressed="theme.theme === 'light'" @click="theme.set('light')"><Icon name="sun" size="sm" />{{ m.light }}</button>
+              <button type="button" :aria-pressed="theme.theme === 'dark'" @click="theme.set('dark')"><Icon name="moon" size="sm" />{{ m.dark }}</button>
+            </div>
+          </div>
+          <div class="srow">
+            <span id="language-label" class="label">{{ m.language }}</span>
             <div class="seg" role="group" aria-labelledby="language-label">
               <button v-for="lang in languages" :key="lang" type="button" :lang="lang" :aria-pressed="locale.lang === lang" @click="locale.set(lang)">
                 {{ LANGUAGES[lang].name }}
@@ -232,90 +250,70 @@ usePageTitle(() => m.value.title);
           </div>
         </section>
 
-        <StudySettings />
-
-        <section id="security" class="card flush" aria-labelledby="security-title" :aria-busy="sessions.status.value === 'loading' || sessions.refreshing.value">
+        <section id="security" class="card flush" aria-labelledby="security-title">
           <div class="card-head">
             <h2 id="security-title" ref="securityTitle" tabindex="-1">{{ m.sessions }}</h2>
             <button v-if="sorted.some((session) => !session.current)" class="btn sm" type="button" data-test="sign-out-others" :disabled="revokeBusy" @click="openRevocation('others', $event)">
               {{ m.signOutOthers }}
             </button>
           </div>
-          <p class="srow-note t2 small">{{ m.sessionsNote }}</p>
-          <p v-if="sessions.error.value" class="srow" role="alert">
-            {{ m.sessionsFailed }} <button class="btn sm" type="button" @click="retrySessions">{{ m.retry }}</button>
-          </p>
-          <p v-if="sessions.status.value === 'loading'" class="srow t3">{{ m.loading }}</p>
-          <div v-else-if="sessions.status.value === 'loaded'" class="table-wrap">
-            <table class="table sessions" data-test="sessions">
-              <thead>
-                <tr>
-                  <th scope="col">{{ m.device }}</th>
-                  <th scope="col">{{ m.signedInAt }}</th>
-                  <th scope="col">{{ m.lastUsedAt }}</th>
-                  <th scope="col">{{ m.expiresAt }}</th>
-                  <th scope="col"><span class="sr-only">{{ m.revoke }}</span></th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="session in sorted" :key="session.id">
-                  <td class="b" :title="session.userAgent ?? undefined">
-                    {{ deviceName(session) }}
-                    <span v-if="session.current" class="chip ok"><Icon name="check" size="sm" />{{ m.thisDevice }}</span>
-                  </td>
-                  <td :data-label="m.signedInAt">{{ when(session.createdAt) }}</td>
-                  <td :data-label="m.lastUsedAt">{{ when(lastUsed(session)) }}</td>
-                  <td :data-label="m.expiresAt">{{ when(session.expiresAt) }}</td>
-                  <td class="r">
-                    <button v-if="!session.current" class="btn sm" type="button" :aria-label="m.revokeLabel(deviceName(session))" @click="openRevocation(session, $event)">
-                      <Icon name="lock" size="sm" />{{ m.revoke }}
-                    </button>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </section>
-
-        <section id="look" class="card flush" aria-labelledby="look-title">
-          <div class="card-head"><h2 id="look-title">{{ m.look }}</h2></div>
-          <div class="srow">
-            <div class="txt"><b id="theme-label">{{ m.theme }}</b><p>{{ m.themeNote }}</p></div>
-            <div class="seg" role="group" aria-labelledby="theme-label">
-              <button type="button" :aria-pressed="theme.theme === 'light'" @click="theme.set('light')"><Icon name="sun" size="sm" />{{ m.light }}</button>
-              <button type="button" :aria-pressed="theme.theme === 'dark'" @click="theme.set('dark')"><Icon name="moon" size="sm" />{{ m.dark }}</button>
+          <LoadSwap class="devices" :status="sessions.status.value" :failed-text="m.sessionsFailed" @retry="retrySessions">
+            <template #skeleton><Skeleton shape="row" :count="2" :columns="3" height="56px" /></template>
+            <LoadFailed v-if="sessions.error.value" class="refresh-failed" :text="m.sessionsFailed" @retry="retrySessions" />
+            <div class="table-wrap">
+              <table class="table sessions" data-test="sessions">
+                <thead>
+                  <tr>
+                    <th scope="col">{{ m.device }}</th>
+                    <th scope="col">{{ m.signedInAt }}</th>
+                    <th scope="col">{{ m.lastUsedAt }}</th>
+                    <th scope="col"><span class="sr-only">{{ m.revoke }}</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="session in sorted" :key="session.id">
+                    <td class="b" :title="session.userAgent ?? undefined">
+                      <span class="device">{{ deviceName(session) }} <span v-if="session.current" class="chip">{{ m.thisDevice }}</span></span>
+                    </td>
+                    <td :data-label="m.signedInAt">{{ when(session.createdAt) }}</td>
+                    <td :data-label="m.lastUsedAt">{{ when(lastUsed(session)) }}</td>
+                    <td class="r">
+                      <button v-if="!session.current" class="btn sm" type="button" :aria-label="m.revokeLabel(deviceName(session))" @click="openRevocation(session, $event)">{{ m.revoke }}</button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
-          </div>
-          <div class="srow">
-            <div class="txt"><b>{{ m.groups }}</b></div>
-            <RouterLink class="btn sm" :to="{ name: 'dashboard' }">{{ m.groupsLegend }}</RouterLink>
-          </div>
+            <p class="devices-note hint">{{ m.sessionsNote }}</p>
+          </LoadSwap>
         </section>
 
-        <section id="data" class="card flush danger-zone" aria-labelledby="data-title">
+        <section id="data" class="card flush" aria-labelledby="data-title">
           <div class="card-head"><h2 id="data-title">{{ m.data }}</h2></div>
           <div class="srow">
             <div class="txt">
-              <b>{{ m.exportTitle }}</b><p>{{ m.exportNote }}</p>
               <p v-if="exportError" class="field-error" role="alert">{{ exportError }}</p>
+              <p v-else>{{ m.exportNote }}</p>
             </div>
-            <button class="btn sm" type="button" :aria-disabled="exporting || undefined" data-test="export" @click="download">
-              <Icon name="download" size="sm" />{{ exporting ? m.exporting : m.export }}
-            </button>
+            <button class="btn" type="button" :aria-disabled="exporting || undefined" data-test="export" @click="download"><Icon name="download" size="sm" />{{ m.export }}</button>
           </div>
           <div class="srow">
-            <div class="txt"><b>{{ m.deleteTitle }}</b><p>{{ m.deleteNote }}</p></div>
-            <button class="btn sm danger" type="button" @click="openDeletionDialog($event.currentTarget as HTMLButtonElement)"><Icon name="trash" size="sm" />{{ m.delete }}</button>
+            <div class="txt"><p>{{ m.deleteNote }}</p></div>
+            <button class="btn danger" type="button" @click="openDeletionDialog($event.currentTarget as HTMLButtonElement)"><Icon name="trash" size="sm" />{{ m.delete }}</button>
           </div>
         </section>
-
-        <button class="btn sign-out" type="button" @click="signOut"><Icon name="logout" size="sm" />{{ m.signOut }}</button>
       </div>
     </div>
 
-    <ModalDialog :open="revoking !== null" role="alertdialog" labelledby="revoke-title" describedby="revoke-body" :busy="revokeBusy" @close="revoking = null">
-      <span class="ic" aria-hidden="true"><Icon name="lock" /></span>
-      <h2 id="revoke-title">{{ revoking === 'others' ? m.signOutOthers : m.revokeTitle }}</h2>
+    <ModalDialog
+      :open="revoking !== null"
+      role="alertdialog"
+      labelledby="revoke-title"
+      :title="revoking === 'others' ? m.signOutOthers : m.revokeTitle"
+      describedby="revoke-body"
+      :busy="revokeBusy"
+      @close="revoking = null"
+    >
       <p id="revoke-body" class="t2">{{ revoking === 'others' ? m.signOutOthersBody : revoking && m.revokeBody(deviceName(revoking)) }}</p>
       <div class="acts">
         <button class="btn" type="button" autofocus :disabled="revokeBusy" @click="revoking = null">{{ m.cancel }}</button>
@@ -328,42 +326,52 @@ usePageTitle(() => m.value.title);
 
 <style scoped>
 .settings-page { max-width: 1080px; }
+.page-head { flex-wrap: nowrap; align-items: center; }
 .settings { display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 22px; align-items: start; }
 .settings > .stack { grid-row: 1; grid-column: 1; }
-.snav { grid-column: 2; display: grid; gap: 4px; padding: 10px; position: sticky; top: 20px; }
-.snav a { padding: 9px 12px; border-radius: var(--r-sm); text-decoration: none; font-weight: 600; color: var(--ink-2); font-size: var(--fs-md); }
-.snav a:hover { background: var(--surface-2); color: var(--ink); }
+.snav { grid-column: 2; display: grid; gap: 4px; padding: 8px; position: sticky; top: 20px; }
+.snav a { padding: 8px 12px; border-radius: var(--r-sm); text-decoration: none; font-weight: 600; color: var(--ink-2); font-size: var(--fs-md); transition: background-color var(--dur-small) var(--ease-out); }
+@media (hover: hover) { .snav a:hover { background: var(--surface-2); color: var(--ink); } }
 .settings :deep(section) { scroll-margin-top: 20px; }
-.srow { display: flex; justify-content: space-between; align-items: center; gap: 12px 16px; padding: 16px 22px; border-top: 1px solid var(--line); flex-wrap: wrap; }
+
+.identity { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 22px; margin: 0; padding: 8px 22px 16px; }
+dt { font-size: var(--fs-sm); color: var(--ink-3); }
+dd { margin: 4px 0 0; font-weight: 600; overflow-wrap: anywhere; }
+.profile-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 22px; padding: 16px 22px; border-top: 1px solid var(--line); }
+.profile-foot { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 12px 22px; }
+.profile-foot .form-msg { align-content: center; min-height: 48px; }
+.profile-foot .btn { align-self: center; }
+
+.srow { display: flex; justify-content: space-between; align-items: center; gap: 12px 22px; padding: 16px 22px; border-top: 1px solid var(--line); flex-wrap: wrap; }
 .card-head + .srow { border-top: 0; }
 .srow .txt { min-width: 0; flex: 1 1 260px; }
-.srow .txt b { display: block; font-size: var(--fs-body); }
-.srow .txt p { font-size: var(--fs-md); color: var(--ink-2); }
-.srow .value { font-weight: 600; overflow-wrap: anywhere; min-width: 0; }
-.srow-note { padding: 0 22px 8px; }
+.srow .txt p { font-size: var(--fs-md); }
+.srow .txt p:not(.field-error) { color: var(--ink-2); }
 .user-id { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
 .user-id .input { flex: 1 1 calc(36ch + 28px); width: calc(36ch + 28px); min-width: 0; font-size: var(--fs-sm); }
-.profile-form { align-items: flex-start; }
-.profile-field { display: grid; gap: 6px; flex: 1 1 220px; min-width: 0; }
-.profile-field b { font-size: var(--fs-body); }
-.profile-field p:not(.field-error) { font-size: var(--fs-md); color: var(--ink-2); }
-.profile-save { display: grid; gap: 6px; flex: 1 1 100%; justify-items: start; }
-.danger-zone { border-color: var(--bad); box-shadow: 4px 4px 0 var(--bad); }
-.sign-out { justify-self: start; }
-.sessions td .chip { margin-left: 6px; vertical-align: middle; }
+
+.devices { padding: 0 8px; }
+.refresh-failed { margin: 8px 14px; }
+.device { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
+.devices-note { padding: 8px 14px 16px; }
+
 @media (max-width: 960px) {
-  .settings { grid-template-columns: 1fr; }
-  .settings > .stack, .snav { grid-column: 1; grid-row: auto; }
-  .snav { position: static; display: flex; overflow-x: auto; }
-  .snav a { white-space: nowrap; }
+  .settings { grid-template-columns: minmax(0, 1fr); }
+  .snav { display: none; }
 }
 @media (max-width: 620px) {
-  .srow { padding: 14px 16px; }
-  .srow-note { padding: 0 16px 8px; }
+  .identity, .profile-form { grid-template-columns: minmax(0, 1fr); padding-inline: 16px; }
+  .profile-foot { grid-template-columns: minmax(0, 1fr); }
+  .profile-foot .btn { justify-self: start; }
+  .srow { padding: 16px; }
+  .devices { padding: 0; }
+  .devices-note { padding: 8px 16px 16px; }
   .sessions thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .sessions tr { display: grid; gap: 4px; padding: 12px 16px; border-top: 1px solid var(--line); }
+  .sessions tr:first-child { border-top: 0; }
   .sessions td { display: block; padding: 0; border: 0; text-align: left; }
   .sessions td[data-label]::before { content: attr(data-label) ': '; color: var(--ink-3); }
   .sessions td.r { text-align: left; margin-top: 4px; }
+  .sessions td.r:empty { display: none; }
 }
 </style>

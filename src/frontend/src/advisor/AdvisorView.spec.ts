@@ -80,7 +80,7 @@ describe('AdvisorView (UC-08)', () => {
     it('opens general mode on Not now without recording anything, and offers to share later', async () => {
       const { w, fetch } = await render({}, NOT_CONSENTED);
       await w.get('[data-test="not-now"]').trigger('click');
-      expect(w.get('[data-test="general-mode"]').text()).toContain(vi_.generalModeText);
+      expect(w.get('[data-test="general-mode"]').text()).toContain(vi_.generalMode);
       expect(w.get('[data-test="toggle-sharing"]').text()).toBe(vi_.shareRecord);
       expect(fetch.mock.calls).toHaveLength(1);
     });
@@ -100,13 +100,13 @@ describe('AdvisorView (UC-08)', () => {
       await w.get('[data-test="toggle-sharing"]').trigger('click');
       await flushPromises();
       expect(calls(fetch, 'DELETE /advisor/consent')).toHaveLength(1);
-      expect(w.get('[data-test="general-mode"]').text()).toContain(vi_.generalModeText);
+      expect(w.get('[data-test="general-mode"]').text()).toContain(vi_.generalMode);
       expect(w.find('[data-test="consent"]').exists()).toBe(false);
     });
 
     it('offers a retry when the consent cannot be loaded', async () => {
       const { w } = await render({ 'GET /advisor/consent': status(500) });
-      expect(w.get('[data-test="consent-failed"]').text()).toContain(vi_.consentLoadFailed);
+      expect(w.get('[role="alert"]').text()).toContain(vi_.consentLoadFailed);
       expect(w.find('[data-test="question"]').exists()).toBe(false);
     });
   });
@@ -122,7 +122,7 @@ describe('AdvisorView (UC-08)', () => {
       expect(answer.get('[data-test="run-engine"]').text()).toContain('the cap for your program is 22');
       expect(answer.get('[data-test="run-passage"] blockquote').text()).toContain('tối đa 22 tín chỉ');
       expect(answer.get('[data-test="run-passage"] blockquote').attributes('lang')).toBe('vi');
-      expect(answer.get('[data-test="citation"]').text()).toBe('QĐ 1175/QĐ-KHTN, Điều 7.2.b, trang 12');
+      expect(answer.get('[data-test="citation"]').text()).toBe('Điều 7.2.b, trang 12');
       expect(answer.get('[data-test="run-explanation"]').text()).toContain(vi_.explanationLabel);
       expect(answer.get('[data-test="badge"]').text()).toBe(BADGE_EN);
       expect(w.get('[data-test="announcement"]').text()).toContain('tối đa 22 tín chỉ');
@@ -245,15 +245,37 @@ describe('AdvisorView (UC-08)', () => {
       await nextTick();
       await askQuestion(w, 'How many credits?');
       expect((sentBody(calls(fetch, 'POST /advisor/ask')[0]![1]) as AskBody).language).toBe('en');
-      expect(w.get('[data-test="citation"]').text()).toBe('QĐ 1175/QĐ-KHTN, Điều 7.2.b, page 12');
+      expect(w.get('[data-test="citation"]').text()).toBe('Điều 7.2.b, page 12');
     });
 
     it('lets the student pick an example question to edit before sending', async () => {
       const { w, fetch } = await render();
       await w.get('[data-test="example"]').trigger('click');
-      expect((w.get('[data-test="question"]').element as HTMLTextAreaElement).value).toBe(vi_.examples[0]);
+      expect((w.get('[data-test="question"]').element as HTMLTextAreaElement).value).toBe(vi_.examplesWithRecord[0]);
       expect(calls(fetch, 'POST /advisor/ask')).toHaveLength(0);
       expect(w.get('[data-test="send"]').attributes('aria-label')).toBe(vi_.send);
+    });
+
+    it('offers only examples that the current mode can answer', async () => {
+      const { w } = await render({ 'DELETE /advisor/consent': NOT_CONSENTED });
+      const shown = () => w.findAll('[data-test="example"]').map((example) => example.text());
+      expect(shown()).toEqual(vi_.examplesWithRecord);
+      await w.get('[data-test="toggle-sharing"]').trigger('click');
+      await flushPromises();
+      expect(shown()).toEqual(vi_.examplesInGeneral);
+    });
+
+    it('names each quoted document once and opens the regulation at the quoted page', async () => {
+      const clause = (id: string, label: string, page: number, document = 'QĐ 1175/QĐ-KHTN'): AdvisorSegment => ({ kind: 'passage', text: `Text of ${label}`, citation: { id, label, document, pages: [page] } });
+      const quoted = answerOf([clause('qd-1175-2021/d7/k2/b', 'Điều 7', 6), clause('qd-1175-2021/d16/k1', 'Điều 16', 13), clause('so-tay-2024-2025/p1', 'Mục 1', 3, 'Sổ tay SV')]);
+      const { w } = await render({ 'POST /advisor/ask': answering(quoted) });
+      await askQuestion(w, 'q');
+      expect(w.findAll('[data-test="run-passage"] h3').map((h) => h.text())).toEqual([vi_.passageLabel('QĐ 1175/QĐ-KHTN'), vi_.passageLabel('Sổ tay SV')]);
+      expect(w.get('[data-test="answer"]').text().split('QĐ 1175/QĐ-KHTN')).toHaveLength(2);
+      const [first, second, handbook] = w.findAll('[data-test="citation"]');
+      expect(first!.attributes('href')).toMatch(/\.pdf#page=6$/);
+      expect(second!.attributes('href')).toMatch(/\.pdf#page=13$/);
+      expect(handbook!.attributes('href')).toBeUndefined();
     });
 
     it('sends on Enter but not on Shift+Enter or while an input method is composing', async () => {
@@ -350,12 +372,14 @@ describe('AdvisorView (UC-08)', () => {
   });
 
   describe('when the AI cannot answer (A2, A3, A4)', () => {
-    it('keeps the question in the box and shows the manual path on a 503', async () => {
+    it('keeps the question in the conversation and shows the failure and the manual path where the answer would be on a 503', async () => {
       const { w } = await render({ 'POST /advisor/ask': status(503, UNAVAILABLE) });
       await askQuestion(w, 'Điều kiện tốt nghiệp là gì?');
-      expect((w.get('[data-test="question"]').element as HTMLTextAreaElement).value).toBe('Điều kiện tốt nghiệp là gì?');
-      expect(w.findAll('[data-test="turn"]')).toHaveLength(0);
-      const failure = w.get('[data-test="failure"]');
+      expect((w.get('[data-test="question"]').element as HTMLTextAreaElement).value).toBe('');
+      const turn = w.get('[data-test="turn"]');
+      expect(turn.get('h2').text()).toContain('Điều kiện tốt nghiệp là gì?');
+      const failure = turn.get('[data-test="failure"]');
+      expect(failure.find('[data-test="ask-again"]').exists()).toBe(true);
       expect(failure.text()).toContain(vi_.unavailableTitle);
       expect(failure.get('[data-test="manual-guides"]').attributes('href')).toBe('/guides');
       expect(failure.get('[data-test="manual-explorer"]').attributes('href')).toBe('/explorer');
@@ -366,7 +390,7 @@ describe('AdvisorView (UC-08)', () => {
       await askQuestion(w, 'q');
       expect(w.get('[data-test="failure"]').attributes('data-failure')).toBe('daily_limit');
       expect(w.get('[data-test="failure"]').text()).toContain(vi_.dailyLimitTitle);
-      expect((w.get('[data-test="question"]').element as HTMLTextAreaElement).value).toBe('q');
+      expect(w.get('[data-test="turn"] h2').text()).toContain('q');
     });
 
     it('says how long to wait after too many questions in a short time, keeping the question (#639)', async () => {
@@ -375,9 +399,9 @@ describe('AdvisorView (UC-08)', () => {
       const failure = w.get('[data-test="failure"]');
       expect(failure.attributes('data-failure')).toBe('rate_limited');
       expect(failure.text()).toContain(vi_.rateLimitedTitle);
-      expect(failure.text()).toContain('Đợi 9 giây rồi gửi lại.');
+      expect(failure.text()).toContain('Đợi 9 giây rồi hỏi lại.');
       expect(failure.text()).not.toContain(vi_.dailyLimitTitle);
-      expect((w.get('[data-test="question"]').element as HTMLTextAreaElement).value).toBe('q');
+      expect(w.get('[data-test="turn"] h2').text()).toContain('q');
     });
 
     it('waits the limit’s whole window when the refusal names no wait it can read', async () => {
@@ -385,7 +409,7 @@ describe('AdvisorView (UC-08)', () => {
       useLocale().set('en');
       await nextTick();
       await askQuestion(w, 'q');
-      expect(w.get('[data-test="failure"]').text()).toContain('Wait 15 seconds, then send it again.');
+      expect(w.get('[data-test="failure"]').text()).toContain('Wait 15 seconds, then ask again.');
     });
 
     it('offers Ask again after any other failure, and it sends the kept question', async () => {
@@ -397,7 +421,31 @@ describe('AdvisorView (UC-08)', () => {
       await flushPromises();
       expect(calls(fetch, 'POST /advisor/ask')).toHaveLength(2);
       expect(w.find('[data-test="failure"]').exists()).toBe(false);
+      expect(w.findAll('[data-test="turn"]')).toHaveLength(1);
       expect(w.find('[data-test="answer"]').exists()).toBe(true);
+    });
+
+    it('asks an earlier failed question again in its place, with only the answers before it, and leaves the draft alone', async () => {
+      let attempt = 0;
+      const { w, fetch } = await render({ 'POST /advisor/ask': () => (attempt++ === 1 ? new Response(null, { status: 500 }) : Response.json(CHECKED_ANSWER)) });
+      await askQuestion(w, 'first');
+      await askQuestion(w, 'second');
+      await askQuestion(w, 'third');
+      await w.get('[data-test="question"]').setValue('draft');
+      await w.get('[data-test="ask-again"]').trigger('click');
+      await flushPromises();
+      const { messages } = sentBody(calls(fetch, 'POST /advisor/ask')[3]![1]) as AskBody;
+      expect(messages.filter((message) => message.role === 'user').map((message) => message.content)).toEqual(['first', 'second']);
+      expect(w.findAll('[data-test="turn"] h2').map((h) => h.text().replace(`${vi_.youAsked}: `, ''))).toEqual(['first', 'second', 'third']);
+      expect((w.get('[data-test="question"]').element as HTMLTextAreaElement).value).toBe('draft');
+    });
+
+    it('leads to the course the question names', async () => {
+      const { w } = await render({ 'POST /advisor/ask': status(503, UNAVAILABLE) });
+      await askQuestion(w, 'cs251 mấy tín chỉ?');
+      const link = w.get('[data-test="manual-explorer"]');
+      expect(link.attributes('href')).toBe('/explorer?course=CS251');
+      expect(link.text()).toBe(vi_.openCourse('CS251'));
     });
   });
 
@@ -505,7 +553,16 @@ describe('AdvisorView (UC-08)', () => {
     expect(w.findAll('[data-test="turn"]')).toHaveLength(0);
   });
 
-  it('locks examples and Ask again while a consent change is in flight', async () => {
+  it('locks the examples while a consent change is in flight', async () => {
+    const { w } = await render({ 'PUT /advisor/consent': hung }, NOT_CONSENTED);
+    await w.get('[data-test="not-now"]').trigger('click');
+    await w.get('[data-test="toggle-sharing"]').trigger('click');
+    expect(w.findAll('[data-test="example"]').every((button) => 'disabled' in button.attributes())).toBe(true);
+    await w.get('[data-test="example"]').trigger('click');
+    expect((w.get('[data-test="question"]').element as HTMLTextAreaElement).value).toBe('');
+  });
+
+  it('locks Ask again while a consent change is in flight', async () => {
     const pendingConsent = pendingResponse();
     const { w } = await render({ 'POST /advisor/ask': status(500), 'PUT /advisor/consent': () => pendingConsent.response }, NOT_CONSENTED);
     await w.get('[data-test="not-now"]').trigger('click');
@@ -514,9 +571,6 @@ describe('AdvisorView (UC-08)', () => {
 
     await w.get('[data-test="toggle-sharing"]').trigger('click');
     expect(w.get('[data-test="ask-again"]').attributes()).toHaveProperty('disabled');
-    expect(w.findAll('[data-test="example"]').every((button) => 'disabled' in button.attributes())).toBe(true);
-    await w.get('[data-test="example"]').trigger('click');
-    expect((w.get('[data-test="question"]').element as HTMLTextAreaElement).value).toBe('Failed question');
 
     pendingConsent.finish(Response.json(CONSENTED));
     await flushPromises();
@@ -534,7 +588,7 @@ describe('AdvisorView (UC-08)', () => {
     await flushPromises();
 
     expect(w.findAll('[data-test="turn"]')).toHaveLength(0);
-    expect(w.findAll('[data-test="conversation"]')).toHaveLength(1);
+    expect(w.findAll('[data-test="conversation"]')).toHaveLength(0);
     expect(w.text()).not.toContain('First account question');
   });
 
@@ -577,7 +631,7 @@ describe('AdvisorView (UC-08)', () => {
     await flushPromises();
 
     expect(w.find('[data-test="general-mode"]').exists()).toBe(true);
-    expect(w.findAll('[data-test="conversation"]')).toHaveLength(1);
+    expect(w.findAll('[data-test="conversation"]')).toHaveLength(0);
     expect(w.findAll('[data-test="turn"]')).toHaveLength(0);
     expect(w.get('[data-test="announcement"]').text()).toBe('');
     expect((w.get('[data-test="question"]').element as HTMLTextAreaElement).value).toBe('');

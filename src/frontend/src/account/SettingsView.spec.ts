@@ -78,7 +78,7 @@ describe('SettingsView', () => {
     expect((field.element as HTMLInputElement).value).toBe('00000000-0000-4000-8000-000000000001');
     expect(field.attributes('readonly')).toBeDefined();
     expect(w.get('label[for="user-id"]').text()).toBe('Mã người dùng');
-    expect(w.get('#profile').text()).toContain('Đây là mã định danh, không phải mật khẩu.');
+    expect(w.get('#profile').text()).toContain('Đây không phải mật khẩu.');
   });
 
   it('copies the user ID, says so, and keeps the focus on the button', async () => {
@@ -179,7 +179,7 @@ describe('SettingsView', () => {
     const { w } = await render();
     expect(rows(w).map((row) => row.get('td').text())).toEqual(['Chrome · Linux Thiết bị này', 'Safari · iPhone', 'Thiết bị không rõ']);
     expect(rows(w)[0]!.find('button').exists()).toBe(false);
-    expect(rows(w)[1]!.get('button').attributes('aria-label')).toBe('Thu hồi phiên Safari · iPhone');
+    expect(rows(w)[1]!.get('button').attributes('aria-label')).toBe('Đăng xuất Safari · iPhone');
   });
 
   it('revokes another session after asking, then lists the sessions again', async () => {
@@ -192,10 +192,10 @@ describe('SettingsView', () => {
     await flushPromises();
     const dialog = w.get('dialog[open]');
     expect(dialog.attributes('role')).toBe('alertdialog');
-    expect(dialog.text()).toContain('Safari · iPhone bị đăng xuất ngay và phải đăng nhập lại.');
+    expect(dialog.text()).toContain('Safari · iPhone phải đăng nhập lại.');
     expect(fetch).not.toHaveBeenCalledWith(expect.stringContaining(PHONE.id), expect.anything());
 
-    await dialog.findAll('button').find((b) => b.text() === 'Thu hồi')!.trigger('click');
+    await dialog.findAll('button').find((b) => b.text() === SETTINGS_MESSAGES.vi.revoke)!.trigger('click');
     await flushPromises();
     expect(fetch).toHaveBeenCalledWith(expect.stringContaining(`/auth/sessions/${PHONE.id}`), expect.objectContaining({ method: 'DELETE' }));
     expect(rows(w)).toHaveLength(1);
@@ -230,7 +230,7 @@ describe('SettingsView', () => {
     });
     await rows(w)[1]!.get('button').trigger('click');
     await flushPromises();
-    await w.get('dialog[open]').findAll('button').find((b) => b.text() === 'Thu hồi')!.trigger('click');
+    await w.get('dialog[open]').findAll('button').find((b) => b.text() === SETTINGS_MESSAGES.vi.revoke)!.trigger('click');
     await flushPromises();
     expect(document.activeElement).toBe(w.get('#security-title').element);
   });
@@ -243,7 +243,7 @@ describe('SettingsView', () => {
     });
     await rows(w)[2]!.get('button').trigger('click');
     await flushPromises();
-    await w.get('dialog[open]').findAll('button').find((b) => b.text() === 'Thu hồi')!.trigger('click');
+    await w.get('dialog[open]').findAll('button').find((b) => b.text() === SETTINGS_MESSAGES.vi.revoke)!.trigger('click');
     await flushPromises();
     expect(useToast().message).toBe(SETTINGS_MESSAGES.vi.revoked);
     expect(rows(w)).toHaveLength(1);
@@ -346,12 +346,12 @@ describe('SettingsView', () => {
     expect(w.find('dialog[open]').exists()).toBe(true);
   });
 
-  it('explains the 30-day grace period and asks for the password before deleting (ADR 0004)', async () => {
+  it('names the account, says what is deleted and when, and asks for the password before deleting (ADR 0004)', async () => {
     const { w } = await render();
     const dialog = await openDeletion(w);
-    expect(dialog.text()).toContain('Mọi phiên đăng nhập bị thu hồi ngay.');
-    expect(dialog.text()).toContain('xóa vĩnh viễn sau 30 ngày');
-    expect(dialog.text()).toContain('Đăng nhập lại trước hạn đó sẽ hủy việc xóa.');
+    expect(dialog.text()).toContain('zz-student@example.com');
+    expect(dialog.text()).toContain('Bảng điểm, lộ trình và tài khoản bị xóa hẳn sau 30 ngày.');
+    expect(dialog.text()).toContain('Đăng nhập lại trong 30 ngày đó để giữ tài khoản.');
     const go = dialog.findAll('button').find((b) => b.text().includes('Xóa tài khoản'))!;
     expect(go.attributes('disabled')).toBeDefined();
     await dialog.get('#delete-password').setValue('zz-password-1');
@@ -387,7 +387,7 @@ describe('SettingsView', () => {
     await dialog.get('#delete-password').setValue('zz-wrong-password');
     await dialog.get('form').trigger('submit');
     await flushPromises();
-    expect(dialog.findAll('button').find((b) => b.text() === 'Giữ lại')!.attributes('disabled')).toBeDefined();
+    expect(dialog.findAll('button').find((b) => b.text() === SETTINGS_MESSAGES.vi.keep)!.attributes('disabled')).toBeDefined();
     expect(dialog.get('[role="status"]').text()).toBe('Đang xử lý…');
     await dialog.trigger('cancel');
     closeNatively(dialog.element);
@@ -450,7 +450,7 @@ describe('SettingsView', () => {
     expect(sentBody(fetch.mock.calls.at(-1)![1])).toEqual({ password: 'zz-password-1' });
     expect(useAuth().signedIn).toBe(false);
     expect(router.currentRoute.value.name).toBe('home');
-    expect(useToast().message).toBe(`Tài khoản sẽ bị xóa vĩnh viễn sau ${formatDateTime(PURGE_AFTER, 'vi')}. Đăng nhập lại trước đó để hủy.`);
+    expect(useToast().message).toBe(`Tài khoản sẽ bị xóa hẳn sau ${formatDateTime(PURGE_AFTER, 'vi')}. Đăng nhập lại trước đó để giữ tài khoản.`);
   });
 
   it('signs out on the server and goes to the home page', async () => {
@@ -467,17 +467,26 @@ describe('SettingsView', () => {
     const { w } = await render();
     await w.findAll('#look .seg button').find((b) => b.text() === 'Tối')!.trigger('click');
     expect(useTheme().theme).toBe('dark');
-    await w.findAll('#profile .seg button').find((b) => b.text() === 'English')!.trigger('click');
+    await w.findAll('#look .seg button').find((b) => b.text() === 'English')!.trigger('click');
     await nextTick();
     expect(useLocale().lang).toBe('en');
     expect(w.get('h1').text()).toBe('Settings');
     expect(w.get('#look .seg button[aria-pressed="true"]').text()).toBe('Dark');
   });
 
-  it('links Appearance to the legend for the student’s curriculum', async () => {
-    const { w } = await render();
-    expect(w.get('#look a[href="/dashboard"]').text()).toBe('Xem chú giải trên Tổng quan');
-    expect(w.find('#look .chips').exists()).toBe(false);
+  it('lists each section of the page once, under the name its card has', async () => {
+    const { w } = await render({ 'GET /programs': hung });
+    for (const link of w.findAll('.snav a')) expect(w.get(`${link.attributes('href')} h2`).text()).toBe(link.text());
+    expect(w.findAll('.snav a')).toHaveLength(w.findAll('.settings .stack > section').length);
+  });
+
+  it('keeps the label of Save and Export while they work', async () => {
+    const { w } = await render({ 'PATCH /users/me': hung, 'GET /users/me/export': hung });
+    await w.get('[data-test="profile-form"]').trigger('submit');
+    await w.get('[data-test="export"]').trigger('click');
+    await flushPromises();
+    expect(w.get('[data-test="profile-form"] button[type="submit"]').text()).toBe(SETTINGS_MESSAGES.vi.saveProfile);
+    expect(w.get('[data-test="export"]').text()).toBe(SETTINGS_MESSAGES.vi.export);
   });
 
   it('says when the sessions cannot be loaded, with a way to try again', async () => {
@@ -499,7 +508,7 @@ describe('SettingsView', () => {
     });
     await rows(w)[1]!.get('button').trigger('click');
     await flushPromises();
-    await w.get('dialog[open]').findAll('button').find((b) => b.text() === 'Thu hồi')!.trigger('click');
+    await w.get('dialog[open]').findAll('button').find((b) => b.text() === SETTINGS_MESSAGES.vi.revoke)!.trigger('click');
     await flushPromises();
     expect(w.get('#security [role="alert"]').text()).toContain(SETTINGS_MESSAGES.vi.sessionsFailed);
     expect(rows(w)).toHaveLength(3);
@@ -511,7 +520,7 @@ describe('SettingsView', () => {
     useToast().message = '';
     await rows(w)[1]!.get('button').trigger('click');
     await flushPromises();
-    await w.get('dialog[open]').findAll('button').find((b) => b.text() === 'Thu hồi')!.trigger('click');
+    await w.get('dialog[open]').findAll('button').find((b) => b.text() === SETTINGS_MESSAGES.vi.revoke)!.trigger('click');
     await flushPromises();
     expect(useAuth().signedIn).toBe(false);
     expect(consoleError).not.toHaveBeenCalled();
