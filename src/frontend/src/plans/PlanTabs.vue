@@ -7,7 +7,7 @@ import { focusDialogOpener } from '../focus.js';
 import { useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
 import { useToast } from '../shell/toast.js';
-import { deletePlanIfThere, fitPlanName, usePlanActions } from './actions.js';
+import { deletePlanIfThere, fitPlanName, generatorNaming, usePlanActions } from './actions.js';
 import { createPlan, duplicatePlan, fetchPlans, type PlanCurriculum, type PlanSummary } from './api.js';
 import DeletePlanDialog from './DeletePlanDialog.vue';
 import { PLANNER_MESSAGES } from './messages.js';
@@ -146,7 +146,9 @@ async function confirmDelete(): Promise<void> {
       :busy="busy"
       :error="dialogError"
       @close="naming = false"
+      can-generate
       @save="create"
+      @generate="router.push(generatorNaming($event))"
     />
     <DeletePlanDialog :open="deleting" :name="name" :busy="busy" :error="dialogError" @close="deleting = false" @confirm="confirmDelete" />
   </div>

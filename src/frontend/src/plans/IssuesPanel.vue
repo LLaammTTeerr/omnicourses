@@ -52,9 +52,19 @@ const icon = (c: { issue: PlanIssue; state: string }) => (c.state === 'gone' ? '
 
 <template>
   <div ref="body" class="side-body" tabindex="-1">
-    <p v-if="preview" class="live"><Icon name="refresh" size="sm" class="spin" /><span role="status" data-test="issues-preview">{{ preview.label }} · {{ previewDelta !== null ? m.previewDelta(previewDelta) : m.dropChecking }}<span class="sr-only"><span v-for="c in previewNew" :key="c.id" data-test="preview-new">{{ m.issueTitle[c.issue.code] }}{{ m.issue[c.issue.code](c.issue, ctx) }}</span></span></span></p>
-    <p v-else-if="status === 'loading'" class="live"><Icon name="refresh" size="sm" class="spin" /><span role="status" data-test="checking">{{ m.checking }}</span></p>
-    <IssueCounts v-else-if="attached" :count="(kind) => (kind === 'unknown' ? 0 : ofKind(kind).length)" />
+    <div class="live">
+      <template v-if="preview">
+        <Icon name="refresh" size="sm" :class="{ spin: previewDelta === null }" />
+        <span role="status" data-test="issues-preview">{{ preview.label }}<template v-if="previewDelta !== null"> · {{ m.previewDelta(previewDelta) }}</template><span v-else class="sr-only"> · {{ m.dropChecking }}</span><span class="sr-only"><span v-for="c in previewNew" :key="c.id" data-test="preview-new">{{ m.issueTitle[c.issue.code] }}{{ m.issue[c.issue.code](c.issue, ctx) }}</span></span></span>
+      </template>
+      <template v-else>
+        <IssueCounts v-if="attached && cards.length" :count="(kind) => (kind === 'unknown' ? 0 : ofKind(kind).length)" />
+        <p v-else-if="attached" class="none" data-test="no-issues">
+          <Icon :name="short || unknowns.length ? 'info' : 'check'" size="sm" :class="{ ok: !short && !unknowns.length }" />{{ m.nothingToFix }}
+        </p>
+        <span v-if="status === 'loading'" role="status" data-test="checking"><Icon name="refresh" size="sm" class="spin" /><span class="sr-only">{{ m.checking }}</span></span>
+      </template>
+    </div>
 
     <div v-if="status === 'failed'" class="callout bad" role="alert" data-test="issues-failed">
       <Icon name="alert" size="sm" />
@@ -83,10 +93,6 @@ const icon = (c: { issue: PlanIssue; state: string }) => (c.state === 'gone' ? '
           </template>
         </IssueCard>
       </TransitionGroup>
-      <div v-else class="none" data-test="no-issues">
-        <Icon :name="short || unknowns.length ? 'info' : 'check'" size="sm" :class="{ ok: !short && !unknowns.length }" />
-        <span>{{ m.nothingToFix }}</span>
-      </div>
 
       <details v-if="unknowns.length" class="unknowns" data-test="unknowns">
         <summary><Icon name="chev" size="sm" />{{ m.kinds.unknown }} ({{ unknowns.length }})</summary>
@@ -106,7 +112,7 @@ const icon = (c: { issue: PlanIssue; state: string }) => (c.state === 'gone' ? '
 .side-body:focus { outline: none; }
 .live { display: flex; align-items: center; gap: 8px; min-height: 26px; margin: 0; font-size: var(--fs-sm); color: var(--ink-2); }
 .issue-list { list-style: none; margin: 0; padding: 0; }
-.none { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: var(--fs-md); }
+.none { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--ink); font-weight: 600; font-size: var(--fs-md); }
 .none .icon { flex: none; color: var(--ink-3); }
 .none .icon.ok { color: var(--ok); }
 summary { display: flex; align-items: center; gap: 8px; list-style: none; cursor: pointer; font-weight: 600; font-size: var(--fs-md); padding: 4px 0; }

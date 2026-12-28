@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch, type Ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import { newestOnly, reportFailure, useAttempt } from '../async-load.js';
 import { useAuth } from '../auth/store.js';
+import CopyButton from '../components/CopyButton.vue';
 import LoadSwap from '../components/LoadSwap.vue';
 import ModalDialog from '../components/ModalDialog.vue';
 import Skeleton from '../components/Skeleton.vue';
@@ -13,7 +14,6 @@ import { fetchPlanShare, sharedPlanPath, sharedPlanUrl, stopPlanShare, updatePla
 import { SHARING_MESSAGES } from './messages.js';
 
 const TITLE_ID = 'share-plan-title';
-const COPY_FEEDBACK_MS = 2_000;
 
 const props = defineProps<{ open: boolean; planId: string; planName: string }>();
 const emit = defineEmits<{ close: [] }>();
@@ -29,14 +29,11 @@ const showTranscriptChecks = ref(false);
 const pending = ref<'creating' | 'updating' | 'stopping' | null>(null);
 const { busy, error: actionError, clearError, run } = useAttempt(() => m.value.actionFailed);
 const busyWith = (kind: typeof pending.value) => busy.value && pending.value === kind;
-const copied = ref(false);
-const copyNotice = ref<string | null>(null);
+const copyFailed = ref(false);
 const urlInput = ref<HTMLInputElement | null>(null);
-const copyButton = ref<HTMLButtonElement | null>(null);
 const closeButton = ref<HTMLButtonElement | null>(null);
 
 const loads = newestOnly();
-let copyTimer: ReturnType<typeof setTimeout> | undefined;
 
 const shareUrl = computed(() => (share.value ? sharedPlanUrl(share.value.token) : ''));
 const shareHref = computed(() => (share.value ? sharedPlanPath(share.value.token) : ''));
@@ -50,15 +47,6 @@ const displayNameLabel = computed(() => {
   return name ? m.value.showNameWith(name) : m.value.showName;
 });
 
-function clearCopyFeedback(): void {
-  if (copyTimer !== undefined) {
-    clearTimeout(copyTimer);
-    copyTimer = undefined;
-  }
-  copied.value = false;
-  copyNotice.value = null;
-}
-
 function applyShare(next: PlanShare | null): void {
   share.value = next;
   showName.value = next?.showName ?? false;
@@ -69,7 +57,7 @@ async function loadState(): Promise<void> {
   const isNewest = loads.start();
   status.value = 'loading';
   clearError();
-  clearCopyFeedback();
+  copyFailed.value = false;
   try {
     const res = await fetchPlanShare(props.planId);
     if (!isNewest()) return;
@@ -95,7 +83,7 @@ watch(
       loads.drop();
       busy.value = false;
       clearError();
-      clearCopyFeedback();
+      copyFailed.value = false;
       return;
     }
     void loadState();
@@ -103,20 +91,17 @@ watch(
   { immediate: true },
 );
 
-onBeforeUnmount(() => {
-  loads.drop();
-  clearCopyFeedback();
-});
+onBeforeUnmount(loads.drop);
 
 async function createLink(): Promise<void> {
   if (busy.value) return;
   pending.value = 'creating';
-  clearCopyFeedback();
+  copyFailed.value = false;
   const created = await run('Creating the share link', async () => {
     applyShare(await updatePlanShare(props.planId, { showName: showName.value, showTranscriptChecks: showTranscriptChecks.value }));
     toast.show(m.value.createdToast);
   });
-  if (created) await focusOnceShown(copyButton);
+  if (created) await focusOnceShown(() => document.querySelector<HTMLElement>('[data-test="copy-share-link"]'));
 }
 
 async function saveChoices(): Promise<void> {
@@ -128,75 +113,27 @@ async function saveChoices(): Promise<void> {
   });
 }
 
-function scheduleCopiedReset(): void {
-  if (copyTimer !== undefined) clearTimeout(copyTimer);
-  copyTimer = setTimeout(() => {
-    copied.value = false;
-    copyTimer = undefined;
-  }, COPY_FEEDBACK_MS);
-}
-
-async function tryWriteClipboard(text: string): Promise<boolean> {
-  try {
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(text);
-      return true;
-    }
-  } catch {
-    return false;
-  }
-  return false;
-}
-
-async function copyLink(): Promise<void> {
-  const url = shareUrl.value;
-  if (!url) return;
-  clearCopyFeedback();
-
-  if (await tryWriteClipboard(url)) {
-    copied.value = true;
-    toast.show(m.value.copiedToast);
-    scheduleCopiedReset();
-    return;
-  }
-
-  const el = urlInput.value;
-  if (el) {
-    el.focus();
-    el.select();
-    el.setSelectionRange?.(0, url.length);
-  }
-  let ok = false;
-  try {
-    ok = typeof document.execCommand === 'function' && document.execCommand('copy');
-  } catch {
-    ok = false;
-  }
-  if (ok) {
-    copied.value = true;
-    toast.show(m.value.copiedToast);
-    scheduleCopiedReset();
-  } else {
-    copyNotice.value = m.value.copyFallback;
-    toast.show(m.value.copyFallback);
-  }
+function selectLink(): void {
+  copyFailed.value = true;
+  urlInput.value?.focus();
+  urlInput.value?.select();
 }
 
 async function revokeLink(): Promise<void> {
   if (busy.value) return;
   pending.value = 'stopping';
-  clearCopyFeedback();
+  copyFailed.value = false;
   const stopped = await run('Stopping the share link', async () => {
     await stopPlanShare(props.planId);
     applyShare(null);
     toast.show(m.value.stoppedToast);
   });
-  if (stopped) await focusOnceShown(closeButton);
+  if (stopped) await focusOnceShown(() => closeButton.value);
 }
 
-async function focusOnceShown(target: Readonly<Ref<HTMLButtonElement | null>>): Promise<void> {
+async function focusOnceShown(target: () => HTMLElement | null): Promise<void> {
   await nextTick();
-  target.value?.focus();
+  target()?.focus();
 }
 </script>
 
@@ -219,10 +156,10 @@ async function focusOnceShown(target: Readonly<Ref<HTMLButtonElement | null>>): 
         <label class="label" for="share-plan-url">{{ m.liveLinkLabel }}</label>
         <div class="url-row">
           <input id="share-plan-url" ref="urlInput" class="input" type="text" readonly :value="shareUrl" data-test="share-url" @focus="($event.target as HTMLInputElement).select()" />
-          <button ref="copyButton" :class="['btn', { primary: !hasUnsavedChoices }]" type="button" data-test="copy-share-link" @click="copyLink"><Icon :name="copied ? 'check' : 'copy'" size="sm" />{{ copied ? m.copiedLink : m.copyLink }}</button>
+          <CopyButton :text="shareUrl" :label="m.copyLink" data-test="copy-share-link" @copied="copyFailed = false" @failed="selectLink" />
         </div>
         <StatusRegion>
-          <p v-if="copyNotice" class="note" data-test="copy-fallback-notice">{{ copyNotice }}</p>
+          <p v-if="copyFailed" class="note" data-test="copy-fallback-notice">{{ m.copyFallback }}</p>
         </StatusRegion>
       </div>
       <p class="note" data-test="share-anyone-note">{{ m.linkAnyoneNote }}</p>
@@ -239,13 +176,13 @@ async function focusOnceShown(target: Readonly<Ref<HTMLButtonElement | null>>): 
 
       <div class="acts">
         <template v-if="share">
-          <button class="btn stop" type="button" :disabled="busy" data-test="stop-sharing" @click="revokeLink"><Icon name="stop" size="sm" />{{ busyWith('stopping') ? m.stoppingSharing : m.stopSharing }}</button>
+          <button class="btn leave stop" type="button" :disabled="busy" data-test="stop-sharing" @click="revokeLink"><Icon :name="busyWith('stopping') ? 'refresh' : 'stop'" size="sm" :class="{ spin: busyWith('stopping') }" />{{ m.stopSharing }}</button>
           <a class="btn" :href="shareHref" target="_blank" rel="noopener noreferrer" data-test="open-shared-plan"><Icon name="external" size="sm" />{{ m.openShared }}</a>
-          <button :class="['btn', { primary: hasUnsavedChoices }]" type="button" :disabled="busy || !hasUnsavedChoices" data-test="save-share-options" @click="saveChoices">{{ busyWith('updating') ? m.savingChoices : m.saveChoices }}</button>
+          <button :class="['btn', { primary: hasUnsavedChoices }]" type="button" :disabled="busy || !hasUnsavedChoices" data-test="save-share-options" @click="saveChoices"><Icon :name="busyWith('updating') ? 'refresh' : 'check'" size="sm" :class="{ spin: busyWith('updating') }" />{{ m.saveChoices }}</button>
         </template>
         <template v-else>
           <button ref="closeButton" class="btn" type="button" :disabled="busy" @click="emit('close')">{{ m.cancel }}</button>
-          <button class="btn primary" type="button" :disabled="busy" data-test="create-share-link" @click="createLink">{{ busyWith('creating') ? m.creatingLink : m.createLink }}</button>
+          <button class="btn primary" type="button" :disabled="busy" data-test="create-share-link" @click="createLink"><Icon :name="busyWith('creating') ? 'refresh' : 'globe'" size="sm" :class="{ spin: busyWith('creating') }" />{{ m.createLink }}</button>
         </template>
       </div>
     </template>
@@ -262,6 +199,6 @@ async function focusOnceShown(target: Readonly<Ref<HTMLButtonElement | null>>): 
 .note { margin: 0; font-size: var(--fs-sm); color: var(--ink-2); }
 .choices { display: grid; gap: 12px; }
 .under-check { margin: 4px 0 0 28px; }
-.stop { margin-right: auto; color: color-mix(in oklab, var(--bad) 85%, var(--ink)); }
-@media (max-width: 520px) { .url-row { flex-direction: column; } .acts > * { flex: 1 1 100%; } .acts .primary { order: -1; } .stop { margin-right: 0; order: 3; } }
+.stop { margin-right: auto; }
+@media (max-width: 520px) { .url-row { flex-direction: column; } .acts > * { flex: 1 1 100%; } .stop { margin-right: 0; } }
 </style>

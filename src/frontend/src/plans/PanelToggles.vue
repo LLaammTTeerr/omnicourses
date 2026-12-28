@@ -26,8 +26,10 @@ function toggle(event: Event, panel: 'courses' | 'check'): void {
     </button>
     <button class="press" type="button" :aria-expanded="panel === 'check'" aria-controls="plan-check" data-test="issues-toggle" @click="toggle($event, 'check')">
       <Icon name="audit" size="sm" />{{ m.issuesTitle }}
-      <span v-if="attached" :class="['count', { bad: count > 0 }]" :title="m.kindsPlural.violation(count)" data-test="issues-mini-count"><Icon v-if="count" name="alert" size="sm" />{{ count }}</span>
-      <span v-else-if="checking" role="status" data-test="checking"><Icon name="refresh" size="sm" class="spin" /><span class="sr-only">{{ m.checking }}</span></span>
+      <span :class="['count', { bad: count > 0 }]">
+        <span v-if="attached" class="icon-label" :title="m.kindsPlural.violation(count)" data-test="issues-mini-count"><Icon :name="count ? 'alert' : 'check'" size="sm" />{{ count }}</span>
+        <span v-else-if="checking" role="status" data-test="checking"><Icon name="refresh" size="sm" class="spin" /><span class="sr-only">{{ m.checking }}</span></span>
+      </span>
     </button>
   </div>
 </template>
@@ -40,7 +42,8 @@ function toggle(event: Event, panel: 'courses' | 'check'): void {
 }
 .panel-toggles button[aria-expanded='true'] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-sm); }
 .panel-toggles button:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; }
-.count { display: inline-flex; align-items: center; gap: 4px; min-width: 1ch; font-variant-numeric: tabular-nums; color: var(--ink-3); }
+.count { display: inline-flex; align-items: center; min-width: calc(20px + 2ch); font-variant-numeric: tabular-nums; color: var(--ink-3); }
+.count .icon-label { gap: 4px; }
 .count.bad { color: color-mix(in oklab, var(--bad) 80%, var(--ink)); }
 @media (hover: hover) { .panel-toggles button:hover { color: var(--ink); } }
 @media (max-width: 620px) {

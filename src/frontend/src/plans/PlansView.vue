@@ -15,7 +15,7 @@ import { useOptimistic } from '../motion.js';
 import Icon from '../shell/Icon.vue';
 import { useToast } from '../shell/toast.js';
 import SharePlanDialog from '../sharing/SharePlanDialog.vue';
-import { deletePlanIfThere, fitPlanName, usePlanActions } from './actions.js';
+import { deletePlanIfThere, fitPlanName, generatorNaming, usePlanActions } from './actions.js';
 import { createPlan, duplicatePlan, fetchPlans, renamePlan, type PlanListItem, type PlanSummary } from './api.js';
 import DeletePlanDialog from './DeletePlanDialog.vue';
 import { PLANNER_MESSAGES } from './messages.js';
@@ -146,7 +146,6 @@ usePageTitle(() => m.value.title);
     <header class="page-head">
       <h1 ref="heading" tabindex="-1">{{ m.title }}</h1>
       <div class="head-actions">
-        <RouterLink v-if="program && !startsHere" class="btn" :to="{ name: 'plan-generate' }" data-test="generate-plan"><Icon name="flag" size="sm" />{{ m.generate }}</RouterLink>
         <button v-if="!startsHere" ref="newPlanButton" class="btn primary" type="button" :disabled="!program || status !== 'loaded' || busy" data-test="new-plan" @click="openNaming(null, $event)">
           <Icon name="plus" size="sm" />{{ m.newPlan }}
         </button>
@@ -211,7 +210,9 @@ usePageTitle(() => m.value.title);
       :busy="busy"
       :error="dialogError"
       @close="naming = null"
+      :can-generate="naming !== null && !naming.plan"
       @save="saveName"
+      @generate="router.push(generatorNaming($event))"
     />
     <SharePlanDialog v-if="route.query.share === '1'" :open="sharing !== null" :plan-id="sharing?.id ?? ''" :plan-name="sharing?.name ?? ''" @close="sharing = null" />
     <DeletePlanDialog :open="deleting !== null" :name="deleting?.name ?? ''" :busy="busy" :error="dialogError" @close="deleting = null" @confirm="confirmDelete" />

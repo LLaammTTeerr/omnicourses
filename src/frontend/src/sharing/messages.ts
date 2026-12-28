@@ -13,17 +13,12 @@ export interface SharingMessages {
   linkAnyoneNote: string;
   liveLinkLabel: string;
   createLink: string;
-  creatingLink: string;
   saveChoices: string;
-  savingChoices: string;
   savedToast: string;
   copyLink: string;
-  copiedLink: string;
-  copiedToast: string;
   copyFallback: string;
   openShared: string;
   stopSharing: string;
-  stoppingSharing: string;
   createdToast: string;
   stoppedToast: string;
   sharedPlanTitle: string;
@@ -55,17 +50,12 @@ export const SHARING_MESSAGES: Record<Lang, SharingMessages> = {
     linkAnyoneNote: 'Ai có liên kết cũng xem được lộ trình này, không cần đăng nhập. Điểm số và thông tin liên lạc luôn được ẩn.',
     liveLinkLabel: 'Liên kết',
     createLink: 'Tạo liên kết',
-    creatingLink: 'Đang tạo…',
     saveChoices: 'Lưu thay đổi',
-    savingChoices: 'Đang lưu…',
     savedToast: 'Đã lưu tùy chọn chia sẻ.',
     copyLink: 'Sao chép liên kết',
-    copiedLink: 'Đã sao chép',
-    copiedToast: 'Đã sao chép liên kết.',
     copyFallback: 'Đã chọn liên kết. Nhấn Ctrl+C (Cmd+C trên máy Mac) để sao chép.',
     openShared: 'Xem trang chia sẻ',
     stopSharing: 'Ngừng chia sẻ',
-    stoppingSharing: 'Đang ngừng…',
     createdToast: 'Đã tạo liên kết.',
     stoppedToast: 'Đã ngừng chia sẻ. Liên kết cũ không mở được nữa.',
     sharedPlanTitle: 'Lộ trình được chia sẻ',
@@ -95,17 +85,12 @@ export const SHARING_MESSAGES: Record<Lang, SharingMessages> = {
     linkAnyoneNote: 'Anyone with the link can view this plan without signing in. Grades and contact details stay hidden.',
     liveLinkLabel: 'Link',
     createLink: 'Create link',
-    creatingLink: 'Creating…',
     saveChoices: 'Save changes',
-    savingChoices: 'Saving…',
     savedToast: 'Saved sharing options.',
     copyLink: 'Copy link',
-    copiedLink: 'Copied',
-    copiedToast: 'Copied the link.',
     copyFallback: 'Link selected. Press Ctrl+C (Cmd+C on a Mac) to copy.',
     openShared: 'View shared page',
     stopSharing: 'Stop sharing',
-    stoppingSharing: 'Stopping…',
     createdToast: 'Created the link.',
     stoppedToast: 'Stopped sharing. The old link no longer opens.',
     sharedPlanTitle: 'Shared plan',

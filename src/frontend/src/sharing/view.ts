@@ -1,3 +1,4 @@
+import { stateOfPlacement } from '../components/course-state.js';
 import { courseName, groupColour, localGroupName, orderGroups } from '../curriculum/present.js';
 import type { Lang } from '../locale.js';
 import type { PlanIssueKind } from '../plans/api.js';
@@ -36,7 +37,8 @@ function buildTile(placement: SharedPlacement, issues: SharedPlanIssue[], lang: 
     credits: placement.credits,
     group,
     vacant: slot,
-    issues: [...issues.filter((i) => i.kind === 'violation'), ...issues.filter((i) => i.kind === 'flag')],
+    state: stateOfPlacement(issues, { vacant: slot }),
+    why: issues.filter(({ kind }) => kind !== 'unknown').map((issue) => wordIssue(planner, issue, lang)).join('\n'),
   };
 }
 

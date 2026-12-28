@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import { useAsyncLoad } from '../async-load.js';
 import type { DegreeAudit } from '../audit/api.js';
+import { stateOfPlacement, type CourseState } from '../components/course-state.js';
 import { fetchCurriculum } from '../curriculum/api.js';
 import { courseName, groupColour, localGroupName } from '../curriculum/present.js';
 import { useLocale, useMessages } from '../locale.js';
@@ -43,23 +44,27 @@ defineExpose({ focus: () => heading.value?.focus() });
 
 const groups = computed(() => new Map(props.plan.check.coverage.groups.map((group) => [group.id, group])));
 
+function stateOfGenerated(placement: GeneratedPlacement, issues: readonly PlanIssue[]): CourseState {
+  const state = stateOfPlacement(issues, { vacant: placement.kind === 'slot' });
+  return state.kind === 'planned' && placement.reason.code === 'in_progress' ? { kind: 'inProgress' } : state;
+}
+
 function boardTile(placement: GeneratedPlacement, position: number, term: Term): BoardTile {
   const course = catalog.value.get(placement.courseCode ?? '');
   const slotGroup = groups.value.get(placement.requirementGroupId ?? '');
   const slot = placement.kind === 'slot';
   const group = slot ? (slotGroup ? groupColour(slotGroup) : null) : (course?.colour ?? null);
   const why = reasonText(placement);
-  const issues = props.plan.check.issues.filter((issue) => issue.kind !== 'unknown' && issue.position === position && issue.term && compareTerms(issue.term, term) === 0);
+  const issues = props.plan.check.issues.filter((issue) => issue.position === position && issue.term && compareTerms(issue.term, term) === 0);
   return {
     hook: 'generated-placement',
     code: slot ? planner.value.electives : (placement.courseCode ?? '?'),
     name: slot ? groupName(placement.requirementGroupId ?? null) : course ? courseName(course.course, locale.lang) : null,
     credits: slot ? (placement.credits ?? null) : (course?.course.credits ?? null),
     group,
-    groupName: slot || !course ? null : localGroupName(course.group, locale.lang),
     vacant: slot,
-    issues,
-    why,
+    state: stateOfGenerated(placement, issues),
+    why: [...issues.filter(({ kind }) => kind !== 'unknown').map(issueText), why].join('\n'),
     note: ROUTINE_REASONS.has(placement.reason.code) ? null : why,
   };
 }

@@ -56,9 +56,10 @@ interface ViewOptions {
   report?: PlanIssues;
   grades?: [string, number][];
   inProgress?: string[];
+  passed?: string[];
 }
 
-function planView(board: Row[], { report: checked, grades = [], inProgress = [] }: ViewOptions = {}) {
+function planView(board: Row[], { report: checked, grades = [], inProgress = [], passed = [] }: ViewOptions = {}) {
   const groups = CURRICULUM.requirementGroups;
   const sources = {
     board: ref<Board>(board),
@@ -67,6 +68,7 @@ function planView(board: Row[], { report: checked, grades = [], inProgress = [] 
       catalog: computed(() => courseMap(groups)),
       groupNames: computed(() => new Map(groups.map((g) => [g.id, g]))),
       gradeOf: computed(() => new Map(grades)),
+      passedCodes: computed(() => new Set(passed)),
       inProgressNow: computed(() => inProgress.map((code) => ({ code, name: null, credits: null, colour: 'core' as const }))),
     },
     moving: shallowRef<Moving | null>(null),
@@ -106,6 +108,13 @@ describe('usePlanView', () => {
     it('writes a grade taken before with one decimal', () => {
       const [tile] = planView([{ term: T1, tiles: [courseTile(1, 'ZZ101')] }], { grades: [['ZZ101', 8.25]] }).rowAt(T1).tiles;
       expect(tile!.taken).toBe(m.takenBefore('8,3'));
+    });
+
+    it('shows a failed course placed again as a retake with its last grade, and a passed one as planned', () => {
+      const tiles = [courseTile(1, 'ZZ101'), courseTile(2, 'ZZ102')];
+      const [failed, passed] = planView([{ term: T1, tiles }], { grades: [['ZZ101', 3.5], ['ZZ102', 8]], passed: ['ZZ102'] }).rowAt(T1).tiles;
+      expect(failed!.state).toEqual({ kind: 'retake', grade: 3.5 });
+      expect(passed!.state).toEqual({ kind: 'planned' });
     });
 
     it('lists a tile’s issues in its tip, one per line, with what is not recorded last', () => {
@@ -335,9 +344,9 @@ describe('usePlanCourses', () => {
       accumulated: 12,
       towardTotal: 8,
       courses: [
-        { code: 'ZZ101', name: 'Học phần thử ZZ101', colour: 'core' },
-        { code: 'ZZ414', name: 'Học phần thử ZZ414', colour: ELECTIVE_COLOUR },
-        { code: 'ZZ777', name: 'Học phần thử ZZ777', colour: null },
+        { code: 'ZZ101', name: 'Học phần thử ZZ101', colour: 'core', grade: 8 },
+        { code: 'ZZ414', name: 'Học phần thử ZZ414', colour: ELECTIVE_COLOUR, grade: 8 },
+        { code: 'ZZ777', name: 'Học phần thử ZZ777', colour: null, grade: 8 },
       ],
     });
     expect([...passedCodes.value]).toEqual(['ZZ101', 'ZZ414', 'ZZ777', 'ZZ102']);

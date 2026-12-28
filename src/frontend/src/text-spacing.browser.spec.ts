@@ -270,7 +270,7 @@ describe('text spaced as wide as WCAG 2.2 SC 1.4.12 lets a reader set it', () =>
     expectWhole(target.element().querySelector('.ui-select-value')!, target.element());
   });
 
-  it('keeps the group and previous grade readable on a phone planner tile', async () => {
+  it('keeps the group filter and the grade to retake readable on a phone planner', async () => {
     const attempts = degreeAudit({
       groups: [group(GRADUATION_GROUP_ID, 'Electives', { courses: [auditCourse('ZZ414', { status: 'failed', grade: 4 })] })],
     });
@@ -279,14 +279,13 @@ describe('text spaced as wide as WCAG 2.2 SC 1.4.12 lets a reader set it', () =>
       routes: { ...STUDENT_ROUTES, ...PLAN_CURRICULUM, ...PLAN_WITH_ELECTIVE, 'GET /users/me/audit': attempts },
     });
     const tile = '[data-test="tile-ZZ414"]';
-    const label = () => document.querySelector(`${tile} [data-test="tile-group"]`);
-    const taken = () => document.querySelector(`${tile} [data-test="tile-taken"]`);
-    await expect.poll(() => label()?.textContent).toBe('Tự chọn Computer Science (C)');
-    await expect.poll(() => taken()?.textContent).toContain('4');
+    const taken = () => document.querySelector(`${tile} [data-state="retake"] .course-word`);
+    const controls = () => document.querySelector(`${tile} .course-controls`);
+    await expect.poll(() => taken()?.textContent).toBe('Retake 4.0');
     const card = document.querySelector(tile)!;
-    expectWhole(label()!, card);
     expectWhole(taken()!, card);
-    expect(overlaps(textBox(label()!), textBox(taken()!))).toBe(false);
+    expectWhole(controls()!, card);
+    expect(overlaps(textBox(taken()!), controls()!.getBoundingClientRect())).toBe(false);
   });
 
   it.each(LANGS)('keeps a refused planner save inside a 360 px screen (%s)', async (lang) => {

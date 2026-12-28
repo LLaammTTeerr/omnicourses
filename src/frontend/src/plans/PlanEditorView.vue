@@ -4,14 +4,14 @@ import { focusDialogOpener, runThenFocus } from '../focus.js';
 import { onBeforeRouteLeave, onBeforeRouteUpdate, RouterLink, useRouter } from 'vue-router';
 import { statusOf } from '../api.js';
 import { useAuth } from '../auth/store.js';
+import type { CourseState } from '../components/course-state.js';
 import CourseTile from '../components/CourseTile.vue';
-import GroupGlyph from '../components/GroupGlyph.vue';
+import GroupFilter, { type FilterGroup } from '../components/GroupFilter.vue';
 import LoadSwap from '../components/LoadSwap.vue';
 import SelectMenu from '../components/SelectMenu.vue';
 import Skeleton from '../components/Skeleton.vue';
 import StatusRegion from '../components/StatusRegion.vue';
-import { courseName, localGroupName, matches } from '../curriculum/present.js';
-import type { GroupId } from '../groups.js';
+import { courseName, groupColour, localGroupName, matches } from '../curriculum/present.js';
 import { useLocale, useMessages } from '../locale.js';
 import { shake } from '../motion.js';
 import { usePageTitle } from '../page-title.js';
@@ -40,7 +40,6 @@ import {
 } from './board.js';
 import { pointerDrag, type DropTarget } from './drag.js';
 import { play, reducedMotion, snapshot, tokenMs, type Lift } from './flip.js';
-import { BAR_CODES, KIND_STYLE, onlyBarCodes } from './issue-view.js';
 import IssuesPanel from './IssuesPanel.vue';
 import { isLocked, setLocked } from './lock.js';
 import { PLANNER_MESSAGES } from './messages.js';
@@ -51,8 +50,8 @@ import { useDropPreview, usePlanSession, type IssueMoveResult } from './session.
 import SidePanel from './SidePanel.vue';
 import { useSidePanel, type SidePanel as PanelName } from './side-panel.js';
 import StatusStrip from './StatusStrip.vue';
+import TermHead from './TermHead.vue';
 import TermLoad from './TermLoad.vue';
-import TileStatus from './TileStatus.vue';
 
 const HISTORY_MAX = 50;
 
@@ -103,7 +102,7 @@ const session = usePlanSession(() => props.id, {
 const { plan, board, saved, newKey, issues, issuesStatus, fresh, retryCheck, showPreviewed, saveState, busy, save, loaded } = session;
 const { moving, previews, previewRow, previewAll, stopPreview, checkIssueMove } = useDropPreview(session);
 const courses = usePlanCourses(plan);
-const { curriculum, catalog, groupNames, slotOffers, passedCodes, past, earned, inProgressNow, auditPending } = courses;
+const { curriculum, catalog, requirementGroups, groupNames, slotOffers, passedCodes, gradeOf, past, earned, inProgressNow, auditPending } = courses;
 
 const canSuggestMove = computed(() => auth.signedIn && fresh.value && issuesStatus.value === 'idle' && !busy.value && !locked.value && !moving.value);
 const unavailableMoveKeys = computed(() => {
@@ -198,6 +197,7 @@ const retryCourses = runThenFocus(curriculum.reload, trayTools);
 const dragging = shallowRef<Moving | null>(null);
 const over = ref<DropTarget | null>(null);
 const dropRow = computed(() => (over.value?.startsWith('row:') ? over.value.slice(4) : null));
+const isDragged = (tile: Tile) => !!dragging.value && 'key' in dragging.value && dragging.value.key === tile.key;
 const draggingPlaced = computed(() => !!dragging.value && 'key' in dragging.value);
 
 const { nameOf, tileTitle, ctx, hoverKey, panelPreview, dropOf, rows } = usePlanView({ board, issues, courses, moving, previews, lifted, dropRow });
@@ -316,7 +316,7 @@ function addFromTray(code: string): void {
 const addedInSheet = ref('');
 const query = ref('');
 const RETAKE = 'retake';
-const poolGroup = ref<GroupId | typeof RETAKE | ''>('');
+const poolGroup = ref<string | null>(null);
 const addTargetTerm = computed(() => board.value.find((row) => termKey(row.term) === addTarget.value)?.term ?? board.value[0]?.term ?? null);
 const unplaced = computed(() => {
   const placed = placedCodes(board.value);
@@ -325,20 +325,33 @@ const unplaced = computed(() => {
 });
 const toPlace = computed(() => unplaced.value.filter(({ course }) => !passedCodes.value.has(course.code)));
 const toRetake = computed(() => unplaced.value.filter(({ course }) => passedCodes.value.has(course.code)));
-const poolGroups = computed(() => {
-  const names = new Map<GroupId, Set<string>>();
-  for (const { colour, group } of toPlace.value) names.set(colour, (names.get(colour) ?? new Set()).add(localGroupName(group, locale.lang)));
-  return [...names].map(([id, inColour]) => ({ id, name: [...inColour].join(', ') }));
+const inGroup = computed(() => new Map(requirementGroups.value.map(({ id, courses: listed }) => [id, new Set(listed.map(({ code }) => code))])));
+const poolGroups = computed<FilterGroup[]>(() => {
+  const coverage = new Map(issues.value?.report.coverage.groups.map((group) => [group.id, group.requiredCredits]) ?? []);
+  return requirementGroups.value
+    .filter(({ id }) => toPlace.value.some(({ course }) => inGroup.value.get(id)!.has(course.code)))
+    .map((group) => ({ id: group.id, name: localGroupName(group, locale.lang), colour: groupColour(group), earned: earned.value?.byRequirement.get(group.id), needed: coverage.get(group.id) }));
 });
+const poolTotal = computed(() => {
+  const needed = issues.value?.report.coverage.totalRequired;
+  return earned.value && needed ? { earned: earned.value.total, needed } : null;
+});
+const poolExtras = computed(() => (toRetake.value.length ? [{ id: RETAKE, name: m.value.retake, icon: 'refresh' as const, count: m.value.takenCourses(toRetake.value.length) }] : []));
 const targetRow = computed(() => rows.value.find(({ key }) => key === addTarget.value) ?? null);
 const poolChoices = computed(() => {
   if (poolGroup.value === RETAKE) return toRetake.value;
-  if (poolGroup.value) return toPlace.value.filter(({ colour }) => colour === poolGroup.value);
+  const chosen = poolGroup.value && inGroup.value.get(poolGroup.value);
+  if (chosen) return toPlace.value.filter(({ course }) => chosen.has(course.code));
   return query.value.trim() ? unplaced.value : toPlace.value;
 });
 const shown = computed(() => poolChoices.value.filter(({ course }) => matches(query.value, course.code, course.nameVi, course.nameEn)));
-const slotsShown = computed(() => (query.value.trim() ? [] : slotOffers.value.filter(({ colour }) => !poolGroup.value || colour === poolGroup.value)));
+const slotsShown = computed(() => (query.value.trim() ? [] : slotOffers.value.filter(({ group }) => !poolGroup.value || group.id === poolGroup.value)));
 
+function trayState(code: string): CourseState {
+  const grade = gradeOf.value.get(code) ?? null;
+  if (passedCodes.value.has(code)) return { kind: 'passed', grade };
+  return grade === null ? { kind: 'notTaken' } : { kind: 'failed', grade };
+}
 function trayAction(code: string): string {
   const term = addTargetTerm.value ? nameOf(addTargetTerm.value) : '';
   return passedCodes.value.has(code) ? m.value.addGradeImprovement(code, term) : m.value.add(code, term);
@@ -406,6 +419,11 @@ function shakeReturned(refused: Board): void {
 function showInExplorer(code: string): void {
   void router.push({ name: 'explorer', query: { course: code } });
 }
+
+function generate(): void {
+  if (plan.value && !locked.value) void router.push({ name: 'plan-generate', query: { plan: plan.value.id } });
+}
+const isEmpty = computed(() => board.value.every(({ tiles }) => tiles.length === 0));
 
 async function revealRow(index: number): Promise<void> {
   await nextTick();
@@ -600,14 +618,18 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
   <div class="page planner-page">
     <header class="page-head">
       <div>
-        <RouterLink class="back-link" :to="{ name: 'plan-list' }" data-test="back-to-list"><Icon name="left" size="sm" />{{ m.allPlansLink }}</RouterLink>
-        <h1 ref="heading" tabindex="-1">{{ plan?.name ?? m.title }}</h1>
+        <RouterLink class="back-link" :to="{ name: 'plan-list' }" data-test="back-to-list"><Icon name="left" size="sm" /><span>{{ m.allPlansLink }}</span></RouterLink>
+        <div class="plan-title">
+          <h1 ref="heading" tabindex="-1">{{ plan?.name ?? m.title }}</h1>
+          <span v-if="locked" class="chip" role="status" data-test="locked-note"><Icon name="lock" size="sm" />{{ m.lockedNote }}</span>
+        </div>
         <p class="sr-only" data-test="keyboard-hint">{{ m.keyboardHint }}</p>
       </div>
       <div v-if="plan" class="head-actions">
         <button class="btn icon-only" type="button" :disabled="history.length === 0 || locked" :aria-label="m.undo" :title="`${m.undo} (Ctrl+Z)`" data-test="undo" @click="undo"><Icon name="undo" size="sm" /></button>
-        <button class="btn lock" type="button" :aria-label="locked ? m.unlock : m.lock" :title="locked ? m.unlock : m.lock" data-test="lock" @click="toggleLock"><Icon :name="locked ? 'unlock' : 'lock'" size="sm" /><span>{{ locked ? m.unlock : m.lock }}</span></button>
-        <button class="btn" type="button" data-test="share-plan" @click="openSharing"><Icon name="globe" size="sm" /><span>{{ m.share }}</span></button>
+        <button class="btn lock" type="button" :aria-label="locked ? m.unlock : m.lock" :title="locked ? m.unlock : m.lock" data-test="lock" @click="toggleLock"><span class="lock-face" :data-other="locked ? m.lock : m.unlock"><span class="icon-label"><Icon :name="locked ? 'unlock' : 'lock'" size="sm" /><span class="lock-word">{{ locked ? m.unlock : m.lock }}</span></span></span></button>
+        <button class="btn" type="button" data-test="share-plan" :aria-label="m.share" :title="m.share" @click="openSharing"><Icon name="globe" size="sm" /><span class="share-word">{{ m.share }}</span></button>
+        <button :class="['btn', isEmpty ? 'primary' : 'action']" type="button" :disabled="locked" data-test="generate-into" @click="generate"><Icon name="flag" size="sm" />{{ m.generateShort }}</button>
       </div>
     </header>
 
@@ -633,7 +655,6 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
         <PanelToggles :panel="panel" :attached="panelPreview?.attached ?? issues" :checking="issuesStatus === 'loading'" @toggle="togglePanel" />
       </div>
       <StatusStrip :attached="issues" :check-status="issuesStatus" :earned="earned?.total ?? null" :save-state="saveState.status" @retry="retryFromStrip" />
-      <p v-if="locked" class="callout info" role="status" data-test="locked-note"><Icon name="lock" size="sm" /><span>{{ m.lockedNote }}</span></p>
       <p v-if="saveState.status === 'failed'" class="callout bad save-error" role="alert" data-test="save-error">
         <Icon name="alert" />
         <span v-if="saveState.serverText">{{ m.saveRefused.lead }} (<span lang="en">{{ saveState.serverText }}</span>). {{ m.saveRefused.rest }}</span>
@@ -658,34 +679,15 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
                 role="listitem"
                 :class="['trow', row.tone, row.drop?.tone, { over: dropRow === row.key || lifted?.target === r, 'drop-target': lifted?.target === r, current: row.current, stale: !fresh }]"
                 :aria-labelledby="`term-${row.key}`"
+                :data-flip="`term-${row.key}`"
                 :data-drop="`row:${row.key}`"
                 :data-test="`term-${row.key}`"
               >
-                <header class="term-head">
-                  <div class="tname">
-                    <h3 :id="`term-${row.key}`" tabindex="-1">{{ row.name }}</h3>
-                    <span v-if="row.current" class="chip" data-test="current"><Icon name="clock" size="sm" />{{ m.current }}</span>
-                    <span v-else-if="row.summer" class="chip">{{ m.summerShort }}</span>
-                  </div>
-                  <small class="when" data-test="when">{{ row.when }}</small>
-                  <TermLoad v-if="row.load" :load="row.load" :meter="row.meter" :cap="row.cap" :label="row.name" />
-                  <ul v-if="row.issues.length" :class="['row-issues', { 'sr-only': onlyBarCodes(row.issues) }]">
-                    <li
-                      v-for="(issue, i) in row.issues"
-                      :key="i"
-                      :class="['ri', issue.kind, { 'sr-only': BAR_CODES.has(issue.code) }]"
-                      :title="`${m.issue[issue.code](issue, ctx)}\n${issue.citation}`"
-                      :data-test="`row-issue-${issue.kind}`"
-                    >
-                      <Icon :name="KIND_STYLE[issue.kind].icon" size="sm" />
-                      <span aria-hidden="true">{{ m.issueTitle[issue.code] }}</span>
-                      <span class="sr-only">{{ m.kinds[issue.kind] }}: {{ m.issue[issue.code](issue, ctx) }} {{ issue.citation }}</span>
-                    </li>
+                <TermHead :heading-id="`term-${row.key}`" :name="row.name" :when="row.when" :summer="row.summer" :current="row.current" :load="row.load" :meter="row.meter" :cap="row.cap" :issues="row.issues">
+                  <ul v-if="row.issues.length" class="sr-only">
+                    <li v-for="(issue, i) in row.issues" :key="i" :data-test="`row-issue-${issue.kind}`">{{ m.kinds[issue.kind] }}: {{ m.issue[issue.code](issue, ctx) }} {{ issue.citation }}</li>
                   </ul>
-                  <p v-if="row.drop?.reason" class="drop-reason" data-test="drop-reason">
-                    <Icon :name="DROP_ICON[row.drop.tone] ?? 'alert'" size="sm" :class="{ spin: row.drop.tone === 'checking' }" /><span>{{ row.drop.reason }}</span>
-                  </p>
-                </header>
+                </TermHead>
                 <ul class="tiles">
                   <li
                     v-for="c in row.inProgress"
@@ -698,10 +700,7 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
                     :aria-describedby="c.placement ? `tile-${c.placement.tile.key}-body` : undefined"
                     :data-test="`now-${c.code}`"
                   >
-                    <CourseTile :id="c.placement ? `tile-${c.placement.tile.key}-body` : undefined" :code="c.code" :name="c.name ?? undefined" :credits="c.credits" :group="c.colour">
-                      <template #status>
-                        <TileStatus :issues="c.placement?.issues ?? []"><Icon name="lock" size="sm" />{{ m.locked }}</TileStatus>
-                      </template>
+                    <CourseTile :id="c.placement ? `tile-${c.placement.tile.key}-body` : undefined" context="board" :code="c.code" :name="c.name ?? undefined" :credits="c.credits" :group="c.colour" :state="c.placement?.issues.length ? c.placement.state : { kind: 'inProgress' }">
                       <span v-if="c.placement?.tip" class="sr-only">{{ c.placement.tip }}</span>
                     </CourseTile>
                   </li>
@@ -709,9 +708,9 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
                     v-for="t in row.tiles"
                     :id="`tile-${t.tile.key}`"
                     :key="t.tile.key"
-                    :class="[t.classes, { lifted: lifted?.key === t.tile.key, 'dragging-src': dragging && 'key' in dragging && dragging.key === t.tile.key }]"
+                    :class="[t.classes, { lifted: lifted?.key === t.tile.key, 'dragging-src': isDragged(t.tile) }]"
                     :tabindex="locked ? undefined : 0"
-                    :title="t.tip || undefined"
+                    :title="[t.group, t.tip].filter(Boolean).join('\n') || undefined"
                     :aria-label="t.label"
                     :aria-describedby="`tile-${t.tile.key}-body`"
                     :aria-roledescription="locked ? undefined : 'draggable'"
@@ -721,14 +720,14 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
                     @blur="onTileBlur(t.tile)"
                     @pointerdown="grab($event, { key: t.tile.key })"
                   >
-                    <CourseTile :id="`tile-${t.tile.key}-body`" :code="t.code" :name="t.name ?? undefined" :credits="t.credits" :group="t.colour" :vacant="t.slot">
-                      <template #status>
-                        <TileStatus :issues="t.issues">
-                          <span v-if="t.slot">{{ m.slotNotChosen }}</span>
-                          <span v-else-if="t.group" class="tile-group" :title="t.group" data-test="tile-group">{{ t.group }}</span>
-                        </TileStatus>
+                    <CourseTile :id="`tile-${t.tile.key}-body`" context="board" :drag="lifted?.key === t.tile.key ? 'lifted' : isDragged(t.tile) ? 'source' : null" :code="t.code" :name="t.name ?? undefined" :credits="t.credits" :group="t.colour" :vacant="t.slot" :state="t.state">
+                      <template v-if="!locked" #trailing>
+                        <button class="tile-control" type="button" :disabled="r === 0" :aria-label="m.moveEarlier(t.title)" :title="m.moveEarlier(t.title)" data-test="earlier" @click="moveBy(t.tile, -1)"><Icon name="up" size="sm" /></button>
+                        <button class="tile-control" type="button" :disabled="r === rows.length - 1" :aria-label="m.moveLater(t.title)" :title="m.moveLater(t.title)" data-test="later" @click="moveBy(t.tile, 1)"><Icon name="down" size="sm" /></button>
+                        <button class="tile-control" type="button" :aria-label="m.remove(t.title)" :title="m.remove(t.title)" data-test="remove" @click="remove(t.tile)"><Icon name="x" size="sm" /></button>
                       </template>
-                      <small v-if="t.taken" class="taken" data-test="tile-taken">{{ t.taken }}</small>
+                      <span v-if="t.group" class="sr-only" data-test="tile-group">{{ t.group }}</span>
+                      <span v-if="t.taken" class="sr-only" data-test="tile-taken">{{ t.taken }}</span>
                       <ul v-if="t.issues.length || t.unknowns.length" class="sr-only">
                         <li v-for="(issue, i) in t.issues" :key="i" :data-test="`tile-issue-${issue.kind}`">
                           {{ m.kinds[issue.kind] }}: {{ m.issue[issue.code](issue, ctx) }} {{ issue.citation }}
@@ -736,37 +735,34 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
                         <li v-if="t.unknowns.length" data-test="tile-issue-unknown">{{ m.unknownWhat(t.unknowns) }}</li>
                       </ul>
                     </CourseTile>
-                    <div class="ptile-acts">
-                      <button type="button" :disabled="r === 0" :aria-label="m.moveEarlier(t.title)" :title="m.moveEarlier(t.title)" data-test="earlier" @click="moveBy(t.tile, -1)"><Icon name="left" size="sm" /></button>
-                      <button type="button" :disabled="r === rows.length - 1" :aria-label="m.moveLater(t.title)" :title="m.moveLater(t.title)" data-test="later" @click="moveBy(t.tile, 1)"><Icon name="right" size="sm" /></button>
-                      <button type="button" :aria-label="m.remove(t.title)" :title="m.remove(t.title)" data-test="remove" @click="remove(t.tile)"><Icon name="x" size="sm" /></button>
+                  </li>
+                  <li class="next-place">
+                    <div v-if="row.placeholder" :class="['course-drop', row.drop?.tone]" aria-hidden="true" data-test="placeholder">
+                      <b>{{ row.placeholder.title }}</b>
+                      <span v-if="row.placeholder.credits !== null">+{{ m.credits(row.placeholder.credits) }}</span>
+                      <span v-if="row.drop?.reason" class="drop-reason" data-test="drop-reason"><Icon :name="DROP_ICON[row.drop.tone] ?? 'alert'" size="sm" :class="{ spin: row.drop.tone === 'checking' }" /><span :class="row.drop.tone === 'checking' ? 'sr-only' : 'why'">{{ row.drop.reason }}</span></span>
                     </div>
+                    <span v-else-if="locked && row.tiles.length === 0 && !row.now" class="empty-term">{{ m.emptyTerm }}</span>
+                    <button v-else class="add-here" type="button" :disabled="locked" :aria-label="m.addCoursesTo(row.name)" :data-test="`add-to-${row.key}`" @click="addCoursesTo($event, row.key)"><Icon name="plus" size="sm" />{{ m.addCourses }}</button>
                   </li>
-                  <li v-if="row.placeholder" class="tile-ph" aria-hidden="true" data-test="placeholder">
-                    <span class="k">{{ row.placeholder.title }}</span>
-                    <span v-if="row.placeholder.credits !== null">+{{ m.credits(row.placeholder.credits) }}</span>
-                  </li>
-                  <li v-else-if="locked && row.tiles.length === 0 && !row.now" class="empty-term">{{ m.emptyTerm }}</li>
                 </ul>
-                <button v-if="!locked" class="add-here" type="button" :aria-label="m.addCoursesTo(row.name)" :data-test="`add-to-${row.key}`" @click="addCoursesTo($event, row.key)"><Icon name="plus" size="sm" />{{ m.addCourses }}</button>
               </div>
             </TransitionGroup>
-            <button v-if="board.length" class="add-row" type="button" :disabled="locked || board.length >= MAX_PLAN_TERMS" data-test="add-row" @click="addRow">
+            <button v-if="board.length" class="add-row" type="button" data-flip="add-row" :disabled="locked || board.length >= MAX_PLAN_TERMS" data-test="add-row" @click="addRow">
               <Icon name="plus" size="sm" /><span>{{ m.addTerm(nameOf(nextTerm(board[board.length - 1]!.term))) }}</span>
             </button>
           </div>
 
-          <details v-if="past" class="card past" data-test="past">
+          <details v-if="past" class="card past" data-flip="past" data-test="past">
             <summary>
               <Icon name="chev" size="sm" />
               <h3>{{ m.pastTitle }}</h3>
-              <span>{{ m.takenCourses(past.courses.length) }}</span>
+              <span :title="past.span">{{ m.takenCourses(past.courses.length) }}</span>
               <span>{{ m.accumulated(past.accumulated) }}<template v-if="past.towardTotal !== past.accumulated">, {{ m.countTowardGraduation(past.towardTotal) }}</template></span>
-              <small>{{ past.span }}</small>
             </summary>
             <ul class="taken-list">
               <li v-for="c in past.courses" :key="c.code">
-                <CourseTile as="button" density="compact" :code="c.code" :name="c.name" :group="c.colour" :title="m.showInExplorer(c.code)" :data-test="`past-${c.code}`" @click="showInExplorer(c.code)" />
+                <CourseTile as="button" density="mini" :code="c.code" :name="c.name" :group="c.colour" :state="{ kind: 'passed', grade: c.grade }" :title="`${c.name}\n${m.showInExplorer(c.code)}`" :aria-label="`${c.code} ${c.name}. ${m.showInExplorer(c.code)}`" :data-test="`past-${c.code}`" @click="showInExplorer(c.code)" />
               </li>
             </ul>
           </details>
@@ -801,13 +797,7 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
               <span class="label">{{ m.addTo }}</span>
               <SelectMenu v-model="addTarget" class="wrap-value" :options="board.map((row) => ({ value: termKey(row.term), label: nameOf(row.term) }))" :aria-label="m.addTo" data-test="add-to" />
             </div>
-            <div v-if="poolGroups.length > 1 || toRetake.length" class="pool-chips" role="group" :aria-label="m.groupFilter">
-              <button class="chip" type="button" :aria-pressed="poolGroup === ''" data-test="pool-group-all" @click="poolGroup = ''">{{ m.allGroups }}</button>
-              <button v-for="{ id, name } in poolGroups" :key="id" class="chip" type="button" :aria-pressed="poolGroup === id" :title="name" :data-test="`pool-group-${id}`" @click="poolGroup = poolGroup === id ? '' : id">
-                <GroupGlyph :group="id" size="xs" /><span class="chip-name">{{ name }}</span>
-              </button>
-              <button v-if="toRetake.length" class="chip" type="button" :aria-pressed="poolGroup === RETAKE" data-test="pool-group-retake" @click="poolGroup = poolGroup === RETAKE ? '' : RETAKE"><Icon name="refresh" size="sm" />{{ m.retake }}</button>
-            </div>
+            <GroupFilter v-model="poolGroup" narrow :groups="poolGroups" :total="poolTotal" :extras="poolExtras" :label="m.groupFilter" data-test="pool-group" />
           </div>
           <LoadSwap v-if="curriculum.status.value !== 'loaded'" class="tray-load" :status="curriculum.status.value" :failed-text="statusOf(curriculum.error.value) === 404 ? m.noCurriculum : m.curriculumFailed" @retry="retryCourses">
             <template #skeleton><div class="tray-list"><Skeleton v-for="n in 5" :key="n" shape="block" height="72px" /></div></template>
@@ -826,12 +816,11 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
                 :data-test="`pool-${course.code}`"
                 @pointerdown="grab($event, { code: course.code })"
               >
-                <CourseTile :code="course.code" :name="courseName(course, locale.lang)" :credits="course.credits" :group="colour" density="compact" whole-name>
-                  <template v-if="passedCodes.has(course.code)" #status><span class="passed" data-test="passed"><Icon name="check" size="sm" />{{ m.passedMark }}</span></template>
+                <CourseTile :code="course.code" :name="courseName(course, locale.lang)" :credits="course.credits" :group="colour" context="tray" :state="trayState(course.code)" whole-name>
                   <template #trailing>
                     <button
                       :id="`add-${course.code}`"
-                      class="btn sm icon-only add-btn"
+                      class="btn action sm icon-only add-btn"
                       type="button"
                       :disabled="locked"
                       :aria-label="trayAction(course.code)"
@@ -847,11 +836,10 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
             </ul>
             <ul v-if="slotsShown.length" class="tray-list slot-offers">
               <li v-for="s in slotsShown" :key="s.group.id" class="pcourse slot" data-test="slot-offer" @pointerdown="grab($event, { slot: s.group.id, credits: s.credits })">
-                <CourseTile :code="m.electives" :name="localGroupName(s.group, locale.lang)" :credits="s.credits" :group="s.colour" density="compact" vacant whole-name>
-                  <template #status>{{ m.slotNotChosen }}</template>
+                <CourseTile :code="m.electives" :name="localGroupName(s.group, locale.lang)" :credits="s.credits" :group="s.colour" context="tray" vacant :state="{ kind: 'slot' }" whole-name>
                   <template #trailing>
                     <button
-                      class="btn sm icon-only add-btn"
+                      class="btn action sm icon-only add-btn"
                       type="button"
                       :disabled="locked"
                       :aria-label="m.addSlot(localGroupName(s.group, locale.lang), addTargetTerm ? nameOf(addTargetTerm) : '')"
@@ -889,9 +877,9 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
           >
             <template #issue-action="{ issue }">
               <template v-if="canCheckMove(issue)">
-                <button class="btn sm" type="button" data-test="check-issue-move" :aria-label="issueMoveLabel(m.checkIssueMove, issue)" :aria-disabled="resultFor(issue)?.status === 'checking'" @click="suggestMove(issue)">{{ m.checkIssueMove }}</button>
+                <button class="btn sm" type="button" data-test="check-issue-move" :aria-busy="resultFor(issue)?.status === 'checking'" :aria-label="issueMoveLabel(m.checkIssueMove, issue)" :aria-disabled="resultFor(issue)?.status === 'checking'" @click="suggestMove(issue)"><Icon :name="resultFor(issue)?.status === 'checking' ? 'refresh' : 'search'" size="sm" :class="{ spin: resultFor(issue)?.status === 'checking' }" />{{ m.checkIssueMove }}</button>
                 <button v-if="issueMove?.issue === issue && issueMove.result.status === 'ready'" class="btn sm primary" type="button" data-test="apply-issue-move" :aria-label="issueMoveLabel(m.moveToTerm(nameOf(issueMove.result.term)), issue)" @click="applyIssueMove(issue)">{{ m.moveToTerm(nameOf(issueMove.result.term)) }}</button>
-                <span class="move-status" :class="{ 'sr-only': !resultFor(issue) || resultFor(issue)?.status === 'ready' }" role="status" data-test="issue-move-status">{{ issueMoveMessage(issue) }}</span>
+                <span class="move-status" :class="{ 'sr-only': !resultFor(issue) || ['ready', 'checking'].includes(resultFor(issue)!.status) }" role="status" data-test="issue-move-status">{{ issueMoveMessage(issue) }}</span>
               </template>
             </template>
           </IssuesPanel>
@@ -913,7 +901,11 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
 .planner-page { max-width: 1480px; gap: 16px; }
 .back-link { display: inline-flex; align-items: center; gap: 4px; margin-bottom: 4px; font-weight: 600; font-size: var(--fs-sm); color: var(--ink-2); text-decoration: none; }
 .page-head > div:first-child { min-width: 0; flex: 1 1 240px; }
-.page-head h1 { overflow-wrap: anywhere; }
+.page-head h1 { min-width: 0; overflow-wrap: anywhere; }
+.plan-title { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.plan-title .chip { flex: none; }
+.lock-face { display: grid; justify-items: center; }
+.lock-face::after { content: attr(data-other) / ''; height: 0; padding-left: 24px; overflow: hidden; visibility: hidden; }
 .head-actions { gap: 8px; }
 .editor-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap; }
 .save-error { overflow-wrap: anywhere; }
@@ -924,70 +916,48 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
 .planner-layout.wide { grid-template-columns: minmax(0, 1fr); }
 .planner-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; }
 
-.board { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 236px), 1fr)); gap: 12px; }
+.board { container: board / inline-size; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .rows { display: contents; }
 .trow {
-  display: flex; flex-direction: column; gap: 12px; min-width: 0; min-height: 200px; padding: 12px;
+  display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 12px;
   background: var(--surface-2); border: 1px solid var(--edge); border-radius: var(--r);
   transition: border-color var(--dur-small) var(--ease-out), background-color var(--dur-small) var(--ease-out), box-shadow var(--dur-small) var(--ease-out);
 }
 .trow.stale { --meter-opacity: 0.55; }
 .trow.current { border-color: var(--edge-strong); }
-.term-head { display: grid; gap: 8px; padding: 0 4px; }
-.tname { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 26px; }
-.tname h3 { min-width: 0; font-size: var(--fs-body); font-weight: 600; }
-.when { margin-top: -8px; font-size: var(--fs-sm); color: var(--ink-3); font-variant-numeric: tabular-nums; }
-.tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; align-content: start; }
-.empty-term { padding: 16px 8px; text-align: center; font-size: var(--fs-sm); color: var(--ink-3); }
+.tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 188px), 1fr)); gap: 8px; align-content: start; }
+.next-place { --place-height: calc(90px + var(--tile-line-board)); display: grid; min-width: 0; min-height: var(--place-height); }
+.empty-term { display: grid; place-items: center; font-size: var(--fs-sm); color: var(--ink-3); }
 
 .pcourse, .ptile { position: relative; min-width: 0; border-radius: var(--r-sm); user-select: none; -webkit-user-select: none; cursor: grab; transition: opacity var(--dur-small) var(--ease-out), transform var(--dur-small) var(--ease-out); }
 .ptile:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; }
 .ptile.locked, .is-locked .ptile, .is-locked .pcourse { cursor: default; }
-.ptile.lifted { transform: scale(1.03); z-index: 1; box-shadow: var(--shadow-lg); }
-.dragging-src { opacity: 0.35; }
-.taken { font-size: var(--fs-sm); color: var(--ink-2); }
-.passed { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-sm); color: var(--ink-2); }
-.ptile-acts { position: absolute; right: 8px; bottom: 8px; display: flex; gap: 4px; padding: 2px; border-radius: var(--r-xs); background: var(--surface); }
-.ptile-acts button { display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: var(--r-xs); background: none; color: var(--ink-2); cursor: pointer; }
-.ptile-acts button:disabled { opacity: 0.35; cursor: default; }
-.ptile-acts button:focus-visible { outline: 2px solid var(--info); }
-.is-locked .ptile-acts { display: none; }
+.ptile.lifted { z-index: 1; }
 @media (hover: hover) {
   .back-link:hover { color: var(--ink); }
   .add-here:hover, .add-row:hover:not(:disabled) { background: var(--surface-3); color: var(--ink); }
 }
-@media (hover: hover) and (pointer: fine) and (min-width: 621px) {
-  .ptile-acts { opacity: 0; pointer-events: none; transition: opacity var(--dur-press) var(--ease-out); }
-  .ptile:hover .ptile-acts, .ptile:focus-within .ptile-acts { opacity: 1; pointer-events: auto; }
-  .ptile-acts button:hover:not(:disabled) { background: var(--surface-3); color: var(--ink); }
-}
-@media (hover: none), (pointer: coarse), (max-width: 620px) {
-  .ptile:not(.locked) :deep(.course-top) { min-height: 32px; padding-right: 120px; }
-  .ptile-acts { top: 8px; bottom: auto; }
-  .ptile-acts button { width: 36px; height: 32px; }
-}
-
 .ghost-tile { transition: none !important; position: fixed; left: 0; top: 0; z-index: 95; margin: 0; list-style: none; pointer-events: none; box-shadow: var(--shadow-lg); will-change: transform; transform-origin: 40% 50%; }
-.ghost-tile .ptile-acts, .ghost-tile .add-btn { display: none; }
-@media (hover: hover) and (pointer: fine) { :global(body.dragging), :global(body.dragging *) { cursor: grabbing !important; } }
-.tile-ph { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 64px; padding: 8px 12px; border: 2px dashed var(--edge-strong); border-radius: var(--r-sm); font-size: var(--fs-sm); color: var(--ink-2); animation: ph-in var(--dur-small) var(--ease-out); }
-.tile-ph .k { min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
-@keyframes ph-in { from { opacity: 0; transform: scale(0.95); } }
+@media (hover: hover) and (pointer: fine) {
+  .ptile :deep(.course-controls) { position: absolute; right: 0; bottom: 0; height: calc(var(--tile-line-board) - 1px); padding: 0 4px 0 8px; background: inherit; }
+}
+.ghost-tile :deep(.course-controls) { visibility: hidden; }
+@media (hover: hover) and (pointer: fine) { :global(body.dragging), :global(body.dragging *) { cursor: grabbing !important; user-select: none; -webkit-user-select: none; } }
+.course-drop { padding: 8px; overflow: hidden; text-align: center; }
+.course-drop b { font-size: var(--fs-sm); font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+.course-drop.ok-drop { border-color: var(--ok); }
+.course-drop.warn-drop { border-color: var(--warn); }
+.course-drop.bad-drop { border-color: var(--bad); }
+.drop-reason { display: inline-flex; align-items: flex-start; justify-content: center; gap: 4px; min-width: 0; font-weight: 600; line-height: 1.35; color: var(--ink); text-align: left; }
+.drop-reason .icon { flex: none; width: 14px; height: 14px; margin-top: 1px; }
+.drop-reason .why { min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
 
-.add-here, .add-row { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 8px 12px; border: 1px dashed var(--edge-strong); border-radius: var(--r-sm); background: none; color: var(--ink-2); font: inherit; font-size: var(--fs-sm); font-weight: 600; cursor: pointer; transition: background-color var(--dur-small) var(--ease-out), color var(--dur-small) var(--ease-out); }
+.add-here, .add-row { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 8px 12px; border: 1px dashed var(--edge-strong); border-radius: var(--r-sm); background: none; color: var(--ink-2); font: inherit; font-size: var(--fs-sm); font-weight: 600; cursor: pointer; user-select: none; -webkit-user-select: none; transition: background-color var(--dur-small) var(--ease-out), color var(--dur-small) var(--ease-out); }
 .add-row { min-height: 56px; border-radius: var(--r); scroll-margin-bottom: calc(var(--tabbar-reserve, 0px) + 16px); }
 .add-row:disabled { opacity: 0.5; cursor: not-allowed; }
 .row-enter-active { transition: opacity var(--dur-medium) var(--ease-out), transform var(--dur-medium) var(--ease-out); }
 .row-enter-from { opacity: 0; transform: translateX(16px); }
 
-.row-issues { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
-.ri { display: flex; align-items: flex-start; gap: 4px; font-size: var(--fs-sm); color: var(--ink-2); }
-.ri .icon { flex: none; margin-top: 2px; }
-.ri.violation .icon { color: var(--bad); }
-.ri.flag .icon { color: color-mix(in oklab, var(--warn) 72%, var(--ink)); }
-.drop-reason { display: none; align-items: flex-start; gap: 8px; margin: 0; font-size: var(--fs-sm); font-weight: 600; line-height: 1.4; }
-.drop-reason .icon { flex: none; margin-top: 2px; }
-.trow.over .drop-reason { display: flex; }
 .trow.ok-drop { border-color: color-mix(in oklab, var(--ok) 50%, var(--edge)); }
 .trow.warn-drop { border-color: color-mix(in oklab, var(--warn) 55%, var(--edge)); }
 .trow.bad-drop { border-color: color-mix(in oklab, var(--bad) 50%, var(--edge)); }
@@ -1003,8 +973,7 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
 .past summary .icon { margin-right: -8px; transition: transform var(--dur-small) var(--ease-out); }
 .past[open] summary .icon { transform: rotate(90deg); }
 .past summary h3 { font-size: var(--fs-md); font-weight: 600; color: var(--ink); }
-.past summary small { font-size: inherit; color: var(--ink-3); }
-.taken-list { list-style: none; margin: 0; padding: 0 16px 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 8px; }
+.taken-list { list-style: none; margin: 0; padding: 0 16px 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 8px; }
 
 .sheet-load { display: grid; gap: 4px; }
 .sheet-load b { font-weight: 600; color: var(--ink); }
@@ -1013,11 +982,6 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
 .tray-tools { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .tray-tools:focus { outline: none; }
 .add-to { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; }
-.pool-chips { display: flex; flex-wrap: wrap; gap: 4px; }
-.pool-chips .chip { max-width: 100%; }
-.pool-chips .chip-name { white-space: normal; text-align: left; }
-.chip-name { min-width: 0; }
-.tile-group { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tray-load { padding-top: 12px; }
 .tray-scroll { padding-top: 4px; }
 .tray-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
@@ -1043,9 +1007,11 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
   .planner-page { gap: 12px; }
   .page-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; }
   .page-head > div:first-child { display: contents; }
-  .page-head h1 { grid-column: 1 / -1; grid-row: 2; }
-  .back-link { margin: 0; }
+  .plan-title { grid-column: 1 / -1; grid-row: 2; }
+  .back-link { margin: 0; min-height: 40px; padding-right: 12px; }
+  .back-link > span, .lock-word, .share-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .head-actions .btn:is(.lock, :has(> .share-word)) { width: var(--control); }
+  .lock-face::after { content: none; }
   .editor-bar { flex-wrap: nowrap; gap: 8px; }
-  .trow { min-height: 0; }
 }
 </style>

@@ -8,8 +8,8 @@ import Icon from '../shell/Icon.vue';
 import { PLAN_NAME_MAX_CODE_POINTS } from './actions.js';
 import { PLANNER_MESSAGES } from './messages.js';
 
-const props = defineProps<{ open: boolean; title: string; body?: string | undefined; submit: string; initial: string; busy: boolean; error: string | null }>();
-const emit = defineEmits<{ close: []; save: [name: string] }>();
+const props = defineProps<{ open: boolean; title: string; body?: string | undefined; submit: string; initial: string; busy: boolean; error: string | null; canGenerate?: boolean }>();
+const emit = defineEmits<{ close: []; save: [name: string]; generate: [name: string] }>();
 const m = useMessages(PLANNER_MESSAGES);
 
 const name = ref(props.initial);
@@ -65,6 +65,7 @@ function save(): void {
       <p v-if="error" ref="errorNotice" class="callout bad" role="alert" tabindex="-1"><Icon name="alert" size="sm" /><span>{{ error }}</span></p>
       <div class="acts">
         <button class="btn" type="button" :disabled="busy" @click="emit('close')">{{ m.cancel }}</button>
+        <button v-if="canGenerate" class="btn action" type="button" :disabled="busy" data-test="generate-plan" @click="emit('generate', name.trim())"><Icon name="flag" size="sm" />{{ m.generate }}</button>
         <button class="btn primary" type="submit" :disabled="busy">{{ submit }}</button>
       </div>
     </form>
@@ -73,4 +74,5 @@ function save(): void {
 
 <style scoped>
 .plan-name-form { display: grid; gap: 12px; }
+@media (max-width: 480px) { .acts > .btn { flex: 1 1 auto; } .acts > .primary { flex-basis: 100%; } }
 </style>

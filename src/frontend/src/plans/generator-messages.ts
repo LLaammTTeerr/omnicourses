@@ -18,7 +18,6 @@ interface GoalWords {
 }
 
 export interface GeneratorMessages {
-  menu: string;
   heading: string;
   loadFailed: string;
   retry: string;
@@ -51,6 +50,15 @@ export interface GeneratorMessages {
   openSaved: string;
   name: (date: string) => string;
   saveFailed: string;
+  saveAsNew: string;
+  replace: string;
+  fill: string;
+  replaceTitle: (name: string) => string;
+  replaceBody: (courses: number) => string;
+  replaceConfirm: string;
+  keepPlan: string;
+  targetChanged: string;
+  allPlans: string;
   planLimit: string;
   termsLeft: (terms: number) => string;
   creditsPerTerm: (least: number, most: number) => string;
@@ -61,8 +69,7 @@ export interface GeneratorMessages {
 
 export const GENERATOR_MESSAGES: Record<Lang, GeneratorMessages> = {
   vi: {
-    menu: 'Tạo lộ trình',
-    heading: 'Tạo lộ trình',
+    heading: 'Tạo lộ trình tự động',
     loadFailed: 'Chưa tải được mục tiêu đã lưu.',
     retry: 'Thử lại',
     plan: 'Tạo lộ trình',
@@ -98,6 +105,15 @@ export const GENERATOR_MESSAGES: Record<Lang, GeneratorMessages> = {
     openSaved: 'Mở lộ trình đã lưu',
     name: (date) => `Lộ trình dự kiến ${date}`,
     saveFailed: 'Chưa lưu được. Thử lại.',
+    saveAsNew: 'Lưu thành lộ trình mới',
+    replace: 'Thay lộ trình cũ',
+    fill: 'Xếp vào lộ trình',
+    replaceTitle: (name) => `Thay các môn trong ${name}?`,
+    replaceBody: (courses) => `${courses} môn đang xếp sẽ được thay bằng lộ trình vừa tạo. Không khôi phục được.`,
+    replaceConfirm: 'Thay các môn',
+    keepPlan: 'Giữ lộ trình cũ',
+    targetChanged: 'Lộ trình vừa được sửa ở nơi khác. Xem lại rồi thử lần nữa.',
+    allPlans: 'Mọi lộ trình',
     planLimit: 'Đã đủ số lộ trình tối đa. Xóa một lộ trình rồi lưu lại.',
     termsLeft: (terms) => `${terms} học kỳ`,
     creditsPerTerm: (least, most) => `${least === most ? most : `${least} đến ${most}`} tín chỉ mỗi học kỳ`,
@@ -136,7 +152,6 @@ export const GENERATOR_MESSAGES: Record<Lang, GeneratorMessages> = {
     },
   },
   en: {
-    menu: 'Generate a plan',
     heading: 'Generate a plan',
     loadFailed: 'Your saved goals did not load.',
     retry: 'Try again',
@@ -173,6 +188,15 @@ export const GENERATOR_MESSAGES: Record<Lang, GeneratorMessages> = {
     openSaved: 'Open saved plan',
     name: (date) => `Generated plan ${date}`,
     saveFailed: 'The plan was not saved. Try again.',
+    saveAsNew: 'Save as a new plan',
+    replace: 'Replace old plan',
+    fill: 'Fill my plan',
+    replaceTitle: (name) => `Replace the courses in ${name}?`,
+    replaceBody: (courses) => `The generated plan takes the place of its ${courses} ${courses === 1 ? 'course' : 'courses'}. This cannot be undone.`,
+    replaceConfirm: 'Replace courses',
+    keepPlan: 'Keep old plan',
+    targetChanged: 'This plan was changed somewhere else. Check it, then try again.',
+    allPlans: 'All plans',
     planLimit: 'You have the most plans allowed. Delete one, then save again.',
     termsLeft: (terms) => `${terms} ${terms === 1 ? 'term' : 'terms'}`,
     creditsPerTerm: (least, most) => `${least === most ? most : `${least} to ${most}`} credits per term`,
