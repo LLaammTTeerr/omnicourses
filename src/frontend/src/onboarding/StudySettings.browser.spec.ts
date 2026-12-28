@@ -23,7 +23,7 @@ const LONG_NAMED: Program = {
   offeredCohortYears: [2024],
 };
 
-it('starts the cohort at the same height as a program whose name takes two lines', async () => {
+it('shows a program with a long name by its code, on one line and level with the cohort', async () => {
   await page.viewport(ROOM_FOR_TWO_FIELDS, HEIGHT);
   mockApi({ 'GET /programs': { programs: [LONG_NAMED] }, 'GET /users/me/onboarding': onboarding() });
   const { pinia, router } = await setup('/settings');
@@ -31,7 +31,7 @@ it('starts the cohort at the same height as a program whose name takes two lines
   const boxes = () => w.findAll('.study-program [role="combobox"]').map(({ element }) => element.getBoundingClientRect());
   await expect.poll(() => boxes().length).toBe(2);
   const [program, cohort] = boxes();
-  expect(program!.height).toBeGreaterThan(cohort!.height);
+  expect(program!.height).toBe(cohort!.height);
   expect(cohort!.left).toBeGreaterThan(program!.right);
   expect(cohort!.top).toBe(program!.top);
 });
