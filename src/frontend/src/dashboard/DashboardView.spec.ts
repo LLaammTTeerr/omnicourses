@@ -233,6 +233,16 @@ describe('DashboardView (F3, UC-03)', () => {
     expect(w.findAll('[data-test="group-rule"]').map((rule) => rule.text())).toEqual(['Tự chọn']);
   });
 
+  it('chooses the term now by a click like any other term, and any term under the mouse', async () => {
+    const { w } = await render();
+    const chosen = () => w.findAll('[data-test="terms"] .db-term').map((term) => term.classes('sel'));
+    const now = w.get('[data-test="terms"] .db-term.now');
+    await w.get('[data-test="terms"] .db-term:not(.now)').trigger('pointerenter', { pointerType: 'mouse' });
+    expect([chosen().indexOf(true), now.classes('sel')]).toEqual([0, false]);
+    await now.trigger('click');
+    expect([now.attributes('href'), now.classes('sel')]).toEqual([undefined, true]);
+  });
+
   it('names each term link with the label it shows, the current term marker included, so a speech user can say it', async () => {
     const { w } = await render();
     const links = w.findAll('[data-test="terms"] .db-term:not(.grad)');
@@ -371,16 +381,16 @@ describe('DashboardView (F3, UC-03)', () => {
     expect(text(w, 'course-detail')).toContain('Tín chỉ');
   });
 
-  it('makes a past term a button, pressed when shown, and leaves the current term and a term ahead links to the planner', async () => {
+  it('makes a past term and the current term buttons, pressed when shown, and leaves a term ahead a link to the planner', async () => {
     const { w } = await render();
     const tiles = () => w.findAll('[data-test="terms"] .db-term:not(.grad)');
     expect(tiles().map((tile) => [tile.element.tagName, tile.attributes('aria-pressed'), tile.attributes('href')])).toEqual([
       ['BUTTON', 'false', undefined],
-      ['A', undefined, `/plans/${PLAN_ID}`],
+      ['BUTTON', 'true', undefined],
       ['A', undefined, `/plans/${PLAN_ID}`],
     ]);
     await tiles()[0]!.trigger('click');
-    expect(tiles().map((tile) => tile.attributes('aria-pressed'))).toEqual(['true', undefined, undefined]);
+    expect(tiles().map((tile) => tile.attributes('aria-pressed'))).toEqual(['true', 'false', undefined]);
   });
 
   it('labels the credit shortfall with the total it leads to, not as what is left to graduate', async () => {
@@ -590,6 +600,7 @@ describe('DashboardView (F3, UC-03)', () => {
 
   it('hides the graduation target when onboarding has no target even if a plan exists', async () => {
     const { w } = await render(dashboardAudit(), {}, onboarding({ targetGraduationTerm: null }));
+    expect(text(w, 'term-gpa-pending')).toBe('ĐTB học kỳ–');
     expect(w.find('[data-test="target-graduation"]').exists()).toBe(false);
     expect(text(w, 'gpa-accumulated-average')).toBe('8,00/10');
   });
@@ -609,6 +620,7 @@ describe('DashboardView (F3, UC-03)', () => {
     expect(w.get('[data-test="term-card"] .meta').text()).toBe(text(w, 'credits-in-progress'));
     expect(text(w, 'credits-in-progress')).toBe('2 TC đang học');
     expect(text(w, 'term-card')).toMatch(/ZZ420.*9,0/);
+    expect(w.get('[data-test="term-card"] a.row').attributes('href')).toMatch(/^\/explorer\?course=ZZ\d+$/);
     expect(w.get('[data-test="terms"] .now').findAll('[data-code="ZZ420"]')).toHaveLength(graded.credits);
   });
 

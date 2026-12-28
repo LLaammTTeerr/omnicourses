@@ -25,7 +25,10 @@ function figuresOf(term: StripTerm): string {
   return [figures, ...term.cells.map((cell) => (cell.code ? m.value.cellTitle(cell.code, cell.name, cell.credits) : `${m.value.slot} · ${m.value.cr(cell.credits)}`))].join('\n');
 }
 
-const opensPlanner = ({ index, now }: StripTerm): boolean => index === null || now;
+const opensPlanner = ({ index }: StripTerm): boolean => index === null;
+const pickByMouse = (event: PointerEvent, term: StripTerm): void => {
+  if (event.pointerType === 'mouse' && term.index !== null && term.index !== props.selected) emit('pick', term.index);
+};
 
 const box = ref<HTMLElement | null>(null);
 watch([box, () => props.terms.length], async ([strip]) => {
@@ -48,6 +51,7 @@ watch([box, () => props.terms.length], async ([strip]) => {
           v-bind="opensPlanner(term) ? { to: plannerTo } : { type: 'button', 'aria-pressed': term.index === selected, 'data-term': term.index }"
           :title="figuresOf(term)"
           @click="!opensPlanner(term) && emit('pick', term.index!)"
+          @pointerenter="pickByMouse($event, term)"
         >
           <span class="cells">
             <template v-for="(cell, n) in term.cells" :key="n"><i v-for="unit in cell.credits" :key="unit" :class="[`g-${cell.colour}`, cell.state]" :data-code="cell.code || undefined"></i></template>

@@ -65,6 +65,8 @@ const REPORT: PlanIssues = report({
   },
 });
 
+const FOCUS_RING_PX = 3;
+
 describe('long plan names on a phone', () => {
   const HELD_LINES = 3;
   let wrapper: VueWrapper | undefined;
@@ -397,6 +399,14 @@ describe('PlanEditorView and StatusStrip in a real browser', () => {
     const w = await render(DESKTOP);
     const levels = w.findAll('h1, h2, h3').map((heading) => Number(heading.element.tagName[1]));
     expect(levels.every((level, i) => i === 0 || level - levels[i - 1]! <= 1)).toBe(true);
+  });
+
+  it('leaves room above the course search for its focus ring, so the scrolling panel does not cut it', async () => {
+    const w = await render(DESKTOP);
+    if (!w.find('#course-search').exists()) await w.get('[data-test="courses-toggle"]').trigger('click');
+    const field = w.get('#course-search').element;
+    const room = field.getBoundingClientRect().top - field.closest('.side-scroll')!.getBoundingClientRect().top;
+    expect(room).toBeGreaterThanOrEqual(FOCUS_RING_PX);
   });
 
   it.each([PHONE, DESKTOP])('keeps the board where it is at %i px when the plan check arrives', async (width) => {

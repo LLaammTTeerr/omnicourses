@@ -33,10 +33,10 @@ const m = useMessages(PLANNER_MESSAGES);
 .side-panel { position: sticky; top: 16px; display: flex; flex-direction: column; min-width: 0; max-height: calc(100dvh - 32px); padding: 0; overflow: hidden; }
 .side-panel.can-drop { border-color: color-mix(in oklab, var(--ok) 50%, var(--edge)); }
 .side-panel.over { border-color: var(--ok); box-shadow: 0 0 0 2px var(--ok); }
-.side-head { display: flex; align-items: center; gap: 8px; padding: 16px 12px 12px 16px; }
+.side-head { display: flex; align-items: center; gap: 8px; padding: 16px 12px 8px 16px; }
 .side-head h2 { min-width: 0; font-size: var(--fs-lg); }
 .side-head .btn { margin-left: auto; }
-.side-scroll { position: relative; min-height: 0; overflow-y: auto; padding: 0 16px 16px; }
+.side-scroll { position: relative; min-height: 0; overflow-y: auto; padding: 4px 16px 16px; }
 .panel-enter-active { transition: opacity var(--dur-medium) var(--ease-out), transform var(--dur-medium) var(--ease-out); }
 .panel-enter-from { opacity: 0; transform: translateX(16px); }
 @media print {

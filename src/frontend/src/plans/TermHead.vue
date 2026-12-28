@@ -67,7 +67,7 @@ h3 { grid-area: name; min-width: 0; font-size: var(--fs-body); font-weight: 600;
 .icon-label.warn { color: color-mix(in oklab, var(--warn) 72%, var(--ink)); }
 .icon-label .icon { flex: none; }
 .word { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.load { grid-area: load; display: flex; flex-direction: row-reverse; gap: 8px; margin: 0; font-size: var(--fs-sm); color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.load { grid-area: load; display: flex; flex-direction: row-reverse; gap: 8px; margin: 0; font-size: var(--fs-sm); color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .load-bar { grid-area: bar; height: 8px; border-radius: var(--r-pill); background: var(--surface-3); }
 .load-bar > .cap { opacity: var(--meter-opacity, 1); }
 @container board (max-width: 460px) {

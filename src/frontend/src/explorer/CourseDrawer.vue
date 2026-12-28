@@ -199,7 +199,7 @@ function follow(code: string): void {
 <style scoped>
 .course-body { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; min-width: 0; }
 .course-body:focus { outline: none; }
-.facts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; font-size: var(--fs-sm); font-weight: 600; color: var(--ink-2); }
+.facts { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 14px; font-size: var(--fs-sm); font-weight: 600; color: var(--ink-2); }
 .facts .code { font-size: var(--fs-sm); }
 .missing { display: grid; gap: 6px; min-width: 0; }
 .needs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }

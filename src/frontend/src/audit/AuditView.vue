@@ -196,7 +196,7 @@ const warnings = computed(() => {
 .au-conditions li { display: flex; gap: 8px; align-items: baseline; overflow-wrap: anywhere; }
 .au-printed { display: grid; gap: 16px; padding-top: 10px; border-top: 1px solid var(--line); }
 .tick { color: var(--ok); flex: none; }
-.au-groups { gap: 4px; }
+.au-groups { gap: 4px; --row-lead: 14px; }
 .au-block { border-radius: var(--r-sm); box-shadow: inset 0 0 0 1px var(--line); }
 .au-together { scroll-margin-top: 16px; }
 .au-together .row-name { font-size: var(--fs-md); font-weight: 400; color: var(--ink-2); }

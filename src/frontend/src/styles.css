@@ -428,6 +428,7 @@ label:is(.check, .radio, .switch):has(:disabled) { cursor: not-allowed; }
 .figure-row.no-lead > :not(.row-name) { margin-left: 16px; }
 .figure-row.no-bar { --row-bar: 0px; }
 .row-lead { grid-area: lead; }
+.figure-row > .glyph.row-lead + .row-name { margin-left: -6px; }
 .row-name { grid-area: name; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
 .row-bar { grid-area: bar; min-width: 0; }
 .figure { grid-area: figure; display: grid; grid-template-columns: minmax(0, 1fr) 2.6em; align-items: baseline; font-size: var(--fs-md); color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }

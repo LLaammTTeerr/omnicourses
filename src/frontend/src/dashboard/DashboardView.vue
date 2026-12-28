@@ -169,10 +169,10 @@ const gpa = computed<GpaFigure>(() => {
 });
 
 const target = computed(() => extras.value?.targetGraduationTerm ?? null);
-const termFigure = computed<TermFigure | null>(() => {
+const termFigure = computed<TermFigure>(() => {
   const summary = snap.value?.summary;
   if (summary) return { test: 'term-gpa', label: m.value.termGpa, value: average(summary.average), unit: '/10', note: m.value.yearNumber(summary.cumulativeYearLevel) };
-  if (!target.value) return null;
+  if (!target.value) return { test: 'term-gpa-pending', label: m.value.termGpa, value: '–' };
   return {
     test: 'target-graduation',
     label: m.value.targetGraduation,
@@ -298,14 +298,15 @@ onMounted(loadExtras);
 
           <div class="db-aside">
             <section class="card flush" aria-labelledby="db-term-title" data-test="term-card">
-              <div class="card-head">
+              <div class="card-head db-term-head">
                 <h2 id="db-term-title">{{ m.termSection(snap.term, kindOf(snap.term)) }}</h2>
                 <span v-if="!snap.live" class="meta">{{ m.credits(termCredits) }}</span>
                 <span v-else-if="termCredits > 0" class="meta" data-test="credits-in-progress">{{ m.inProgressCredits(termCredits) }}</span>
+                <span v-else class="meta" aria-hidden="true"></span>
               </div>
               <div class="card-rows db-cur" :style="{ '--slots': coursesInLongestTerm }">
-                <RouterLink v-for="(c, i) in snap.courses" :key="`${c.code}-${i}`" class="row" :to="auditTo(c.rowHash)">
-                  <span class="name">{{ c.name }}</span>
+                <RouterLink v-for="(c, i) in snap.courses" :key="`${c.code}-${i}`" class="row" :to="{ name: 'explorer', query: { course: c.code } }">
+                  <span class="name" :title="c.name">{{ c.name }}</span>
                   <span><span :class="['code', 'c', colourClass(c.colour), codeLook(statusOf(c))]">{{ c.code }}</span></span>
                   <CourseOutcome :status="statusOf(c)" :result="c.result" :grade="c.grade" />
                 </RouterLink>
@@ -340,11 +341,13 @@ onMounted(loadExtras);
 .db-top-wait > div { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 12px; }
 .db-aside { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 22px; }
 .db-aside > section { container-type: inline-size; }
+.db-term-head { display: grid; justify-content: start; gap: 2px; }
+.db-term-head .meta { min-height: 1lh; }
 .db-cur { --row: 48px; grid-auto-rows: minmax(48px, auto); align-content: start; min-height: calc(var(--slots) * var(--row) + 12px); }
 .db-cur .row, .db-attn a { display: grid; align-items: center; gap: 12px; padding: 8px var(--row-pad); border-radius: var(--r-sm); text-decoration: none; color: inherit; transition: background-color var(--dur-small) var(--ease-out); }
 .db-cur .row { grid-template-columns: 76px minmax(0, 1fr) 76px; font-size: var(--fs-md); }
 .db-cur .row > :nth-child(2) { order: -1; }
-.db-cur .name { overflow-wrap: anywhere; }
+.db-cur .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .none { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px var(--row-pad); color: var(--ink-2); }
 .db-attn-box { display: grid; gap: 8px; min-width: 0; }
 .attn-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
@@ -366,11 +369,11 @@ onMounted(loadExtras);
 @media screen and (min-width: 1280px) {
   .db-main { grid-template-columns: minmax(0, 1fr) 320px; align-items: start; }
   .db-main > * { grid-column: 1 / -1; }
-  .db-main > .db-aside { grid-area: 2 / 2; grid-template-columns: minmax(0, 1fr); }
-  .db-main > .db-groups-card { grid-area: 2 / 1; }
+  .db-main > .db-aside { grid-area: 2 / 2; grid-template-columns: minmax(0, 1fr); grid-auto-rows: 1fr; align-self: stretch; }
+  .db-main > .db-groups-card { grid-area: 2 / 1; align-self: stretch; }
 }
 @container (max-width: 480px) {
-  .db-cur { --row: 80px; }
+  .db-cur { --row: 60px; }
   .db-cur .row { grid-template-columns: minmax(0, 1fr) 76px; gap: 4px 12px; }
   .db-cur .row > :nth-child(2) { grid-row: 2; order: 0; }
   .db-cur .row > :last-child { grid-area: 1 / 2 / span 2; }

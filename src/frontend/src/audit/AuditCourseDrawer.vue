@@ -23,7 +23,7 @@ const attempts = computed(() => props.audit.terms.flatMap(({ term, attempts: tak
 
 <template>
   <ModalDialog variant="drawer" :open="course !== null" labelledby="au-course-title" :title="course ? courseName(course, locale.lang) : ''" @close="emit('close')">
-    <template v-if="shown" #lead><GroupGlyph :group="shown.colour" /></template>
+    <template v-if="shown" #lead><GroupGlyph class="head-dot" :group="shown.colour" /></template>
     <template v-if="course" #subtitle><span class="code">{{ course.code }}</span></template>
     <div v-if="course" class="detail" data-test="course-detail">
       <dl>
@@ -47,6 +47,7 @@ const attempts = computed(() => props.audit.terms.flatMap(({ term, attempts: tak
 </template>
 
 <style scoped>
+.head-dot { flex: none; margin-top: calc(4px + (var(--fs-xl) * 1.25 - 14px) / 2); }
 .detail { display: grid; gap: 22px; }
 dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px 22px; margin: 0; font-size: var(--fs-md); align-items: center; }
 dt { color: var(--ink-2); }

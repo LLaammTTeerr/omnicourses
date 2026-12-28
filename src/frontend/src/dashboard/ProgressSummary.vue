@@ -69,10 +69,11 @@ const tone = computed(() => ((props.gpa.change?.points ?? 0) > 0 ? 'ok' : 'bad')
 
 <style scoped>
 .db-top { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 28px; align-items: center; }
-.db-stats { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 12px; min-width: 0; align-items: start; }
+.db-stats { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 12px; min-width: 0; align-self: stretch; }
 .db-stats > .db-stat { grid-column: 1; }
 .db-stats > :only-child, .db-stats:not(:has(.db-beside)) > .db-stat:not(.gpa) { grid-column: auto; }
-.db-beside { grid-area: 1 / 2 / span 2; min-width: 0; }
+.db-beside { grid-area: 1 / 2; min-width: 0; }
+.db-stats:has(> .db-stat:not(.gpa)) > .db-beside { grid-row: 1 / span 2; }
 .db-stat :deep(.stat-value) { font-weight: 700; }
 .stat-value small { margin-left: 2px; font-size: var(--fs-md); font-weight: 500; letter-spacing: 0; color: var(--ink-3); }
 .change { display: flex; justify-content: flex-end; min-width: 76px; }
