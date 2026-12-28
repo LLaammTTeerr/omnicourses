@@ -251,14 +251,14 @@ describe('PlanEditorView and StatusStrip in a real browser', () => {
     expect(box(source).right).toBeLessThanOrEqual(box(source.closest('.vfoot')!).right + PIXEL_TOLERANCE);
   });
 
-  it('shows the whole problem of a course on a phone, clear of the move buttons', async () => {
-    const w = await render(PHONE);
-    await expect.poll(() => w.find('[data-test="tile-ZZ102"] .warning-text').exists()).toBe(true);
+  it.each([PHONE, DESKTOP])('shows the whole problem of a course at %i px, clear of the move buttons', async (width) => {
+    const w = await render(width);
+    await expect.poll(() => w.find('[data-test="tile-ZZ102"] [data-state="needs"]').exists()).toBe(true);
     const tile = w.get('[data-test="tile-ZZ102"]');
-    const text = tile.get('.warning-text').element;
+    const text = tile.get('.course-word').element;
     expect(text.scrollWidth).toBeLessThanOrEqual(text.clientWidth);
-    expect(box(tile.get('.ptile-acts').element).bottom).toBeLessThanOrEqual(box(tile.get('.chip').element).top + PIXEL_TOLERANCE);
-    expect(box(tile.get('.course-code').element).right).toBeLessThanOrEqual(box(tile.get('.ptile-acts').element).left);
+    expect(box(text).right).toBeLessThanOrEqual(box(tile.get('.course-controls').element).left + PIXEL_TOLERANCE);
+    expect(box(tile.get('.course-controls').element).right).toBeLessThanOrEqual(box(tile.element).right + PIXEL_TOLERANCE);
   });
 
   it.each([PHONE, DESKTOP])('starts the board in the first screen, and shows every term whole with no sideways scroll, at %i px', async (width) => {
@@ -271,8 +271,7 @@ describe('PlanEditorView and StatusStrip in a real browser', () => {
     for (const term of terms) expect(term.right).toBeLessThanOrEqual(box(board).right + PIXEL_TOLERANCE);
     for (const name of w.findAll<HTMLElement>('.trow .course-name')) expect(name.element.scrollHeight).toBeLessThanOrEqual(name.element.clientHeight + PIXEL_TOLERANCE);
     const [first, second] = terms;
-    if (width === PHONE) expect(second!.top).toBeGreaterThanOrEqual(first!.bottom);
-    else expect(second!.left).toBeGreaterThanOrEqual(first!.right);
+    expect(second!.top).toBeGreaterThanOrEqual(first!.bottom);
   });
 
   it('puts the plan controls of a phone on one row, with the first term and the button for the next one in view', async () => {
@@ -330,11 +329,14 @@ describe('PlanEditorView and StatusStrip in a real browser', () => {
     const long = { ...first!, id: 'zz-long-group', name: longGroup, nameEn: null, courses: [curriculumCourse('ZZ998', 'Môn thử')] };
     const w = await mountEditor(width, { 'GET /programs/APCS/curricula/2024': { ...CURRICULUM, requirementGroups: [...CURRICULUM.requirementGroups, long] } });
     await openPanel(w, 'courses');
-    await expect.poll(() => w.findAll('.pool-chips .chip-name').some((name) => name.text().includes('nhóm học phần thử có tên rất dài'))).toBe(true);
+    await expect.poll(() => w.find('[data-test="pool-group"]').exists()).toBe(true);
+    await userEvent.click(w.get('[data-test="pool-group"]').element);
+    await expect.poll(() => w.findAll('.group-filter [role="option"]').some((option) => option.text().includes('nhóm học phần thử có tên rất dài'))).toBe(true);
     const tray = w.get('[data-test="tray"]').element;
-    for (const chip of w.findAll('.pool-chips .chip')) expect(box(chip.element).right).toBeLessThanOrEqual(box(tray).right);
-    for (let el: Element | null = w.get('.pool-chips').element; el && el !== tray.parentElement; el = el.parentElement) expect(el.scrollWidth, el.className).toBeLessThanOrEqual(el.clientWidth);
-    for (const name of w.findAll('.pool-chips .chip-name')) expect(name.element.scrollWidth).toBeLessThanOrEqual(name.element.clientWidth);
+    for (const option of w.findAll('.group-filter [role="option"]')) expect(box(option.element).right).toBeLessThanOrEqual(box(tray).right);
+    for (const name of w.findAll('.group-filter .filter-label')) expect(name.element.scrollWidth).toBeLessThanOrEqual(name.element.clientWidth);
+    await userEvent.click(w.findAll('.group-filter [role="option"]').find((option) => option.text().includes('nhóm học phần thử'))!.element);
+    for (let el: Element | null = w.get('.group-filter').element; el && el !== tray.parentElement; el = el.parentElement) expect(el.scrollWidth, el.className).toBeLessThanOrEqual(el.clientWidth);
   });
 
   it('has a heading between the page title and the names of the terms', async () => {
@@ -459,7 +461,7 @@ describe('PlansView in a real browser: where focus goes after a plan is deleted 
   it('moves focus to the button that makes a first plan when no plan is left', async () => {
     const w = await renderList([FIRST]);
     await deleteWithKeyboard(w, FIRST.name);
-    await expect.element(page.getByRole('button', { name: 'Tạo lộ trình' })).toHaveFocus();
+    await expect.element(page.getByRole('button', { name: 'Tạo lộ trình trống' })).toHaveFocus();
   });
 
   it('moves focus to the page heading when no plan is left and a new one cannot be made', async () => {

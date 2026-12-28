@@ -102,7 +102,8 @@ sharingTest('a student opts in to sharing transcript-derived checks without shar
   await importTranscript(page);
   await page.goto('/plans');
   await openCourses(page);
-  await page.getByTestId('pool-group-retake').click();
+  await page.getByTestId('pool-group').click();
+  await page.getByRole('option', { name: /^Retake/ }).click();
   await addCourse(page, 'CS251');
   const url = await sharePlan(page);
   await page.getByTestId('share-show-transcript-checks').check();

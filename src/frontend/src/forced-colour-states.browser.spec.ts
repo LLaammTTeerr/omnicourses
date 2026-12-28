@@ -250,7 +250,7 @@ describe.skipIf(!browserForcesColours)('forced-colours states and indicators', (
     await selected(await drawn('.seg > [aria-selected="true"]'), await drawn('.seg > [aria-selected="false"]'));
   });
 
-  it('distinguishes the planner All filter, shows the credit cap and keeps the tile group marker visible', async () => {
+  it('marks the group the planner shows, shows the credit cap and keeps the tile group marker visible', async () => {
     await open(`/plans/${PLAN_ID}`, {
       [`GET /plans/${PLAN_ID}`]: plan([{ term: LOAD.term, placements: [course('ZZ101')] }]),
       [`GET /plans/${PLAN_ID}/issues`]: report({ terms: [LOAD] }),
@@ -259,7 +259,9 @@ describe.skipIf(!browserForcesColours)('forced-colours states and indicators', (
       'GET /users/me/transcript': { rows: [] },
       'GET /users/me/audit': status(409, { code: 'onboarding_required' }),
     });
-    await selected(await drawn('.pool-chips .chip[aria-pressed="true"]'), await drawn('.pool-chips .chip[aria-pressed="false"]'));
+    (await drawn('[data-test="pool-group"]')).click();
+    const [chosen, other] = await Promise.all(['true', 'false'].map((on) => drawn(`.group-filter [role="option"][aria-selected="${on}"]`)));
+    expect(chosen!.querySelectorAll('.icon').length).toBeGreaterThan(other!.querySelectorAll('.icon').length);
     visibleMeter(await drawn('.cap .progress-track'), await drawn('.cap .progress-part'));
     expect(getComputedStyle(await drawn('.cap .progress-target')).backgroundColor).toBe(systemColour('CanvasText'));
 

@@ -1,6 +1,7 @@
 import { computed, ref, shallowRef, type Ref } from 'vue';
 import { reportFailure, useAsyncLoad } from '../async-load.js';
 import { fetchAudit, type DegreeAudit } from '../audit/api.js';
+import { stateOfPlacement, type CourseState } from '../components/course-state.js';
 import { fetchCurriculum, type CurriculumCourse, type RequirementGroup } from '../curriculum/api.js';
 import { courseName, groupColour, localGroupName, orderGroups } from '../curriculum/present.js';
 import type { GroupId } from '../groups.js';
@@ -36,6 +37,7 @@ export interface TileView {
   group: string | null;
   slot: boolean;
   taken: string | null;
+  state: CourseState;
   colour: GroupId | null;
   tip: string;
   classes: string[];
@@ -142,7 +144,7 @@ export function usePlanCourses(plan: Ref<Plan | null>) {
       towardTotal: terms.at(-1)!.cumulativeTowardTotal,
       courses: passed.value
         .filter((c) => passedInTerms.has(c.code))
-        .map((c) => ({ code: c.code, name: courseName(c, locale.lang), colour: colourOf(c.code) })),
+        .map((c) => ({ code: c.code, name: courseName(c, locale.lang), colour: colourOf(c.code), grade: c.grade })),
     };
   });
 
@@ -165,7 +167,7 @@ export type PlanCourses = ReturnType<typeof usePlanCourses>;
 export interface PlanViewSources {
   board: Ref<Board>;
   issues: Ref<AttachedIssues | null>;
-  courses: Pick<PlanCourses, 'catalog' | 'groupNames' | 'gradeOf' | 'inProgressNow'>;
+  courses: Pick<PlanCourses, 'catalog' | 'groupNames' | 'gradeOf' | 'inProgressNow' | 'passedCodes'>;
   moving: Ref<Moving | null>;
   previews: Ref<Map<string, RowPreview>>;
   lifted: Ref<{ key: number; target: number } | null>;
@@ -175,7 +177,7 @@ export interface PlanViewSources {
 export function usePlanView({ board, issues, courses, moving, previews, lifted, dropRow }: PlanViewSources) {
   const locale = useLocale();
   const m = useMessages(PLANNER_MESSAGES);
-  const { catalog, groupNames, gradeOf, inProgressNow } = courses;
+  const { catalog, groupNames, gradeOf, inProgressNow, passedCodes } = courses;
 
   const nameOf = (term: Term) => termName(term, locale.lang);
   const gradeText = (n: number) => n.toLocaleString(LANGUAGES[locale.lang].tag, { maximumFractionDigits: GRADE_DECIMALS });
@@ -252,6 +254,7 @@ export function usePlanView({ board, issues, courses, moving, previews, lifted, 
       name: p.kind === 'slot' ? slotGroupName(p.requirementGroupId) : info ? courseName(info.course, locale.lang) : null,
       group: info ? localGroupName(info.group, locale.lang) : null,
       slot: p.kind === 'slot',
+      state: stateOfPlacement(all, { grade: grade ?? null, failedBefore: grade !== undefined && !passedCodes.value.has(p.courseCode!), vacant: p.kind === 'slot' }),
       taken: grade === undefined ? null : m.value.takenBefore(gradeText(grade)),
       colour,
       tip,
@@ -298,7 +301,7 @@ export function usePlanView({ board, issues, courses, moving, previews, lifted, 
     return { title: view.title, credits: view.credits, colour: view.colour };
   });
 
-  const placeholderIn = (key: string) => (dropRow.value === key && !movingHome(key) ? movingInfo.value : null);
+  const placeholderIn = (key: string) => (hoverKey.value === key && !movingHome(key) ? movingInfo.value : null);
 
   function previewedLoad(key: string, base: PlanTermLoad | null): PlanTermLoad | null {
     const attached = hoverPreview.value?.attached;

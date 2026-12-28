@@ -18,8 +18,6 @@ export function strongest(issues: readonly Pick<PlanIssue, 'kind'>[] | undefined
 
 export const BAR_CODES: ReadonlySet<PlanIssueCode> = new Set(['load_above_maximum', 'load_below_minimum']);
 
-export const onlyBarCodes = (issues: readonly Pick<PlanIssue, 'code'>[]): boolean => issues.every(({ code }) => BAR_CODES.has(code));
-
 export type CapState = 'under' | 'over' | 'ok' | '';
 
 export interface Meter {

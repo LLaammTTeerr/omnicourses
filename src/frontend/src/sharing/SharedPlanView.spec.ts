@@ -163,7 +163,7 @@ describe('SharedPlanView (F9, UC-09 & UC-16, ADR 0010)', () => {
     expect(term.get('[data-test="term-load"]').text()).toContain('8 / 22 tín chỉ');
     expect(term.get('[data-test="term-load"]').text()).toContain('từ 10 đến 22 tín chỉ');
     expect(term.get('[data-test="placement-CS161"]').text()).toContain('Nhập môn lập trình');
-    expect(term.get('[data-test="placement-CS161"]').get('[data-test="tile-warning"]').text()).toContain('Không mở ở học kỳ này');
+    expect(term.get('[data-test="placement-CS161"]').get('[data-state="notOffered"]').text()).toBe('Mở HK2');
     expect(term.get('[data-test="placement-CS161"] .course-code').classes()).not.toContain('g-core');
     expect(term.get('[data-test="placement-slot"]').text()).toContain('Tự chọn Computer Science (C)');
 

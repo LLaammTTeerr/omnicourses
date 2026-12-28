@@ -83,6 +83,7 @@ export function pointerDrag<W>(h: DragHandlers<W>) {
     ghost.classList.add('ghost-tile');
     ghost.classList.remove('dragging-src', 'lifted', 'flash');
     ghost.style.width = `${r.width}px`;
+    ghost.style.height = `${r.height}px`;
     document.body.append(ghost);
     Object.assign(s, { on: true, ghost, dx: s.sx - r.left, dy: s.sy - r.top });
     document.body.classList.add('dragging');

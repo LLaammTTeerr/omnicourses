@@ -34,10 +34,24 @@ export function play(root: ParentNode | null, before: Snapshot, lift?: Lift): vo
   const placed = [...root.querySelectorAll<HTMLElement>('[data-flip]')]
     .filter((el) => typeof el.animate === 'function')
     .map((el) => ({ el, now: el.getBoundingClientRect() }));
-  placed.forEach(({ el, now }) => settle(el, now, before.get(el.dataset.flip!), lift));
+  const travel = new Map(placed.map(({ el, now }) => [el, offsetFrom(before.get(el.dataset.flip!), now)]));
+  placed.forEach(({ el, now }) => settle(el, now, before.has(el.dataset.flip!), beyondParent(el, travel), lift));
 }
 
-function settle(el: HTMLElement, now: DOMRect, was: DOMRect | undefined, lift?: Lift): void {
+interface Offset {
+  dx: number;
+  dy: number;
+}
+
+const offsetFrom = (was: DOMRect | undefined, now: DOMRect): Offset => (was ? { dx: was.left - now.left, dy: was.top - now.top } : { dx: 0, dy: 0 });
+
+function beyondParent(el: HTMLElement, travel: ReadonlyMap<HTMLElement, Offset>): Offset {
+  const own = travel.get(el)!;
+  const parent = travel.get(el.parentElement?.closest<HTMLElement>('[data-flip]') ?? el);
+  return parent && parent !== own ? { dx: own.dx - parent.dx, dy: own.dy - parent.dy } : own;
+}
+
+function settle(el: HTMLElement, now: DOMRect, known: boolean, { dx, dy }: Offset, lift?: Lift): void {
   if (lift && el.dataset.flip === lift.flip) {
     el.animate(
       [
@@ -48,12 +62,10 @@ function settle(el: HTMLElement, now: DOMRect, was: DOMRect | undefined, lift?: 
     );
     return;
   }
-  if (!was) {
+  if (!known) {
     el.animate([{ opacity: 0, transform: 'scale(.92)' }, { opacity: 1, transform: 'none' }], { duration: tokenMs('--dur-small'), easing: tokenEasing('--ease-out') });
     return;
   }
-  const dx = was.left - now.left;
-  const dy = was.top - now.top;
   if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
   el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: tokenMs('--dur-medium'), easing: tokenEasing('--ease-move') });
 }

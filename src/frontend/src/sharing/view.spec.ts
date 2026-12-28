@@ -84,10 +84,10 @@ describe('buildBoard', () => {
     const [row] = buildBoard(plan, 'en', planner);
     expect(row!.load!.atLeast).toBe(true);
     expect(row!.issues.map((i) => i.code)).toEqual(['load_not_checked']);
-    expect(row!.tiles.map((t) => t.issues.map((i) => i.code))).toEqual([['not_offered'], ['placed_twice']]);
+    expect(row!.tiles.map((t) => t.state.kind)).toEqual(['notOffered', 'placedTwice']);
   });
 
-  it('lists violations before flags on a tile and leaves unknowns out', () => {
+  it('shows the violation of a tile first, counts the flag beside it and leaves unknowns out', () => {
     const plan = sharedPlan({
       issues: [
         sharedIssue({ code: 'placed_twice', kind: 'flag', position: 0 }),
@@ -96,12 +96,13 @@ describe('buildBoard', () => {
       ],
     });
     const tile = buildBoard(plan, 'en', planner)[0]!.tiles[0]!;
-    expect(tile.issues.map((i) => i.kind)).toEqual(['violation', 'flag']);
+    expect(tile.state).toMatchObject({ kind: 'notOffered', others: 1 });
+    expect(tile.why!.split('\n')).toHaveLength(2);
   });
 
   it('puts no warning on a tile for an unknown alone', () => {
     const plan = sharedPlan({ issues: [sharedIssue({ code: 'prerequisites_not_recorded', kind: 'unknown', position: 0 })] });
-    expect(buildBoard(plan, 'en', planner)[0]!.tiles[0]!.issues).toEqual([]);
+    expect(buildBoard(plan, 'en', planner)[0]!.tiles[0]!).toMatchObject({ state: { kind: 'planned' }, why: '' });
   });
 
   it('titles a course by its code and names the group of a slot, in the reader language', () => {

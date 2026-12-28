@@ -66,7 +66,6 @@ interface PlannerMessages {
   noCurriculum: string;
   allPlaced: string;
   noMatch: string;
-  passedMark: string;
   addGradeImprovement: (course: string, term: string) => string;
   goTo: string;
   sourceTitle: (citation: string) => string;
@@ -117,7 +116,6 @@ interface PlannerMessages {
   statusLabel: string;
   allGroups: string;
   groupFilter: string;
-  slotNotChosen: string;
   addSlot: (group: string, term: string) => string;
   pastTitle: string;
   pastTerms: (n: number, first: string, last: string) => string;
@@ -168,6 +166,7 @@ interface PlannerMessages {
   noProgram: string;
   programFailed: string;
   generate: string;
+  generateShort: string;
   courseCount: (n: number) => string;
   termCount: (n: number) => string;
   slotCount: (n: number) => string;
@@ -217,7 +216,7 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
     nameRequired: 'Nhập tên, tối đa 100 ký tự.',
     createTitle: 'Tạo lộ trình',
     createBody: (c) => `Theo chương trình ${c}`,
-    create: 'Tạo lộ trình',
+    create: 'Tạo lộ trình trống',
     renameTitle: 'Đổi tên lộ trình',
     save: 'Đổi tên',
     cancel: 'Hủy',
@@ -248,7 +247,6 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
     noCurriculum: 'Chưa có danh sách môn cho chương trình này.',
     allPlaced: 'Đã xếp hết các môn.',
     noMatch: 'Không có môn nào khớp.',
-    passedMark: 'Đã đạt',
     addGradeImprovement: (course, term) => `Học lại ${course} vào ${term}`,
     goTo: 'Đến môn',
     sourceTitle: (c) => `Mở quy chế: ${c}`,
@@ -299,7 +297,6 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
     statusLabel: 'Tình trạng lộ trình',
     allGroups: 'Tất cả',
     groupFilter: 'Lọc theo nhóm',
-    slotNotChosen: 'Chưa chọn môn',
     addSlot: (g, term) => `Giữ chỗ cho ${g} ở ${term}`,
     pastTitle: 'Đã học',
     pastTerms: (n, first, last) => (n === 1 ? first : `${first} đến ${last}`),
@@ -376,6 +373,7 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
     noProgram: 'Chưa chọn chương trình và khóa.',
     programFailed: 'Chưa tải được chương trình và khóa.',
     generate: 'Tạo tự động',
+    generateShort: 'Tự xếp môn',
     courseCount: (n) => `${n} môn`,
     termCount: (n) => `${n} học kỳ`,
     slotCount: (n) => `${n} chỗ tự chọn`,
@@ -430,7 +428,7 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
     nameRequired: 'Enter a name, up to 100 characters.',
     createTitle: 'Create a plan',
     createBody: (c) => `For curriculum ${c}`,
-    create: 'Create plan',
+    create: 'Create empty plan',
     renameTitle: 'Rename plan',
     save: 'Rename',
     cancel: 'Cancel',
@@ -461,7 +459,6 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
     noCurriculum: 'There is no course list for this curriculum yet.',
     allPlaced: 'Every course is placed.',
     noMatch: 'No course matches.',
-    passedMark: 'Passed',
     addGradeImprovement: (course, term) => `Retake ${course} in ${term}`,
     goTo: 'Go to course',
     sourceTitle: (c) => `Open the regulation: ${c}`,
@@ -515,7 +512,6 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
     statusLabel: 'Plan status',
     allGroups: 'All',
     groupFilter: 'Filter by group',
-    slotNotChosen: 'No course chosen',
     addSlot: (g, term) => `Hold a slot for ${g} in ${term}`,
     pastTitle: 'Taken',
     pastTerms: (n, first, last) => (n === 1 ? first : `${first} to ${last}`),
@@ -592,6 +588,7 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
     noProgram: 'No program and cohort chosen.',
     programFailed: 'Your program and cohort did not load.',
     generate: 'Generate a plan',
+    generateShort: 'Generate',
     courseCount: (n) => `${n} ${n === 1 ? 'course' : 'courses'}`,
     termCount: (n) => `${n} ${n === 1 ? 'term' : 'terms'}`,
     slotCount: (n) => `${n} elective ${n === 1 ? 'slot' : 'slots'}`,
