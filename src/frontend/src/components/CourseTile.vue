@@ -150,12 +150,13 @@ const badgeClass = computed(() => (props.group && !props.vacant ? ['c', groupCla
 .course-mini .course-say { font-size: var(--fs-sm); }
 .course-mini.tone-failed { background: color-mix(in oklab, var(--bad) 11%, var(--surface)); border-color: color-mix(in oklab, var(--bad) 40%, var(--edge)); }
 .course-mini.tone-failed .course-say { color: color-mix(in oklab, var(--bad) 80%, var(--ink)); }
-.is-done, .stated.is-done[aria-pressed='true'] { background: var(--acc-bg); color: var(--acc-ink); border-color: transparent; print-color-adjust: exact; }
-.is-done .course-code.c::before { background: var(--acc-ink); }
-.is-done :is(.course-credits, .course-say, .course-grade) { color: inherit; }
-.stated.is-done .course-line { background: transparent; border-top-color: color-mix(in oklab, var(--acc-ink) 30%, transparent); color: inherit; }
-.is-now { --stripe: var(--c, var(--info)); background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--stripe) 22%, var(--surface)) 0 6px, var(--surface) 6px 12px); print-color-adjust: exact; }
-.is-now:not([aria-pressed='true'], .lifted) { border-color: transparent; box-shadow: inset 0 0 0 1.5px var(--stripe); }
+.is-done, .stated.is-done[aria-pressed='true'] { --tint: var(--c, var(--acc)); background: color-mix(in oklab, var(--tint) 13%, var(--surface)); border-color: transparent; box-shadow: none; print-color-adjust: exact; }
+.is-done .course-say { color: color-mix(in oklab, var(--tint) 70%, var(--ink)); }
+.stated.is-done .course-line { background: transparent; border-top-color: transparent; color: var(--ink); }
+.stated.is-done .course-line:has(.course-grade) .course-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.stated.is-done .course-grade { font-size: var(--fs-body); font-weight: 700; }
+.is-now { --stripe: var(--c, var(--info)); background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--stripe) 16%, var(--surface)) 0 6px, color-mix(in srgb, var(--stripe) 4%, var(--surface)) 6px 12px); print-color-adjust: exact; }
+.is-now:not([aria-pressed='true'], .lifted) { border-color: transparent; box-shadow: none; }
 .is-now :is(.course-credits, .course-say) { color: var(--ink); }
 .stated.is-now .course-line { background: transparent; border-top-color: transparent; }
 .is-quiet { background: var(--surface-2); }
@@ -163,7 +164,9 @@ const badgeClass = computed(() => (props.group && !props.vacant ? ['c', groupCla
 .is-locked:not([aria-pressed='true']) { border-style: dashed; border-color: var(--edge-strong); box-shadow: none; }
 .is-locked .course-name { color: var(--ink-2); font-weight: 500; }
 .is-locked .course-code.c::before { opacity: 0.55; }
-.stated.is-locked .course-line { background: transparent; }
+.is-locked { background: transparent; }
+.stated.is-locked .course-line { background: transparent; border-top-color: transparent; }
+.stated.is-quiet .course-line { background: transparent; border-top-color: transparent; }
 .is-locked .course-say { color: var(--ink-2); }
 .is-bad:not([aria-pressed='true']) { border-color: var(--bad); }
 
