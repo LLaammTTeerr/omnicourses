@@ -372,6 +372,8 @@ dd { margin: 4px 0 0; font-weight: 600; overflow-wrap: anywhere; }
 .refresh-failed { margin: 8px 14px; }
 .sessions td { height: 56px; padding-block: 0; }
 .sessions td.r { width: 1%; white-space: nowrap; }
+.last-used time { display: inline-block; }
+.last-used time::first-letter { text-transform: uppercase; }
 .last-used { color: var(--ink-2); white-space: nowrap; }
 #data .card-head { padding-bottom: 18px; }
 

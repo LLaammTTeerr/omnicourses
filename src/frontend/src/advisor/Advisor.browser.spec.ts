@@ -203,6 +203,7 @@ describe('the advisor in a real browser: where focus goes when a control removes
 
 describe('the start of a conversation', () => {
   const MIDDLE_THIRD = [HEIGHT / 3, (HEIGHT * 2) / 3] as const;
+  const PHONE_TOP_BAR_PX = 75;
   const top = (selector: string) => wrapper!.get(selector).element.getBoundingClientRect().top;
 
   async function start(width: number, ask: unknown = hung) {
@@ -220,6 +221,12 @@ describe('the start of a conversation', () => {
     expect(top('.entry')).toBeGreaterThan(MIDDLE_THIRD[0]);
     expect(top('.entry')).toBeLessThan(MIDDLE_THIRD[1]);
     expect(top('.examples') - wrapper!.get('.composer').element.getBoundingClientRect().bottom).toBeLessThan(PAGE_PADDING);
+  });
+
+  it('shows every example above the tab bar on a phone', async () => {
+    const TAB_BAR_PX = 98;
+    await start(412);
+    expect(wrapper!.get('.examples').element.getBoundingClientRect().bottom + PHONE_TOP_BAR_PX).toBeLessThanOrEqual(HEIGHT - TAB_BAR_PX);
   });
 
   it.each(WIDTHS)('glides the box from the middle to the bottom on the first question, starting where it was, at %i px', async (width) => {

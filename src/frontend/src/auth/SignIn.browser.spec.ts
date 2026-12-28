@@ -72,7 +72,7 @@ const heading = (name: string) => page.getByRole('heading', { level: 1, name });
 const formLook = () => {
   const form = document.querySelector('form')!;
   const label = getComputedStyle(form.querySelector('.field > label')!);
-  return { gap: getComputedStyle(form).rowGap, labelWeight: label.fontWeight, labelSize: label.fontSize, headingTop: document.querySelector('h1')!.getBoundingClientRect().top };
+  return { gap: getComputedStyle(form).rowGap, labelWeight: label.fontWeight, labelSize: label.fontSize, headToForm: form.getBoundingClientRect().top - document.querySelector('.auth-other')!.getBoundingClientRect().bottom };
 };
 
 describe('signing in (UC-01)', () => {

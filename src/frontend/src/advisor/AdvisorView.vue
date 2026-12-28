@@ -543,6 +543,7 @@ const courseAskedAbout = (question: string): string | undefined => COURSE_CODE.e
   .new-label, .history-label { display: none; }
   .new-short { display: inline; }
   .page-head .btn { min-height: var(--tap-height); }
+  .opening { min-height: calc((100dvh - var(--above) - var(--head-height)) * 0.1); }
   .opening h2 { font-size: var(--fs-xl); }
   .examples { grid-template-columns: minmax(0, 1fr); }
 }
