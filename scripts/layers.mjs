@@ -180,6 +180,7 @@ export const frontendFeatureEdges = [
   'landing -> dashboard',
   'landing -> plans',
   'notifications -> calendar',
+  'onboarding -> auth',
   'onboarding -> curriculum',
   'plans -> audit',
   'plans -> curriculum',

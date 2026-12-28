@@ -166,6 +166,37 @@ describe('signing in (UC-01)', () => {
     });
   });
 
+  it.each([[1280, 800], [1920, 1080]])('keeps the form and a wordless picture side by side at %i px, the picture hidden from screen readers', async (width, height) => {
+    await page.viewport(width, height);
+    await open('/sign-in', {});
+    await expect.element(heading(AUTH_MESSAGES.vi.signIn)).toBeVisible();
+    const form = document.querySelector('.entry-form')!.getBoundingClientRect();
+    const picture = document.querySelector('.entry-art')!;
+    expect(form.right).toBe(picture.getBoundingClientRect().left);
+    expect(picture.getBoundingClientRect().height).toBe(height);
+    expect(picture.getAttribute('aria-hidden')).toBe('true');
+    expect(picture.textContent!.trim()).toBe('');
+    await page.viewport(1280, 800);
+  });
+
+  it('puts the form first on a phone and the picture under it, with no sideways scroll', async () => {
+    await page.viewport(360, 740);
+    await open('/sign-in', {});
+    await expect.element(heading(AUTH_MESSAGES.vi.signIn)).toBeVisible();
+    const submit = document.querySelector('form button[type="submit"]')!.getBoundingClientRect();
+    expect(document.querySelector('.entry-art')!.getBoundingClientRect().top).toBeGreaterThan(submit.bottom);
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(360);
+    await page.viewport(1280, 800);
+  });
+
+  it('plays the entrance of the picture once, so it stands still from sign-in to sign-up', async () => {
+    const router = await open('/sign-in', {});
+    await expect.element(heading(AUTH_MESSAGES.vi.signIn)).toBeVisible();
+    await router.push('/sign-up');
+    await expect.element(heading(AUTH_MESSAGES.vi.signUp)).toBeVisible();
+    expect(document.querySelector('.entry-squares')!.classList.contains('enters')).toBe(false);
+  });
+
   it('lines the consent error up with the text of the consent', async () => {
     await open('/sign-up', {});
     await page.getByRole('button', { name: AUTH_MESSAGES.vi.signUp }).click();

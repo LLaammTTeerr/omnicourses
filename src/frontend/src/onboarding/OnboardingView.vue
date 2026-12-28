@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
+import EntryFrame from '../auth/EntryFrame.vue';
 import { afterSignIn } from '../auth/redirect.js';
 import { useAuth } from '../auth/store.js';
 import LoadSwap from '../components/LoadSwap.vue';
@@ -10,11 +11,7 @@ import { runThenFocus } from '../focus.js';
 import { useMessages } from '../locale.js';
 import { shake } from '../motion.js';
 import { usePageTitle } from '../page-title.js';
-import BrandLink from '../shell/BrandLink.vue';
 import Icon from '../shell/Icon.vue';
-import LangButton from '../shell/LangButton.vue';
-import { CONTENT_ID } from '../shell/skip.js';
-import ThemeButton from '../shell/ThemeButton.vue';
 import { useToast } from '../shell/toast.js';
 import { creditsProblem, resumeStep, STEPS, useAnswerForm, type AnswerField, type Step } from './answers.js';
 import GoalFields from './GoalFields.vue';
@@ -125,17 +122,9 @@ usePageTitle(() => m.value.title);
 </script>
 
 <template>
-  <div class="wizard">
-    <div class="wizard-top">
-      <BrandLink :to="{ name: 'home' }" />
-      <div class="wizard-tools">
-        <ThemeButton icon-only class="btn sm ghost icon-only" />
-        <LangButton short class="btn sm ghost" />
-        <RouterLink class="btn sm ghost" :to="{ name: 'home' }" data-test="later">{{ m.later }}</RouterLink>
-      </div>
-    </div>
-
-    <div :id="CONTENT_ID" ref="content" class="wizard-body card" tabindex="-1">
+  <EntryFrame>
+    <template #tools><RouterLink class="btn sm ghost" :to="{ name: 'home' }" data-test="later">{{ m.later }}</RouterLink></template>
+    <div ref="content" class="wizard-body" tabindex="-1">
       <h1 v-if="status !== 'loaded'" class="sr-only">{{ m.title }}</h1>
       <LoadSwap :status="status" :failed-text="m.loadFailed" @retry="retry">
         <template #skeleton>
@@ -158,7 +147,7 @@ usePageTitle(() => m.value.title);
 
           <div class="steps">
             <Transition name="swap">
-              <div :key="step" :class="['step-panel', travel, ]">
+              <div :key="step" :class="['step-panel', travel]">
                 <h1 id="question" ref="heading" tabindex="-1">{{ m.headings[step] }}</h1>
 
                 <template v-if="step === 'program'">
@@ -229,14 +218,10 @@ usePageTitle(() => m.value.title);
         </form>
       </LoadSwap>
     </div>
-  </div>
+  </EntryFrame>
 </template>
 
 <style scoped>
-.wizard { min-height: 100vh; display: grid; align-content: start; padding: 16px 16px 48px; }
-.wizard-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: min(860px, 100%); margin: 0 auto; }
-.wizard-tools { display: flex; gap: 8px; align-items: center; }
-.wizard-body { width: min(560px, 100%); margin: clamp(22px, 6vh, 48px) auto 0; }
 .wizard-body:focus { outline: none; }
 .wizard-step { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 16px; min-height: 420px; }
 .progress { display: flex; align-items: center; gap: 12px; font-size: var(--fs-sm); font-weight: 600; color: var(--ink-2); white-space: nowrap; }
@@ -273,9 +258,6 @@ label.opt { align-items: center; gap: 12px; font-size: var(--fs-body); }
 .wizard-nav .next { margin-left: auto; min-width: 120px; }
 @media (max-width: 620px) {
   .wizard-step { min-height: 440px; }
-}
-@media (max-width: 420px) {
-  .wizard-top :deep(.brand .name) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 @media (forced-colors: active) {
   .opt:has(input:checked) { forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; }
