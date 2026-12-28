@@ -48,7 +48,6 @@ const retry = runThenFocus(reload, heading);
 usePageTitle(() => am.value.dashboardTitle);
 
 const NOTIFICATIONS_SHOWN = 10;
-const VISIT = 'dashboard';
 const LANGUAGE_CONDITION = 'foreign_language_standard';
 const CHECKED_ELSEWHERE = /^(group|combined):|^total_credits$/;
 
@@ -267,7 +266,6 @@ onMounted(loadExtras);
             :term="termFigure"
             :selected="lastGraded"
             :focus="focus"
-            :once="VISIT"
             @focus="focus = $event"
             @open="router.push(auditTo($event.hash))"
             @pick="selected = $event"

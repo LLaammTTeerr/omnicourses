@@ -7,7 +7,7 @@ import { useCountUp } from '../motion.js';
 import { colourClass, DONUT, segments, type Row, type RowState, type SegmentKind } from './dashboard.js';
 import { DASHBOARD_MESSAGES } from './messages.js';
 
-const props = defineProps<{ rows: readonly RowState[]; passed: number; total: number | null; remaining: number | null; focus?: string | null; once?: string | undefined }>();
+const props = defineProps<{ rows: readonly RowState[]; passed: number; total: number | null; remaining: number | null; focus?: string | null }>();
 const emit = defineEmits<{ focus: [key: string | null]; open: [row: Row] }>();
 
 const ARC_CLASS: Record<SegmentKind, string> = { d: 'solid', c: 'cur', left: 'air' };
@@ -19,7 +19,7 @@ const TIP_EDGE = 8;
 const id = useId();
 const locale = useLocale();
 const m = useMessages(DASHBOARD_MESSAGES);
-const sweep = useCountUp(1, { once: props.once && `${props.once}-ring` });
+const sweep = useCountUp(1);
 
 const arcs = computed(() => segments(props.rows, props.total));
 const still = computed(() => arcs.value.filter((arc) => arc.kind === 'left'));
@@ -81,7 +81,7 @@ onBeforeUnmount(() => clearTimeout(leaving));
       </g>
     </svg>
     <div class="db-center">
-      <b data-test="credits-toward-total"><CountUp :value="passed" :once="once && `${once}-credits`" /></b>
+      <b data-test="credits-toward-total"><CountUp :value="passed" /></b>
       <span>{{ m.ofCredits(total) }}</span>
       <span v-if="remaining !== null" class="left" data-test="credits-remaining">{{ m.creditsLeft(remaining) }}</span>
     </div>

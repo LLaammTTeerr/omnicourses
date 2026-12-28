@@ -135,7 +135,7 @@ Motion has a job: it explains an action, joins two states, softens a sudden chan
 - **Hover** styles sit inside `@media (hover: hover)`.
 - **Things grow from their trigger.** A menu or popover sets `transform-origin` to its trigger and enters from `scale(0.95)`. Nothing enters from `scale(0)`.
 - **Vue transitions** (global, in `styles.css`): `pop` (menu), `modal`, `drawer`, `swap` (skeleton to content, with a 2px blur), `swap-blur` (one short label for another in the same place: the old one blurs and shrinks away while the new one sharpens), `list` (first load only, 40ms stagger, 8 items at most), `toast`. Two more are not Vue transitions: `page` (route change, with a 4px blur; the sidebar stays still) is a view transition that `shell/page-change.ts` runs, and `.collapse` with `.open` (a group opening, by `grid-template-rows`) is a class.
-- **Once.** A summary number counts up once per session (`CountUp` with `once`), then follows its value at once. A bar or ring fills once. Numbers in rows stand still.
+- **Each visit.** A summary number counts up each time its screen opens (`CountUp`), then follows its value at once. A bar or ring fills each time its screen opens. Numbers in rows stand still.
 - **Errors shake, they do not shift.** `shake()` on the form, once, on submit.
 - **Drag.** A lifted card scales to 1.03 with `--shadow-lg`, follows the pointer with no lag, and settles with the spring.
 - Animate `transform`, `opacity` and a short `filter` only. Never `transition: all`. Never a raw duration: use the tokens.

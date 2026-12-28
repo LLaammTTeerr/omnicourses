@@ -41,7 +41,6 @@ const menu = computed(() =>
 );
 const title = computed(() => menu.value.find((entry) => entry.name === screen.value)?.text);
 
-const VISIT = 'home';
 const OPEN_GROUP = 'elec';
 const OPENS_AT = 0.27;
 const TO_GROUP = { from: 0.17, to: 0.27 };
@@ -131,7 +130,7 @@ const NO_PLANS = new Map<string, string>();
       <div ref="stage" class="screens">
         <div :class="['screen', 'fades', { on: screen === 'dashboard' }]" :style="{ '--fade': `${Math.min(pageScroll, TOP_FADE_PX)}px` }">
           <div ref="dashboard" class="scroller" :style="{ transform: `translate3d(0, ${-pageScroll}px, 0)` }">
-            <ProgressSummary :rows="rows" :passed="EARNED" :total="TOTAL" :remaining="TOTAL - EARNED" :gpa="gpa" :term="graduation" :selected="NOW - 1" :once="VISIT" />
+            <ProgressSummary :rows="rows" :passed="EARNED" :total="TOTAL" :remaining="TOTAL - EARNED" :gpa="gpa" :term="graduation" :selected="NOW - 1" />
             <RequirementGroups :rows="rows" :open="opened" :kind-of="mainTerm" :planner-to="PLANNER" />
             <TermStrip :terms="termStrip(locale.lang)" :selected="NOW" :group-names="groupNames(locale.lang)" :kind-of="mainTerm" :planner-to="PLANNER" />
           </div>

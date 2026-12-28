@@ -7,7 +7,6 @@ const LONG_ENOUGH_MS = 1000;
 const HALFWAY_MS = 100;
 
 beforeEach(() => {
-  sessionStorage.clear();
   vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance'] });
 });
 afterEach(() => {
@@ -36,11 +35,12 @@ it('shows a later value at once, also in the middle of the count', async () => {
   expect(shown(w)).toBe('52');
 });
 
-it('counts a figure with a name once in a session', async () => {
-  const first = render({ once: 'zz-credits' });
-  expect(shown(first)).toBe('0');
-  expect(shown(render({ once: 'zz-credits' }))).toBe('48');
-  expect(shown(render({ once: 'zz-other' }))).toBe('0');
+it('counts again each time it comes on screen', async () => {
+  const first = render();
+  await vi.advanceTimersByTimeAsync(LONG_ENOUGH_MS);
+  expect(shown(first)).toBe('48');
+  first.unmount();
+  expect(shown(render())).toBe('0');
 });
 
 it('does not count for a reader who asked for less motion', () => {

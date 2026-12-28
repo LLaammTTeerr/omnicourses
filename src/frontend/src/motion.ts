@@ -1,5 +1,4 @@
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, toValue, watch, type ComputedRef, type MaybeRefOrGetter, type Ref } from 'vue';
-import { readStored, writeStored } from './browser-storage.js';
 
 const SHAKE_CLASS = 'shake';
 
@@ -52,24 +51,20 @@ export function useOptimistic<T>(serverValue: () => T): Optimistic<T> {
 }
 
 const COUNT_UP_MS = 800;
-const COUNTED_KEY = 'oc-counted:';
 const easeOut = (progress: number): number => 1 - (1 - progress) ** 5;
 
 export interface CountUpOptions {
   duration?: number | undefined;
-  once?: string | undefined;
 }
 
-export function useCountUp(target: MaybeRefOrGetter<number | null>, { duration = COUNT_UP_MS, once }: CountUpOptions = {}): Readonly<Ref<number>> {
-  const storedAs = once && COUNTED_KEY + once;
-  const still = prefersReducedMotion() || Boolean(storedAs && readStored(storedAs, 'sessionStorage'));
+export function useCountUp(target: MaybeRefOrGetter<number | null>, { duration = COUNT_UP_MS }: CountUpOptions = {}): Readonly<Ref<number>> {
+  const still = prefersReducedMotion();
   const shown = ref(still ? (toValue(target) ?? 0) : 0);
   let started = still;
   let frame = 0;
 
   function count(to: number): void {
     started = true;
-    if (storedAs) writeStored(storedAs, '1', 'sessionStorage');
     const from = performance.now();
     const step = (now: number): void => {
       const progress = Math.min(1, Math.max(0, now - from) / duration);

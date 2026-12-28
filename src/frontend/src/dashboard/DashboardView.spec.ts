@@ -648,8 +648,7 @@ describe('DashboardView (F3, UC-03)', () => {
     expect(text(w, 'target-graduation')).toBe('Mục tiêu tốt nghiệpHK2 2028–29');
   });
 
-  it('counts up once per visit, not again on the next opening', async () => {
-    sessionStorage.clear();
+  it('counts up again on every opening', async () => {
     const drawn = (w: VueWrapper) => w.get('[data-test="credits-toward-total"] .counting').attributes();
     const first = await render();
     expect(drawn(first.w)).toMatchObject({ 'data-shown': '0', 'data-settled': '8' });
@@ -657,7 +656,7 @@ describe('DashboardView (F3, UC-03)', () => {
     wrapper = undefined;
     vi.restoreAllMocks();
     const again = await render();
-    expect(drawn(again.w)).toMatchObject({ 'data-shown': '8', 'data-settled': '8' });
+    expect(drawn(again.w)).toMatchObject({ 'data-shown': '0', 'data-settled': '8' });
   });
 
   it('switches to English', async () => {

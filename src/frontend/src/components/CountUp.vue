@@ -2,8 +2,8 @@
 import { computed } from 'vue';
 import { useCountUp } from '../motion.js';
 
-const props = defineProps<{ value: number; format?: ((value: number) => string) | undefined; once?: string | undefined }>();
-const counting = useCountUp(() => props.value, { once: props.once });
+const props = defineProps<{ value: number; format?: ((value: number) => string) | undefined }>();
+const counting = useCountUp(() => props.value);
 const worded = (value: number): string => (props.format ? props.format(value) : String(Math.round(value)));
 const settled = computed(() => worded(props.value));
 </script>
