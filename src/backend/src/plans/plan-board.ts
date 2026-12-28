@@ -5,6 +5,9 @@ import type { PlanPlacement } from './plan-placement.entity.js';
 export const MAX_BOARD_TERMS = 30;
 export const MAX_TERM_PLACEMENTS = 30;
 export const MAX_BOARD_PLACEMENTS = 300;
+export const MAX_SLOT_CREDITS = 30;
+
+export type PlacementRow = Omit<PlanPlacement, 'id' | 'plan' | 'user' | 'requirementGroup'>;
 
 export function boardProblems(terms: readonly BoardTerm[]): string[] {
   const problems: string[] = [];
@@ -35,7 +38,7 @@ export function withPlacement(terms: readonly BoardTerm[], placement: Placement,
 export const groupIdsOf = (terms: readonly BoardTerm[]): string[] =>
   terms.flatMap((t) => t.placements.flatMap((p) => (p.kind === 'slot' && p.requirementGroupId !== null ? [p.requirementGroupId] : [])));
 
-export function toRows(planId: string, userId: string, terms: readonly BoardTerm[]): Partial<PlanPlacement>[] {
+export function toRows(planId: string, userId: string, terms: readonly BoardTerm[]): PlacementRow[] {
   return terms.flatMap(({ term, placements }) =>
     placements.map((placement, position) => ({
       planId,
