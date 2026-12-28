@@ -2,6 +2,9 @@
 import { computed, ref } from 'vue';
 import { RouterLink } from 'vue-router';
 import { useAsyncLoad } from '../async-load.js';
+import { fetchAudit } from '../audit/api.js';
+import CourseOutcome from '../audit/CourseOutcome.vue';
+import { readyAudit } from '../audit/present.js';
 import LoadSwap from '../components/LoadSwap.vue';
 import ModalDialog from '../components/ModalDialog.vue';
 import Skeleton from '../components/Skeleton.vue';
@@ -38,6 +41,16 @@ const detail = useAsyncLoad(
   async () => (props.course ? fetchCourse(props.course.code) : null),
   () => props.course?.code,
   { oldData: 'dropped with its key' },
+);
+const gradedCode = computed(() => {
+  const state = props.standing?.transcriptStatus;
+  return state === 'passed' || state === 'failed' ? (props.course?.code ?? null) : null;
+});
+const audit = useAsyncLoad('the course grade', async () => (gradedCode.value ? fetchAudit() : null), gradedCode);
+const record = computed(() =>
+  readyAudit(audit.data.value)
+    ?.groups.flatMap((item) => item.courses)
+    .find((item) => item.code === gradedCode.value && item.status === props.standing?.transcriptStatus && item.grade !== null),
 );
 const memberships = computed(() => (detail.data.value?.memberships ?? []).filter((membership) => membership.curriculumCode === props.curriculumCode));
 
@@ -93,7 +106,8 @@ function follow(code: string): void {
       <div class="facts">
         <span :class="['code', group ? ['c', groupClass(group)] : '']">{{ course.code }}</span>
         <span>{{ m.credits(course.credits) }}</span>
-        <StandingChip v-if="standing?.transcriptStatus" :standing="standing.transcriptStatus" data-test="transcript-note" />
+        <StandingChip v-if="standing?.transcriptStatus" :standing="standing.transcriptStatus" :aria-hidden="record ? 'true' : undefined" data-test="transcript-note" />
+        <CourseOutcome v-if="record" :status="record.status" :result="record.result" :grade="record.grade" data-test="course-grade" />
         <StandingChip v-if="standing?.readiness === 'available'" standing="available" data-test="readiness-note" />
       </div>
       <div v-if="standing?.readiness === 'locked'" class="callout warn" data-test="readiness-note">

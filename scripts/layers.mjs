@@ -177,6 +177,7 @@ export const frontendFeatureEdges = [
   'dashboard -> notifications',
   'dashboard -> onboarding',
   'dashboard -> plans',
+  'explorer -> audit',
   'explorer -> curriculum',
   'explorer -> onboarding',
   'guides -> plans',
