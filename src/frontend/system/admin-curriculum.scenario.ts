@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { makeAdmin } from './admin-journeys.ts';
 import { expect, test } from './fixtures.ts';
-import { csvHeader, signUpAndOnboard } from './journeys.ts';
+import { closeSheet, csvHeader, signUpAndOnboard } from './journeys.ts';
 
 const CURRICULUM = '/admin/curriculum';
 
@@ -123,6 +123,7 @@ test('a program administrator previews a CSV course link and removes it after co
   await page.getByRole('radio', { name: 'Elective' }).check();
   await page.getByTestId('dialog-save').click();
   await expect(page.getByRole('button', { name: `Open now: the group ${group}` })).toHaveAttribute('aria-expanded', 'true');
+  await closeSheet(page);
   await page.getByRole('link', { name: 'Import from CSV' }).click();
   const header = await csvHeader(page);
   await page.getByTestId('import-file').setInputFiles({
