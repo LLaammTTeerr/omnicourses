@@ -2,7 +2,7 @@ import { ApiProperty, IntersectionType, OmitType } from '@nestjs/swagger';
 import { IsInt, IsNotEmpty, IsString, Min } from 'class-validator';
 import { MAX_INTEGER, NAME_MAX_LENGTH } from '../common/column-limits.js';
 import { PatchType } from '../common/patch-type.js';
-import { ifPresent, MaxCodePoints, NullableTextField, RequiredTextField, StorableInteger, WholeNumberFieldFromZero } from '../common/field-validators.js';
+import { fieldsOf, ifPresent, MaxCodePoints, NullableTextField, RequiredTextField, StorableInteger, WholeNumberFieldFromZero } from '../common/field-validators.js';
 
 const CONFIRM_IMPACT_MAX_LENGTH = 128;
 
@@ -38,7 +38,7 @@ export class CreateCourseDto {
   projectPeriods?: number | null;
 }
 
-export const COURSE_FIELDS = ['nameVi', 'nameEn', 'credits', 'theoryPeriods', 'labPeriods', 'exercisePeriods', 'projectPeriods'] as const;
+export const COURSE_FIELDS = fieldsOf<Omit<CreateCourseDto, 'code'>>({ nameVi: true, nameEn: true, credits: true, theoryPeriods: true, labPeriods: true, exercisePeriods: true, projectPeriods: true });
 export type CourseField = (typeof COURSE_FIELDS)[number];
 
 class ConfirmImpactDto {

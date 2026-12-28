@@ -28,7 +28,7 @@ const m = useMessages(ONBOARDING_MESSAGES);
 const step = ref<Step>('program');
 const position = computed(() => STEPS.indexOf(step.value));
 const travel = ref<'forward' | 'back'>('forward');
-const { status, reload, program, cohort, goal, choices, cohorts, programName, saving, saveFailed, apiErrors, goalErrors, otherErrors, save } = useAnswerForm((answers) => {
+const { status, reload, program, cohort, goal, choices, cohorts, programName, saving, saveFailed, finishedElsewhere, apiErrors, goalErrors, otherErrors, save } = useAnswerForm((answers) => {
   step.value = resumeStep(answers);
 });
 const offered = computed(() => choices.value.filter((choice) => choice.offered));
@@ -84,6 +84,8 @@ const retry = runThenFocus(reload, content);
 async function show(next: Step): Promise<void> {
   travel.value = STEPS.indexOf(next) < position.value ? 'back' : 'forward';
   step.value = next;
+  notListed.value = false;
+  yearNotListed.value = false;
   missing.value = null;
   await nextTick();
   heading.value?.focus();
@@ -93,6 +95,10 @@ function refuse(unanswered: 'program' | 'cohort'): void {
   missing.value = unanswered;
   shake(form.value);
   form.value?.querySelector<HTMLElement>('input[type="radio"]')?.focus();
+}
+
+async function leave(): Promise<void> {
+  await router.replace(afterSignIn(route.query.redirect));
 }
 
 async function onNext(): Promise<void> {
@@ -107,10 +113,10 @@ async function onNext(): Promise<void> {
     return;
   }
   const last = position.value === STEPS.length - 1;
-  if (!(await save(last))) return showRejected();
+  if (!(await save(last))) return finishedElsewhere.value ? leave() : showRejected();
   if (!last) return show(STEPS[position.value + 1]!);
   toast.show(m.value.finished);
-  await router.replace(afterSignIn(route.query.redirect));
+  await leave();
 }
 
 const STEP_OF: Record<AnswerField, Step> = { program: 'program', cohort: 'cohort', finished: 'program', targetGraduationTerm: 'graduation', creditsPerTerm: 'load', internshipTerm: 'graduation' };
@@ -208,7 +214,7 @@ usePageTitle(() => m.value.title);
 
           <div class="form-msg">
             <StatusRegion>
-              <p v-if="deadEnd" class="callout info small" data-test="not-listed"><Icon name="info" size="sm" /><span data-test="program-note">{{ deadEnd }}</span></p>
+              <p v-if="deadEnd" class="callout info small" data-test="not-listed"><Icon name="info" size="sm" /><span><span data-test="program-note">{{ deadEnd }}</span> <button v-if="position > 0" class="link" type="button" data-test="sign-out" @click="signOut">{{ m.signOut }}</button></span></p>
             </StatusRegion>
             <p v-if="missing" id="missing" class="callout bad small" role="alert"><Icon name="alert" size="sm" /><span>{{ missing === 'program' ? m.pickProgram : m.pickCohort }}</span></p>
             <div v-else-if="otherErrors.length && !deadEnd" class="callout bad small" role="alert" data-test="rejected">
@@ -272,7 +278,7 @@ label.opt { align-items: center; gap: 12px; font-size: var(--fs-body); }
 .wizard-nav { display: flex; justify-content: space-between; gap: 12px; }
 .wizard-nav .next { margin-left: auto; min-width: 120px; }
 @media (max-width: 620px) {
-  .wizard-step { min-height: 440px; }
+  .wizard-step { min-height: 448px; }
 }
 @media (max-width: 420px) {
   .wizard-top :deep(.brand .name) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

@@ -733,7 +733,7 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .g-none { --c: var(--ink-3); --c-soft: var(--surface-2); --on: #fff; }
-.db-who { display: flex; flex-wrap: wrap; gap: 0 8px; }
+.db-who { display: flex; flex-wrap: wrap; gap: 0 8px; overflow-wrap: anywhere; }
 .db-who > span + span::before { content: '· ' / ''; color: var(--ink-3); }
 @media (min-width: 961px) {
   .db-who .person { display: none; }

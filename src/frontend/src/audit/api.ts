@@ -1,8 +1,9 @@
+import type { TranscriptRowsDto } from '../api-contract.generated.js';
 import { statusOf, type HttpError } from '../api.js';
 import { requestAsUser } from '../auth/store.js';
 import type { RequirementGroupKind, TrainingType } from '../curriculum/api.js';
 import type { Term } from '../terms.js';
-import type { TranscriptResult } from '../transcript/api.js';
+import type { TranscriptResult, TranscriptRow } from '../transcript/api.js';
 
 export const COURSE_STATUSES = ['passed', 'in_progress', 'failed', 'not_taken', 'counted_in_other_group'] as const;
 export type CourseStatus = (typeof COURSE_STATUSES)[number];
@@ -243,3 +244,5 @@ export async function fetchAudit(): Promise<AuditOutcome> {
     throw e;
   }
 }
+
+export const previewAudit = (rows: TranscriptRow[]) => requestAsUser<DegreeAudit>('POST', '/users/me/audit/preview', { body: { rows } satisfies TranscriptRowsDto });

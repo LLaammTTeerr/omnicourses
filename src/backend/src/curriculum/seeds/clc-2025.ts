@@ -11,8 +11,7 @@ import {
   ALL_SPECIALISATIONS,
   clc2025Seed,
   freeElectiveNote,
-  graduationNote,
-  graduationOptions,
+  graduation,
   overflowNote,
 } from './clc-2025-shared.js';
 import type { CurriculumSeed } from './seed-types.js';
@@ -32,8 +31,7 @@ const clc2025Mmt: CurriculumSeed = clc2025Seed({
   tn: {
     page: 25,
     credits_pages: [25],
-    note: graduationNote(['CSC11111', 'CSC11112', 'CSC11119', 'CSC15010']),
-    options: graduationOptions(['CSC11111', 'CSC11112', 'CSC11119', 'CSC15010']),
+    ...graduation(['CSC11111', 'CSC11112', 'CSC11119', 'CSC15010']),
   },
   groups: clc2025MmtGroups,
 });
@@ -51,8 +49,7 @@ const clc2025Httt: CurriculumSeed = clc2025Seed({
   tn: {
     page: 26,
     credits_pages: [26],
-    note: graduationNote(['CSC12107', 'CSC12108', 'CSC12111']),
-    options: graduationOptions(['CSC12107', 'CSC12108', 'CSC12111']),
+    ...graduation(['CSC12107', 'CSC12108', 'CSC12111']),
   },
   groups: clc2025HtttGroups,
 });
@@ -70,8 +67,7 @@ const clc2025Ktpm: CurriculumSeed = clc2025Seed({
   tn: {
     page: 26,
     credits_pages: [26],
-    note: graduationNote(['CSC13114', 'CSC13115', 'CSC13116', 'CSC13118']),
-    options: graduationOptions(['CSC13114', 'CSC13115', 'CSC13116', 'CSC13118']),
+    ...graduation(['CSC13114', 'CSC13115', 'CSC13116', 'CSC13118']),
   },
   groups: clc2025KtpmGroups,
 });
@@ -89,8 +85,7 @@ const clc2025Khmt: CurriculumSeed = clc2025Seed({
   tn: {
     page: 27,
     credits_pages: [27],
-    note: graduationNote(['CSC14114', 'CSC14115', 'CSC14116', 'CSC16107', 'CSC18105']),
-    options: graduationOptions(['CSC14114', 'CSC14115', 'CSC14116', 'CSC16107', 'CSC18105']),
+    ...graduation(['CSC14114', 'CSC14115', 'CSC14116', 'CSC16107', 'CSC18105']),
   },
   groups: clc2025KhmtGroups,
 });
@@ -137,8 +132,7 @@ const clc2025Tgmt: CurriculumSeed = clc2025Seed({
   tn: {
     page: 28,
     credits_pages: [28],
-    note: graduationNote(['CSC16110', 'CSC16111', 'CSC16112']),
-    options: graduationOptions(['CSC16110', 'CSC16111', 'CSC16112']),
+    ...graduation(['CSC16110', 'CSC16111', 'CSC16112']),
   },
   groups: clc2025TgmtGroups,
 });
@@ -183,8 +177,7 @@ const clc2025Khdl: CurriculumSeed = clc2025Seed({
   tn: {
     page: 28,
     credits_pages: [29],
-    note: graduationNote(['CSC14115', 'CSC14116', 'CSC17107']),
-    options: graduationOptions(['CSC14115', 'CSC14116', 'CSC17107']),
+    ...graduation(['CSC14115', 'CSC14116', 'CSC17107']),
   },
   groups: clc2025KhdlGroups,
   known_discrepancies: [

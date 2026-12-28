@@ -1,3 +1,4 @@
+import { byField, type HttpError } from '../api.js';
 import type { Lang } from '../locale.js';
 import { ACCOUNT_LOCK_MINUTES, DELETION_GRACE_DAYS, DISPLAY_NAME_MAX_LENGTH, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from './api.js';
 
@@ -105,3 +106,5 @@ export const AUTH_MESSAGES: Record<Lang, AuthMessages> = {
 };
 
 export const looksLikeEmail = (email: string): boolean => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+
+export const refusedEmail = (error: unknown): boolean => byField((error as HttpError).details, ['email']).fields.email !== undefined;
