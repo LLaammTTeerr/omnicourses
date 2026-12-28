@@ -46,11 +46,14 @@
   --fs-2xl: 24px;
   --fs-3xl: 30px;
   --fs-hero: 40px;
+  --fs-caption: 50px;
+  --fs-display: 68px;
 
   --dur-press: 120ms;
   --dur-small: 240ms;
   --dur-medium: 360ms;
   --dur-large: 520ms;
+  --dur-scene: 800ms;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in: cubic-bezier(0.3, 0, 0.8, 0.15);
   --ease-move: cubic-bezier(0.2, 0, 0, 1);

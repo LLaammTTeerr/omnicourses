@@ -8,6 +8,7 @@ import { composed } from '../common/field-validators.js';
 import { Clock } from '../config/clock.js';
 import { databasePassword, sessionTtlDays } from '../config/env.js';
 import { DAY_MS, MINUTE_MS, SECOND_MS } from '../config/time.js';
+import { OnboardingService } from '../onboarding/onboarding.service.js';
 import { isWaitingForDeletion, lockAccountRow, ROW_LOCK } from '../users/account-state.js';
 import { UserDto } from '../users/user.dto.js';
 import { User } from '../users/user.entity.js';
@@ -55,6 +56,7 @@ export class AuthService {
     @InjectRepository(Session) private readonly sessions: Repository<Session>,
     private readonly accountLockout: AccountLockout,
     private readonly users: UsersService,
+    private readonly onboarding: OnboardingService,
     private readonly clock: Clock,
   ) {}
 
@@ -129,9 +131,10 @@ export class AuthService {
     const presentedPrevious = session.previousTokenHash === hashToken(bearerToken(authorization) ?? '');
     const rotation = presentedPrevious ? {} : { previousTokenHash: session.tokenHash, rotatedAt: now };
     const unchangedSinceRead = { id: session.id, tokenHash: session.tokenHash, revokedAt: IsNull() };
+    const onboarding = await this.onboarding.answersFor(session.user.id);
     const result = await this.sessions.update(unchangedSinceRead, { tokenHash: hashToken(token), expiresAt, ...rotation });
     if (!result.affected) throw signInRequired();
-    return { token, expiresAt, user: UserDto.from(session.user), accountRestored: false };
+    return { token, expiresAt, user: UserDto.from(session.user), accountRestored: false, onboarding };
   }
 
   async signOut(session: Session): Promise<void> {
@@ -193,6 +196,7 @@ export class AuthService {
   private async issue(user: User, userAgent?: string, now = this.clock.now()): Promise<Omit<AuthResultDto, 'accountRestored'>> {
     const token = newToken();
     const expiresAt = sessionExpiry(now, this.sessionLifetimeDays);
+    const onboarding = await this.onboarding.answersFor(user.id);
     await this.sessions.manager.transaction(async (tx) => {
       if (!(await lockAccountRow(tx, user.id, ROW_LOCK.keyShare, { activeOnly: true }))) throw invalidCredentials();
       const sessions = tx.getRepository(Session);
@@ -207,7 +211,7 @@ export class AuthService {
         }),
       );
     });
-    return { token, expiresAt, user: UserDto.from(user) };
+    return { token, expiresAt, user: UserDto.from(user), onboarding };
   }
 }
 

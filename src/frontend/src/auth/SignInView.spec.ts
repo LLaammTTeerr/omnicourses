@@ -57,6 +57,33 @@ describe('SignInView (F1, issue #13)', () => {
     expect(router.currentRoute.value.fullPath).toBe('/settings');
   });
 
+  it('starts loading the page that opens after sign-in once the email is typed, and loads it only that once', async () => {
+    mockApi({ 'POST /auth/sign-in': () => Response.json(authResult()) });
+    const { w, router } = await render('/sign-in?redirect=/zz-next');
+    const load = vi.fn(async () => ({ render: () => null }));
+    router.addRoute({ path: '/zz-next', meta: { auth: 'required', onboarding: 'optional' }, component: load });
+
+    await w.get('#sign-in-email').setValue('zz-student@');
+    expect(load).not.toHaveBeenCalled();
+    await w.get('#sign-in-email').setValue('zz-student@example.com');
+    expect(load).toHaveBeenCalledTimes(1);
+
+    await fill(w, 'zz-other@example.com', 'zz-password-1');
+    expect(router.currentRoute.value.fullPath).toBe('/zz-next');
+    expect(load).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves the form as it is when that page cannot be loaded ahead of the sign-in', async () => {
+    mockApi({});
+    const { w, router } = await render('/sign-in?redirect=/zz-next');
+    router.addRoute({ path: '/zz-next', meta: { auth: 'required', onboarding: 'optional' }, component: () => Promise.reject(new Error('Failed to fetch dynamically imported module')) });
+
+    await w.get('#sign-in-email').setValue('zz-student@example.com');
+    await flushPromises();
+    expect(router.currentRoute.value.fullPath).toBe('/sign-in?redirect=/zz-next');
+    expect(w.find('[role="alert"]').exists()).toBe(false);
+  });
+
   it.each([true, false])('records a restoration notice only for a sign-in that cancelled deletion: %s', async (accountRestored) => {
     mockApi({ 'POST /auth/sign-in': () => Response.json(authResult({ accountRestored })) });
     const { w } = await render();

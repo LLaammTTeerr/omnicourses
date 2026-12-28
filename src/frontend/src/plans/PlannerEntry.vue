@@ -35,7 +35,7 @@ async function open(): Promise<void> {
       await router.replace({ name: 'plan', params: { id: pick.id } });
       return;
     }
-    const answers = await onboarding.load().catch(() => null);
+    const answers = await onboarding.load({ confirmed: true }).catch(() => null);
     if (!isNewest()) return;
     if (!answers?.program || !answers.cohort) {
       await router.replace({ name: 'plan-list' });

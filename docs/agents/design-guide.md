@@ -19,7 +19,7 @@ Every value below is a token in `src/frontend/src/styles.css`. `design-scale.spe
 
 **Radius.** `--r-xs` 6px (code badge, small glyph) · `--r-sm` 10px (button, input, menu item) · `--r` 14px (card, callout, menu) · `--r-lg` 20px (dialog, drawer, large panel) · `--r-pill` (chip, meter, avatar). A child's radius is never larger than its parent's.
 
-**Type.** `--fs-xs` 12 · `--fs-sm` 13 · `--fs-md` 14 · `--fs-body` 15 · `--fs-lg` 17 · `--fs-xl` 20 · `--fs-2xl` 24 · `--fs-3xl` 30 · `--fs-hero` 40. Weights 400, 500, 600 and 700 only. A parent is never smaller than its children. Digits are tabular everywhere: Be Vietnam Pro has no `tnum` feature, so `fonts.css` loads equal-width digits cut from it (`assets/fonts/make-tabular-digits.py`).
+**Type.** `--fs-xs` 12 · `--fs-sm` 13 · `--fs-md` 14 · `--fs-body` 15 · `--fs-lg` 17 · `--fs-xl` 20 · `--fs-2xl` 24 · `--fs-3xl` 30 · `--fs-hero` 40. The public home page alone also uses `--fs-caption` 50 and `--fs-display` 68. Weights 400, 500, 600 and 700 only. A parent is never smaller than its children. Digits are tabular everywhere: Be Vietnam Pro has no `tnum` feature, so `fonts.css` loads equal-width digits cut from it (`assets/fonts/make-tabular-digits.py`).
 
 **Space.** 4, 8, 12, 16, 22, 32, 48. Cards pad 18 by 22.
 
@@ -33,6 +33,7 @@ Every value below is a token in `src/frontend/src/styles.css`. `design-scale.spe
 | `--dur-small` | 240ms | Hover out, menu, tooltip, chip, a dialog leaving |
 | `--dur-medium` | 360ms | Dialog, page change, collapsible group, list |
 | `--dur-large` | 520ms | Side drawer, sidebar, a bar or ring filling |
+| `--dur-scene` | 800ms | A scene of the public home page arriving |
 | `--ease-out` | `cubic-bezier(0.22, 1, 0.36, 1)` | Entering |
 | `--ease-in` | `cubic-bezier(0.3, 0, 0.8, 0.15)` | Leaving |
 | `--ease-move` | `cubic-bezier(0.2, 0, 0, 1)` | Moving on screen |

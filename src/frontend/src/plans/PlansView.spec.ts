@@ -68,6 +68,35 @@ describe('PlansView (F5, UC-05 A6)', () => {
     expect(w.get('dialog[open] h2').text()).toBe('Tạo lộ trình');
   });
 
+  it('offers a new plan on the cohort the API knows, not on the copy a reload starts from', async () => {
+    const { w } = await render({ 'GET /users/me/onboarding': onboarding({ cohort: 2025 }) }, { reloaded: true });
+    await w.get('[data-test="new-plan"]').trigger('click');
+    await flushPromises();
+    expect(w.get('dialog[open]').text()).toContain('APCS 2025');
+  });
+
+  it('offers no new plan while the API has yet to confirm the cohort a reload starts from', async () => {
+    const { w } = await render({ 'GET /users/me/onboarding': hung }, { reloaded: true });
+    expect(w.get('[data-test="new-plan"]').attributes('disabled')).toBeDefined();
+  });
+
+  it('offers no new plan on the copy a reload starts from when the API could not confirm it, until a retry does', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    let down = true;
+    const { w } = await render(
+      { 'GET /users/me/onboarding': () => (down ? new Response(null, { status: 500 }) : Response.json(onboarding({ cohort: 2025 }))) },
+      { reloaded: true },
+    );
+    expect(w.get('[data-test="program-failed"]').text()).toContain('Chưa tải được chương trình và khóa.');
+    expect(w.get('[data-test="new-plan"]').attributes('disabled')).toBeDefined();
+    down = false;
+    await w.get('[data-test="program-failed"] button').trigger('click');
+    await flushPromises();
+    await w.get('[data-test="new-plan"]').trigger('click');
+    await flushPromises();
+    expect(w.get('dialog[open]').text()).toContain('APCS 2025');
+  });
+
   it('creates a plan on the student’s program and cohort, then opens it', async () => {
     const created = plan([], { id: OTHER_ID, name: 'Tốt nghiệp thử' });
     let body: unknown;

@@ -204,7 +204,15 @@ describe('text spaced as wide as WCAG 2.2 SC 1.4.12 lets a reader set it', () =>
     await expect.poll(() => all('.pub-head .end .btn.primary').length).toBe(1);
     await document.fonts.ready;
 
-    for (const control of all('.pub-head .end > :is(a, button)')) expectWhole(control, control);
+    const shown = all('.pub-head > .menu-button, .pub-head .end > a').filter((control) => control.checkVisibility());
+    expect(shown.map((control) => control.className)).toEqual([expect.stringContaining('menu-button'), expect.stringContaining('sign-in')]);
+    const name = document.querySelector('.pub-head .brand .name')!;
+    for (const control of [...shown, name]) expectWhole(control, control);
+    expect.soft(overlaps(textBox(name), shown[1]!.getBoundingClientRect()), 'OmniCourse runs under the buttons beside it').toBe(false);
+
+    document.querySelector<HTMLButtonElement>('.pub-head .menu-button')!.click();
+    await expect.poll(() => document.querySelector('#public-menu')!.checkVisibility({ visibilityProperty: true })).toBe(true);
+    for (const row of all('#public-menu :is(a, .menu-row)')) expectWhole(row, row);
     expectNoSidewaysScroll();
   });
 
@@ -252,7 +260,7 @@ describe('text spaced as wide as WCAG 2.2 SC 1.4.12 lets a reader set it', () =>
     const tile = '[data-test="tile-ZZ414"]';
     const label = () => document.querySelector(`${tile} [data-test="tile-group"]`);
     const taken = () => document.querySelector(`${tile} [data-test="tile-taken"]`);
-    await expect.poll(() => label()?.textContent).toBe('Electives');
+    await expect.poll(() => label()?.textContent).toBe('Tự chọn Computer Science (C)');
     await expect.poll(() => taken()?.textContent).toContain('4');
     const card = document.querySelector(tile)!;
     expectWhole(label()!, card);
@@ -319,6 +327,7 @@ describe('text spaced as wide as WCAG 2.2 SC 1.4.12 lets a reader set it', () =>
     await open({ path: '/advisor', lang: 'vi', width: PHONE_WIDTH, routes: { ...STUDENT_ROUTES, 'GET /advisor/consent': CONSENTED } });
     await page.getByRole('textbox', { name: ADVISOR_MESSAGES.vi.questionLabel, exact: true }).fill('Câu hỏi thử');
     await page.getByRole('button', { name: ADVISOR_MESSAGES.vi.newConversation, exact: true }).click();
+    await page.getByRole('button', { name: ADVISOR_MESSAGES.vi.conversations, exact: true }).click();
     const conversation = page.getByRole('button', { name: ADVISOR_MESSAGES.vi.conversationNumber(1), exact: true });
     await expect.element(conversation).toBeVisible();
     await document.fonts.ready;
@@ -326,8 +335,10 @@ describe('text spaced as wide as WCAG 2.2 SC 1.4.12 lets a reader set it', () =>
   });
 
   it('fits the Vietnamese Plan check heading on a phone', async () => {
-    localStorage.setItem('oc-planner-rail', 'check');
     await open({ path: `/plans/${PLAN_ID}`, lang: 'vi', width: PHONE_WIDTH, routes: { ...STUDENT_ROUTES, ...PLAN_CURRICULUM } });
+    const toggle = () => document.querySelector<HTMLButtonElement>('[data-test="issues-toggle"]');
+    await expect.poll(toggle).not.toBeNull();
+    toggle()!.click();
     const heading = page.getByRole('heading', { name: PLANNER_MESSAGES.vi.issuesTitle, exact: true });
     await expect.element(heading).toBeVisible();
     await document.fonts.ready;

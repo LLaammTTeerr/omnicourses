@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { focusDialogOpener, runThenFocus } from '../focus.js';
 import { useRouter } from 'vue-router';
 import { codePoints, failureKind, statusOf } from '../api.js';
@@ -94,8 +94,21 @@ function openDeletionDialog(button: HTMLButtonElement): void {
   deleting.value = true;
 }
 
-const studentId = ref(auth.user?.studentId ?? '');
-const className = ref(auth.user?.className ?? '');
+const studentId = ref('');
+const className = ref('');
+function fillProfile(): void {
+  studentId.value = auth.user?.studentId ?? '';
+  className.value = auth.user?.className ?? '';
+}
+fillProfile();
+const stopFillingProfile = watch(
+  () => auth.unconfirmed,
+  (unconfirmed) => {
+    if (unconfirmed) return;
+    fillProfile();
+    stopFillingProfile();
+  },
+);
 const profileChecked = ref(false);
 const profileSaving = ref(false);
 const profileFailed = ref(false);
@@ -103,7 +116,7 @@ const profileForm = ref<HTMLFormElement | null>(null);
 const studentIdInvalid = computed(() => profileChecked.value && studentId.value.trim() !== '' && !STUDENT_ID_PATTERN.test(studentId.value.trim()));
 const classNameTooLong = computed(() => profileChecked.value && codePoints(className.value.trim()) > CLASS_NAME_MAX_LENGTH);
 async function saveProfile(): Promise<void> {
-  profileChecked.value = true;
+  profileChecked.value = !auth.unconfirmed;
   if (profileSaving.value) return;
   if (studentIdInvalid.value || classNameTooLong.value) {
     shake(profileForm.value);
@@ -112,6 +125,11 @@ async function saveProfile(): Promise<void> {
   profileSaving.value = true;
   profileFailed.value = false;
   try {
+    if (auth.unconfirmed) {
+      profileFailed.value = (await auth.renew()) !== null;
+      if (profileFailed.value) shake(profileForm.value);
+      return;
+    }
     const saved = await updateProfile({ studentId: studentId.value.trim() || null, className: className.value.trim() || null });
     auth.setUser(saved);
     studentId.value = saved.studentId ?? '';
@@ -186,6 +204,7 @@ usePageTitle(() => m.value.title);
               <input
                 id="student-id"
                 v-model="studentId"
+                :readonly="auth.unconfirmed"
                 class="input"
                 type="text"
                 inputmode="numeric"
@@ -201,6 +220,7 @@ usePageTitle(() => m.value.title);
               <input
                 id="class-name"
                 v-model="className"
+                :readonly="auth.unconfirmed"
                 class="input"
                 type="text"
                 autocomplete="off"
@@ -340,6 +360,7 @@ usePageTitle(() => m.value.title);
 dt { font-size: var(--fs-sm); color: var(--ink-3); }
 dd { margin: 4px 0 0; font-weight: 600; overflow-wrap: anywhere; }
 .profile-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 22px; padding: 16px 22px; border-top: 1px solid var(--line); }
+.profile-form .input[readonly] { font-size: inherit; }
 .profile-foot { grid-column: 1 / -1; }
 
 .srow { display: flex; justify-content: space-between; align-items: center; gap: 12px 22px; padding: 16px 22px; border-top: 1px solid var(--line); flex-wrap: wrap; }

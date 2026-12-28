@@ -4,7 +4,6 @@ import { page, userEvent } from 'vitest/browser';
 import { API_URL } from '../api.js';
 import { useLocale } from '../locale.js';
 import { degreeAudit } from '../audit/testing/fixtures.js';
-import { NOT_STARTED } from '../onboarding/api.js';
 import type { Theme } from '../shell/theme.js';
 import '../styles.css';
 import { axeFindings } from '../testing/axe.js';
@@ -52,7 +51,6 @@ async function render(change: number, audit = auditWithChange(change), drawn = '
     'GET /plans': { plans: [] },
     'GET /notifications': { notifications: [], nextBefore: null },
     'GET /academic-calendar': { events: [] },
-    'GET /users/me/onboarding': NOT_STARTED,
   };
   const fetchSpy = mockApi(routes);
   const app = await setup('/dashboard');

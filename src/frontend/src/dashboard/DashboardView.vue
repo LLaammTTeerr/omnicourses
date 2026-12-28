@@ -13,7 +13,8 @@ import { formatDate, LANGUAGES, useLocale, useMessages } from '../locale.js';
 import { fetchNotifications, type Notification } from '../notifications/api.js';
 import { prefersReducedMotion } from '../motion.js';
 import { NOTIFICATION_MESSAGES } from '../notifications/messages.js';
-import { fetchOnboarding, type Onboarding } from '../onboarding/api.js';
+import type { Onboarding } from '../onboarding/api.js';
+import { useOnboarding } from '../onboarding/store.js';
 import { usePageTitle } from '../page-title.js';
 import { fetchPlan, fetchPlanIssues, fetchPlans, type Plan, type PlanIssues } from '../plans/api.js';
 import { readLastPlan } from '../plans/last-plan.js';
@@ -74,14 +75,24 @@ const settled = async <T,>(p: Promise<T>): Promise<T | null> => {
   }
 };
 
-async function loadPlan(): Promise<{ plan: Plan | null; issues: PlanIssues | null }> {
+interface PlanWithIssues {
+  plan: Plan | null;
+  issues: PlanIssues | null;
+}
+
+async function planWithIssues(id: string): Promise<PlanWithIssues> {
+  const [plan, issues] = await Promise.all([settled(fetchPlan(id)), settled(fetchPlanIssues(id))]);
+  return { plan, issues };
+}
+
+async function loadPlan(): Promise<PlanWithIssues> {
+  const last = readLastPlan();
+  const askedAhead = last ? planWithIssues(last) : null;
   const list = await settled(fetchPlans());
   const plans = list?.plans ?? [];
-  const last = readLastPlan();
   const chosen = plans.find((p) => p.id === last) ?? [...plans].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
   if (!chosen) return { plan: null, issues: null };
-  const [plan, issues] = await Promise.all([settled(fetchPlan(chosen.id)), settled(fetchPlanIssues(chosen.id))]);
-  return { plan, issues };
+  return askedAhead && chosen.id === last ? askedAhead : planWithIssues(chosen.id);
 }
 
 async function loadExtras(): Promise<void> {
@@ -89,7 +100,7 @@ async function loadExtras(): Promise<void> {
     loadPlan(),
     settled(fetchNotifications(NOTIFICATIONS_SHOWN)),
     settled(fetchAcademicCalendar()),
-    settled(fetchOnboarding()),
+    settled(useOnboarding().load()),
   ]);
   extras.value = {
     ...planned,

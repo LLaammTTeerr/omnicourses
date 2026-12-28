@@ -25,7 +25,7 @@ interface RetryCase {
   signedIn?: boolean;
   notOnboarded?: boolean;
   failures?: number;
-  stored?: Record<string, string>;
+  opener?: string;
 }
 
 const CASES: RetryCase[] = [
@@ -55,7 +55,8 @@ const CASES: RetryCase[] = [
     failing: 'GET /programs/APCS/curricula/2024',
     routes: { [PLAN]: plan(), [`${PLAN}/issues`]: report(), ...PLAN_ROUTES },
     retry: '[data-test="tray"] [role="alert"] button',
-    target: '#tray-title',
+    target: '.tray-tools',
+    opener: '[data-test="courses-toggle"]',
   },
   {
     screen: 'the checks of a plan',
@@ -63,8 +64,8 @@ const CASES: RetryCase[] = [
     failing: `${PLAN}/issues`,
     routes: { [PLAN]: plan(), 'GET /programs/APCS/curricula/2024': hung, ...PLAN_ROUTES },
     retry: '[data-test="issues-failed"] button',
-    target: '#issues-title',
-    stored: { 'oc-planner-rail': 'check' },
+    target: '.side-body',
+    opener: '[data-test="issues-toggle"]',
   },
   {
     screen: 'the check strip of a plan',
@@ -83,12 +84,15 @@ beforeEach(() => {
 });
 
 describe('Try again after a failed load, in a real browser: where focus goes once the failure notice is gone (APG dialog pattern, note 2)', () => {
-  it.each(CASES)('moves focus from Try again on $screen to $target', async ({ path, failing, routes, retry, target, signedIn = true, notOnboarded = false, failures, stored = {} }) => {
+  it.each(CASES)('moves focus from Try again on $screen to $target', async ({ path, failing, routes, retry, target, signedIn = true, notOnboarded = false, failures, opener }) => {
     localStorage.clear();
-    for (const [key, value] of Object.entries(stored)) localStorage.setItem(key, value);
     mockApi({ [failing]: failingFirst(failures), ...routes });
     const app = await setup(path, { signedIn, ...(notOnboarded ? { onboarded: null } : {}) });
     mount(RouterView, { attachTo: document.body, global: { plugins: [app.pinia, app.router] } });
+    if (opener) {
+      await expect.poll(() => document.querySelector(opener)).not.toBeNull();
+      document.querySelector<HTMLButtonElement>(opener)!.click();
+    }
     await expect.poll(() => document.querySelector(retry)).not.toBeNull();
     const button = document.querySelector(retry)!;
     await pressEnterOn(button);

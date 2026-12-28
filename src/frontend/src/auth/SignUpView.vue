@@ -6,6 +6,7 @@ import ExternalLink from '../components/ExternalLink.vue';
 import PasswordField from '../components/PasswordField.vue';
 import { useMessages } from '../locale.js';
 import { shake } from '../motion.js';
+import { loadPageCodeOnceLikely } from '../page-code.js';
 import { usePageTitle } from '../page-title.js';
 import Icon from '../shell/Icon.vue';
 import { DISPLAY_NAME_MAX_LENGTH, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from './api.js';
@@ -31,6 +32,12 @@ const refused = ref<Field[]>([]);
 const failure = ref<Failure | null>(null);
 const busy = ref(false);
 const form = ref<HTMLFormElement | null>(null);
+
+loadPageCodeOnceLikely(
+  () => looksLikeEmail(answers.email),
+  router,
+  () => ({ name: 'onboarding' }),
+);
 
 function displayNameProblem(): string | undefined {
   const name = answers.displayName.trim();

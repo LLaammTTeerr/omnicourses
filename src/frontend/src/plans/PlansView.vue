@@ -34,10 +34,10 @@ const { status, reload } = useAsyncLoad('the plans', async () => {
   plans.value = (await fetchPlans()).plans;
 });
 
-const answers = useAsyncLoad('the onboarding answers', () => onboarding.load());
+const answers = useAsyncLoad('the onboarding answers', () => onboarding.load({ confirmed: true }));
 const program = computed(() => {
-  const answers = onboarding.answers;
-  return answers?.program && answers.cohort ? { code: answers.program, cohort: answers.cohort } : null;
+  const saved = answers.status.value === 'loaded' ? onboarding.answers : null;
+  return saved?.program && saved.cohort ? { code: saved.program, cohort: saved.cohort } : null;
 });
 
 const startsHere = computed(() => status.value === 'loaded' && plans.value.length === 0 && program.value !== null);

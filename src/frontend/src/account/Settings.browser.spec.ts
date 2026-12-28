@@ -3,6 +3,7 @@ import { afterEach, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import App from '../App.vue';
 import { NO_GRANTS } from '../admin/testing/fixtures.js';
+import { useAuth } from '../auth/store.js';
 import { session } from '../auth/testing/fixtures.js';
 import '../styles.css';
 import { mockApi } from '../testing/fetch.js';
@@ -57,6 +58,16 @@ it('keeps the Settings user ID visible above the phone tabs on forward Tab', asy
   expect(input.selectionEnd).toBe(input.value.length);
   const hit = input.getBoundingClientRect();
   expect(document.elementFromPoint(hit.left + hit.width / 2, hit.top + hit.height / 2)).toBe(input);
+});
+
+it('keeps the profile text the same size while its fields wait for the token exchange', async () => {
+  const { w } = await mountSettings();
+  const field = w.get('[data-test="class-name"]').element;
+  const size = () => getComputedStyle(field).fontSize;
+  const whenEditable = size();
+  useAuth().unconfirmed = true;
+  await expect.poll(() => field.hasAttribute('readonly')).toBe(true);
+  expect(size()).toBe(whenEditable);
 });
 
 it('restores focus to Delete account without scrolling or deleting when dismissed after pointer or keyboard open', async () => {

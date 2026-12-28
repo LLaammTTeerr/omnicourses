@@ -2,8 +2,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-const LANDING_PAGE_FILES = ['views/HomeView.vue', 'shell/PublicHeader.vue', 'shell/PublicFooter.vue'];
-
 const RULES = {
   radius: 'a border-radius outside the scale',
   fontSize: 'a font size outside the scale',
@@ -55,7 +53,7 @@ function cssOf(file: string, text: string): string {
 function sourcesNow(): Source[] {
   return readdirSync(here, { recursive: true, encoding: 'utf8' })
     .map((file) => file.replaceAll('\\', '/'))
-    .filter((file) => /\.(?:css|vue)$/.test(file) && file !== FONT_FACE_FILE && !LANDING_PAGE_FILES.includes(file))
+    .filter((file) => /\.(?:css|vue)$/.test(file) && file !== FONT_FACE_FILE)
     .map((file) => {
       const text = readFileSync(new URL(file, here), 'utf8');
       return { file, text, css: cssOf(file, text) };

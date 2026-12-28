@@ -5,6 +5,7 @@ import { failureKind } from '../api.js';
 import PasswordField from '../components/PasswordField.vue';
 import { useMessages } from '../locale.js';
 import { shake } from '../motion.js';
+import { loadPageCodeOnceLikely } from '../page-code.js';
 import { usePageTitle } from '../page-title.js';
 import { isAccountLocked } from './api.js';
 import AuthField from './AuthField.vue';
@@ -51,6 +52,12 @@ function failureOf(error: unknown): Failure {
   console.error('Signing in failed:', error);
   return 'unreachable';
 }
+
+loadPageCodeOnceLikely(
+  () => looksLikeEmail(email.value),
+  router,
+  () => afterSignIn(route.query.redirect),
+);
 
 async function submit(): Promise<void> {
   if (busy.value) return;

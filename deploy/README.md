@@ -142,6 +142,8 @@ curl -fsS http://127.0.0.1:3101/api/health
 
 ## By hand
 
+A manual production run deploys the head of `main` without looking at CI, and a pull request runs unit tests only. Run it only when CI has passed on that commit (`gh run list --workflow ci.yml --branch main --limit 3`); if that CI run was cancelled, run `gh workflow run ci.yml --ref main` first and wait for it.
+
 ```bash
 gh workflow run deploy.yml --ref main -f environment=production            # redeploy production
 gh workflow run deploy.yml --ref staging -f environment=staging            # redeploy staging
