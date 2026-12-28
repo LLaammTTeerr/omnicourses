@@ -1,9 +1,10 @@
 import type { CourseReadiness, RequirementGroupKind, TranscriptCourseStatus } from '../curriculum/api.js';
 import type { Lang } from '../locale.js';
+import type { StatusFilter } from './filters.js';
 
 interface ExplorerMessages {
   title: string;
-  summary: (courses: number, credits: number | null) => string;
+  summary: (credits: number | null) => string;
   program: string;
   cohort: string;
   cohortOption: (year: number) => string;
@@ -11,7 +12,6 @@ interface ExplorerMessages {
   listTab: string;
   graphTab: string;
   graphHint: string;
-  graphPrompt: string;
   graphScrollHint: string;
   graphCoverage: (unknown: number, total: number) => string;
   graphNoRecords: string;
@@ -23,12 +23,17 @@ interface ExplorerMessages {
   search: string;
   searchPlaceholder: string;
   filter: string;
-  all: string;
-  count: (courses: number, passed: number) => string;
+  status: string;
+  anyStatus: string;
+  statusFilters: Record<StatusFilter, string>;
+  kind: string;
+  anyKind: string;
+  courses: (n: number) => string;
+  passedUnit: string;
+  passedOf: (passed: number, courses: number) => string;
   countInSchoolText: (courses: number) => string;
   kinds: Record<RequirementGroupKind, string>;
   creditRule: (kind: RequirementGroupKind, total: number | null, min: number | null) => string | null;
-  officialRule: string;
   credits: (n: number) => string;
   standings: Record<TranscriptCourseStatus | CourseReadiness, string>;
   needsFirst: string;
@@ -57,7 +62,7 @@ interface ExplorerMessages {
 export const EXPLORER_MESSAGES: Record<Lang, ExplorerMessages> = {
   vi: {
     title: 'Chương trình đào tạo',
-    summary: (courses, credits) => `${courses} môn` + (credits === null ? '' : ` · ${credits} tín chỉ để tốt nghiệp`),
+    summary: (credits) => (credits === null ? '' : `${credits} tín chỉ để tốt nghiệp`),
     program: 'Chương trình',
     cohort: 'Khóa',
     cohortOption: (year) => `Khóa ${year}`,
@@ -65,7 +70,6 @@ export const EXPLORER_MESSAGES: Record<Lang, ExplorerMessages> = {
     listTab: 'Danh sách',
     graphTab: 'Sơ đồ tiên quyết',
     graphHint: 'Mũi tên đi từ môn cần học trước đến môn học được sau đó.',
-    graphPrompt: 'Chọn một môn để xem cần học gì trước.',
     graphScrollHint: 'Cuộn để xem thêm.',
     graphCoverage: (unknown, total) => `${unknown} trên ${total} môn chưa có dữ liệu tiên quyết.`,
     graphNoRecords: 'Chưa có dữ liệu tiên quyết cho chương trình này.',
@@ -77,15 +81,20 @@ export const EXPLORER_MESSAGES: Record<Lang, ExplorerMessages> = {
     search: 'Tìm môn',
     searchPlaceholder: 'Mã hoặc tên môn',
     filter: 'Lọc theo nhóm',
-    all: 'Tất cả',
-    count: (courses, passed) => `${courses} môn` + (passed === 0 ? '' : ` · ${passed} đã đạt`),
+    status: 'Trạng thái',
+    anyStatus: 'Mọi trạng thái',
+    statusFilters: { notPassed: 'Chưa hoàn thành', available: 'Đủ tiên quyết', inProgress: 'Đang học', failed: 'Chưa đạt', passed: 'Đã đạt' },
+    kind: 'Loại nhóm',
+    anyKind: 'Mọi loại',
+    courses: (n) => `${n} môn`,
+    passedUnit: 'đã đạt',
+    passedOf: (passed, courses) => `${passed} trên ${courses} môn đã đạt`,
     countInSchoolText: (courses) => `${courses} học phần`,
     kinds: { compulsory: 'Bắt buộc', elective: 'Tự chọn' },
     creditRule: (kind, total, min) => {
       if (kind === 'compulsory') return total === null ? null : `${total} tín chỉ`;
       return min === null ? null : `tối thiểu ${min} tín chỉ`;
     },
-    officialRule: 'Quy định',
     credits: (n) => `${n} tín chỉ`,
     standings: { passed: 'Đã đạt', in_progress: 'Đang học', failed: 'Chưa đạt', available: 'Đủ tiên quyết', locked: 'Chưa đủ tiên quyết' },
     needsFirst: 'Cần đạt trước:',
@@ -112,7 +121,7 @@ export const EXPLORER_MESSAGES: Record<Lang, ExplorerMessages> = {
   },
   en: {
     title: 'Curriculum',
-    summary: (courses, credits) => `${courses} courses` + (credits === null ? '' : ` · ${credits} credits to graduate`),
+    summary: (credits) => (credits === null ? '' : `${credits} credits to graduate`),
     program: 'Program',
     cohort: 'Cohort',
     cohortOption: (year) => `Cohort ${year}`,
@@ -120,7 +129,6 @@ export const EXPLORER_MESSAGES: Record<Lang, ExplorerMessages> = {
     listTab: 'List',
     graphTab: 'Prerequisite graph',
     graphHint: 'Arrows go from a course to the ones you can take after it.',
-    graphPrompt: 'Select a course to see what comes before it.',
     graphScrollHint: 'Scroll to see more.',
     graphCoverage: (unknown, total) => `Prerequisite data is missing for ${unknown} of ${total} courses.`,
     graphNoRecords: 'No prerequisites are recorded for this curriculum yet.',
@@ -132,15 +140,20 @@ export const EXPLORER_MESSAGES: Record<Lang, ExplorerMessages> = {
     search: 'Search courses',
     searchPlaceholder: 'Course code or name',
     filter: 'Filter by group',
-    all: 'All',
-    count: (courses, passed) => (courses === 1 ? '1 course' : `${courses} courses`) + (passed === 0 ? '' : ` · ${passed} passed`),
+    status: 'Status',
+    anyStatus: 'Any status',
+    statusFilters: { notPassed: 'Not passed yet', available: 'Prerequisites met', inProgress: 'In progress', failed: 'Failed', passed: 'Passed' },
+    kind: 'Type',
+    anyKind: 'Any type',
+    courses: (n) => (n === 1 ? '1 course' : `${n} courses`),
+    passedUnit: 'passed',
+    passedOf: (passed, courses) => `${passed} of ${courses} courses passed`,
     countInSchoolText: (courses) => (courses === 1 ? '1 course' : `${courses} courses`),
     kinds: { compulsory: 'Compulsory', elective: 'Elective' },
     creditRule: (kind, total, min) => {
       if (kind === 'compulsory') return total === null ? null : `${total} credits`;
       return min === null ? null : `at least ${min} credits`;
     },
-    officialRule: 'School rule',
     credits: (n) => (n === 1 ? '1 credit' : `${n} credits`),
     standings: { passed: 'Passed', in_progress: 'In progress', failed: 'Failed', available: 'Prerequisites met', locked: 'Prerequisites not met' },
     needsFirst: 'Needs first:',

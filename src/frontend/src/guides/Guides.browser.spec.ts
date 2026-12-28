@@ -154,6 +154,45 @@ describe('guide pages in a real browser', () => {
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
   });
 
+  it.each([NARROWEST_SUPPORTED_WIDTH, DESKTOP_WIDTH])('puts the portal button before the steps or beside them, and keeps lines short, at %i px', async (width) => {
+    await page.viewport(width, VIEWPORT_HEIGHT);
+    const sentence = 'Mở trang và làm theo hướng dẫn. '.repeat(20);
+    const guide: Guide = { id: 'zz-reading', group: 'registration', texts: { vi: guideText({ steps: Array.from({ length: 6 }, () => ({ text: sentence })), notes: [{ text: sentence, source: { kind: 'team' } }] }) } };
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json(guide));
+    await mountAt('/guides/zz-reading');
+    await expect.poll(() => document.querySelector('[data-test=steps] li')).not.toBeNull();
+    await document.fonts.ready;
+    const portal = document.querySelector('[data-test="open-portal"]')!;
+    const steps = document.querySelector('[data-test=steps]')!;
+    if (width === DESKTOP_WIDTH) expect(portal.getBoundingClientRect().left).toBeGreaterThan(steps.getBoundingClientRect().right);
+    else expect(portal.getBoundingClientRect().bottom).toBeLessThan(steps.getBoundingClientRect().top);
+
+    const LONGEST_LINE = 82;
+    const text = steps.querySelector('li > div')!.firstChild!;
+    const range = document.createRange();
+    range.selectNodeContents(text);
+    expect(text.textContent!.trim().length / range.getClientRects().length).toBeLessThan(LONGEST_LINE);
+
+    window.scrollTo(0, document.documentElement.scrollHeight / 3);
+    await rendered();
+    if (width === DESKTOP_WIDTH) expect(onTopAtItsCentre(portal as HTMLElement)).toBe(true);
+  });
+
+  it('moves nothing when a guide or a portal is hovered', async () => {
+    await page.viewport(DESKTOP_WIDTH, VIEWPORT_HEIGHT);
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json({ guides: SHELF.slice(0, 3) }));
+    await mountAt('/guides');
+    await expect.poll(() => document.querySelectorAll('[data-test="title"]')).toHaveLength(3);
+    await document.fonts.ready;
+    const boxes = () => [...document.querySelectorAll('.guides *')].map((element) => JSON.stringify(element.getBoundingClientRect()));
+    await expect.poll(() => document.querySelector('.swap-enter-active, .swap-leave-active')).toBeNull();
+    const before = boxes();
+    for (const target of document.querySelectorAll('.entry, .directory a')) {
+      await userEvent.hover(target);
+      expect(boxes()).toEqual(before);
+    }
+  });
+
   it('keeps a step link beside its text, not under the step number', async () => {
     await page.viewport(1280, 800);
     const step = { text: 'Open the “Forget Password” page.', link: { label: 'The portal’s “Forget Password” page', url: 'https://portal.example.com/forget-password' } };

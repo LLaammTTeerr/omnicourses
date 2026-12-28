@@ -218,7 +218,7 @@ describe('GuidesView (UC-10 steps 1–3)', () => {
   it('marks an out-of-date guide, and a guide written in one language only', async () => {
     const w = await render();
     expect(w.get('[data-test="guide-zz-vi-only"]').text()).toContain(GUIDE_MESSAGES.vi.outOfDateChip);
-    expect(w.get('[data-test="guide-register-courses"]').text()).toContain('Kiểm tra ngày 01/11/2026');
+    expect(w.get('[data-test="guide-register-courses"]').text()).not.toContain(GUIDE_MESSAGES.vi.outOfDateChip);
 
     useLocale().set('en');
     await nextTick();
@@ -226,7 +226,7 @@ describe('GuidesView (UC-10 steps 1–3)', () => {
     expect(viOnly.text()).toContain(GUIDE_MESSAGES.en.onlyOtherLanguage);
     expect(viOnly.text()).toContain(GUIDE_MESSAGES.en.outOfDateChip);
     expect(viOnly.get('[data-test="title"]').attributes('lang')).toBe('vi');
-    expect(w.get('[data-test="guide-register-courses"]').text()).toContain('Checked on 1 Nov 2026');
+    expect(w.get('[data-test="guide-register-courses"]').findAll('.chip')).toHaveLength(0);
   });
 
   it('switches every label to English', async () => {

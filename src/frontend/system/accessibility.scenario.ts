@@ -363,7 +363,7 @@ test('student screens', async ({ page }) => {
       await p.getByLabel('Grades table text').fill('2024-1\tCS252\tSynthetic course\t4\t7.5');
     } },
     { name: 'explorer', url: '/explorer', ready: byTestId('group') },
-    { name: 'explorer course drawer', url: '/explorer', ready: byTestId('group'), open: async (p) => { await p.getByLabel('Search courses').fill('CS251'); await p.getByTestId('course-CS251').first().click(); await shows(dialog(p)); } },
+    { name: 'explorer course drawer', url: '/explorer', landsOn: '/explorer?q=CS251', ready: byTestId('group'), open: async (p) => { await p.getByLabel('Search courses').fill('CS251'); await p.getByTestId('course-CS251').first().click(); await shows(dialog(p)); } },
     PLAN_LIST,
     { name: 'plan editor', url: planUrl, ready: byTestId('share-plan') },
     { name: 'plan share dialog', url: planUrl, ready: byTestId('share-plan'), open: opens('share-plan') },

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, useId, useTemplateRef, watch } from 'vue';
+import type { CourseState } from '../components/course-state.js';
 import CourseTile from '../components/CourseTile.vue';
 import EmptyState from '../components/EmptyState.vue';
 import type { CurriculumCourse, RequirementGroup } from '../curriculum/api.js';
@@ -9,7 +10,7 @@ import Icon from '../shell/Icon.vue';
 import { EXPLORER_MESSAGES } from './messages.js';
 import { dependencyChain, dependencyColumns, prerequisiteGraph } from './prerequisite-graph.js';
 
-const props = defineProps<{ groups: readonly RequirementGroup[]; draw?: boolean }>();
+const props = defineProps<{ groups: readonly RequirementGroup[]; draw?: boolean; stateOf?: (course: CurriculumCourse) => CourseState | null }>();
 const emit = defineEmits<{ open: [course: CurriculumCourse, group: RequirementGroup, trigger: HTMLElement]; drawn: [] }>();
 
 const locale = useLocale();
@@ -30,7 +31,7 @@ watch(graph, ({ codes, courses }) => {
 });
 
 const NODE_WIDTH = 214;
-const NODE_HEIGHT = 100;
+const NODE_HEIGHT = 122;
 const COLUMN_GAP = 68;
 const ROW_GAP = 26;
 const INSET = 16;
@@ -165,6 +166,7 @@ function openDetails(trigger: HTMLElement): void {
               :name="nameOf(entry.course)"
               :credits="entry.course.credits"
               :group="groupColour(entry.group)"
+              :state="stateOf?.(entry.course) ?? null"
               :aria-pressed="selected === code"
               :data-test="`graph-node-${code}`"
               @click="select(code)"
@@ -174,7 +176,6 @@ function openDetails(trigger: HTMLElement): void {
         </div>
       </div>
       <div class="graph-chain" :data-test="chain ? 'graph-chain' : undefined">
-        <p v-if="!chain" class="small t2">{{ m.graphPrompt }}</p>
         <div class="graph-chain-text" aria-live="polite" aria-atomic="true">
           <template v-if="selected && chain">
             <h2>{{ selected }}</h2>
@@ -208,7 +209,7 @@ function openDetails(trigger: HTMLElement): void {
 .graph-node { position: absolute; }
 .graph-node.related .course-tile { border-color: var(--info); }
 .graph-scroll:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; }
-.graph-chain { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; min-height: 72px; }
+.graph-chain { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; min-height: var(--control); }
 .graph-chain-text:empty { display: none; }
 .graph-chain h2 { font-size: var(--fs-body); }
 @media (forced-colors: active) {
