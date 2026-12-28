@@ -31,7 +31,7 @@ const saved = computed(() => onboarding.answers);
 const auditWillChange = computed(() => program.value !== saved.value?.program || cohort.value !== saved.value?.cohort);
 
 const programOptions = computed(() => {
-  const options = allChoices.value.filter((choice) => choice.offered).map((choice) => ({ value: choice.code, label: programName(choice) }));
+  const options = allChoices.value.filter((choice) => choice.offered).map((choice) => ({ value: choice.code, label: programName(choice), short: choice.code }));
   const kept = allChoices.value.find((choice) => choice.code === saved.value?.program && !choice.offered);
   return kept ? [...options, { value: kept.code, label: m.value.notOffered(programName(kept)), disabled: true }] : options;
 });
@@ -79,7 +79,7 @@ async function save(): Promise<void> {
         <div class="study-program">
           <div class="field">
             <span class="label">{{ m.program }}</span>
-            <SelectMenu :model-value="program" class="wrap-value" :aria-label="m.program" :options="programOptions" @update:model-value="pickProgram" />
+            <SelectMenu :model-value="program" :aria-label="m.program" :options="programOptions" @update:model-value="pickProgram" />
           </div>
           <div class="field">
             <span class="label">{{ m.cohort }}</span>

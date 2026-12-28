@@ -283,10 +283,10 @@ usePageTitle(() => m.value.title);
         <LoadFailed v-if="programs.status.value === 'failed' && status !== 'failed'" :text="m.programsFailed" @retry="retry" />
         <SelectMenu
           v-if="programs.status.value !== 'failed'"
-          class="wrap-value pick-program"
+          class="pick-program"
           :model-value="selection?.program"
           :aria-label="m.program"
-          :options="choices.map((choice) => ({ value: choice.code, label: programName(choice) }))"
+          :options="choices.map((choice) => ({ value: choice.code, label: programName(choice), short: choice.code }))"
           @update:model-value="pickProgram"
         />
         <SelectMenu

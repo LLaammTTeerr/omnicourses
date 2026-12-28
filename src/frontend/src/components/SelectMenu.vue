@@ -1,4 +1,4 @@
-<script setup lang="ts" generic="T extends string | number, O extends { value: T; label: string; disabled?: boolean } = { value: T; label: string; disabled?: boolean }">
+<script setup lang="ts" generic="T extends string | number, O extends { value: T; label: string; short?: string; disabled?: boolean } = { value: T; label: string; short?: string; disabled?: boolean }">
 import { computed, nextTick, ref, useAttrs, useId } from 'vue';
 import Icon from '../shell/Icon.vue';
 import { usePopover } from './popover.js';
@@ -41,7 +41,7 @@ const root = ref<HTMLElement | null>(null);
 const { open, position, show: showList, hide } = usePopover(root, { heightPx: ROOM_TO_OPEN_DOWN_PX, minWidthPx: props.listWidthPx ?? LIST_WIDTH_RESERVED_PX });
 
 const chosen = computed(() => props.options.findIndex((o) => o.value === props.modelValue));
-const shown = computed(() => props.options[chosen.value]?.label ?? props.placeholder ?? '');
+const shown = computed(() => props.options[chosen.value]?.short ?? props.options[chosen.value]?.label ?? props.placeholder ?? '');
 
 const enabled = (i: number) => i >= 0 && i < props.options.length && !props.options[i]!.disabled;
 function step(from: number, by: 1 | -1): number {

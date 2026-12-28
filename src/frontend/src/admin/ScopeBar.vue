@@ -24,7 +24,7 @@ const text = computed(() => m.value.curriculum);
           :model-value="program.id"
           :aria-label="text.program"
           :disabled="disabled"
-          :options="programs.map((item) => ({ value: item.id, label: `${item.code} · ${item.nameVi}` }))"
+          :options="programs.map((item) => ({ value: item.id, label: `${item.code} · ${item.nameVi}`, short: item.code }))"
           :data-test="`${testPrefix}-program`"
           @update:model-value="emit('pick-program', $event)"
         />

@@ -37,7 +37,8 @@ describe('StudySettings (UC-01 A9)', () => {
     expect(cohort!.attributes('aria-label')).toBe(STUDY_MESSAGES.vi.cohort);
     expect(program!.element.closest('label')).toBeNull();
     expect(cohort!.element.closest('label')).toBeNull();
-    expect(program!.text()).toBe('Chương trình Tiên tiến thử');
+    expect(program!.text()).toBe('APCS');
+    expect(optionsOf(program!)).toEqual(['Chương trình Tiên tiến thử']);
     expect(cohort!.text()).toBe('2024');
     expect(w.get('#study-graduation').text()).toBe('HK2 2027–2028');
     expect(value(w, '#study-credits')).toBe('18');
@@ -132,7 +133,7 @@ describe('StudySettings (UC-01 A9)', () => {
       server.answers = onboarding({ program: 'ZZP', cohort: 2030 });
       await save(w, '21');
       expect(putBodies(fetch)).toEqual([onboarding({ program: 'ZZP', cohort: 2030, creditsPerTerm: 21 })]);
-      expect(w.findAll('.study-program [role="combobox"]').map((box) => box.text())).toEqual(['Chương trình thử khác', '2030']);
+      expect(w.findAll('.study-program [role="combobox"]').map((box) => box.text())).toEqual(['ZZP', '2030']);
     });
 
     it('does not count a saved change as the student’s own at the next save', async () => {
@@ -222,7 +223,7 @@ describe('StudySettings (UC-01 A9)', () => {
     await w.get('#study button').trigger('click');
     await flushPromises();
     expect(w.find('[data-test="study-form"]').exists()).toBe(true);
-    expect(w.findAll('.study-program [role="combobox"]')[0]!.text()).toBe('Chương trình Tiên tiến thử');
+    expect(w.findAll('.study-program [role="combobox"]')[0]!.text()).toBe('APCS');
     expect(fetch.mock.calls.filter(([url]) => String(url).endsWith('/programs'))).toHaveLength(2);
   });
 });
