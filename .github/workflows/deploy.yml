@@ -3,8 +3,9 @@ name: Deploy
 # main → production, once CI has passed on the merged commit.
 # staging → staging, on every push (anyone may merge into staging).
 # A manual run redeploys a branch's head (production from main, staging from staging) and can tag
-# the deployed commit as a build (B0…B3). A manual production run is refused unless a CI run with
-# the e2e and browser jobs passed on that commit.
+# the deployed commit as a build (B0…B3). A manual production run is refused unless a CI run on
+# main passed on that commit. The Integration workflow (e2e, browser and system tests) is for
+# information: no deploy waits for it.
 #
 # The server side is deploy/server/omnicourse-deploy, reached with a forced-command SSH key per
 # environment: the key fixes the environment, and the server only deploys commits on its branch.

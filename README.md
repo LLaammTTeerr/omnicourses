@@ -93,7 +93,7 @@ npm run test:browser               # needs Playwright's Chromium: docs/test/brow
 npm run test:all                   # unit tests, Playwright system tests, all four coverage reports
 ```
 
-It prints statements, branches and functions for unit and system coverage, backend and frontend, and where each report is. The system tests boot their own backend and frontend, on ports and a new, empty database that belong to this checkout (run `npm run db:up` first). On each push to `main` the System workflow runs them in desktop Chromium and on a Chromium phone, split over four parallel jobs; a pull request does not run them, and a deploy waits only for CI. Setup, report locations and how to add a scenario: [report/assignments/PA5/README.md](report/assignments/PA5/README.md).
+It prints statements, branches and functions for unit and system coverage, backend and frontend, and where each report is. The system tests boot their own backend and frontend, on ports and a new, empty database that belong to this checkout (run `npm run db:up` first). On each push to `main` the Integration workflow runs them in desktop Chromium and on a Chromium phone, split over four parallel jobs, next to the backend e2e tests and the browser tests; a pull request does not run them, and a deploy waits only for CI. Setup, report locations and how to add a scenario: [report/assignments/PA5/README.md](report/assignments/PA5/README.md).
 
 ## Rules for changing `main`
 

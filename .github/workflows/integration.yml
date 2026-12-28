@@ -1,0 +1,123 @@
+name: Integration
+
+# The backend e2e tests, the browser specs and the system scenarios, on each push to main.
+# For information only: no ruleset requires these jobs and Deploy waits for CI alone,
+# so a failure here shows on the commit and stops nothing.
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'docs/**'
+      - 'report/**'
+      - '.changeset/**'
+      - '*.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: integration-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
+  cancel-in-progress: true
+
+env:
+  # npm 10 (bundled with Node 22) crashes resolving this dependency tree; npm 11 does not.
+  NPM_VERSION: 11.21.1
+
+jobs:
+  e2e:
+    if: ${{ github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18.6
+        env:
+          POSTGRES_USER: omnicourse
+          POSTGRES_PASSWORD: omnicourse
+          POSTGRES_DB: omnicourse
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U omnicourse"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      DATABASE_URL: postgres://omnicourse:omnicourse@localhost:5432/omnicourse
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm install -g npm@${{ env.NPM_VERSION }}
+      - run: npm ci
+      - run: npm run build -w src/backend
+      - run: npm run test:e2e -w src/backend
+
+  browser:
+    if: ${{ github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm install -g npm@${{ env.NPM_VERSION }}
+      - run: npm ci
+      - name: Install Chromium, Firefox and WebKit for browser tests
+        run: npm exec -w src/frontend -- playwright install --with-deps --only-shell chromium firefox webkit
+      - run: npm run test:browser
+      - name: Upload browser failure screenshots
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-failures
+          path: src/frontend/test-artifacts/browser
+          if-no-files-found: ignore
+
+  system:
+    name: system (${{ matrix.shard }}/${{ strategy.job-total }})
+    if: ${{ github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:18.6
+        env:
+          POSTGRES_USER: omnicourse
+          POSTGRES_PASSWORD: omnicourse
+          POSTGRES_DB: omnicourse
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U omnicourse"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm install -g npm@${{ env.NPM_VERSION }}
+      - run: npm ci
+      - run: npm run build -w src/backend
+      - name: Install Chromium for system tests
+        run: npm exec -w src/frontend -- playwright install --with-deps --only-shell chromium
+      - run: npm run test:system -w src/frontend -- --project=chromium --project=phone-chromium --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+      - name: Upload system test results
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: system-results-${{ matrix.shard }}
+          path: src/frontend/test-artifacts/system
+          if-no-files-found: ignore
