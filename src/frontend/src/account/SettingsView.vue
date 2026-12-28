@@ -111,11 +111,15 @@ const profileFailed = ref(false);
 const studentIdInvalid = computed(() => profileChecked.value && studentId.value.trim() !== '' && !STUDENT_ID_PATTERN.test(studentId.value.trim()));
 const classNameTooLong = computed(() => profileChecked.value && codePoints(className.value.trim()) > CLASS_NAME_MAX_LENGTH);
 async function saveProfile(): Promise<void> {
-  profileChecked.value = true;
-  if (profileSaving.value || auth.unconfirmed || studentIdInvalid.value || classNameTooLong.value) return;
+  profileChecked.value = !auth.unconfirmed;
+  if (profileSaving.value || studentIdInvalid.value || classNameTooLong.value) return;
   profileSaving.value = true;
   profileFailed.value = false;
   try {
+    if (auth.unconfirmed) {
+      profileFailed.value = (await auth.renew()) !== null;
+      return;
+    }
     const saved = await updateProfile({ studentId: studentId.value.trim() || null, className: className.value.trim() || null });
     auth.setUser(saved);
     studentId.value = saved.studentId ?? '';

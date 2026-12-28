@@ -270,7 +270,7 @@ export const useAuth = defineStore('auth', () => {
     }
   }
 
-  return { token, user, carried, signedIn, sessionsEnded, unconfirmed, restoredNotice, dismissRestoredNotice, start, mayBeSignedIn, signIn, signUp, signOut, clear, setUser, carry, authed };
+  return { token, user, carried, signedIn, sessionsEnded, unconfirmed, restoredNotice, dismissRestoredNotice, start, mayBeSignedIn, signIn, signUp, signOut, clear, renew, setUser, carry, authed };
 });
 
 type UserRequestOptions = Omit<RequestOptions, 'token'>;
