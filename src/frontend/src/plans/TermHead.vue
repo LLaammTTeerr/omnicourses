@@ -28,7 +28,7 @@ const m = useMessages(PLANNER_MESSAGES);
 
 const words = computed(() => {
   const outside = props.cap === 'over' ? (['load_above_maximum'] as const) : props.cap === 'under' ? (['load_below_minimum'] as const) : [];
-  return [...outside, ...props.issues.filter(({ code }) => !BAR_CODES.has(code)).map(({ code }) => code)].map((code) => m.value.issueTitle[code]);
+  return [...outside.map((code) => m.value.loadWord[code]), ...props.issues.filter(({ code }) => !BAR_CODES.has(code)).map(({ code }) => m.value.issueTitle[code])];
 });
 const look = computed(() => {
   if (props.cap === 'over') return KIND_STYLE.violation;
@@ -56,7 +56,7 @@ const look = computed(() => {
 
 <style scoped>
 .term-head {
-  position: relative; display: grid; grid-template: 'name mark status load' 26px 'bar bar bar bar' 8px / auto auto minmax(0, 1fr) minmax(136px, auto);
+  position: relative; display: grid; grid-template: 'name mark status load' 26px 'bar bar bar bar' 8px / auto auto minmax(0, 1fr) minmax(112px, auto);
   align-items: center; gap: 8px 12px; padding: 0 4px;
 }
 h3 { grid-area: name; min-width: 0; font-size: var(--fs-body); font-weight: 600; white-space: nowrap; }

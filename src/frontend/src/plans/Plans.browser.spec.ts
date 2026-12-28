@@ -251,13 +251,14 @@ describe('PlanEditorView and StatusStrip in a real browser', () => {
     expect(box(source).right).toBeLessThanOrEqual(box(source.closest('.vfoot')!).right + PIXEL_TOLERANCE);
   });
 
-  it.each([PHONE, DESKTOP])('shows the whole problem of a course at %i px, clear of the move buttons', async (width) => {
+  it.each([PHONE, DESKTOP])('shows the whole problem of a course at %i px, clear of the move buttons a phone always shows', async (width) => {
+    localStorage.setItem('oc-planner-rail', width === DESKTOP ? 'courses' : 'closed');
     const w = await render(width);
     await expect.poll(() => w.find('[data-test="tile-ZZ102"] [data-state="needs"]').exists()).toBe(true);
     const tile = w.get('[data-test="tile-ZZ102"]');
     const text = tile.get('.course-word').element;
     expect(text.scrollWidth).toBeLessThanOrEqual(text.clientWidth);
-    expect(box(text).right).toBeLessThanOrEqual(box(tile.get('.course-controls').element).left + PIXEL_TOLERANCE);
+    if (width === PHONE) expect(box(text).right).toBeLessThanOrEqual(box(tile.get('.course-controls').element).left + PIXEL_TOLERANCE);
     expect(box(tile.get('.course-controls').element).right).toBeLessThanOrEqual(box(tile.element).right + PIXEL_TOLERANCE);
   });
 

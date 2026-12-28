@@ -129,6 +129,7 @@ interface PlannerMessages {
   previewOf: (code: string, term: string) => string;
   previewDelta: (delta: number) => string;
   groupsShort: (n: number) => string;
+  loadWord: Record<'load_below_minimum' | 'load_above_maximum', string>;
   issueTitle: Record<PlanIssueCode, string>;
   issuesTitle: string;
   kinds: Record<PlanIssueKind, string>;
@@ -313,6 +314,7 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
       return d > 0 ? `thêm ${d} mục cần sửa` : `bớt ${-d} mục cần sửa`;
     },
     groupsShort: (n) => `${n} nhóm còn thiếu`,
+    loadWord: { load_below_minimum: 'Dưới mức tối thiểu', load_above_maximum: 'Vượt mức tối đa' },
     issueTitle: {
       prerequisite_not_met: 'Thiếu môn tiên quyết',
       prerequisites_not_recorded: 'Chưa rõ môn tiên quyết',
@@ -528,6 +530,7 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
       return d > 0 ? `${d} more to fix` : `${-d} fewer to fix`;
     },
     groupsShort: (n) => `${n} ${n === 1 ? 'group' : 'groups'} incomplete`,
+    loadWord: { load_below_minimum: 'Below the minimum', load_above_maximum: 'Above the maximum' },
     issueTitle: {
       prerequisite_not_met: 'Prerequisite missing',
       prerequisites_not_recorded: 'Prerequisites not known yet',

@@ -74,4 +74,5 @@ function save(): void {
 
 <style scoped>
 .plan-name-form { display: grid; gap: 12px; }
+@media (max-width: 480px) { .acts > .btn { flex: 1 1 auto; } .acts > .primary { flex-basis: 100%; } }
 </style>

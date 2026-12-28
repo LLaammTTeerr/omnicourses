@@ -200,7 +200,7 @@ describe('PlanEditorView (F5, UC-05)', () => {
     expect(term.classes()).toContain('has-flag');
     expect(term.get('[data-test="load"]').text()).toBe('8 / 22 tín chỉ · từ 10 đến 22 tín chỉ');
     expect(term.get('[data-test="when"]').text()).toBe('Từ 28/09/2026');
-    expect(term.get('[data-test="term-status"]').text()).toBe('Dưới mức tín chỉ tối thiểu');
+    expect(term.get('[data-test="term-status"]').text()).toBe('Dưới mức tối thiểu');
     expect(term.get('[data-test="row-issue-flag"]').text()).toContain('8 tín chỉ, dưới mức tối thiểu 10 tín chỉ. Đăng ký dưới mức tối thiểu cần có văn bản chấp thuận của trường. QĐ 1175/QĐ-KHTN Điều 7.2.a');
 
     const panel = w.get('[data-test="issues-panel"]');

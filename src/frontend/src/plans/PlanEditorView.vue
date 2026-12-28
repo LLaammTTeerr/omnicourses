@@ -627,7 +627,7 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
       </div>
       <div v-if="plan" class="head-actions">
         <button class="btn icon-only" type="button" :disabled="history.length === 0 || locked" :aria-label="m.undo" :title="`${m.undo} (Ctrl+Z)`" data-test="undo" @click="undo"><Icon name="undo" size="sm" /></button>
-        <button class="btn lock" type="button" :aria-label="locked ? m.unlock : m.lock" :title="locked ? m.unlock : m.lock" data-test="lock" @click="toggleLock"><Icon :name="locked ? 'unlock' : 'lock'" size="sm" /><span class="lock-word" :data-other="locked ? m.lock : m.unlock">{{ locked ? m.unlock : m.lock }}</span></button>
+        <button class="btn lock" type="button" :aria-label="locked ? m.unlock : m.lock" :title="locked ? m.unlock : m.lock" data-test="lock" @click="toggleLock"><span class="lock-face" :data-other="locked ? m.lock : m.unlock"><span class="icon-label"><Icon :name="locked ? 'unlock' : 'lock'" size="sm" /><span class="lock-word">{{ locked ? m.unlock : m.lock }}</span></span></span></button>
         <button class="btn" type="button" data-test="share-plan" :aria-label="m.share" :title="m.share" @click="openSharing"><Icon name="globe" size="sm" /><span class="share-word">{{ m.share }}</span></button>
         <button :class="['btn', isEmpty ? 'primary' : 'action']" type="button" :disabled="locked" data-test="generate-into" @click="generate"><Icon name="flag" size="sm" />{{ m.generateShort }}</button>
       </div>
@@ -904,7 +904,8 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
 .page-head h1 { min-width: 0; overflow-wrap: anywhere; }
 .plan-title { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .plan-title .chip { flex: none; }
-.lock-word::after { content: attr(data-other) / ''; display: block; height: 0; overflow: hidden; visibility: hidden; }
+.lock-face { display: grid; justify-items: center; }
+.lock-face::after { content: attr(data-other) / ''; height: 0; padding-left: 24px; overflow: hidden; visibility: hidden; }
 .head-actions { gap: 8px; }
 .editor-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap; }
 .save-error { overflow-wrap: anywhere; }
@@ -937,6 +938,9 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
   .add-here:hover, .add-row:hover:not(:disabled) { background: var(--surface-3); color: var(--ink); }
 }
 .ghost-tile { transition: none !important; position: fixed; left: 0; top: 0; z-index: 95; margin: 0; list-style: none; pointer-events: none; box-shadow: var(--shadow-lg); will-change: transform; transform-origin: 40% 50%; }
+@media (hover: hover) and (pointer: fine) {
+  .ptile :deep(.course-controls) { position: absolute; right: 0; bottom: 0; height: calc(var(--tile-line-board) - 1px); padding: 0 4px 0 8px; background: inherit; }
+}
 .ghost-tile :deep(.course-controls) { visibility: hidden; }
 @media (hover: hover) and (pointer: fine) { :global(body.dragging), :global(body.dragging *) { cursor: grabbing !important; user-select: none; -webkit-user-select: none; } }
 .course-drop { padding: 8px; overflow: hidden; text-align: center; }
@@ -1006,7 +1010,8 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
   .plan-title { grid-column: 1 / -1; grid-row: 2; }
   .back-link { margin: 0; min-height: 40px; padding-right: 12px; }
   .back-link > span, .lock-word, .share-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .head-actions .btn:has(> .lock-word, > .share-word) { width: var(--control); }
+  .head-actions .btn:is(.lock, :has(> .share-word)) { width: var(--control); }
+  .lock-face::after { content: none; }
   .editor-bar { flex-wrap: nowrap; gap: 8px; }
 }
 </style>

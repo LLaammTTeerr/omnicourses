@@ -41,8 +41,8 @@ const saveText = computed(() => ({ saving: m.value.saving, saved: m.value.saved,
       <b>{{ m.checkFailed }}</b>
       <button class="btn sm" type="button" @click="emit('retry')">{{ m.retry }}</button>
     </div>
-    <span class="chip save" :class="SAVE_LOOK[saveState].tone" role="status" data-test="save-state">
-      <Icon :name="SAVE_LOOK[saveState].icon" size="sm" /><span :class="{ routine: ROUTINE.includes(saveState) }" :data-saving="m.saving" :data-saved="m.saved">{{ saveText }}</span>
+    <span class="save" :class="ROUTINE.includes(saveState) ? 'icon-label' : ['chip', SAVE_LOOK[saveState].tone]" role="status" data-test="save-state">
+      <Icon :name="SAVE_LOOK[saveState].icon" size="sm" />{{ saveText }}
     </span>
     <CreditBar v-if="coverage" class="credits" :coverage="coverage" :earned="earned" data-test="strip-credits" />
     <div v-else-if="checkStatus === 'loading'" class="credits" aria-hidden="true" data-test="strip-placeholder">
@@ -59,9 +59,7 @@ const saveText = computed(() => ({ saving: m.value.saving, saved: m.value.saved,
 .est small { font-size: var(--fs-sm); color: var(--ink-2); }
 .est.failed { align-items: center; }
 .save { justify-self: end; }
-.routine::before, .routine::after { display: block; height: 0; overflow: hidden; visibility: hidden; }
-.routine::before { content: attr(data-saving) / ''; }
-.routine::after { content: attr(data-saved) / ''; }
+.save.icon-label { min-height: 28px; font-size: var(--fs-sm); font-weight: 600; color: var(--ink-2); }
 .credits { grid-column: 1 / -1; display: grid; gap: 8px; }
 .legend { min-height: 1.5em; margin: 0; font-size: var(--fs-sm); line-height: 1.5; }
 @media (max-width: 620px) { .status-strip { gap: 8px 12px; padding: 12px; } .credits { gap: 4px; } .legend { min-height: 3em; } }

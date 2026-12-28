@@ -21,6 +21,7 @@ const SAVED: PlanTerm[] = [
   { term: FIRST, placements: [course('ZZ101'), course('ZZ102')] },
   { term: SECOND, placements: [course('ZZ201')] },
 ];
+const NEEDS_WORDS = { vi: 'Cần ZZ101', en: 'Needs ZZ101' };
 const load = (term: PlanTerm['term'], credits: number) => ({ term, kind: 'main' as const, credits, caps: { min: 10, max: 22 } });
 const CHECK = report({
   terms: [load(FIRST, 8), load(SECOND, 12)],
@@ -110,8 +111,9 @@ describe('what stands still on the plan screens', () => {
   });
 
   it.each([DESKTOP, PHONE].flatMap((width) => (['vi', 'en'] as const).map((lang) => ({ width, lang }))))('gives every tile one height and every term header one height, warned or not, at $width px in $lang', async ({ width, lang }) => {
-    useLocale().set(lang);
     await open(`/plans/${PLAN_ID}`, '[data-test="tile-ZZ102"] [data-state="needs"]', width);
+    useLocale().set(lang);
+    await expect.poll(() => host.querySelector('[data-test="tile-ZZ102"] .course-word')?.textContent).toBe(NEEDS_WORDS[lang]);
     await settled();
     expect(host.querySelectorAll('[data-test="term-status"]').length).toBeGreaterThan(0);
     expect(spread(heights('.trow .course-tile'))).toBeLessThanOrEqual(HALF_PIXEL);
