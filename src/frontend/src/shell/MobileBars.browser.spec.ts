@@ -16,6 +16,7 @@ const SUBPIXEL_TOLERANCE = 0.5;
 const ONE_LINE_BAR_HEIGHT = 66;
 const ROOMY_PHONE_WIDTH = 600;
 const SPARE_PX = 1;
+const CLEAR_OF_THE_EDGE_PX = 3;
 const SCROLLED_Y = 200;
 const SCROLL_TOLERANCE_PX = 1;
 const BACKDROP_OFFSET_PX = 20;
@@ -75,14 +76,14 @@ it.each(['vi', 'en'] as const)('aligns the phone tab icons and labels in %s', as
       iconTop: icon.top,
       gap: label.getBoundingClientRect().top - icon.bottom,
       lines: range.getClientRects().length,
-      inside: text.left >= box.left - SUBPIXEL_TOLERANCE && text.right <= box.right + SUBPIXEL_TOLERANCE,
+      inside: text.left - box.left >= CLEAR_OF_THE_EDGE_PX && box.right - text.right >= CLEAR_OF_THE_EDGE_PX,
     };
   });
   const [first] = tabs;
   expect(bar.height).toBeLessThanOrEqual(ONE_LINE_BAR_HEIGHT);
   for (const tab of tabs) {
     expect.soft(tab.lines, `${tab.text} stays on one line`).toBe(1);
-    expect.soft(tab.inside, `${tab.text} inside its tab`).toBe(true);
+    expect.soft(tab.inside, `${tab.text} inside its tab, clear of its edges`).toBe(true);
   }
   const reserve = Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom);
   expect(reserve).toBeGreaterThanOrEqual(window.innerHeight - bar.top);

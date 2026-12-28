@@ -115,13 +115,13 @@ onBeforeUnmount(() => document.removeEventListener('keyup', liftTabbedControl));
     background: var(--surface-3); color: var(--ink); font-weight: 600; font-size: var(--fs-sm); text-decoration: none;
   }
   .tabbar {
-    display: grid; grid-template-columns: repeat(var(--tabs), minmax(min-content, 1fr)); position: fixed; left: max(10px, var(--safe-left)); right: max(10px, var(--safe-right));
+    display: grid; grid-template-columns: repeat(var(--tabs), auto); position: fixed; left: max(10px, var(--safe-left)); right: max(10px, var(--safe-right));
     bottom: var(--tabbar-offset); z-index: 50;
     background: var(--surface); border: 1px solid var(--edge); border-radius: var(--r); box-shadow: var(--shadow-lg); padding: 6px;
   }
   .tabbar a, .tabbar button {
-    display: grid; align-content: start; justify-items: center; gap: 2px; padding: 6px 0; border: 0; border-radius: var(--r-sm); background: none; cursor: pointer;
-    text-decoration: none; text-align: center; white-space: nowrap; font: inherit; font-size: var(--fs-xs); font-weight: 600; line-height: 1.45; color: var(--ink-3);
+    display: grid; align-content: start; justify-items: center; gap: 2px; padding: 6px 4px; border: 0; border-radius: var(--r-sm); background: none; cursor: pointer;
+    text-decoration: none; text-align: center; font: inherit; font-size: var(--fs-xs); font-weight: 600; line-height: 1.45; color: var(--ink-3);
   }
   .tabbar [aria-current='page'] { background: var(--acc-bg); color: var(--acc-ink); }
 }
