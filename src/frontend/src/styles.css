@@ -399,7 +399,7 @@ label:is(.check, .radio, .switch):has(:disabled) { cursor: not-allowed; }
 .figure > .unit { padding-left: 0.3em; }
 .row-chevron { grid-area: chevron; color: var(--ink-3); transition: transform var(--dur-small) var(--ease-move); }
 :is([open] > summary, [aria-expanded='true']) > .row-chevron { transform: rotate(180deg); }
-[open] > .figure-row .meter { background: color-mix(in oklab, var(--ink) 12%, transparent); }
+[open] > .figure-row .progress-track { background: color-mix(in oklab, var(--ink) 12%, transparent); }
 [open] > .figure-row > .glyph { background: var(--surface); }
 .row-nest { padding-left: 16px; }
 @media (max-width: 760px) {

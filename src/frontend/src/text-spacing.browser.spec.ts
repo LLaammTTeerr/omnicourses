@@ -193,8 +193,8 @@ describe('text spaced as wide as WCAG 2.2 SC 1.4.12 lets a reader set it', () =>
       await document.fonts.ready;
 
       for (const item of all('.db-attn a')) expectWhole(item.querySelector('.copy b')!, item);
-      for (const summary of all('[data-test="group"] summary')) expectWhole(summary.querySelector('.nm')!, summary);
-      for (const key of all('.db-key a')) expectWhole(key.querySelector('span')!, key);
+      for (const summary of all('[data-test="group"] summary')) expectWhole(summary.querySelector('.row-name')!, summary);
+      for (const key of all('.panel-foot .link')) expectWhole(key.querySelector('span')!, key);
       expectNoSidewaysScroll();
     });
   });
