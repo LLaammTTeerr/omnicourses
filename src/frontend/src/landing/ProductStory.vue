@@ -86,7 +86,7 @@ const heroMotion = computed(() => {
 .words.hero { left: clamp(16px, 4vw, 48px); right: auto; top: clamp(40px, 19vh, 190px); text-align: left; }
 .caption { text-align: center; font-size: clamp(var(--fs-2xl), 3.6vw, var(--fs-caption)); font-weight: 700; letter-spacing: -0.04em; line-height: 1.05; text-wrap: balance; pointer-events: none; }
 .calm section { padding: 48px clamp(16px, 4vw, 48px); }
-.calm .opening { position: relative; overflow: clip; }
+.calm .opening { position: relative; overflow-x: clip; }
 @media (min-width: 721px) { .calm .opening { display: grid; align-items: center; justify-items: start; } }
 .calm .caption { margin-bottom: 28px; }
 .calm .frame { position: relative; margin: 0 calc(-1 * clamp(16px, 4vw, 48px)); }

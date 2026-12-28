@@ -42,6 +42,7 @@ const OPEN_GROUP = 'elec';
 const OPENS_AT = 0.27;
 const GROUP_SCROLL = { from: 0.17, to: 0.27 };
 const BELOW_GROUPS_PX = 20;
+const TOP_FADE_PX = 44;
 const ring = ringAt(NOW);
 const colours = LANDING_GROUPS.map((group) => group.colour);
 const rows = computed(() =>
@@ -101,8 +102,8 @@ const movedAt = computed(() => {
 const boardSizes = computed(() => ({ '--row': `${board.value.row}px`, '--tile': `${board.value.tile}px`, '--tile-height': `${board.value.tileHeight}px`, '--gap': `${board.value.gap}px` }));
 const issueText = computed(() => pm.value.issue.prerequisite_not_met({ courseCode: RULE_COURSE, missingCourseCodes: [RULE_NEEDS] } as never, {} as never));
 
-const TYPING = { from: 0.77, to: 0.83 };
-const ANSWERS_AT = 0.85;
+const TYPING = { from: 0.76, to: 0.8 };
+const ANSWERS_AT = 0.815;
 const question = computed(() => EXAMPLE_QUESTION[locale.lang]);
 const typed = computed(() => question.value.slice(0, Math.round(span(props.at, TYPING.from, TYPING.to) * question.value.length)));
 const answered = computed(() => props.at > ANSWERS_AT);
@@ -120,7 +121,7 @@ const NO_PLANS = new Map<string, string>();
     <div class="body">
       <p class="page-title">{{ title }}</p>
       <div ref="stage" class="screens">
-        <div :class="['screen', { on: screen === 'dashboard' }]">
+        <div :class="['screen', 'fades', { on: screen === 'dashboard' }]" :style="{ '--fade': `${Math.min(pageScroll, TOP_FADE_PX)}px` }">
           <div ref="dashboard" class="scroller" :style="{ transform: `translate3d(0, ${-pageScroll}px, 0)` }">
             <div class="card top">
               <div class="ring">
@@ -216,6 +217,7 @@ const NO_PLANS = new Map<string, string>();
 .phone .page-title { font-size: var(--fs-2xl); padding: 0 4px 12px; }
 .phone .screens { margin: 0 -14px; }
 .phone .screen { padding: 2px 14px; }
+.fades { mask-image: linear-gradient(transparent, #000 var(--fade)); }
 
 .scroller { display: grid; gap: 16px; }
 .top { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 30px; align-items: center; padding: 20px 26px; }
