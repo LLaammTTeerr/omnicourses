@@ -1,5 +1,7 @@
 import { Logger } from '@nestjs/common';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { AiUnavailableError } from '../ai/ai-unavailable.error.js';
+import { type ChatEvent, type ChatRequest, LlmService, type StructuredRequest } from '../ai/llm.service.js';
 import { FakeLlmService } from '../ai/testing/fake-llm.service.js';
 import type { AdvisorConsentService } from './advisor-consent.service.js';
 import { AdvisorService } from './advisor.service.js';
@@ -30,6 +32,23 @@ describe('AdvisorService turn', () => {
     aborted.abort();
     const answer = await advisor.ask(TEST_USER_ID, { language: 'en', messages: q(CAP) }, aborted.signal);
     expect(llm.chatCalls).toHaveLength(0);
+    expect(answer.outcome).toBe('replaced');
+  });
+
+  it('cancels the model request at once when the tab is closed while the model is silent', async () => {
+    const tab = new AbortController();
+    class SilentModel extends LlmService {
+      async structured<T>(_r: StructuredRequest<T>): Promise<T> {
+        throw new AiUnavailableError('unused');
+      }
+      async *chat({ signal }: ChatRequest): AsyncIterable<ChatEvent> {
+        setTimeout(() => tab.abort());
+        await new Promise((_, reject) => signal?.addEventListener('abort', () => reject(new AiUnavailableError('The request was cancelled'))));
+        yield { type: 'done', text: 'unused' };
+      }
+    }
+    const { advisor } = advisorFor({ llm: new SilentModel() });
+    const answer = await advisor.ask(TEST_USER_ID, { language: 'en', messages: q(CAP) }, tab.signal);
     expect(answer.outcome).toBe('replaced');
   });
 

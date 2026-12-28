@@ -6,6 +6,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { Clock } from '../config/clock.js';
 import { MINUTE_MS, SECOND_MS } from '../config/time.js';
 import { User } from '../users/user.entity.js';
+import { OnboardingService } from '../onboarding/onboarding.service.js';
 import { UsersService } from '../users/users.service.js';
 import { AccountLockout } from './account-lockout.js';
 import { accountAttemptKey, ARGON2_OPTIONS, AuthService } from './auth.service.js';
@@ -108,6 +109,7 @@ describe('AccountLockout', () => {
       { ...sessions, manager: { transaction: vi.fn(async (work: (tx: unknown) => unknown) => work(issuing)) } } as never,
       new AccountLockout(attempts as never),
       users as unknown as UsersService,
+      { answersFor: vi.fn(async () => null) } as unknown as OnboardingService,
       { now: () => new Date(currentNow) } satisfies Clock,
     );
   };

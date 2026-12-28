@@ -1,4 +1,5 @@
 import { type Options, parse } from 'csv-parse/sync';
+import { composed } from '../common/field-validators.js';
 import { importRejected, type ImportRowErrorDto, payloadTooLarge, rowError } from './admin-errors.js';
 import type { ImportRowRule } from './import-row-rules.js';
 import type { CourseField } from './catalog-admin.dto.js';
@@ -69,7 +70,7 @@ export function readCsv<C extends string>(csv: string, header: readonly C[]): Cs
 
   const parsed = parseRecords(csv);
   if (parsed.length > MOST_RECORDS_READ) throw payloadTooLarge(`The CSV has more than ${CSV_MAX_ALL_RECORDS} records, empty ones included`);
-  const records = parsed.map(({ record }, index) => ({ record: index + 1, cells: record.map((cell) => cell.trim()), raw: record }));
+  const records = parsed.map(({ record }, index) => ({ record: index + 1, cells: record.map((cell) => composed(cell).trim()), raw: record }));
   const dataRecords = records.slice(1).filter((dataRecord) => dataRecord.cells.some((cell) => cell !== ''));
   if (dataRecords.length > CSV_MAX_RECORDS) throw payloadTooLarge(`The CSV has more than ${CSV_MAX_RECORDS} data records`);
 

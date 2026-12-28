@@ -105,6 +105,6 @@ Every change reaches `main` through a signed, reviewed pull request that passes 
 | ---------------------- | --------------------------- |
 | Phan Bình Nguyên Lâm   | Project Lead, Developer     |
 | Lê Hữu Hoà             | Frontend Lead, Developer    |
-| Võ Nguyễn Minh Triết   | Backend Lead, Developer     |
-| Nguyễn Anh Dũng        | Developer, Tester           |
+| Nguyễn Anh Dũng        | Backend Lead, Developer     |
+| Võ Nguyễn Minh Triết   | Developer, Tester           |
 | Nguyễn Hữu Quốc Thắng  | Developer, Tester           |

@@ -52,8 +52,11 @@ usePageTitle(() => t.value?.title ?? (missing.value ? m.value.notFoundTitle : m.
       <p>{{ m.notFoundText }}</p>
       <RouterLink :to="{ name: 'guides' }">{{ m.allGuides }}</RouterLink>
     </div>
-    <GuideLoadFailed v-else-if="status === 'failed'" @retry="retry" />
-    <p v-else-if="t === null">{{ m.loading }}</p>
+    <template v-else-if="t === null">
+      <h1>{{ m.guides }}</h1>
+      <GuideLoadFailed v-if="status === 'failed'" @retry="retry" />
+      <p v-else role="status">{{ m.loading }}</p>
+    </template>
 
     <article v-else class="guide">
       <header class="head">
@@ -298,6 +301,7 @@ h3 {
   white-space: normal;
   text-align: center;
   min-height: 42px;
+  padding-block: 8px;
   margin-top: 4px;
 }
 .meta {

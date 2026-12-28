@@ -1,13 +1,16 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { createPinia, setActivePinia } from 'pinia';
+import { beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { nextTick } from 'vue';
-import { RouterView, type Router } from 'vue-router';
-import { useAuth } from '../auth/store.js';
-import { session, user } from '../auth/testing/fixtures.js';
+import { createMemoryHistory, RouterView, type Router } from 'vue-router';
+import { IDLE_EXCHANGE_RETRIES, QUIET_BEFORE_ROTATION_MS, SESSION_ACCOUNT_KEY, SESSION_STORAGE_KEY, useAuth } from '../auth/store.js';
+import { authResult, session, user } from '../auth/testing/fixtures.js';
+import { onboarding } from '../onboarding/testing/fixtures.js';
+import { createAppRouter } from '../router.js';
 import { formatDateTime, useLocale } from '../locale.js';
 import { useTheme } from '../shell/theme.js';
 import { useToast } from '../shell/toast.js';
-import { closeNatively, hung, mockApi, sentBody, status } from '../testing/fetch.js';
+import { closeNatively, hung, mockApi, pathOf, sentBody, status } from '../testing/fetch.js';
 import { setup } from '../testing/signed-in.js';
 import SettingsView from './SettingsView.vue';
 import { SETTINGS_MESSAGES } from './messages.js';
@@ -36,9 +39,62 @@ async function render(routes: Record<string, unknown> = {}, { routed = false } =
 
 const rows = (w: VueWrapper) => w.findAll('[data-test="sessions"] tbody tr');
 
+const CONFIRMED = authResult({ token: 'zz-fresh', user: user({ className: '24CTT9' }) });
+const LONGER_THAN_EVERY_IDLE_RETRY = 100;
+
+async function renderReloaded(refreshAnswer: unknown) {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  sessionStorage.setItem(SESSION_STORAGE_KEY, 'zz-saved');
+  sessionStorage.setItem(SESSION_ACCOUNT_KEY, JSON.stringify({ user: user({ className: '24CTT0' }), onboarding: onboarding() }));
+  const fetch = mockApi({
+    'GET /auth/sessions': [HERE],
+    'GET /programs': { programs: [] },
+    'GET /users/me/onboarding': onboarding(),
+    'POST /auth/refresh': refreshAnswer,
+  });
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const appRouter = createAppRouter(createMemoryHistory());
+  await appRouter.push('/settings');
+  const w = mount(SettingsView, { global: { plugins: [pinia, appRouter] }, attachTo: document.body });
+  onTestFinished(() => {
+    w.unmount();
+    useAuth().clear();
+    vi.useRealTimers();
+  });
+  await flushPromises();
+  return { w, fetch };
+}
+
 beforeAll(() => warmRoutes('home'));
 
 describe('SettingsView', () => {
+  it('shows last use and offers one confirmed action for all other devices', async () => {
+    let listed = 0;
+    const mostRecent = '2026-11-03T08:00:00.000Z';
+    const { w, fetch } = await render({
+      'GET /auth/sessions': () => Response.json(listed++ === 0 ? [OLD, { ...PHONE, lastUsedAt: mostRecent }, HERE] : [HERE]),
+      'DELETE /auth/sessions/others': status(204),
+    });
+    expect(w.get('#security').text()).toContain(formatDateTime(mostRecent, 'vi'));
+    await w.get('[data-test="sign-out-others"]').trigger('click');
+    await w.get('[data-test="confirm-sign-out-others"]').trigger('click');
+    await flushPromises();
+    expect(rows(w)).toHaveLength(1);
+    expect(w.find('[data-test="sign-out-others"]').exists()).toBe(false);
+    expect(fetch.mock.calls.filter(([, init]) => init?.method === 'DELETE')).toHaveLength(1);
+  });
+
+  it('says that the other devices may still be signed in when signing them out fails', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { w } = await render({ 'DELETE /auth/sessions/others': status(500) });
+    await w.get('[data-test="sign-out-others"]').trigger('click');
+    await w.get('[data-test="confirm-sign-out-others"]').trigger('click');
+    await flushPromises();
+    expect(useToast().message).toBe(SETTINGS_MESSAGES.vi.signOutOthersFailed);
+    expect(rows(w)).toHaveLength(3);
+  });
+
   it('shows the profile the API knows', async () => {
     const { w } = await render();
     expect(w.get('h1').text()).toBe(SETTINGS_MESSAGES.vi.title);
@@ -97,6 +153,41 @@ describe('SettingsView', () => {
     expect(sentBody(call[1])).toEqual({ studentId: '99999001', className: '24CTT0' });
     expect(useAuth().user).toEqual(saved);
     expect(useToast().message).toBe(SETTINGS_MESSAGES.vi.profileSaved);
+  });
+
+  it('keeps the profile fields read-only until the API has confirmed a reloaded session, then shows what the API knows', async () => {
+    const { w } = await renderReloaded(CONFIRMED);
+    const className = w.get('[data-test="class-name"]');
+    expect(className.attributes('readonly')).toBeDefined();
+    expect((className.element as HTMLInputElement).value).toBe('24CTT0');
+
+    await vi.advanceTimersByTimeAsync(QUIET_BEFORE_ROTATION_MS);
+    await flushPromises();
+    expect(className.attributes('readonly')).toBeUndefined();
+    expect((className.element as HTMLInputElement).value).toBe('24CTT9');
+  });
+
+  it('asks the API to confirm the session again from Save once the idle retries are spent, says so while that fails, and saves nothing from the copy', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    let down = true;
+    const { w, fetch } = await renderReloaded(() => (down ? new Response(null, { status: 503 }) : Response.json(CONFIRMED)));
+    const exchanges = () => fetch.mock.calls.filter((call) => pathOf(call) === '/auth/refresh').length;
+    await vi.advanceTimersByTimeAsync(QUIET_BEFORE_ROTATION_MS * LONGER_THAN_EVERY_IDLE_RETRY);
+    expect(exchanges()).toBe(1 + IDLE_EXCHANGE_RETRIES);
+
+    await w.get('[data-test="profile-form"]').trigger('submit');
+    await flushPromises();
+    expect(exchanges()).toBe(2 + IDLE_EXCHANGE_RETRIES);
+    expect(w.get('[data-test="profile-save-failed"]').text()).toBe(SETTINGS_MESSAGES.vi.profileSaveFailed);
+    expect(w.get('[data-test="class-name"]').attributes('readonly')).toBeDefined();
+
+    down = false;
+    await w.get('[data-test="profile-form"]').trigger('submit');
+    await flushPromises();
+    expect(w.find('[data-test="profile-save-failed"]').exists()).toBe(false);
+    expect(w.get('[data-test="class-name"]').attributes('readonly')).toBeUndefined();
+    expect((w.get('[data-test="class-name"]').element as HTMLInputElement).value).toBe('24CTT9');
+    expect(fetch.mock.calls.some(([, init]) => init?.method === 'PATCH')).toBe(false);
   });
 
   it('shows the saved values and clears both with blank fields', async () => {
@@ -309,6 +400,15 @@ describe('SettingsView', () => {
     expect(focus).toHaveBeenCalledWith({ preventScroll: true });
     expect(w.find('dialog[open]').exists()).toBe(true);
     expect(fetch.mock.calls.filter(([, init]) => init?.method === 'DELETE')).toEqual([]);
+  });
+
+  it('focuses "Sign out all other devices" before opening its dialog, so that every browser can return the focus', async () => {
+    const { w } = await render();
+    const button = w.get<HTMLButtonElement>('[data-test="sign-out-others"]');
+    const focus = vi.spyOn(button.element, 'focus');
+    await button.trigger('click');
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+    expect(w.find('dialog[open]').exists()).toBe(true);
   });
 
   it('explains the 30-day grace period and asks for the password before deleting (ADR 0004)', async () => {
