@@ -31,6 +31,7 @@ interface GoalMessages {
   credits: string;
   creditsProblems: Record<CreditsProblem, string>;
   internship: string;
+  internshipHint: string;
   noInternship: string;
 }
 
@@ -90,6 +91,7 @@ export const GOAL_MESSAGES: Record<Lang, GoalMessages> = {
     credits: 'Số tín chỉ mỗi học kỳ',
     creditsProblems: { whole: 'Nhập số nguyên từ 1 trở lên.', tooLarge: 'Số này quá lớn.' },
     internship: 'Học kỳ thực tập',
+    internshipHint: 'Lộ trình xếp môn thực tập vào học kỳ này, có thể kèm môn khác.',
     noInternship: 'Không thực tập',
   },
   en: {
@@ -98,6 +100,7 @@ export const GOAL_MESSAGES: Record<Lang, GoalMessages> = {
     credits: 'Credits per term',
     creditsProblems: { whole: 'Enter a whole number of 1 or more.', tooLarge: 'This number is too large.' },
     internship: 'Internship term',
+    internshipHint: 'Your plan puts the internship course in this term, possibly with other courses.',
     noInternship: 'No internship',
   },
 };

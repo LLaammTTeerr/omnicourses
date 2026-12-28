@@ -35,6 +35,10 @@ interface ExplorerMessages {
   prerequisites: string;
   noPrerequisite: string;
   notRecorded: string;
+  conditions: string;
+  earliestTerm: (term: string) => string;
+  creditMinimum: (credits: number, from: string) => string;
+  directlyAfter: (code: string) => string;
   unlocks: string;
   offeredIn: string;
   terms: (terms: number[]) => string;
@@ -46,6 +50,7 @@ interface ExplorerMessages {
   noMatch: string;
   clearFilters: string;
   loadFailed: string;
+  programsFailed: string;
   noCurriculum: string;
 }
 
@@ -82,11 +87,15 @@ export const EXPLORER_MESSAGES: Record<Lang, ExplorerMessages> = {
     },
     officialRule: 'Quy định',
     credits: (n) => `${n} tín chỉ`,
-    standings: { passed: 'Đã đạt', in_progress: 'Đang học', failed: 'Chưa đạt', available: 'Có thể học', locked: 'Chưa đủ tiên quyết' },
+    standings: { passed: 'Đã đạt', in_progress: 'Đang học', failed: 'Chưa đạt', available: 'Đủ tiên quyết', locked: 'Chưa đủ tiên quyết' },
     needsFirst: 'Cần đạt trước:',
     prerequisites: 'Tiên quyết',
     noPrerequisite: 'Không có',
     notRecorded: 'Chưa có dữ liệu',
+    conditions: 'Điều kiện khác',
+    earliestTerm: (term) => `Học sớm nhất vào ${term}.`,
+    creditMinimum: (credits, from) => `Đăng ký từ ${from}: cần ít nhất ${credits} tín chỉ tính vào tổng tín chỉ tốt nghiệp.`,
+    directlyAfter: (code) => `Học ngay sau học kỳ học ${code}.`,
     unlocks: 'Học được sau đó',
     offeredIn: 'Mở vào',
     terms: (terms) => terms.map((n) => `Học kỳ ${n}`).join(', '),
@@ -98,6 +107,7 @@ export const EXPLORER_MESSAGES: Record<Lang, ExplorerMessages> = {
     noMatch: 'Không có môn nào khớp.',
     clearFilters: 'Xóa bộ lọc',
     loadFailed: 'Không tải được chương trình đào tạo.',
+    programsFailed: 'Không tải được danh sách chương trình.',
     noCurriculum: 'Chưa có chương trình đào tạo cho khóa này.',
   },
   en: {
@@ -132,11 +142,15 @@ export const EXPLORER_MESSAGES: Record<Lang, ExplorerMessages> = {
     },
     officialRule: 'School rule',
     credits: (n) => (n === 1 ? '1 credit' : `${n} credits`),
-    standings: { passed: 'Passed', in_progress: 'In progress', failed: 'Failed', available: 'Available', locked: 'Locked' },
+    standings: { passed: 'Passed', in_progress: 'In progress', failed: 'Failed', available: 'Prerequisites met', locked: 'Prerequisites not met' },
     needsFirst: 'Needs first:',
     prerequisites: 'Prerequisites',
     noPrerequisite: 'No prerequisite',
     notRecorded: 'Not recorded yet',
+    conditions: 'Other conditions',
+    earliestTerm: (term) => `Take it no earlier than ${term}.`,
+    creditMinimum: (credits, from) => `To register from ${from}: at least ${credits} credits that count toward graduation.`,
+    directlyAfter: (code) => `Take it in the term right after ${code}.`,
     unlocks: 'Opens up',
     offeredIn: 'Offered in',
     terms: (terms) => terms.map((n) => `Term ${n}`).join(', '),
@@ -148,6 +162,7 @@ export const EXPLORER_MESSAGES: Record<Lang, ExplorerMessages> = {
     noMatch: 'No course matches.',
     clearFilters: 'Clear filters',
     loadFailed: 'Could not load the curriculum.',
+    programsFailed: 'Could not load the programs.',
     noCurriculum: 'There is no curriculum for this cohort yet.',
   },
 };

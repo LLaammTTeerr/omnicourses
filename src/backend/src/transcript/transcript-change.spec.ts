@@ -36,6 +36,11 @@ describe('sameEntries', () => {
     for (const change of changes) expect(sameEntries([a, b], [{ ...a, ...change }, b]), JSON.stringify(change)).toBe(false);
   });
 
+  it('sees a change in a field that the entry gains later', () => {
+    const noted = (note: string): TranscriptEntry & { note: string } => ({ ...a, note });
+    expect(sameEntries([noted('before')], [noted('after')])).toBe(false);
+  });
+
   it('tells an emptied transcript from a saved one', () => {
     expect(sameEntries([a], [])).toBe(false);
     expect(sameEntries([], [a])).toBe(false);

@@ -6,10 +6,11 @@ import { JSON_BODY_LIMIT_BYTES } from '../common/body-limits.js';
 import { logFailure } from '../common/failure-kind.js';
 import { compressedBody, payloadTooLarge } from './admin-errors.js';
 import { inMiB, MIB } from './csv-file.js';
+import { COHORT_PATH } from '../admin-access/admin-paths.js';
 import { grantsOf, missingPermission, type Need } from '../admin-access/grants.js';
 
 export const CATALOG_IMPORTS = 'admin/catalog/imports';
-export const COHORT_IMPORTS = 'admin/programs/:programId/cohorts/:curriculumId/imports';
+export const COHORT_IMPORTS = `${COHORT_PATH}/imports`;
 const IMPORT_STEPS = ['preview', 'confirm'] as const;
 
 export const IMPORT_JSON_LIMIT_BYTES = 7 * MIB;

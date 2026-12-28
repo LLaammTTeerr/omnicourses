@@ -2,8 +2,11 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Router } from 'vue-router';
 import { useAdminAccess } from '../admin/access.js';
+import { user } from '../auth/testing/fixtures.js';
+import { useAuth } from '../auth/store.js';
 import { PROGRAM_ADMIN } from '../admin/testing/fixtures.js';
 import { useLocale } from '../locale.js';
+import { useSearch } from '../search/store.js';
 import { setup } from '../testing/signed-in.js';
 import { useUnread } from '../notifications/store.js';
 import MobileBars from './MobileBars.vue';
@@ -32,6 +35,15 @@ async function press(target: Element, at: typeof INSIDE): Promise<void> {
 }
 
 beforeAll(() => warmRoutes('guides'));
+
+describe('the phone top bar', () => {
+  it.each(['🐱', '🇻🇳'])('draws %s whole for a name that starts with it', async (emoji) => {
+    const app = await setup('/dashboard');
+    useAuth().user = user({ displayName: `${emoji} Minh` });
+    wrapper = mount(MobileBars, { props: { part: 'top' }, global: { plugins: [app.pinia, app.router] }, attachTo: document.body });
+    expect(wrapper.get('.avatar').text()).toBe(emoji);
+  });
+});
 
 describe('the phone tab bar', () => {
   it('shows four pages, then More, in both languages', async () => {
@@ -142,6 +154,14 @@ describe('the phone tab bar', () => {
 });
 
 describe('the phone top bar', () => {
+  it('opens search from a button with a name', async () => {
+    const w = await render('/dashboard', 'top');
+    const button = w.get('[data-test="search-phone"]');
+    expect(button.attributes('aria-label')).toBe('Tìm kiếm');
+    await button.trigger('click');
+    expect(useSearch().open).toBe(true);
+  });
+
   it('has a bell that controls the preview and says how many are unread', async () => {
     const w = await render('/dashboard', 'top');
     const bell = w.get('[data-test="bell"]');

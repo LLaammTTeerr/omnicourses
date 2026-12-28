@@ -1,4 +1,4 @@
-<script setup lang="ts" generic="T extends string | number">
+<script setup lang="ts" generic="T extends string | number, O extends { value: T; label: string; disabled?: boolean } = { value: T; label: string; disabled?: boolean }">
 import { computed, nextTick, ref, useAttrs, useId } from 'vue';
 import Icon from '../shell/Icon.vue';
 import { usePopover } from './popover.js';
@@ -10,21 +10,17 @@ const LIST_WIDTH_RESERVED_PX = 180;
 const TYPE_AHEAD_RESET_MS = 700;
 const PAGE_JUMP_OPTIONS = 10;
 
-interface SelectOption<V> {
-  value: V;
-  label: string;
-  disabled?: boolean;
-}
-
 const props = defineProps<{
   modelValue: T | null | undefined;
-  options: readonly SelectOption<T>[];
+  options: readonly O[];
   placeholder?: string;
   id?: string;
   ariaDescribedby?: string;
   disabled?: boolean;
   size?: 'sm';
+  listWidthPx?: number | undefined;
 }>();
+defineSlots<{ value?(props: { option: O | undefined }): unknown; option?(props: { option: O }): unknown }>();
 const emit = defineEmits<{ 'update:modelValue': [value: T] }>();
 const attrs = useAttrs();
 const rootAttrs = computed(() => ({ class: attrs.class, style: attrs.style }));
@@ -42,7 +38,7 @@ const usedKeyboard = ref(false);
 const trigger = ref<HTMLButtonElement | null>(null);
 const list = ref<HTMLUListElement | null>(null);
 const root = ref<HTMLElement | null>(null);
-const { open, position, show: showList, hide } = usePopover(root, { heightPx: ROOM_TO_OPEN_DOWN_PX, minWidthPx: LIST_WIDTH_RESERVED_PX });
+const { open, position, show: showList, hide } = usePopover(root, { heightPx: ROOM_TO_OPEN_DOWN_PX, minWidthPx: props.listWidthPx ?? LIST_WIDTH_RESERVED_PX });
 
 const chosen = computed(() => props.options.findIndex((o) => o.value === props.modelValue));
 const shown = computed(() => props.options[chosen.value]?.label ?? props.placeholder ?? '');
@@ -152,7 +148,7 @@ function pickByPointer(i: number): void {
       @keydown="onKey"
       @blur="hide"
     >
-      <span class="ui-select-value" :class="{ t3: chosen < 0 }">{{ shown }}</span>
+      <slot name="value" :option="options[chosen]"><span class="ui-select-value" :class="{ t3: chosen < 0 }">{{ shown }}</span></slot>
       <Icon name="down" size="sm" />
     </button>
     <Transition name="pop" :css="!usedKeyboard">
@@ -178,7 +174,7 @@ function pickByPointer(i: number): void {
           @click="pickByPointer(i)"
           @pointermove="enabled(i) && (active = i)"
         >
-          <span>{{ option.label }}</span>
+          <slot name="option" :option="option"><span>{{ option.label }}</span></slot>
           <Icon v-if="i === chosen" name="check" size="sm" />
         </li>
       </ul>
@@ -210,7 +206,7 @@ function pickByPointer(i: number): void {
 }
 .ui-select-list li {
   display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 36px; padding: 8px 12px; border-radius: var(--r-sm);
-  font-size: var(--fs-md); cursor: pointer; color: var(--ink); white-space: normal; overflow-wrap: anywhere;
+  font-size: var(--fs-md); line-height: var(--label-line); cursor: pointer; color: var(--ink); white-space: normal; overflow-wrap: anywhere;
 }
 .ui-select-list li.active { background: var(--surface-2); outline: var(--forced-colours-ring); outline-offset: -2px; }
 .ui-select-trigger:focus-visible ~ .ui-select-list li.active { outline: 2px solid var(--info); }

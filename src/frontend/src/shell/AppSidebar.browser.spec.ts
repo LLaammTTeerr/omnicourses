@@ -3,6 +3,8 @@ import { afterEach, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import App from '../App.vue';
 import '../styles.css';
+import '../fonts.css';
+import { capitalsCentre, centre, loadLabelFont } from '../testing/alignment.js';
 import { mockApi } from '../testing/fetch.js';
 import { setup } from '../testing/signed-in.js';
 
@@ -10,6 +12,7 @@ const DESKTOP = 1280;
 const HEIGHT = 800;
 const SHORT_HEIGHT = 480;
 const PIXEL_TOLERANCE = 0.5;
+const ROW_HEIGHT = 36;
 const NARROW_WIDTH = 72;
 const GAP_AT_THE_RIGHT = 17;
 
@@ -51,5 +54,14 @@ it('keeps the brand row and the profile in view in a short window', async () => 
     const { top, bottom } = side.querySelector(selector)!.getBoundingClientRect();
     expect(top, selector).toBeGreaterThanOrEqual(0);
     expect(bottom, selector).toBeLessThanOrEqual(SHORT_HEIGHT);
+  }
+});
+
+it('sits every label on the middle of its icon, in rows of one height', async () => {
+  const side = await open(HEIGHT);
+  await loadLabelFont();
+  for (const row of side.querySelectorAll<HTMLElement>('.nav a, .side-toggle')) {
+    expect(Math.abs(centre(row.querySelector('.icon')!) - capitalsCentre(row.querySelector<HTMLElement>('.tx')!)), row.textContent!).toBeLessThanOrEqual(PIXEL_TOLERANCE);
+    expect(row.getBoundingClientRect().height).toBe(ROW_HEIGHT);
   }
 });

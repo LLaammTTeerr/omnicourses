@@ -5,7 +5,7 @@ import EmptyState from '../components/EmptyState.vue';
 import SelectMenu from '../components/SelectMenu.vue';
 import Skeleton from '../components/Skeleton.vue';
 import StatusRegion from '../components/StatusRegion.vue';
-import { courseName, matches } from '../curriculum/present.js';
+import { courseNamesByCode, matches } from '../curriculum/present.js';
 import { runThenFocus } from '../focus.js';
 import { useLocale, useMessages } from '../locale.js';
 import { usePageTitle } from '../page-title.js';
@@ -17,6 +17,7 @@ import CourseOutcome from './CourseOutcome.vue';
 import GradesTrend from './GradesTrend.vue';
 import { AUDIT_MESSAGES } from './messages.js';
 import { formatAverage, useAudit } from './present.js';
+import WhatIfGrades from './WhatIfGrades.vue';
 
 type RecordedAttempt = TermAttempt & { term: Term; key: string };
 type SortKey = 'course' | 'credits' | 'grade';
@@ -46,6 +47,7 @@ const terms = computed(() => audit.value?.terms ?? []);
 const newestFirst = computed(() => [...terms.value].reverse());
 const termOptions = computed(() => [{ value: EVERY_TERM, label: m.value.gradesAllTerms }, ...newestFirst.value.map(({ term }) => ({ value: termKey(term), label: termName(term, locale.lang) }))]);
 const trend = computed(() => terms.value.flatMap(({ term, average }) => (average === null ? [] : [{ term, average }])));
+const names = computed(() => courseNamesByCode(audit.value?.groups ?? [], locale.lang));
 const catalog = computed(() => new Map(audit.value?.groups.flatMap((group) => group.courses.filter((course) => course.status !== 'counted_in_other_group').map((course) => [course.code, course] as const)) ?? []));
 
 const outcomeOf = (attempt: TermAttempt) => (attempt.inProgress ? 'in_progress' : attempt.passed ? 'passed' : 'failed');
@@ -65,10 +67,7 @@ const courses = computed<GradedCourse[]>(() => {
     }
   }
   return [...histories]
-    .map(([code, attempts]) => {
-      const course = catalog.value.get(code);
-      return { code, name: course ? courseName(course, locale.lang) : attempts[0]!.name, attempts, shown: countedAttempt(code, attempts) };
-    })
+    .map(([code, attempts]) => ({ code, name: names.value.get(code) ?? attempts[0]!.name, attempts, shown: countedAttempt(code, attempts) }))
     .filter(({ code, name, attempts }) => matches(query.value, code, name, ...attempts.map((attempt) => attempt.name)))
     .sort((a, b) => a.code.localeCompare(b.code));
 });
@@ -138,6 +137,8 @@ const termLabel = (term: Term) => termName(term, locale.lang);
           </div>
           <GradesTrend v-if="trend.length >= TREND_MIN_TERMS" :points="trend" />
         </section>
+
+        <WhatIfGrades :audit="a" />
 
         <section class="card flush" aria-labelledby="grades-title">
           <h2 id="grades-title" class="sr-only">{{ m.courses }}</h2>
@@ -217,5 +218,11 @@ li + li { border-top: 1px solid var(--edge); }
   .grades :is(th, td) { padding-inline: 8px; }
   .grades :is(th, td):first-child { padding-left: 16px; }
   .grades :is(th, td):last-child { padding-right: 16px; }
+}
+@media (max-width: 380px) {
+  .grades :is(th, td) { padding-inline: 4px; }
+  .grades .outcome :deep(.chip) { padding-inline: 6px; gap: 4px; }
+  .grades :is(th, td):first-child { padding-left: 12px; }
+  .grades :is(th, td):last-child { padding-right: 12px; }
 }
 </style>

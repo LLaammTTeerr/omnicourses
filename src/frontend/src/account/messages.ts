@@ -20,6 +20,7 @@ interface SettingsMessages {
   studentIdInvalid: string;
   className: string;
   classNameTooLong: string;
+  classNameRefused: string;
   saveProfile: string;
   profileSaved: string;
   profileSaveFailed: string;
@@ -81,6 +82,7 @@ export const SETTINGS_MESSAGES: Record<Lang, SettingsMessages> = {
     studentIdInvalid: 'MSSV gồm đúng 8 chữ số, ví dụ 24120000.',
     className: 'Lớp',
     classNameTooLong: `Tên lớp dài tối đa ${CLASS_NAME_MAX_LENGTH} ký tự.`,
+    classNameRefused: 'Tên lớp có ký tự không dùng được.',
     saveProfile: 'Lưu MSSV và lớp',
     profileSaved: 'Đã lưu MSSV và lớp.',
     profileSaveFailed: 'Chưa lưu được. Thử lại sau ít phút.',
@@ -145,6 +147,7 @@ export const SETTINGS_MESSAGES: Record<Lang, SettingsMessages> = {
     studentIdInvalid: 'A student ID is exactly 8 digits, for example 24120000.',
     className: 'Class',
     classNameTooLong: `A class name is at most ${CLASS_NAME_MAX_LENGTH} characters.`,
+    classNameRefused: 'The class name has a character that cannot be used.',
     saveProfile: 'Save ID and class',
     profileSaved: 'Student ID and class saved.',
     profileSaveFailed: 'Could not save. Try again in a moment.',

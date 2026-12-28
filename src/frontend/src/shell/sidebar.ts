@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
 import { readStored, writeStored } from '../browser-storage.js';
+import { takesTyping } from '../focus.js';
 
 const SIDEBAR_STORAGE_KEY = 'omnicourse.sidebar';
 
@@ -23,9 +24,5 @@ export function isSidebarKey(event: KeyboardEvent): boolean {
   if (document.activeElement?.closest('[role="listbox"], [aria-expanded="true"]')) return false;
   const target = event.target;
   if (!(target instanceof HTMLElement)) return true;
-  return !(
-    target.isContentEditable ||
-    ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) ||
-    target.closest('[role="listbox"], [aria-expanded="true"]')
-  );
+  return !takesTyping(target) && !target.closest('[role="listbox"], [aria-expanded="true"]');
 }

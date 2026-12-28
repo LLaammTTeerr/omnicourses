@@ -1,16 +1,18 @@
 <script setup lang="ts">
-import { computed, watch } from 'vue';
+import { computed, defineAsyncComponent, watch } from 'vue';
 import { RouterView, useRoute, useRouter } from 'vue-router';
-import { useGrantsFollowSession } from './admin/access.js';
+import { useAdminAccess, useGrantsFollowSession } from './admin/access.js';
 import { useAuth } from './auth/store.js';
 import RestoredAccountNotice from './auth/RestoredAccountNotice.vue';
 import StatusRegion from './components/StatusRegion.vue';
 import { useMessages } from './locale.js';
 import { useUnreadPolling } from './notifications/store.js';
 import { arrivingRoute } from './router.js';
+import { useSearchShortcut } from './search/shortcut.js';
 import AppSidebar from './shell/AppSidebar.vue';
 import { SHELL_MESSAGES } from './shell/messages.js';
 import MobileBars from './shell/MobileBars.vue';
+import { listed, NAV } from './shell/nav.js';
 import PublicFooter from './shell/PublicFooter.vue';
 import PublicHeader from './shell/PublicHeader.vue';
 import RouteSkeleton from './shell/RouteSkeleton.vue';
@@ -21,7 +23,10 @@ import { useToast } from './shell/toast.js';
 import ToastHost from './shell/ToastHost.vue';
 import TooltipHost from './shell/TooltipHost.vue';
 
+const SearchDialog = defineAsyncComponent(() => import('./search/SearchDialog.vue'));
+
 const auth = useAuth();
+const access = useAdminAccess();
 const route = useRoute();
 const router = useRouter();
 const sidebar = useSidebar();
@@ -51,6 +56,7 @@ watch(
 
 useGrantsFollowSession();
 useUnreadPolling();
+useSearchShortcut(() => auth.signedIn && layout.value !== 'bare');
 </script>
 
 <template>
@@ -73,6 +79,7 @@ useUnreadPolling();
     <PublicFooter v-if="layout === 'public' && routeResolved" />
   </div>
   <MobileBars v-if="layout === 'app'" part="tabs" />
+  <SearchDialog v-if="auth.user" :key="auth.user.id" :screens="listed(NAV, access.any)" />
   <ToastHost />
   <TooltipHost />
 </template>

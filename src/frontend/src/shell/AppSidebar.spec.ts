@@ -1,6 +1,9 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 import { nextTick } from 'vue';
+import { user } from '../auth/testing/fixtures.js';
+import { useAuth } from '../auth/store.js';
+import { useSearch } from '../search/store.js';
 import { setup } from '../testing/signed-in.js';
 import AppSidebar from './AppSidebar.vue';
 import PublicHeader from './PublicHeader.vue';
@@ -40,13 +43,26 @@ describe('AppSidebar', () => {
     expect(langBtn().attributes('title')).toBe('English');
   });
 
-  it('puts the collapse control beside the brand, and ends with theme, language, notifications and the profile', async () => {
+  it('puts the collapse control beside the brand, and ends with search, theme, language, notifications and the profile', async () => {
     const w = await render();
     expect(w.get('.side-top').element.contains(collapse(w).element)).toBe(true);
     expect(w.find('.side-top .brand').exists()).toBe(true);
     const names = ['theme-btn', 'lang-btn', 'bell', 'me'];
     const foot = w.get('.side-foot').findAll(names.map((name) => `.${name}`).join(', '));
     expect(foot.map((control) => names.find((name) => control.classes(name)))).toEqual(names);
+    expect(w.get('.side-foot > *').attributes('data-test')).toBe('search');
+  });
+
+  it('offers search with its key, named in a tooltip only while mini', async () => {
+    const w = await render();
+    const entry = () => w.get('[data-test="search"]');
+    expect(entry().attributes()).toMatchObject({ 'aria-haspopup': 'dialog', 'aria-keyshortcuts': 'Control+K Meta+K /' });
+    expect(entry().get('kbd').text()).toBe('Ctrl K');
+    expect(entry().attributes('title')).toBeUndefined();
+    await collapse(w).trigger('click');
+    expect(entry().attributes('title')).toBe('Tìm kiếm (Ctrl K)');
+    await entry().trigger('click');
+    expect(useSearch().open).toBe(true);
   });
 
   it('opens Settings from the profile only, marked as the current page there', async () => {
@@ -54,6 +70,20 @@ describe('AppSidebar', () => {
     expect(w.findAll('a[href="/settings"]')).toHaveLength(1);
     expect(w.get('[data-test="profile"]').attributes()).toMatchObject({ href: '/settings', 'aria-current': 'page' });
     expect(w.find('.nav [aria-current="page"]').exists()).toBe(false);
+  });
+});
+
+describe('AppSidebar avatar', () => {
+  it.each([
+    ['Minh Anh 🐱', 'A🐱'],
+    ['Minh 🇻🇳', 'M🇻🇳'],
+    ['👩‍💻 ❤️', '👩‍💻❤️'],
+    ['a\u0301nh', 'A\u0301'],
+  ])('keeps the first character of each word of %s whole in the initials', async (displayName, shown) => {
+    const { pinia, router } = await setup('/dashboard');
+    useAuth().user = user({ displayName });
+    wrapper = mount(AppSidebar, { global: { plugins: [pinia, router] } });
+    expect(wrapper.get('.avatar').text()).toBe(shown);
   });
 });
 

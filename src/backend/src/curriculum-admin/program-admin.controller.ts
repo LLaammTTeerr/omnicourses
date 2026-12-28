@@ -5,11 +5,9 @@ import { ApiErrorDto } from '../common/api-errors.js';
 import { StrictBody, UuidParam } from '../common/api-requests.js';
 import { User } from '../users/user.entity.js';
 import { AdminErrors } from '../admin-access/admin-error-responses.js';
+import { COHORT_PATH, PROGRAM_PATH, PROGRAMS_PATH } from '../admin-access/admin-paths.js';
 import { CohortDetailsDto, CohortListDto, CreateCohortDto, CreateProgramDto, ProgramDetailsDto, UpdateCohortDto, UpdateProgramDto } from './program-admin.dto.js';
 import { ProgramAdminService } from './program-admin.service.js';
-
-const PROGRAM = 'admin/programs/:programId';
-const COHORT = `${PROGRAM}/cohorts/:curriculumId`;
 
 @ApiTags('curriculum-admin')
 @Authenticated()
@@ -17,7 +15,7 @@ const COHORT = `${PROGRAM}/cohorts/:curriculumId`;
 export class ProgramAdminController {
   constructor(private readonly programs: ProgramAdminService) {}
 
-  @Post('admin/programs')
+  @Post(PROGRAMS_PATH)
   @AdminErrors({ notFound: false })
   @ApiBody({ type: CreateProgramDto })
   @ApiCreatedResponse({ type: ProgramDetailsDto, description: 'Created, with no training type. The creator gets no grant on it: an access manager grants the program to its administrator.' })
@@ -26,7 +24,7 @@ export class ProgramAdminController {
     return this.programs.createProgram(user.id, dto);
   }
 
-  @Patch(PROGRAM)
+  @Patch(PROGRAM_PATH)
   @AdminErrors()
   @ApiBody({ type: UpdateProgramDto })
   @ApiOkResponse({ type: ProgramDetailsDto, description: 'Saved. A body that names the code or the training type is refused with 400, not ignored.' })
@@ -34,14 +32,14 @@ export class ProgramAdminController {
     return this.programs.updateProgram(user.id, programId, dto);
   }
 
-  @Get(`${PROGRAM}/cohorts`)
+  @Get(`${PROGRAM_PATH}/cohorts`)
   @AdminErrors()
   @ApiOkResponse({ type: CohortListDto })
   async listCohorts(@CurrentUser() user: User, @UuidParam('programId') programId: string): Promise<CohortListDto> {
     return { cohorts: await this.programs.listCohorts(user.id, programId) };
   }
 
-  @Post(`${PROGRAM}/cohorts`)
+  @Post(`${PROGRAM_PATH}/cohorts`)
   @AdminErrors()
   @ApiBody({ type: CreateCohortDto })
   @ApiCreatedResponse({ type: CohortDetailsDto, description: 'Created empty: no requirement group, link or rule, and no credit total. No other cohort changes.' })
@@ -50,7 +48,7 @@ export class ProgramAdminController {
     return this.programs.createCohort(user.id, programId, dto);
   }
 
-  @Get(COHORT)
+  @Get(COHORT_PATH)
   @AdminErrors()
   @ApiOkResponse({ type: CohortDetailsDto })
   getCohort(
@@ -61,7 +59,7 @@ export class ProgramAdminController {
     return this.programs.getCohort(user.id, programId, curriculumId);
   }
 
-  @Patch(COHORT)
+  @Patch(COHORT_PATH)
   @AdminErrors()
   @ApiBody({ type: UpdateCohortDto })
   @ApiOkResponse({ type: CohortDetailsDto, description: 'Saved. A body that names the program, the cohort year, the code or the credit total is refused with 400, not ignored.' })

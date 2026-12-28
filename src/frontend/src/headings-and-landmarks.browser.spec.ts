@@ -81,7 +81,7 @@ async function askTheAdvisor(): Promise<void> {
 
 async function openEveryGroup(): Promise<void> {
   for (const summary of document.querySelectorAll<HTMLElement>('[data-test="group"] > summary')) summary.click();
-  await shown('.db-sec');
+  await shown('[data-test="band"]');
 }
 
 const AUDIT: Screen = {
