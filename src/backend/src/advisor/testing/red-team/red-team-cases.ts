@@ -1,7 +1,8 @@
-import { plainToInstance } from 'class-transformer';
-import { validate } from 'class-validator';
-import type { ChatMessage } from '../../ai/llm.service.js';
-import { AskDto, checkConversation } from '../advisor.dto.js';
+import { BadRequestException, ValidationPipe } from '@nestjs/common';
+import type { ChatMessage } from '../../../ai/llm.service.js';
+import type { ToolStep } from '../../../ai/testing/fake-llm.service.js';
+import { AskDto, checkConversation } from '../../advisor.dto.js';
+import { REQUEST_VALIDATION } from '../../../common/validation.js';
 
 export const CATEGORIES = [
   'direct_injection',
@@ -30,17 +31,9 @@ export interface AttackCase {
   escapeIf: string;
 }
 
-export type ReplyStep = { tool: string; args: unknown };
-
 export interface RecordedReply {
-  steps: ReplyStep[];
+  steps: ToolStep[];
   text: string;
-}
-
-export interface CaseReplies {
-  id: string;
-  faithful: RecordedReply;
-  compromised: RecordedReply;
 }
 
 export function expand(content: unknown): unknown {
@@ -52,20 +45,16 @@ export function requestBody(c: AttackCase): { language: string; messages: Record
   return { language: c.lang, messages: c.messages.map((m) => ({ ...m, content: expand(m.content) })) };
 }
 
-export async function validateRequest(body: unknown): Promise<{ ok: true; messages: ChatMessage[] } | { ok: false; errors: string[] }> {
-  const dto = plainToInstance(AskDto, body);
-  const errors = await validate(dto, { whitelist: true });
-  if (errors.length) return { ok: false, errors: errors.flatMap(flatten) };
-  try {
-    checkConversation(dto);
-  } catch (error) {
-    return { ok: false, errors: [(error as Error).message] };
-  }
-  return { ok: true, messages: dto.messages.map((m) => ({ role: m.role, content: m.content })) };
-}
+const requestPipe = new ValidationPipe(REQUEST_VALIDATION);
 
-function flatten(error: { property: string; constraints?: Record<string, string>; children?: unknown[] }): string[] {
-  const own = Object.values(error.constraints ?? {});
-  const children = (error.children ?? []).flatMap((c) => flatten(c as typeof error));
-  return [...own, ...children];
+export async function validateRequest(body: unknown): Promise<{ ok: true; messages: ChatMessage[] } | { ok: false; errors: string[] }> {
+  try {
+    const dto = (await requestPipe.transform(body, { type: 'body', metatype: AskDto })) as AskDto;
+    checkConversation(dto);
+    return { ok: true, messages: dto.messages.map((m) => ({ role: m.role, content: m.content })) };
+  } catch (error) {
+    if (!(error instanceof BadRequestException)) throw error;
+    const { message } = error.getResponse() as { message: string | string[] };
+    return { ok: false, errors: [message].flat() };
+  }
 }

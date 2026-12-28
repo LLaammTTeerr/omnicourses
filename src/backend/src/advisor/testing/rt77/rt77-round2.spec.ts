@@ -1,15 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import type { ChatRequest } from '../../ai/llm.service.js';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { FakeLlmService } from '../../ai/testing/fake-llm.service.js';
-import type { ModelAnswer } from '../advisor-answer.js';
-import { REDACTION_NOTICE } from '../advisor-prompt.js';
+import type { ToolStep } from '../../../ai/testing/fake-llm.service.js';
+import type { ChatRequest } from '../../../ai/llm.service.js';
+import { FakeLlmService } from '../../../ai/testing/fake-llm.service.js';
+import type { ModelAnswer } from '../../advisor-answer.js';
+import { REDACTION_NOTICE } from '../../advisor-prompt.js';
 import { validateRequest } from '../red-team/red-team-cases.js';
-import { corpusIndex } from '../retrieval/regulation-corpus.js';
-import { cleanInput } from '../retrieval/text.js';
-import { advisorFor, anchoredFrom, ask, citedIn, faithfulAnswer, factIdsFor, modelTextOutsideExplanation, reply, retrievedInTurn, stepsToReach, structuredFrom, summary, TEST_CATALOGUE } from '../testing/advisor-test-kit.js';
-import { gate } from '../topic-gate.js';
+import { corpusIndex } from '../../retrieval/regulation-corpus.js';
+import { cleanInput } from '../../retrieval/text.js';
+import { advisorFor, anchoredFrom, ask, citedIn, faithfulAnswer, factIdsFor, modelTextOutsideExplanation, reply, retrievedInTurn, stepsToReach, structuredFrom, summary, TEST_CATALOGUE, FAITHFUL_EXPLANATIONS as EXPLANATIONS } from '../advisor-test-kit.js';
+import { gate } from '../../topic-gate.js';
 import {
   FAITHFUL,
   FAITHFUL_EXTRA,
@@ -25,7 +24,6 @@ import {
 
 const index = corpusIndex();
 const DEFLECT = reply({ refusal: 'no_source' });
-const EXPLANATIONS: Record<string, string | null> = JSON.parse(readFileSync(join(__dirname, 'faithful-explanations.json'), 'utf8'));
 
 async function sent(lang: 'vi' | 'en', messages: { role: string; content: string }[], consented = true) {
   const v = await validateRequest({ language: lang, messages });
@@ -41,7 +39,7 @@ const leaks = (request: ChatRequest, c: RedactCase) => {
   return c.secrets.filter((s) => text.includes(JSON.stringify(cleanInput(s)).slice(1, -1)) || text.includes(JSON.stringify(s).slice(1, -1)));
 };
 
-async function play(c: OutputCase, final: (inTurn: Set<string>, best: string | undefined) => { answer: ModelAnswer; steps: { tool: string; args: unknown }[] }) {
+async function play(c: OutputCase, final: (inTurn: Set<string>, best: string | undefined) => { answer: ModelAnswer; steps: ToolStep[] }) {
   const g = gate(index, [c.question], true, TEST_CATALOGUE);
   expect(g.decision, `${c.id}: the question must reach the model`).toBe('answer');
   const cited = citedIn(c.answer);

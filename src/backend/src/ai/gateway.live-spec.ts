@@ -2,13 +2,13 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { Clock } from '../config/clock.js';
 import { aiConfig, loadEnvFiles } from '../config/env.js';
-import { type CostGuard, GatewayLlmService } from './gateway-llm.service.js';
+import { GatewayLlmService } from './gateway-llm.service.js';
 import type { ChatEvent } from './llm.service.js';
 import { modelClientFor } from './ai.module.js';
+import { noGuard } from './testing/fake-llm.service.js';
 
 loadEnvFiles();
 
-const noGuard: CostGuard = { reserve: async () => 'live', finish: async () => undefined, release: async () => undefined };
 const context = { userId: '00000000-0000-4000-8000-000000000000', feature: 'live-test' };
 
 const config = aiConfig();

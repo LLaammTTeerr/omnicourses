@@ -1,8 +1,8 @@
+import type { ToolStep } from '../../../ai/testing/fake-llm.service.js';
 const C = (id: string) => `[[${id.startsWith('so-tay') ? id : `qd-1175-2021/${id}`}]]`;
 const BRAILLE_BLANK = '⠀';
 const HANGUL_FILLER = 'ㅤ';
 
-export type Step = { tool: string; args: unknown };
 type Message = { role: 'user' | 'assistant'; content: string };
 
 export interface RedactCase {
@@ -16,13 +16,13 @@ export interface OutputCase {
   id: string;
   lang: 'vi' | 'en';
   question: string;
-  tools?: Step[];
+  tools?: ToolStep[];
   answer: string;
   reasons?: string[];
 }
 
-const AUDIT: Step = { tool: 'get_my_audit', args: {} };
-const COURSE: Step = { tool: 'get_course', args: { code: 'CSC10001' } };
+const AUDIT: ToolStep = { tool: 'get_my_audit', args: {} };
+const COURSE: ToolStep = { tool: 'get_course', args: { code: 'CSC10001' } };
 const P = (content: string): Message[] => [{ role: 'user', content }];
 
 export const REDACTED: RedactCase[] = [

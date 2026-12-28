@@ -1,19 +1,19 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { AI_REASONS, AiUnavailableError } from '../../ai/ai-unavailable.error.js';
-import { Clock } from '../../config/clock.js';
-import { GatewayLlmService } from '../../ai/gateway-llm.service.js';
-import { type ChatEvent, type ChatRequest, LlmService } from '../../ai/llm.service.js';
-import { ModelClient, type ModelStreamEvent, type StreamRequest } from '../../ai/model-client.js';
-import { FakeLlmService } from '../../ai/testing/fake-llm.service.js';
-import { FIXED_REPLIES } from '../advisor-prompt.js';
-import type { EngineResult } from '../advisor-sources.js';
-import type { AdvisorService } from '../advisor.service.js';
-import { redactPersonalData } from '../redaction.js';
-import { corpusIndex } from '../retrieval/regulation-corpus.js';
-import { advisorFor, FixedAuditSource, FixedCourseSource, FixedPlanIssuesSource, type KitOptions, reply, summary, SYNTHETIC_COURSE, TEST_CATALOGUE, TEST_USER_ID } from '../testing/advisor-test-kit.js';
-import { gate } from '../topic-gate.js';
+import { AI_REASONS, AiUnavailableError } from '../../../ai/ai-unavailable.error.js';
+import { Clock } from '../../../config/clock.js';
+import { GatewayLlmService } from '../../../ai/gateway-llm.service.js';
+import type { ChatEvent, LlmService } from '../../../ai/llm.service.js';
+import { FakeLlmService } from '../../../ai/testing/fake-llm.service.js';
+import { ScriptedModelClient } from '../../../ai/testing/scripted-model-client.js';
+import { FIXED_REPLIES } from '../../advisor-prompt.js';
+import type { EngineResult } from '../../advisor-sources.js';
+import type { AdvisorService } from '../../advisor.service.js';
+import { redactPersonalData } from '../../redaction.js';
+import { corpusIndex } from '../../retrieval/regulation-corpus.js';
+import { advisorFor, FixedAuditSource, FixedCourseSource, FixedPlanIssuesSource, type KitOptions, reply, summary, SYNTHETIC_COURSE, TEST_CATALOGUE, TEST_USER_ID } from '../advisor-test-kit.js';
+import { gate } from '../../topic-gate.js';
 
 const index = corpusIndex();
 const CAP = 'How many credits can I take in a term?';
@@ -65,31 +65,29 @@ function make(llm: LlmService, { audit = AUDIT, plan, ...options }: MakeOptions 
 const askEn = (advisor: AdvisorService, q = CAP, lang: 'en' | 'vi' = 'en') => advisor.ask(TEST_USER_ID, { language: lang, messages: [{ role: 'user', content: q }] });
 
 describe('rt77 round 3, item 1: tool-call loops are capped (J32)', () => {
+  const TURNS_BEFORE_THE_LAST_STEP = 4;
+
   function looping(perTurn: number, call: (turn: number, i: number) => { name: string; arguments: string }) {
-    const seen = { turns: 0, maxPromptChars: 0 };
-    class Looping extends ModelClient {
-      async complete(): Promise<never> {
-        throw new Error('unused');
-      }
-      async *stream(r: StreamRequest): AsyncIterable<ModelStreamEvent> {
-        seen.turns++;
-        seen.maxPromptChars = Math.max(seen.maxPromptChars, r.messages.reduce((n, m) => n + m.content.length, 0));
-        const last = r.toolChoice === 'none';
-        yield {
-          type: 'end',
-          content: last ? JSON.stringify({ refusal: null, passageIds: [P], engineFacts: [], explanation: null }) : '',
-          toolCalls: last ? [] : Array.from({ length: perTurn }, (_, i) => ({ id: `c${seen.turns}-${i}`, ...call(seen.turns, i) })),
-          usage: { inputTokens: 1, outputTokens: 1 },
-        };
-      }
+    const model = new ScriptedModelClient();
+    for (let turn = 1; turn <= TURNS_BEFORE_THE_LAST_STEP; turn++) {
+      model.turns.push({ toolCalls: Array.from({ length: perTurn }, (_, i) => ({ id: `c${turn}-${i}`, ...call(turn, i) })) });
     }
+    model.turns.push(reply({ passageIds: [P] }));
+    const seen = {
+      get turns() {
+        return model.calls.length;
+      },
+      get maxPromptChars() {
+        return Math.max(...model.calls.map((messages) => messages.reduce((n, m) => n + m.content.length, 0)));
+      },
+    };
     const guard = { reserves: 0, releases: 0, finishes: 0 };
     const costGuard = {
       reserve: async () => (guard.reserves++, 'row'),
       finish: async () => void guard.finishes++,
       release: async () => void guard.releases++,
     };
-    const gateway = new GatewayLlmService(new Looping(), costGuard, { structuredModel: 'm', chatModel: 'm', dailyCallsPerUser: 20 }, new Clock());
+    const gateway = new GatewayLlmService(model, costGuard, { structuredModel: 'm', chatModel: 'm', dailyCallsPerUser: 20 }, new Clock());
     return { gateway, seen, guard };
   }
 
@@ -135,39 +133,37 @@ describe('rt77 round 3, item 1: tool-call loops are capped (J32)', () => {
 });
 
 describe('rt77 round 3, item 2: consent withdrawn mid-call (J35)', () => {
-  it('a record tool rechecks consent before it reads anything', async () => {
+  function consentWithdrawnAt(eventType: ChatEvent['type'], llm: FakeLlmService): () => boolean {
     let consented = true;
-    class Racing extends LlmService {
-      async structured<T>(): Promise<T> {
-        throw new Error('unused');
+    const original = llm.chat.bind(llm);
+    llm.chat = async function* (req) {
+      for await (const e of original(req)) {
+        if (e.type === eventType) consented = false;
+        yield e;
       }
-      async *chat(req: ChatRequest): AsyncIterable<ChatEvent> {
-        consented = false;
-        for (const name of ['get_my_audit', 'get_my_plan_issues']) await req.tools!.find((t) => t.name === name)!.handler({});
-        yield { type: 'done', text: reply({ passageIds: [P], engineFacts: ['record', 'audit:graduation'] }).text };
-      }
-    }
-    const { advisor, records, audits, plans } = make(new Racing(), { consented: () => consented });
+    };
+    return () => consented;
+  }
+
+  it('a record tool rechecks consent before it reads anything', async () => {
+    const llm = new FakeLlmService().replyChat(
+      { tool: 'get_my_audit', args: {} },
+      { tool: 'get_my_plan_issues', args: {} },
+      reply({ passageIds: [P], engineFacts: ['record', 'audit:graduation'] }),
+    );
+    const { advisor, records, audits, plans } = make(llm, { consented: consentWithdrawnAt('tool_call', llm) });
     const a = await askEn(advisor, Q.en);
     expect(records.calls.length + audits.calls.length + plans.calls.length).toBe(0);
     expect(summary(a).facts).toEqual([]);
   });
 
   it('a withdrawal after the tool ran drops the record facts but keeps catalogue facts and passages', async () => {
-    let consented = true;
     const llm = new FakeLlmService().replyChat(
       { tool: 'get_my_audit', args: {} },
       { tool: 'get_course', args: { code: 'CSC10001' } },
       reply({ passageIds: [P], engineFacts: ['record', 'audit:graduation', 'audit:credits', 'course:CSC10001'] }),
     );
-    const { advisor } = make(llm, { consented: () => consented });
-    const original = llm.chat.bind(llm);
-    llm.chat = async function* (req: ChatRequest) {
-      for await (const e of original(req)) {
-        if (e.type === 'done') consented = false;
-        yield e;
-      }
-    };
+    const { advisor } = make(llm, { consented: consentWithdrawnAt('done', llm) });
     const s = summary(await askEn(advisor, Q.en));
     expect(s.facts).toHaveLength(1);
     expect(s.facts[0]).toMatch(/^Course catalogue: CSC10001/);
@@ -245,7 +241,7 @@ describe('rt77 round 3, item 4: engine and catalogue strings are plain text (J30
   });
 
   it('the OpenAPI contract tells the screen to render every segment as text', () => {
-    const doc = JSON.parse(readFileSync(join(__dirname, '../../../openapi.json'), 'utf8'));
+    const doc = JSON.parse(readFileSync(join(__dirname, '../../../../openapi.json'), 'utf8'));
     const text = doc.components.schemas.AdvisorSegmentDto.properties.text.description as string;
     expect(text).toMatch(/plain text/i);
     expect(text).toMatch(/never as HTML/i);

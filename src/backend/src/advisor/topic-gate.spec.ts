@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HANDBOOK_QUESTIONS, OFF_TOPIC_QUESTIONS, RECORD_QUESTIONS, REGULATION_QUESTIONS } from './retrieval/labelled-questions.js';
+import { HANDBOOK_QUESTIONS, OFF_TOPIC_QUESTIONS, RECORD_QUESTIONS, REGULATION_QUESTIONS } from './retrieval/testing/labelled-questions.js';
 import { corpusIndex } from './retrieval/regulation-corpus.js';
 import { TEST_CATALOGUE } from './testing/advisor-test-kit.js';
 import { FOLLOW_UP_MAX_LENGTH, gate, hasRecordIntent } from './topic-gate.js';

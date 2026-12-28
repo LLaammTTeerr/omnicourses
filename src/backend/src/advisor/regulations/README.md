@@ -5,9 +5,8 @@ Clause-level text of the regulations the F8 advisor answers from, so it can cite
 | File | Written by | What it is |
 | --- | --- | --- |
 | `sources/<id>.pdftotext.txt` | `pdftotext -layout` | The PDF's text layer, unchanged, as it was when the JSON was extracted. The PDF itself stays out of git. |
-| `sources/<id>.source.json` | a person | Title, issuer, date, source URL, the PDF's sha256 and page count, the text file's sha256, and notes. The server finds the documents by these files. |
 | `sources/<id>.overrides.json` | a person, from the regulation text; no model drafts it (ADR 0010, UC-08 §8) | Every hand correction made at extraction, each with its page, the exact source lines, the replacement and the reason. |
-| `<id>.json` | a person (first extracted by `extract-regulation`, now retired) | The document metadata plus `clauses`, in source order. The maintained source: the server loads it as it is. |
+| `<id>.json` | a person (first extracted by `extract-regulation`, now retired) | Title, issuer, date, source URL, the PDF's sha256 and page count, the text file's sha256 and notes, plus `clauses`, in source order. The maintained source: the server finds the documents by these files and loads each as it is. |
 
 ## Clauses
 
@@ -24,7 +23,7 @@ A khoản's clause holds only its own lead-in text; each of its điểm is a cla
 
 ## Verification
 
-`regulation-document.spec.ts` runs for every document in `sources/` and fails when ids repeat or do not match their labels, a label does not parse, a Điều is missing or out of order, a clause has no title, chapter or pages, its text has stray spaces, blank lines or private-use glyphs, or a page lies outside the PDF.
+`regulation-document.spec.ts` runs for every document in this folder and fails when ids repeat or do not match their labels, a label does not parse, a Điều is missing or out of order, a clause has no title, chapter or pages, its text has stray spaces, blank lines or private-use glyphs, or a page lies outside the PDF.
 
 ## The JSON is the maintained source (7 December 2026)
 
