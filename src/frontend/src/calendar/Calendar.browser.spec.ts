@@ -124,6 +124,15 @@ describe('CalendarView layout in a real browser', () => {
     expect(Math.abs(middle(bar.get('.icon').element) - middle(bar.get('.event-title').element))).toBeLessThanOrEqual(1.5);
   });
 
+  it('ends the title of a date late in a phone week above the end of its bar, on one line where it fits', async () => {
+    const w = await render(360, [event({ id: 'zz-late', kind: 'holiday', startsOn: '2026-11-13', title: 'Nghỉ Tết Dương lịch' })]);
+    const title = w.get<HTMLElement>('.event-title').element;
+    const lines = document.createRange();
+    lines.selectNodeContents(title);
+    expect(lines.getClientRects()).toHaveLength(1);
+    expect(title.getBoundingClientRect().right).toBeCloseTo(w.get('.stretch').element.getBoundingClientRect().right, 0);
+  });
+
   it('scrolls the month to today where the seven days do not fit, back on Next, and to today again on Previous', async () => {
     vi.setSystemTime(SUNDAY_15_NOV_10AM_IN_VIETNAM);
     const w = await render(360);

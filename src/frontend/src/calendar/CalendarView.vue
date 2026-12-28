@@ -39,6 +39,7 @@ import { EVENT_KIND_ICONS, EVENT_KIND_PAINTS, eventTitle, isStudentAction, other
 
 const UPCOMING_SHOWN = 4;
 const EVENTS_SHOWN_PER_MONTH_DAY = 3;
+const MIDDLE_COLUMN = Math.ceil(DAYS_IN_WEEK / 2);
 
 const locale = useLocale();
 const m = useMessages(CALENDAR_MESSAGES);
@@ -328,7 +329,6 @@ usePageTitle(() => m.value.title);
               >
                 <b>{{ rangeLabel }}</b><Icon name="down" />
               </button>
-              <p class="cal-subt" data-test="subtitle">{{ subtitle }}</p>
               <Transition name="pop">
                 <div v-if="pickerOpen" id="cal-picker" ref="pickerList" class="cal-picker" role="listbox" tabindex="-1" :aria-label="mode === 'week' ? m.pickWeek : m.pickMonth" @keydown="onPickerKey">
                   <button
@@ -346,6 +346,7 @@ usePageTitle(() => m.value.title);
                 </div>
               </Transition>
             </div>
+            <p class="cal-subt" data-test="subtitle">{{ subtitle }}</p>
             <div class="cal-nav">
               <button class="btn sm ghost" type="button" :disabled="atHome" data-test="today" @click="goHome">{{ m.today }}</button>
               <button class="btn sm ghost icon-only" type="button" :aria-label="m.previous" data-test="prev" @click="go(-1)"><Icon name="left" /></button>
@@ -364,7 +365,7 @@ usePageTitle(() => m.value.title);
                 :key="bar.event.id"
                 type="button"
                 class="cal-ev"
-                :class="paintOf(bar)"
+                :class="[paintOf(bar), { late: bar.column > MIDDLE_COLUMN }]"
                 :style="{ ...placeOf(bar), '--order': i }"
                 :data-event-id="bar.event.id"
                 :aria-pressed="bar.event.id === selectedId"
@@ -423,8 +424,8 @@ usePageTitle(() => m.value.title);
             <li v-for="e in upcoming" :key="e.id">
               <button type="button" class="cal-up-item" data-test="upcoming-item" @click="select(e, $event)">
                 <span class="d"><b>{{ dayOfMonth(e.startsOn) }}</b><small>{{ m.monthShort(e.startsOn) }}</small></span>
-                <span class="t">{{ titleOf(e) }}</span>
                 <span :class="['swatch', EVENT_KIND_PAINTS[e.kind]]"><Icon :name="EVENT_KIND_ICONS[e.kind]" size="sm" /></span>
+                <span class="t">{{ titleOf(e) }}</span>
               </button>
             </li>
           </ul>
@@ -460,8 +461,8 @@ usePageTitle(() => m.value.title);
 <style scoped>
 .cal-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; align-items: start; }
 .cal-main { min-width: 0; display: grid; gap: 14px; }
-.cal-bar { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.cal-pick-wrap { position: relative; display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 12px; }
+.cal-bar { display: flex; align-items: center; gap: 4px 12px; flex-wrap: wrap; }
+.cal-pick-wrap { position: relative; }
 .cal-pick { display: inline-flex; align-items: center; gap: 8px; border: 0; background: none; padding: 4px 8px 4px 0; border-radius: var(--r-sm); cursor: pointer; color: var(--ink); }
 .cal-pick b { font: 700 var(--fs-2xl)/1.15 var(--display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .cal-pick .icon { color: var(--ink-3); transition: transform var(--dur-small) var(--ease-move); }
@@ -477,7 +478,7 @@ usePageTitle(() => m.value.title);
 .cal-picker b { font-weight: 600; color: var(--ink); }
 .cal-picker span { font-variant-numeric: tabular-nums; }
 .cal-picker em { font-style: normal; font-size: var(--fs-xs); font-weight: 600; padding: 1px 7px; border-radius: var(--r-pill); background: var(--acc-bg); color: var(--acc-ink); }
-.cal-nav { display: flex; align-items: center; gap: 4px; }
+.cal-nav { margin-left: auto; display: flex; align-items: center; gap: 4px; }
 .cal-scroll { position: relative; overflow-x: auto; container-type: inline-size; }
 
 .cal-week {
@@ -489,10 +490,10 @@ usePageTitle(() => m.value.title);
 .cal-dh.today b { background: var(--acc-bg); color: var(--acc-ink); }
 .cal-cell { grid-column: var(--column); grid-row: 2 / -1; min-height: 200px; border-radius: var(--r-sm); background: var(--surface-2); }
 .cal-cell.weekend { background: color-mix(in oklab, var(--surface-2) 55%, var(--surface)); }
-.cal-cell.today { background: color-mix(in oklab, var(--info) 10%, var(--surface-2)); }
+.cal-cell.today { background: var(--surface-3); }
 
 .plain, .action, .exam, .off { --paint: var(--surface); --paint-edge: var(--edge-strong); --paint-ink: var(--ink); --paint-icon: var(--ink-3); }
-.action { --paint: color-mix(in oklab, var(--info) 14%, var(--surface)); --paint-edge: color-mix(in oklab, var(--info) 40%, var(--surface)); --paint-icon: var(--info); }
+.action { --paint: color-mix(in oklab, var(--info) 20%, var(--surface)); --paint-edge: color-mix(in oklab, var(--info) 60%, var(--surface)); --paint-icon: var(--info); }
 .exam { --paint: var(--ink); --paint-edge: var(--ink); --paint-ink: var(--on-ink); --paint-icon: var(--on-ink); }
 .off { --paint-hatch: repeating-linear-gradient(135deg, var(--surface-3) 0 4px, transparent 4px 10px); }
 .cal-ev, .cal-ev .stretch, .cal-chip, .swatch { background: var(--paint-hatch, none) var(--paint); border: 1px solid var(--paint-edge); border-radius: var(--r-xs); color: var(--paint-ink); }
@@ -516,9 +517,10 @@ usePageTitle(() => m.value.title);
   .cal-cell:not(.today) { background: none; }
   .cal-ev, .cal-ev:is(.cont, .runs-on) { grid-column: 1 / -1; grid-row: calc(var(--order) + 2); margin: 0; padding: 8px 0; border-color: transparent; background: none; color: var(--ink); }
   .cal-ev .icon { color: var(--ink-2); }
-  .cal-ev .copy { padding-inline: 4px; }
+  .cal-ev { --day: calc((100% + var(--week-gap)) / 7); }
+  .cal-ev .copy { display: flex; margin-left: calc(var(--day) * (var(--column) - 1)); }
+  .cal-ev.late .copy { width: fit-content; margin: 0 calc(100% - var(--day) * (var(--column) + var(--span) - 1) + var(--week-gap)) 0 auto; }
   .cal-ev .stretch {
-    --day: calc((100% + var(--week-gap)) / 7);
     display: block; height: 12px; margin: 6px 0 0 calc(var(--day) * (var(--column) - 1)); width: calc(var(--day) * var(--span) - var(--week-gap));
   }
   .cal-ev.cont .stretch { border-top-left-radius: 0; border-bottom-left-radius: 0; }
@@ -550,7 +552,7 @@ usePageTitle(() => m.value.title);
 .cal-up-list { list-style: none; margin: 0 -8px; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 0 16px; }
 .cal-up-list li { display: grid; min-width: 0; }
 .cal-up-item {
-  display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: 60px; padding: 8px; border: 0; border-radius: var(--r-sm); background: none;
+  display: grid; grid-template-columns: 40px auto minmax(0, 1fr); gap: 12px; align-items: center; min-height: 60px; padding: 8px; border: 0; border-radius: var(--r-sm); background: none;
   text-align: left; cursor: pointer; font: inherit; color: inherit; transition: background-color var(--dur-small) var(--ease-out);
 }
 .cal-up-item .d { display: grid; justify-items: center; line-height: 1; gap: 4px; }
@@ -585,6 +587,7 @@ usePageTitle(() => m.value.title);
 @media (max-width: 1560px) {
   .cal-wrap { grid-template-columns: minmax(0, 1fr); }
 }
+@media (max-width: 620px) { .cal-pick-wrap { flex-basis: 100%; } }
 @media (max-width: 620px) and (forced-colors: none) {
   .cal-month { min-width: 0; gap: 4px; }
   .cal-mweek { column-gap: 4px; }
