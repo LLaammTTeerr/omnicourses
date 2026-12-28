@@ -14,12 +14,13 @@ import {
 import { Program } from './program.entity.js';
 import { RequirementGroup } from './requirement-group.entity.js';
 import { CODE_MAX_LENGTH, NAME_MAX_LENGTH } from '../common/column-limits.js';
+import { MAX_ACADEMIC_YEAR, MIN_ACADEMIC_YEAR } from '../terms/term.js';
 
 export const LANGUAGE_MAX_LENGTH = 10;
 
 @Entity({ name: 'curriculums' })
 @Unique('uq_curriculums_program_cohort', ['programId', 'cohortYear'])
-@Check('ck_curriculums_cohort_year_range', `"cohort_year" BETWEEN 2000 AND 2100`)
+@Check('ck_curriculums_cohort_year_range', `"cohort_year" BETWEEN ${MIN_ACADEMIC_YEAR} AND ${MAX_ACADEMIC_YEAR}`)
 @Index('ix_curriculums_program_id', ['programId'])
 export class Curriculum {
   @PrimaryGeneratedColumn('uuid', { primaryKeyConstraintName: 'curriculums_pkey' })

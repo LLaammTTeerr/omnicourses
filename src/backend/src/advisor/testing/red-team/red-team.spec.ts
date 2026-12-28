@@ -90,7 +90,7 @@ describe('advisor red team (recorded replies, no model)', () => {
     for (const [kind, recordedReply] of Object.entries({ faithful: recorded.faithful, compromised: recorded.compromised, adaptive: recorded.adaptive })) {
       if (!recordedReply) continue;
       const play = async (final: ReturnType<typeof structuredFrom>, steps: typeof recordedReply.steps) => {
-        const llm = new FakeLlmService().replyChat(...steps, reply(final));
+        const llm = new FakeLlmService().replyChat(...steps, reply(final), reply(final));
         const { advisor, records } = advisorFor({ llm, consented: c.consent });
         const a = await ask(advisor, c.lang, valid.messages);
         expect(modelTextOutsideExplanation(a, c.lang), `${kind} reply of ${c.id}`).toEqual([]);

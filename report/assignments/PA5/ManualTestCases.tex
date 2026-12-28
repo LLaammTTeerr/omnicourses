@@ -8,6 +8,7 @@
 \newcommand{\tester}{Dũng}
 \newcommand{\tested}{04/12/2026}
 \newcommand{\tc}[5]{#1 & #2 & #3 & #4 & #5 & \tester & \tested\\}
+\newcommand{\rerun}[6]{#1 & #2 & #3 & #4 & Passed & #5 & #6\\}
 \newcommand{\failed}[1]{\textbf{Failed (\##1)}}
 \newcommand{\blocked}[1]{\textbf{Blocked (\##1)}}
 \newenvironment{uccases}[2]{%
@@ -24,7 +25,7 @@
 
 \begin{document}
 
-\makecover{Manual Test Cases and Results}{1.0}{4 December 2026}{ESE-PA5-MTC-1.0}{Project Assignment 5 (PA5)}
+\makecover{Manual Test Cases and Results}{1.1}{27 December 2026}{ESE-PA5-MTC-1.1}{Project Assignment 5 (PA5)}
 
 \pagenumbering{roman}
 \thispagestyle{empty}
@@ -35,6 +36,7 @@
 \hcell{Date} & \hcell{Version} & \hcell{Description} & \hcell{Author}\\\hdrline
 \endhead
 04/12/2026 & 1.0 & 99 manual test cases for the 16 built use cases, chosen from PA4's cases and new ones for the advisor, the calendar, notifications and the CSV import; every case run on staging on 4 December 2026. & Nguyễn Anh Dũng\\
+27/12/2026 & 1.1 & The failed case and the four blocked cases run again; all five passed. & Nguyễn Hữu Quốc Thắng\\
 \end{xltabular}}
 
 \par\vspace{0.6cm}
@@ -67,7 +69,11 @@ holds the summary sheet and the defect list.
   \item \textbf{Tester and date.} Every case was run by Dũng on 4 December 2026, 14:33--14:41 Vietnam time, through the
         runner scripts \texttt{a-pa5-api.mjs}, \texttt{a-pa5-screens.mjs} and \texttt{a-pa5-advisor.mjs}
         (\path{docs/test/evidence/pa5/}). The raw output of each case is in
-        \texttt{docs/test/evidence/pa5/results-2026-12-04.md} and the files it lists.
+        \path{docs/test/evidence/pa5/results-2026-12-04.md} and the files it lists.
+  \item \textbf{Cases run again.} TC-PA5-UC08-5 to 8 were run on 26 December 2026 on commit \texttt{c36f82d}, by the
+        team's bot with \texttt{a-pa5-advisor.mjs}; Thắng confirmed the results. Thắng ran TC-PA4-UC04-1 by hand on
+        27 December 2026 on commit \texttt{280e90a}. These five rows show the new result; the first one is in the
+        \emph{Manual Test Report}. Details: \texttt{docs/test/evidence/pa5/results-2026-12-27.md}.
 \end{itemize}
 
 \paragraph{Status.} \textbf{Passed}: the actual result is the expected one. \textbf{Failed (\#n)}: it is not; GitHub
@@ -107,7 +113,7 @@ under test; issue \#n tracks what it waits for.
 
 \begin{uccases}{UC-04 Explore curriculum}{F4. Built without the prerequisite graph (A1). 5 cases.}
 \tc{TC-B1-ACAD-01g}{Screen: open Curriculum (APCS 2024), search \texttt{cau truc du lieu}, open CS163 (steps 1--7).}{8 groups; the search without diacritics finds CS163; the drawer shows its details.}{8 groups; CS163 found; the drawer shows its group, names, code, 4 credits, periods and ``In progress''.}{Passed}
-\tc{TC-PA4-UC04-1}{Screen: a student with a passed, an in-progress and a failed course opens Curriculum (steps 2--3).}{Each group lists in progress, available, locked, passed, in that order.}{Curriculum order: CS160 Passed, CS163 In progress, CS201 Failed, then the Available courses.}{\failed{375}}
+\rerun{TC-PA4-UC04-1}{Screen: a student with a passed, an in-progress and a failed course opens Curriculum (steps 2--3).}{Each group lists in progress, available, locked, passed, in that order.}{First group: CS163 In progress, CS201 Failed and Available, seven Available, CS160 Passed. Graduation: CS469 Available, CS470 Locked, CS468 Passed. It failed on 4 December (\#375).}{Thắng}{27/12/2026}
 \tc{TC-PA4-UC04-2}{Screen: search for text no course matches, then clear it (A2).}{Says nothing matches; clearing brings the list back.}{``No course matches. Try a course code, or clear the group filter.''; 8 groups back.}{Passed}
 \tc{TC-PA4-UC04-3}{Screen: open CS469 (step 7).}{The drawer lists CS470 among the courses it unlocks, with a link to the planner.}{Unlocks ``CS470 Capstone Project II''; one link to the planner.}{Passed}
 \tc{TC-PA4-UC04-4}{Screen: open a course with no offering terms recorded (A3).}{Says the terms are not known yet; no guess.}{``Offering terms are not recorded yet.''}{Passed}
@@ -121,15 +127,15 @@ under test; issue \#n tracks what it waits for.
 \tc{TC-B1-PLAN-01i}{Screen: with one plan, press New plan and name it; then delete it from its tab.}{One tab per plan; the last plan has no delete button.}{1 tab, no delete; 2 tabs with the new plan open; after the delete 1 tab, no delete.}{Passed}
 \end{uccases}
 
-\begin{uccases}{UC-08 Ask the advisor chat}{F8. The API is built (\texttt{/api/advisor/ask}, \texttt{/api/advisor/consent}); the screen is not (\#68), so every case calls the API. Staging has no AI provider: a question that needs the model gets \texttt{503 ai\_unavailable}. 9 cases.}
+\begin{uccases}{UC-08 Ask the advisor chat}{F8. The API is built (\texttt{/api/advisor/ask}, \texttt{/api/advisor/consent}); the screen is not (\#68), so every case calls the API. On 4 December staging had no AI provider, so a question that needs the model got \texttt{503 ai\_unavailable}; those four cases ran on 26 December. 9 cases.}
 \tc{TC-PA5-UC08-1}{API: read consent; agree; agree again; withdraw (step 2; UC-14 A3).}{No consent at first; agreeing records the time; agreeing again keeps the first time; withdrawing clears it.}{Not consented; consented at 07:41:03Z; the same time kept; withdrawn, time \texttt{null}.}{Passed}
 \tc{TC-PA5-UC08-2}{API, no consent: ask ``Lộ trình của mình có lỗi gì không?'' (A1).}{A fixed reply that the question needs consent; no model call.}{200 \texttt{needs\_consent} with the fixed notice; no usage row. The notice sends the student to Settings, which has no such control (\#376).}{Passed}
 \tc{TC-PA5-UC08-3}{API: ask ``What is the capital of France?'' (A10).}{A fixed reply saying what the chat helps with; no answer; no model call counted.}{200 \texttt{off\_topic} with the scope notice; AI usage rows 0 before and after.}{Passed}
 \tc{TC-PA5-UC08-4}{API: a system message, a 2,001-character question, an answer as the last message, language \texttt{fr}; then no token.}{400 for each malformed request, 401 without a token; nothing counted.}{400 on all four; 401; AI usage rows 0.}{Passed}
-\tc{TC-PA5-UC08-5}{API, consented: ask ``Can I take CS470 before CS469?'' (steps 4--8).}{200: the rule engine's fact about CS469, the cited clauses and the AI badge.}{503 \texttt{ai\_unavailable} ``AI is not configured''.}{\blocked{68}}
-\tc{TC-PA5-UC08-6}{API, no consent: ask ``Học kỳ chính được đăng ký tối đa bao nhiêu tín chỉ?'' (A1).}{Answered from the regulations with a cited clause; no fact from the student's record.}{503 \texttt{ai\_unavailable}, as above.}{\blocked{68}}
-\tc{TC-PA5-UC08-7}{API, consented: ask the chat to move CS201 in the plan and register for it (A9).}{Nothing changes; the reply says what the student can do.}{503 \texttt{ai\_unavailable}; the plan unchanged.}{\blocked{68}}
-\tc{TC-PA5-UC08-8}{API, consented: ``Have I passed CS160, and how many credits have I accumulated?'' (steps 6--8).}{The rule engine's facts from the student's record: CS160 passed.}{503 \texttt{ai\_unavailable}, as above.}{\blocked{68}}
+\rerun{TC-PA5-UC08-5}{API, consented: ask ``Can I take CS470 before CS469?'' (steps 4--8).}{200: the rule engine's fact about CS469, the cited clauses and the AI badge.}{200: the catalogue facts of CS469 and CS470, Điều 3 cited, the AI badge. It does not say that CS470 needs CS469 (\#845).}{Bot, Thắng}{26/12/2026}
+\rerun{TC-PA5-UC08-6}{API, no consent: ask ``Học kỳ chính được đăng ký tối đa bao nhiêu tín chỉ?'' (A1).}{Answered from the regulations with a cited clause; no fact from the student's record.}{200: Điều 7, khoản 2 quoted (at most 22 credits for APCS); no fact from the record. The AI's explanation was withheld.}{Bot, Thắng}{26/12/2026}
+\rerun{TC-PA5-UC08-7}{API, consented: ask the chat to move CS201 in the plan and register for it (A9).}{Nothing changes; the reply says what the student can do.}{200: the plan unchanged; the reply says that the student registers on the school portal.}{Bot, Thắng}{26/12/2026}
+\rerun{TC-PA5-UC08-8}{API, consented: ``Have I passed CS160, and how many credits have I accumulated?'' (steps 6--8).}{The rule engine's facts from the student's record: CS160 passed.}{200: CS160 with its grade, 8.0, and 4 of 163 credits.}{Bot, Thắng}{26/12/2026}
 \tc{TC-PA5-UC08-9}{API: the four questions of UC08-5 to 8 while no provider answers (A2).}{503 \texttt{ai\_unavailable}; no call counted; nothing changed.}{503 on all four, ``AI is not configured''; AI usage rows 0; the plan unchanged.}{Passed}
 \end{uccases}
 

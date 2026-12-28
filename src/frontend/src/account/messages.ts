@@ -24,6 +24,7 @@ interface SettingsMessages {
   className: string;
   classNameNote: string;
   classNameTooLong: string;
+  classNameRefused: string;
   saveProfile: string;
   savingProfile: string;
   profileSaved: string;
@@ -34,6 +35,11 @@ interface SettingsMessages {
   sessionsNote: string;
   device: string;
   signedInAt: string;
+  lastUsedAt: string;
+  signOutOthers: string;
+  signOutOthersBody: string;
+  signOutOthersFailed: string;
+  signedOutOthers: string;
   expiresAt: string;
   unknownDevice: string;
   thisDevice: string;
@@ -100,6 +106,7 @@ export const SETTINGS_MESSAGES: Record<Lang, SettingsMessages> = {
     className: 'Lớp',
     classNameNote: 'Không bắt buộc, ví dụ 24CTT0. Chỉ bạn thấy, và không bao giờ gửi cho AI.',
     classNameTooLong: `Tên lớp dài tối đa ${CLASS_NAME_MAX_LENGTH} ký tự.`,
+    classNameRefused: 'Tên lớp có ký tự không dùng được.',
     saveProfile: 'Lưu',
     savingProfile: 'Đang lưu…',
     profileSaved: 'Đã lưu MSSV và lớp.',
@@ -110,6 +117,11 @@ export const SETTINGS_MESSAGES: Record<Lang, SettingsMessages> = {
     sessionsNote: 'Mỗi phiên hết hạn sau 7 ngày không dùng. Thu hồi một phiên để đăng xuất thiết bị đó ngay.',
     device: 'Thiết bị',
     signedInAt: 'Đăng nhập lúc',
+    lastUsedAt: 'Dùng gần nhất',
+    signOutOthers: 'Đăng xuất mọi thiết bị khác',
+    signOutOthersBody: 'Các phiên trên thiết bị khác sẽ kết thúc ngay. Thiết bị này vẫn đăng nhập.',
+    signOutOthersFailed: 'Chưa đăng xuất được các thiết bị khác. Các thiết bị đó có thể vẫn đang đăng nhập. Thử lại sau ít phút.',
+    signedOutOthers: 'Đã đăng xuất mọi thiết bị khác.',
     expiresAt: 'Hết hạn',
     unknownDevice: 'Thiết bị không rõ',
     thisDevice: 'Thiết bị này',
@@ -176,6 +188,7 @@ export const SETTINGS_MESSAGES: Record<Lang, SettingsMessages> = {
     className: 'Class',
     classNameNote: 'Optional, for example 24CTT0. Only you see it, and it is never sent to an AI.',
     classNameTooLong: `A class name is at most ${CLASS_NAME_MAX_LENGTH} characters.`,
+    classNameRefused: 'The class name has a character that cannot be used.',
     saveProfile: 'Save',
     savingProfile: 'Saving…',
     profileSaved: 'Student ID and class saved.',
@@ -186,6 +199,11 @@ export const SETTINGS_MESSAGES: Record<Lang, SettingsMessages> = {
     sessionsNote: 'Each session expires after 7 days without use. Revoke one to sign that device out at once.',
     device: 'Device',
     signedInAt: 'Signed in',
+    lastUsedAt: 'Last used',
+    signOutOthers: 'Sign out all other devices',
+    signOutOthersBody: 'All other devices will be signed out now. This device will stay signed in.',
+    signOutOthersFailed: 'Could not sign out the other devices. They may still be signed in. Try again in a moment.',
+    signedOutOthers: 'Signed out all other devices.',
     expiresAt: 'Expires',
     unknownDevice: 'Unknown device',
     thisDevice: 'This device',

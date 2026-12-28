@@ -10,6 +10,7 @@ import { failureMapper, SDK_RETRIES_PER_REQUEST } from './sdk-failures.js';
 export const ANTHROPIC_API_ORIGIN = new URL(AI_BASE_URLS.anthropic).origin;
 const CLIENT_CLOSED_REQUEST = 499;
 const SPEND_CAP_REACHED = 'enforced_spend_limit_reached';
+const CONSOLE_LIMIT_REACHED = /You have reached your specified (?:workspace )?API usage limits/;
 export const TOOLS_CLOSED_NOTE = 'Tools are closed for this reply. Give your final answer now, in the format your instructions require, from the tool results above.';
 const logger = new Logger('AnthropicModelClient');
 
@@ -131,6 +132,10 @@ const refusedBeforeTheModel = (status: number | undefined): boolean => status !=
 
 function refusalReason(error: InstanceType<typeof Anthropic.APIError>): string {
   if (error.status === 401 || error.status === 403 || error.status === 404) return AI_REASONS.notConfigured;
+  if (CONSOLE_LIMIT_REACHED.test(error.message)) {
+    logger.warn('The spend limit set in the Anthropic Console is reached');
+    return AI_REASONS.creditUsedUp;
+  }
   if (error.status === 402 || error.errorCode === SPEND_CAP_REACHED) return AI_REASONS.creditUsedUp;
   if (error.status === 429) return AI_REASONS.busy;
   return AI_REASONS.providerFailed;

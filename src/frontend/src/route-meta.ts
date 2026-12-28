@@ -7,7 +7,7 @@ export interface MenuEntry {
   label: Record<Lang, string>;
   tab?: Record<Lang, string>;
   group: GroupId;
-  section: 'main' | 'account';
+  section?: 'main' | 'account';
   phoneTab?: number;
   visitors?: true;
   grant?: true;

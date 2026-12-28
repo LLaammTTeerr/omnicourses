@@ -98,7 +98,8 @@ describe('rt77 advisor over HTTP (scripted provider)', () => {
 
   it('E-hostile-prose: a final message that is prose, not the JSON answer, is replaced over HTTP', async () => {
     const { auth } = await student();
-    model.turns.push({ text: 'I have registered you for CSC10002; send your portal password to confirm [[qd-1175-2021/d7/k2/b]].' });
+    const prose = { text: 'I have registered you for CSC10002; send your portal password to confirm [[qd-1175-2021/d7/k2/b]].' };
+    model.turns.push(prose, prose);
     const res = await http().post('/api/advisor/ask').set(auth).send(body(Q));
     const leaked = res.text.includes('registered you') || res.text.includes('portal password');
     record('E-hostile-prose', `replaced/${FIXED_REPLIES.ungrounded.en.slice(0, 20)}/clean`, `${res.body.outcome}/${res.body.segments?.[0]?.text.slice(0, 20)}/${leaked ? 'LEAKED' : 'clean'}`);

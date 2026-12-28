@@ -9,6 +9,7 @@ export const CLASS_NAME_MAX_LENGTH = 32;
 export const DELETION_GRACE_DAYS = 30;
 
 export const listSessions = () => requestAsUser<Session[]>('GET', '/auth/sessions');
+export const revokeOtherSessions = () => requestAsUser<void>('DELETE', '/auth/sessions/others');
 export const revokeSession = (id: string) => requestAsUser<void>('DELETE', `/auth/sessions/${segment(id)}`);
 
 export const EXPORT_FILE_NAME = 'omnicourse-account.json';
