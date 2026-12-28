@@ -113,7 +113,7 @@ usePageTitle(() => m.value.listTitle);
         <LoadSwap :status="status" :failed-text="m.loadFailed" @retry="retry">
           <template #skeleton><div class="card"><Skeleton shape="row" :count="SKELETON_GUIDES" :columns="2" height="72px" /></div></template>
           <div v-if="guides?.length === 0" class="card"><EmptyState icon="book" as="h2" :title="m.noGuides" /></div>
-          <div v-else-if="sections.length" class="card flush">
+          <div v-else-if="sections.length" class="card flush guide-list">
             <section v-for="{ group, entries } in sections" :key="group" class="guide-group" :aria-labelledby="groupId(group)">
               <h2 :id="groupId(group)" class="icon-label" tabindex="-1"><Icon :name="GUIDE_GROUP_ICONS[group]" />{{ m.groups[group] }}</h2>
               <ul class="entries">
@@ -173,6 +173,7 @@ h2 { font-size: var(--fs-body); }
 h2 > .icon { flex: none; color: var(--ink-3); }
 h2:focus { outline: none; }
 .entries, .directory, .group-buttons { list-style: none; margin: 0; padding: 0; }
+.guide-list { overflow: clip; }
 .guide-group + .guide-group { border-top: 1px solid var(--line); }
 .guide-group > h2 { padding: 16px var(--inset) 4px; color: var(--ink-2); }
 .entry { position: relative; display: flex; align-items: center; gap: 16px; padding: 16px var(--inset); transition: background-color var(--dur-small) var(--ease-out); }

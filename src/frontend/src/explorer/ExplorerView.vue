@@ -142,6 +142,7 @@ const status = computed(() => (curriculumStatus.value === 'loaded' && curriculum
 const groups = computed(() => orderGroups(curriculum.data.value?.requirementGroups ?? []));
 const { filters, active: filtered, query: filteredQuery, change, clear, shown, count, statusCounts } = useCourseFilters(groups, standingOf);
 const loaded = computed(() => status.value === 'loaded' && curriculum.data.value !== null);
+const noMatch = computed(() => loaded.value && shown.value.length === 0);
 const filterGroups = computed(() => groups.value.map((group) => ({ id: group.id, name: localGroupName(group, locale.lang), colour: groupColour(group) })));
 const courseName = (course: Course) => nameIn(course, locale.lang);
 const passedIn = (group: RequirementGroup) => group.courses.filter(isPassed).length;
@@ -323,7 +324,7 @@ usePageTitle(() => m.value.title);
 
     <div class="ex-views">
       <Transition name="swap" :css="!switchedByKeyboard">
-        <section v-show="!graphActive" id="explorer-list-panel" ref="listPanel" class="ex-panel" role="tabpanel" aria-labelledby="explorer-list-tab">
+        <section v-show="!graphActive" id="explorer-list-panel" ref="listPanel" :class="['ex-panel', { 'no-match': noMatch }]" role="tabpanel" aria-labelledby="explorer-list-tab">
           <ExplorerFilters
             ref="filterBar"
             class="ex-bar"
@@ -394,7 +395,7 @@ usePageTitle(() => m.value.title);
             </div>
           </LoadSwap>
           <StatusRegion>
-            <div v-if="loaded && shown.length === 0" class="card empty">
+            <div v-if="noMatch" class="card empty">
               <EmptyState icon="search" :title="m.noMatch">
                 <button class="btn" type="button" data-test="clear-filters" @click="clearFilters">{{ m.clearFilters }}</button>
               </EmptyState>
@@ -446,9 +447,12 @@ usePageTitle(() => m.value.title);
 .ex-views > *, .ex-swap > * { grid-area: 1 / 1; min-width: 0; }
 .ex-panel, .ex-groups { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; }
 @media (min-width: 961px) { .ex-bar { position: sticky; top: 12px; z-index: 5; } }
+.no-match { gap: 0; }
+.no-match .empty { margin-top: 16px; }
+.ex-head:not(.no-bar) { --row-bar: 160px; }
 .ex-head { --row-figure: 124px; min-height: 60px; padding-inline: var(--inset); }
-.ex-name > * { display: inline; }
-.credit-rule { display: inline-block; margin-left: 12px; font-size: var(--fs-sm); font-weight: 400; color: var(--ink-2); }
+.ex-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; }
+.credit-rule { font-size: var(--fs-sm); font-weight: 400; color: var(--ink-2); }
 .credit-rule::first-letter { text-transform: uppercase; }
 .ex-figure { grid-column: figure-start / chevron-end; grid-template-columns: minmax(0, 1fr) 5.6em; }
 .ex-note { padding-right: 8px; font-size: var(--fs-xs); font-weight: 600; line-height: var(--label-line); white-space: nowrap; }

@@ -59,7 +59,7 @@ const kindOptions = computed<{ value: RequirementGroupKind | typeof ANY; label: 
       </template>
     </SelectMenu>
     <SelectMenu
-      :class="['ex-pick', { chosen: filters.kind }]"
+      :class="['ex-pick', 'ex-kind', { chosen: filters.kind }]"
       :model-value="filters.kind ?? ANY"
       :options="kindOptions"
       :aria-label="m.kind"
@@ -76,12 +76,14 @@ const kindOptions = computed<{ value: RequirementGroupKind | typeof ANY; label: 
 
 <style scoped>
 .ex-tools { display: flex; align-items: center; gap: 12px; padding: 12px; }
-.ex-search { flex: 1 1 180px; }
+.ex-search { flex: 1 1 230px; }
 .ex-pick { flex: 0 0 168px; }
+.ex-kind { flex-basis: 140px; }
+.ex-pick :deep(.ui-select-trigger) { font-size: var(--fs-md); font-weight: 600; }
 .ex-pick.chosen :deep(.ui-select-trigger) { border-color: var(--info); box-shadow: 0 0 0 1px var(--info); }
 .ex-option { flex: 1; display: flex; justify-content: space-between; gap: 22px; }
 .ex-option-count { font-weight: 500; color: var(--ink-2); }
-.ex-narrowed { flex: 2 1 360px; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.ex-narrowed { flex: 1 1 340px; display: flex; align-items: center; gap: 8px; min-width: 0; }
 .ex-group-filter { flex: 1; }
 .ex-count { flex: none; min-width: 84px; font-size: var(--fs-sm); text-align: right; color: var(--ink-2); white-space: nowrap; }
 @media (max-width: 960px) {
