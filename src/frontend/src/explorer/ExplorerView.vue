@@ -424,6 +424,7 @@ usePageTitle(() => m.value.title);
       :course="open?.course ?? null"
       :cohort-year="curriculum.data.value?.cohortYear ?? null"
       :group="open?.colour ?? null"
+      :group-of="(code: string) => placeOf(code)?.colour ?? null"
       :curriculum-code="curriculum.data.value?.code ?? null"
       :standing="open ? standingOf(open.course) : null"
       :unlocks="openUnlocks"
