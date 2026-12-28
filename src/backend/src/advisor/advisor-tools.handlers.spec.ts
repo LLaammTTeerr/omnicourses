@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { Logger } from '@nestjs/common';
+import { describe, expect, it, vi } from 'vitest';
 import type { ChatTool } from '../ai/llm.service.js';
 import type { PublishedGuide } from './advisor-sources.js';
 import { advisorTools, matchGuides, TurnEvidence } from './advisor-tools.js';
@@ -57,6 +58,21 @@ describe('get_course', () => {
     const evidence = new TurnEvidence();
     await expect(toolsFor(evidence).get_course!.handler({ code: 'zzz999' })).resolves.toEqual({ found: false, code: 'ZZZ999', factIds: [] });
     expect(evidence.facts.size).toBe(0);
+  });
+});
+
+describe('an engine that fails inside a tool', () => {
+  it('leaves a log line that names the check and the kind of failure, never its message', async () => {
+    const logged = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+    const fail = async () => {
+      throw new TypeError('SECRET_ROW_VALUE');
+    };
+    const deps = { index, records: new FixedRecordSource(), audits: { auditFor: fail }, planIssues: { issuesFor: fail }, courses: new FixedCourseSource(), guides: new FixedGuideSource() };
+    const tool = advisorTools(deps, TEST_USER_ID, true, new TurnEvidence(), async () => true).find((t) => t.name === 'get_my_plan_issues')!;
+    await expect(tool.handler({})).resolves.toMatchObject({ audit: { reason: 'check_failed' }, issues: { reason: 'check_failed' } });
+    expect(logged.mock.calls.map(([line]) => line)).toEqual(['Advisor audit check failed: TypeError', 'Advisor plan check failed: TypeError']);
+    expect(JSON.stringify(logged.mock.calls)).not.toContain('SECRET_ROW_VALUE');
+    logged.mockRestore();
   });
 });
 

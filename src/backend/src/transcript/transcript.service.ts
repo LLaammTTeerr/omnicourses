@@ -1,10 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, Repository } from 'typeorm';
+import { DataSource, EntityManager, Repository } from 'typeorm';
 import { toTerm } from '../terms/term.js';
 import { lockAccountRow, ROW_LOCK } from '../users/account-state.js';
 import { sameEntries, type TranscriptSaveListener } from './transcript-change.js';
-import { TranscriptEntry } from './transcript-entry.js';
+import type { SavedTranscript, TranscriptEntry } from './transcript-entry.js';
+import { transcriptChanged } from './transcript-errors.js';
 import { TranscriptRow } from './transcript-row.entity.js';
 
 @Injectable()
@@ -17,8 +18,13 @@ export class TranscriptService {
   ) {}
 
   async rowsFor(userId: string): Promise<TranscriptEntry[]> {
-    const rows = await this.rows.find({ where: { userId }, order: { termYear: 'ASC', termNumber: 'ASC', courseCode: 'ASC', id: 'ASC' } });
-    return rows.map(toEntry);
+    return (await this.savedFor(userId)).rows;
+  }
+
+  async savedFor(userId: string, manager?: EntityManager): Promise<SavedTranscript> {
+    const repository = manager?.getRepository(TranscriptRow) ?? this.rows;
+    const rows = await repository.find({ where: { userId }, order: { termYear: 'ASC', termNumber: 'ASC', courseCode: 'ASC', id: 'ASC' } });
+    return { rows: rows.map(toEntry), updatedAt: rows[0]?.createdAt ?? null };
   }
 
   onSaved(listener: TranscriptSaveListener): () => void {
@@ -26,19 +32,18 @@ export class TranscriptService {
     return () => void this.saveListeners.delete(listener);
   }
 
-  async replace(userId: string, rows: TranscriptEntry[]): Promise<TranscriptEntry[]> {
-    await this.db.transaction(async (tx) => {
+  async replace(userId: string, rows: TranscriptEntry[], expectedUpdatedAt?: Date | null): Promise<SavedTranscript> {
+    return this.db.transaction(async (tx) => {
       await lockAccountRow(tx, userId, ROW_LOCK.noKeyUpdate);
-      const listened = this.saveListeners.size > 0;
-      const before = listened ? (await tx.findBy(TranscriptRow, { userId })).map(toEntry) : [];
+      const before = await this.savedFor(userId, tx);
+      if (expectedUpdatedAt !== undefined && before.updatedAt?.getTime() !== expectedUpdatedAt?.getTime()) throw transcriptChanged();
       await tx.delete(TranscriptRow, { userId });
       await tx.insert(TranscriptRow, rows.map((r) => toEntity(userId, r)));
-      if (!listened) return;
-      const after = (await tx.findBy(TranscriptRow, { userId })).map(toEntry);
-      const save = { userId, wasEmpty: before.length === 0, changed: !sameEntries(before, after) };
+      const after = await this.savedFor(userId, tx);
+      const save = { userId, wasEmpty: before.rows.length === 0, changed: !sameEntries(before.rows, after.rows) };
       for (const listener of this.saveListeners) await listener(tx, save);
+      return after;
     });
-    return this.rowsFor(userId);
   }
 }
 

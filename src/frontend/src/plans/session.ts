@@ -1,5 +1,5 @@
 import { computed, nextTick, onScopeDispose, ref, shallowRef } from 'vue';
-import { HttpError, SECOND_MS, statusOf } from '../api.js';
+import { HttpError, mayHaveTakenEffect, SECOND_MS, statusOf } from '../api.js';
 import { useAsyncLoad } from '../async-load.js';
 import { useAuth } from '../auth/store.js';
 import { useMessages } from '../locale.js';
@@ -37,7 +37,6 @@ export const FIRST_CHECK_WAIT_MS = 1_000;
 const BAD_REQUEST = 400;
 const NOT_FOUND = 404;
 const TOO_MANY_REQUESTS = 429;
-const FIRST_SERVER_ERROR = 500;
 
 export interface SessionHooks {
   reset(): void;
@@ -158,10 +157,7 @@ export function usePlanSession(id: () => string, hooks: SessionHooks) {
     }
   }
 
-  const mayHaveSaved = (e: unknown): boolean => {
-    const code = statusOf(e);
-    return !isSignedOut(e) && (code === null || code >= FIRST_SERVER_ERROR);
-  };
+  const mayHaveSaved = (e: unknown): boolean => !isSignedOut(e) && mayHaveTakenEffect(e);
 
   async function catchUp(mine: Opened, sending: Board, mayRetry: boolean): Promise<Answer | null> {
     const found = await fetchPlan(mine.id);
@@ -264,6 +260,7 @@ export function usePlanSession(id: () => string, hooks: SessionHooks) {
     'the plan',
     async () => {
       const mine: Opened = (opened = { id: id() });
+      if (plan.value?.id !== mine.id) plan.value = null;
       const userId = auth.user?.id;
       const stillOpening = () => !disposed && mine === opened && auth.user?.id === userId;
       dropCheckInFlight();

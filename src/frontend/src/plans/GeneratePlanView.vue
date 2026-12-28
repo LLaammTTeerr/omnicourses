@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue';
-import { runThenFocus } from '../focus.js';
+import { focusDialogOpener, runThenFocus } from '../focus.js';
 import { onBeforeRouteLeave, RouterLink, useRouter } from 'vue-router';
 import { reportFailure, useAsyncLoad } from '../async-load.js';
 import { fetchAudit } from '../audit/api.js';
@@ -74,8 +74,9 @@ async function cancelPlanning(): Promise<void> {
   focusForm();
 }
 
-function openNameDialog(): void {
+function openNameDialog(event: MouseEvent): void {
   if (saving.value || savedPlanId.value) return;
+  focusDialogOpener(event);
   initialName.value = fitPlanName(m.value.name(formatDate(vietnamDate(new Date()), locale.lang)));
   saveError.value = null;
   naming.value = true;

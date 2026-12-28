@@ -4,6 +4,7 @@ import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { codePoints, failureKind } from '../api.js';
 import ExternalLink from '../components/ExternalLink.vue';
 import { useMessages } from '../locale.js';
+import { loadPageCodeOnceLikely } from '../page-code.js';
 import { usePageTitle } from '../page-title.js';
 import Icon from '../shell/Icon.vue';
 import { DISPLAY_NAME_MAX_LENGTH, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from './api.js';
@@ -23,6 +24,12 @@ const form = reactive({ displayName: '', email: '', password: '', consent: false
 const errors = reactive<Partial<Record<Field, string | undefined>>>({});
 const failure = ref<'taken' | string | null>(null);
 const busy = ref(false);
+
+loadPageCodeOnceLikely(
+  () => looksLikeEmail(form.email),
+  router,
+  () => ({ name: 'onboarding' }),
+);
 
 const strength = computed(() => passwordStrength(form.password));
 const strengthText = computed(() => {

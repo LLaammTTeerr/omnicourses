@@ -1,5 +1,5 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
 import { useLocale } from '../locale.js';
 import { mockApi, sentBody, status } from '../testing/fetch.js';
@@ -33,6 +33,19 @@ async function submit(w: VueWrapper) {
 beforeAll(() => warmRoutes('dashboard'));
 
 describe('SignUpView (F1, issue #13)', () => {
+  it('starts loading the onboarding page, where a new student goes next, once the email is typed', async () => {
+    mockApi({});
+    const { w, router } = await render();
+    const load = vi.fn(async () => ({ render: () => null }));
+    router.addRoute({ path: '/onboarding', name: 'onboarding', meta: { auth: 'required', onboarding: 'optional' }, component: load });
+
+    await w.get('#sign-up-email').setValue('zz-student@');
+    expect(load).not.toHaveBeenCalled();
+    await w.get('#sign-up-email').setValue('zz-student@example.com');
+    await w.get('#sign-up-email').setValue('zz-student2@example.com');
+    expect(load).toHaveBeenCalledTimes(1);
+  });
+
   it('creates the account with the consent the API records, and opens the dashboard', async () => {
     const fetch = mockApi({ 'POST /auth/sign-up': () => Response.json(authResult({ token: 'zz-new' }), { status: 201 }) });
     const { w, router } = await render();
