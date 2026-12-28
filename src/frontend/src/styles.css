@@ -589,6 +589,7 @@ html:has(.frame-public) {
   ::view-transition-old(page) { animation-name: page-fade-out; }
   ::view-transition-new(page) { animation-name: page-fade-in; }
 }
+@media not print { .print-only { display: none !important; } }
 @media print {
   *, *::before, *::after { animation: none !important; transition: none !important; }
   body { --bg: #fff; --line: #ccc; --edge: #999; --edge-strong: #999; --shadow-sm: none; --shadow: none; }

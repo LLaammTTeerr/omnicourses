@@ -13,6 +13,7 @@ import { termKey, termName } from '../terms.js';
 import type { CapRule, CombinedMinimumCoverage, CourseCoverage, GroupCoverage } from './api.js';
 import AuditBasis from './AuditBasis.vue';
 import AuditCourseDrawer from './AuditCourseDrawer.vue';
+import AuditCoverage from './AuditCoverage.vue';
 import AuditGate from './AuditGate.vue';
 import AuditGroup from './AuditGroup.vue';
 import CourseOutcome from './CourseOutcome.vue';
@@ -128,6 +129,7 @@ const warnings = computed(() => {
               <ul><li v-for="c in conditions.met" :key="c.id"><Icon name="check" size="sm" class="tick" />{{ conditionLabel(a, c, m, locale.lang) }}</li></ul>
             </div>
           </div>
+          <div class="print-only au-printed" data-test="basis-print"><AuditCoverage :audit="a" /></div>
         </section>
 
         <section class="card flush" aria-labelledby="au-groups-title">
@@ -223,6 +225,7 @@ const warnings = computed(() => {
 .au-conditions h3 { font-size: var(--fs-md); }
 .au-conditions ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; font-size: var(--fs-md); color: var(--ink-2); }
 .au-conditions li { display: flex; gap: 8px; align-items: baseline; overflow-wrap: anywhere; }
+.au-printed { display: grid; gap: 16px; padding-top: 10px; border-top: 1px solid var(--line); }
 .tick { color: var(--ok); flex: none; }
 .au-groups { gap: 4px; }
 .au-block { border-radius: var(--r-sm); box-shadow: inset 0 0 0 1px var(--line); }
