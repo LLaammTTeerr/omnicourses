@@ -131,7 +131,7 @@ describe('SettingsView', () => {
     await copy.trigger('click');
     await flushPromises();
     expect(writeText).toHaveBeenCalledExactlyOnceWith('00000000-0000-4000-8000-000000000001');
-    expect(useToast().message).toBe(SETTINGS_MESSAGES.vi.userIdCopied);
+    expect(copy.text()).toBe('Đã chép');
     expect(document.activeElement).toBe(copy.element);
     expect(fetch.mock.calls.length).toBe(calls);
     vi.unstubAllGlobals();

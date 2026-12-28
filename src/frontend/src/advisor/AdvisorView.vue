@@ -379,11 +379,11 @@ const courseAskedAbout = (question: string): string | undefined => COURSE_CODE.e
       <ConsentCard v-if="choosing" :busy="savingConsent" :error="consentError" @agree="agree" @later="later" />
       <div v-else-if="consent.data.value" :class="['chat', { blank }]">
         <div v-if="consented" class="mode" data-test="mode">
-          <Icon name="shield" size="sm" /><span>{{ m.usingRecord }}</span>
+          <span class="icon-label"><Icon name="shield" size="sm" /><span>{{ m.usingRecord }}</span></span>
           <button ref="stopSharingButton" class="link" type="button" :disabled="savingConsent" data-test="toggle-sharing" @click="toggleSharing">{{ m.stopSharing }}</button>
         </div>
         <div v-else class="mode" data-test="general-mode">
-          <Icon name="lock" size="sm" /><span>{{ m.generalMode }}</span>
+          <span class="icon-label"><Icon name="lock" size="sm" /><span>{{ m.generalMode }}</span></span>
           <button ref="shareButton" class="link" type="button" :disabled="conversationLocked" data-test="toggle-sharing" @click="toggleSharing">{{ m.shareRecord }}</button>
         </div>
 
@@ -464,7 +464,7 @@ const courseAskedAbout = (question: string): string | undefined => COURSE_CODE.e
 
 <style scoped>
 .advisor {
-  --tap-height: 48px; --head-height: 38px; --gap: 22px; --above: 28px; --below: 80px;
+  --tap-height: 48px; --head-height: var(--control); --gap: 22px; --above: 28px; --below: 80px;
   max-width: 800px; gap: var(--gap);
 }
 .page-head { flex-wrap: nowrap; min-height: var(--head-height); }

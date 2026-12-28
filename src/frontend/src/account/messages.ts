@@ -14,7 +14,6 @@ interface SettingsMessages {
   staff: string;
   userId: string;
   copy: string;
-  userIdCopied: string;
   userIdNotCopied: string;
   studentId: string;
   studentIdInvalid: string;
@@ -76,7 +75,6 @@ export const SETTINGS_MESSAGES: Record<Lang, SettingsMessages> = {
     staff: 'Dành cho quản trị',
     userId: 'Mã người dùng',
     copy: 'Sao chép',
-    userIdCopied: 'Đã sao chép mã người dùng.',
     userIdNotCopied: 'Chưa sao chép được. Mã đã được chọn sẵn, bấm Ctrl+C để chép.',
     studentId: 'Mã số sinh viên (MSSV)',
     studentIdInvalid: 'MSSV gồm đúng 8 chữ số, ví dụ 24120000.',
@@ -141,7 +139,6 @@ export const SETTINGS_MESSAGES: Record<Lang, SettingsMessages> = {
     staff: 'For staff access',
     userId: 'User ID',
     copy: 'Copy',
-    userIdCopied: 'User ID copied.',
     userIdNotCopied: 'Could not copy. The ID is selected: press Ctrl+C to copy it.',
     studentId: 'Student ID (MSSV)',
     studentIdInvalid: 'A student ID is exactly 8 digits, for example 24120000.',

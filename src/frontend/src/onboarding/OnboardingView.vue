@@ -215,7 +215,7 @@ usePageTitle(() => m.value.title);
 
           <div class="wizard-nav">
             <button v-if="position > 0" class="btn" type="button" data-test="back" @click="show(STEPS[position - 1]!)"><Icon name="left" size="sm" />{{ m.back }}</button>
-            <button v-else-if="deadEnd" class="btn ghost" type="button" data-test="sign-out" @click="signOut"><Icon name="logout" size="sm" />{{ m.signOut }}</button>
+            <button v-else-if="deadEnd" class="btn leave" type="button" data-test="sign-out" @click="signOut"><Icon name="logout" size="sm" />{{ m.signOut }}</button>
             <RouterLink v-if="deadEnd" class="btn primary next" :to="{ name: 'guides' }" data-test="way-out">{{ m.guides }}</RouterLink>
             <button v-else class="btn primary next" type="submit" :aria-disabled="saving ? 'true' : undefined">
               {{ position === STEPS.length - 1 ? m.finish : m.next }}<Icon :name="position === STEPS.length - 1 ? 'check' : 'right'" size="sm" />

@@ -7,6 +7,7 @@ import { reportFailure, useAsyncLoad, useAttempt } from '../async-load.js';
 import type { UpdateProfileDto } from '../api-contract.generated.js';
 import type { Session, User } from '../auth/api.js';
 import { useAuth } from '../auth/store.js';
+import CopyButton from '../components/CopyButton.vue';
 import LoadFailed from '../components/LoadFailed.vue';
 import LoadSwap from '../components/LoadSwap.vue';
 import ModalDialog from '../components/ModalDialog.vue';
@@ -185,17 +186,10 @@ function selectUserId(): void {
   if (field?.matches(':focus-visible')) field.scrollIntoView?.({ block: 'nearest' });
 }
 
-async function copyUserId(): Promise<void> {
-  const id = auth.user?.id;
-  if (!id) return;
-  try {
-    await navigator.clipboard.writeText(id);
-    toast.show(m.value.userIdCopied);
-  } catch (e) {
-    console.error('Copying the user ID failed:', e);
-    userIdField.value?.select();
-    toast.show(m.value.userIdNotCopied);
-  }
+function offerManualCopy(error: unknown): void {
+  console.error('Copying the user ID failed:', error);
+  userIdField.value?.select();
+  toast.show(m.value.userIdNotCopied);
 }
 
 async function signOut(): Promise<void> {
@@ -212,7 +206,7 @@ usePageTitle(() => m.value.title);
   <div class="page settings-page">
     <header class="page-head">
       <h1>{{ m.title }}</h1>
-      <button class="btn sign-out" type="button" @click="signOut"><Icon name="logout" size="sm" />{{ m.signOut }}</button>
+      <button class="btn leave sign-out" type="button" @click="signOut"><Icon name="logout" size="sm" />{{ m.signOut }}</button>
     </header>
     <div class="settings">
       <nav class="card snav" :aria-label="m.sections">
@@ -295,7 +289,7 @@ usePageTitle(() => m.value.title);
         <section id="security" class="card flush" aria-labelledby="security-title">
           <div class="card-head">
             <h2 id="security-title" ref="securityTitle" tabindex="-1">{{ m.sessions }}</h2>
-            <button v-if="sorted.some((session) => !session.current)" class="btn" type="button" data-test="sign-out-others" :disabled="revokeBusy" @click="openRevocation('others', $event)">
+            <button v-if="sorted.some((session) => !session.current)" class="btn leave" type="button" data-test="sign-out-others" :disabled="revokeBusy" @click="openRevocation('others', $event)">
               {{ m.signOutOthers }}
             </button>
           </div>
@@ -317,7 +311,7 @@ usePageTitle(() => m.value.title);
                     <td class="last-used"><time :datetime="lastUsed(session)" :title="when(lastUsed(session))">{{ timeAgo(lastUsed(session), locale.lang) }}</time></td>
                     <td class="r">
                       <span v-if="session.current" class="chip">{{ m.thisDevice }}</span>
-                      <button v-else class="btn sm" type="button" :aria-label="m.revokeLabel(deviceName(session))" @click="openRevocation(session, $event)">{{ m.revoke }}</button>
+                      <button v-else class="btn sm remove" type="button" :aria-label="m.revokeLabel(deviceName(session))" @click="openRevocation(session, $event)">{{ m.revoke }}</button>
                     </td>
                   </tr>
                 </tbody>
@@ -330,7 +324,7 @@ usePageTitle(() => m.value.title);
           <div class="card-head">
             <h2 id="data-title">{{ m.data }}</h2>
             <div class="head-actions">
-              <button class="btn" type="button" :aria-disabled="exporting || undefined" data-test="export" @click="download"><Icon name="download" size="sm" />{{ m.export }}</button>
+              <button class="btn action" type="button" :aria-disabled="exporting || undefined" data-test="export" @click="download"><Icon name="download" size="sm" />{{ m.export }}</button>
               <button class="btn danger" type="button" @click="openDeletionDialog($event.currentTarget as HTMLButtonElement)"><Icon name="trash" size="sm" />{{ m.delete }}</button>
             </div>
           </div>
@@ -342,7 +336,7 @@ usePageTitle(() => m.value.title);
             <label class="label" for="user-id">{{ m.userId }}</label>
             <div class="user-id">
               <input id="user-id" ref="userIdField" class="input mono" type="text" readonly :value="auth.user?.id" data-test="user-id" @focus="selectUserId" />
-              <button class="btn" type="button" data-test="copy-user-id" @click="copyUserId"><Icon name="copy" size="sm" />{{ m.copy }}</button>
+              <CopyButton :text="auth.user?.id ?? ''" :label="m.copy" data-test="copy-user-id" @failed="offerManualCopy" />
             </div>
           </div>
         </details>
