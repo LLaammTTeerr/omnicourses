@@ -3,7 +3,6 @@ import { computed, nextTick, onScopeDispose, ref, shallowRef, watch } from 'vue'
 import { RouterLink } from 'vue-router';
 import { reportFailure, useAsyncLoad } from '../async-load.js';
 import { useAuth } from '../auth/store.js';
-import EmptyState from '../components/EmptyState.vue';
 import { usePopover } from '../components/popover.js';
 import LoadSwap from '../components/LoadSwap.vue';
 import Skeleton from '../components/Skeleton.vue';
@@ -31,6 +30,7 @@ import {
   type AskFailure,
 } from './api.js';
 import ConsentCard from './ConsentCard.vue';
+import { fadeAwayCopy, glideFrom } from './glide.js';
 import { ADVISOR_MESSAGES } from './messages.js';
 
 interface Failure {
@@ -55,6 +55,7 @@ interface Conversation {
 const MAX_CONVERSATIONS = 5;
 const HISTORY_HEIGHT_PX = 280;
 const HISTORY_WIDTH_PX = 320;
+const EXAMPLE_COUNT = 4;
 const COUNT_SHOWN_FROM = 0.9 * ADVISOR_LIMITS.questionLength;
 const COURSE_CODE = /\b[A-Z]{2,4}\d{3,5}\b/i;
 
@@ -308,6 +309,18 @@ onScopeDispose(() => {
   clearConversations();
 });
 
+const page = ref<HTMLElement | null>(null);
+const opening = ref<HTMLElement | null>(null);
+const suggestions = ref<HTMLElement | null>(null);
+const composer = ref<HTMLElement | null>(null);
+const blank = computed(() => !chat.value.turns.length);
+watch(blank, async () => {
+  const before = composer.value?.getBoundingClientRect();
+  for (const part of [opening.value, suggestions.value]) if (part && page.value) fadeAwayCopy(part, page.value);
+  await nextTick();
+  if (before && composer.value) glideFrom(before, composer.value);
+});
+
 const examples = computed(() => (consented.value ? m.value.examplesWithRecord : m.value.examplesInGeneral));
 
 function failureText({ kind, waitSeconds }: Failure): { title: string; text: string } {
@@ -322,7 +335,7 @@ const courseAskedAbout = (question: string): string | undefined => COURSE_CODE.e
 </script>
 
 <template>
-  <div class="page advisor">
+  <div ref="page" class="page advisor">
     <header class="page-head">
       <h1 ref="heading" tabindex="-1">{{ m.title }}</h1>
       <div v-if="consent.data.value && !choosing && (chats.length > 1 || !isBlank(chat))" class="head-actions">
@@ -356,31 +369,25 @@ const courseAskedAbout = (question: string): string | undefined => COURSE_CODE.e
     </header>
 
     <LoadSwap :status="consent.status.value" :failed-text="m.consentLoadFailed" @retry="retryConsent">
-      <template #skeleton><Skeleton shape="block" height="320px" /></template>
+      <template #skeleton>
+        <div class="chat blank">
+          <div class="opening"><Skeleton shape="block" width="70%" height="30px" /></div>
+          <Skeleton shape="block" height="58px" />
+          <div class="examples"><Skeleton v-for="example in EXAMPLE_COUNT" :key="example" shape="block" height="48px" /></div>
+        </div>
+      </template>
       <ConsentCard v-if="choosing" :busy="savingConsent" :error="consentError" @agree="agree" @later="later" />
-      <div v-else-if="consent.data.value" class="chat">
-        <div class="chat-top">
-          <div v-if="consented" class="mode" data-test="mode">
-            <span class="chip"><Icon name="shield" size="sm" />{{ m.usingRecord }}</span>
-            <button ref="stopSharingButton" class="btn sm" type="button" :disabled="savingConsent" data-test="toggle-sharing" @click="toggleSharing">{{ m.stopSharing }}</button>
-          </div>
-          <div v-else class="mode" data-test="general-mode">
-            <span class="chip"><Icon name="lock" size="sm" />{{ m.generalMode }}</span>
-            <button ref="shareButton" class="btn sm" type="button" :disabled="conversationLocked" data-test="toggle-sharing" @click="toggleSharing">{{ m.shareRecord }}</button>
-          </div>
-          <p v-if="consentError" class="callout bad" role="alert"><Icon name="alert" /><span>{{ consentError }}</span></p>
+      <div v-else-if="consent.data.value" :class="['chat', { blank }]">
+        <div v-if="consented" class="mode" data-test="mode">
+          <Icon name="shield" size="sm" /><span>{{ m.usingRecord }}</span>
+          <button ref="stopSharingButton" class="link" type="button" :disabled="savingConsent" data-test="toggle-sharing" @click="toggleSharing">{{ m.stopSharing }}</button>
+        </div>
+        <div v-else class="mode" data-test="general-mode">
+          <Icon name="lock" size="sm" /><span>{{ m.generalMode }}</span>
+          <button ref="shareButton" class="link" type="button" :disabled="conversationLocked" data-test="toggle-sharing" @click="toggleSharing">{{ m.shareRecord }}</button>
         </div>
 
-        <section v-if="!chat.turns.length" class="card empty">
-          <EmptyState icon="chat" :title="consented ? m.scopeWithRecord : m.scopeInGeneral" as="h2" density="compact">
-            <ul class="examples">
-              <li v-for="example in examples" :key="example">
-                <button class="btn wrap" type="button" :disabled="conversationLocked" data-test="example" @click="useExample(example)">{{ example }}</button>
-              </li>
-            </ul>
-          </EmptyState>
-        </section>
-
+        <div v-if="blank" ref="opening" class="opening"><h2>{{ consented ? m.scopeWithRecord : m.scopeInGeneral }}</h2></div>
         <ol v-else class="thread" :aria-label="m.title">
           <li v-for="turn in chat.turns" :id="`advisor-turn-${turn.id}`" :key="turn.id" class="turn" data-test="turn">
             <h2 class="question"><span class="sr-only">{{ m.youAsked }}: </span>{{ turn.question }}</h2>
@@ -418,14 +425,13 @@ const courseAskedAbout = (question: string): string | undefined => COURSE_CODE.e
         </ol>
         <p class="sr-only" role="status" data-test="announcement">{{ announcement }}</p>
 
-        <form class="composer" @submit.prevent="submit">
+        <form ref="composer" class="composer" @submit.prevent="submit">
           <div class="entry">
             <label class="sr-only" for="advisor-question">{{ m.questionLabel }}</label>
             <textarea
               id="advisor-question"
               ref="box"
               v-model="chat.draft"
-              class="input"
               rows="1"
               :maxlength="ADVISOR_LIMITS.questionLength"
               :placeholder="m.placeholder"
@@ -440,10 +446,17 @@ const courseAskedAbout = (question: string): string | undefined => COURSE_CODE.e
           </div>
           <p id="advisor-caution" class="hint">
             <span v-if="tooLong" class="field-error" role="alert" data-test="too-long">{{ m.tooLong }}</span>
+            <span v-else-if="consentError" class="field-error" role="alert" data-test="consent-error">{{ consentError }}</span>
             <template v-else>{{ m.caution }}</template>
             <span v-if="shownLength >= COUNT_SHOWN_FROM" data-test="count">{{ ' ' + m.count(shownLength, ADVISOR_LIMITS.questionLength) }}</span>
           </p>
         </form>
+
+        <ul v-if="blank" ref="suggestions" class="examples">
+          <li v-for="example in examples" :key="example">
+            <button class="btn wrap" type="button" :disabled="conversationLocked" data-test="example" @click="useExample(example)">{{ example }}</button>
+          </li>
+        </ul>
       </div>
     </LoadSwap>
   </div>
@@ -452,7 +465,7 @@ const courseAskedAbout = (question: string): string | undefined => COURSE_CODE.e
 <style scoped>
 .advisor {
   --tap-height: 48px; --head-height: 38px; --gap: 22px; --above: 28px; --below: 80px;
-  max-width: 960px; gap: var(--gap);
+  max-width: 800px; gap: var(--gap);
 }
 .page-head { flex-wrap: nowrap; min-height: var(--head-height); }
 .chat {
@@ -460,9 +473,11 @@ const courseAskedAbout = (question: string): string | undefined => COURSE_CODE.e
   min-height: calc(100dvh - var(--above) - var(--head-height) - var(--gap)); margin-bottom: calc(-1 * var(--below));
 }
 .chat > * { min-width: 0; }
-.chat-top { display: grid; gap: 12px; }
-.mode { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; }
-.mode .chip { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.chat.blank { min-height: 0; margin-bottom: 0; }
+.mode { display: flex; align-items: center; gap: 4px 8px; min-height: 24px; flex-wrap: wrap; font-size: var(--fs-sm); color: var(--ink-2); }
+.mode span { min-width: 0; overflow-wrap: anywhere; }
+.mode .link { min-height: 24px; margin-left: 8px; }
+.mode .link:disabled { opacity: 0.5; cursor: not-allowed; }
 
 .head-actions { flex: none; flex-wrap: nowrap; }
 .new-short { display: none; }
@@ -484,10 +499,14 @@ const courseAskedAbout = (question: string): string | undefined => COURSE_CODE.e
 }
 .conversation-list button[aria-current='true'] { background: var(--surface-3); font-weight: 600; }
 
-.examples { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.opening { display: grid; align-items: end; justify-items: center; min-height: calc((100dvh - var(--above) - var(--head-height)) * 0.28); }
+.opening h2 { font-size: var(--fs-2xl); text-align: center; text-wrap: balance; }
+.examples { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.examples .btn { width: 100%; height: 100%; min-height: var(--tap-height); justify-content: flex-start; text-align: left; }
+.blank :is(.opening, .examples) { animation: page-fade-in var(--dur-medium) var(--ease-out); }
 
 .thread { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; }
-.turn { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; scroll-margin-top: 16px; }
+.turn { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; scroll-margin-top: 16px; animation: page-enter var(--dur-medium) var(--ease-out); }
 .question {
   justify-self: end; max-width: min(85%, 60ch); padding: 10px 14px; border-radius: var(--r) var(--r) var(--r-xs) var(--r);
   background: var(--hi); white-space: pre-line; overflow-wrap: anywhere; font: inherit; letter-spacing: inherit;
@@ -502,24 +521,34 @@ const courseAskedAbout = (question: string): string | undefined => COURSE_CODE.e
   position: sticky; bottom: 0; z-index: 2; display: grid; gap: 8px; margin-top: auto;
   padding: 12px 0 calc(16px + var(--tabbar-reserve, 0px)); background: var(--bg);
 }
-.entry { display: flex; gap: 8px; align-items: flex-end; }
+.blank .composer { position: static; margin-top: 0; padding: 0; background: none; }
+.entry {
+  display: flex; gap: 8px; align-items: flex-end; padding: 4px; border: 1px solid var(--field-edge); border-radius: var(--r); background: var(--surface); box-shadow: var(--shadow);
+  transition: border-color var(--dur-press) var(--ease-out), box-shadow var(--dur-press) var(--ease-out);
+}
+.entry:focus-within { border-color: var(--info); box-shadow: 0 0 0 3px color-mix(in oklab, var(--info) 22%, transparent); }
+.entry:has([aria-invalid='true']) { border-color: var(--bad); }
 .entry .btn { flex: none; min-height: var(--tap-height); width: var(--tap-height); }
-.entry textarea { display: block; field-sizing: content; min-height: var(--tap-height); max-height: 40vh; padding-block: 11px; resize: none; line-height: 1.5; overflow-wrap: anywhere; }
+.entry textarea {
+  display: block; flex: 1; min-width: 0; field-sizing: content; min-height: var(--tap-height); max-height: 40vh; padding: 12px; border: 0; background: none; outline: none;
+  resize: none; line-height: 24px; overflow-wrap: anywhere;
+}
+.entry textarea:focus-visible { outline: var(--forced-colours-ring); outline-offset: -2px; }
 @media (max-width: 960px) {
   .advisor { --head-height: 48px; --above: calc(var(--topbar-height, 55px) + 20px); --below: max(110px, var(--tabbar-reserve, 0px)); }
   .advisor:has(:focus-visible) .composer:not(:focus-within) { position: static; }
-  .chat .btn { min-height: var(--tap-height); }
+  .chat .btn, .mode .link { min-height: var(--tap-height); }
 }
 @media (max-width: 620px) {
   .new-label, .history-label { display: none; }
   .new-short { display: inline; }
   .page-head .btn { min-height: var(--tap-height); }
-  .empty { padding: 0; }
-  .examples { display: grid; justify-content: stretch; }
-  .examples .btn { width: 100%; justify-content: flex-start; text-align: left; }
+  .opening h2 { font-size: var(--fs-xl); }
+  .examples { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-height: 500px) {
-  .chat { min-height: 0; margin-bottom: 0; }
+  .chat, .opening { min-height: 0; }
+  .chat { margin-bottom: 0; }
   .composer { position: static; padding-bottom: 16px; }
 }
 </style>

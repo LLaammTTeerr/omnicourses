@@ -200,3 +200,72 @@ describe('the advisor in a real browser: where focus goes when a control removes
     await expect.poll(focused).toBe('question');
   });
 });
+
+describe('the start of a conversation', () => {
+  const MIDDLE_THIRD = [HEIGHT / 3, (HEIGHT * 2) / 3] as const;
+  const top = (selector: string) => wrapper!.get(selector).element.getBoundingClientRect().top;
+
+  async function start(width: number, ask: unknown = hung) {
+    await page.viewport(width, HEIGHT);
+    mockApi({ 'GET /advisor/consent': CONSENTED, 'POST /advisor/ask': ask });
+    const { pinia, router } = await setup('/advisor');
+    wrapper = mount(AdvisorView, { attachTo: document.body, global: { plugins: [pinia, router] } });
+    await expect.poll(() => wrapper!.find('[data-test="question"]').exists()).toBe(true);
+    await expect.poll(() => wrapper!.get('.chat').element.getAnimations({ subtree: true }).length).toBe(0);
+    return wrapper;
+  }
+
+  it.each([768, 1280])('holds the box in the middle with the examples right under it at %i px', async (width) => {
+    await start(width);
+    expect(top('.entry')).toBeGreaterThan(MIDDLE_THIRD[0]);
+    expect(top('.entry')).toBeLessThan(MIDDLE_THIRD[1]);
+    expect(top('.examples') - wrapper!.get('.composer').element.getBoundingClientRect().bottom).toBeLessThan(PAGE_PADDING);
+  });
+
+  it.each(WIDTHS)('glides the box from the middle to the bottom on the first question, starting where it was, at %i px', async (width) => {
+    const w = await start(width);
+    await w.get('[data-test="question"]').setValue('q');
+    const before = top('.composer');
+    await w.get('form').trigger('submit');
+    await expect.poll(() => w.find('[data-test="checking"]').exists()).toBe(true);
+    const [glide] = w.get('.composer').element.getAnimations();
+    glide!.pause();
+    glide!.currentTime = 0;
+    expect(Math.abs(top('.composer') - before)).toBeLessThanOrEqual(PIXEL_TOLERANCE);
+    glide!.finish();
+    expect(top('.composer')).toBeGreaterThan(before);
+    expect(top('.turn')).toBeLessThan(HEIGHT / 2);
+    await expect.poll(() => document.querySelectorAll('.examples, .opening').length).toBe(0);
+  });
+
+  it('leaves the box where it is when sharing is stopped, when that fails, and when the question is long', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    await page.viewport(1280, HEIGHT);
+    let attempt = 0;
+    mockApi({ 'GET /advisor/consent': CONSENTED, 'DELETE /advisor/consent': () => (attempt++ ? Response.json(NOT_CONSENTED) : status(500)()) });
+    const { pinia, router } = await setup('/advisor');
+    wrapper = mount(AdvisorView, { attachTo: document.body, global: { plugins: [pinia, router] } });
+    await expect.poll(() => wrapper!.find('.entry').exists()).toBe(true);
+    const before = top('.entry');
+    await wrapper.get('[data-test="toggle-sharing"]').trigger('click');
+    await expect.poll(() => wrapper!.find('[data-test="consent-error"]').exists()).toBe(true);
+    expect(top('.entry')).toBe(before);
+    await wrapper.get('[data-test="toggle-sharing"]').trigger('click');
+    await expect.poll(() => wrapper!.find('[data-test="general-mode"]').exists()).toBe(true);
+    expect(top('.entry')).toBe(before);
+    await wrapper.get('[data-test="question"]').setValue(LONG_PASTED_WORD);
+    expect(top('.entry')).toBe(before);
+    vi.restoreAllMocks();
+  });
+
+  it('moves nothing on hover', async () => {
+    const w = await start(1280);
+    const controls = w.findAll('button, a, textarea').map((control) => control.element);
+    const boxes = () => controls.map((control) => [(control as HTMLElement).offsetLeft, (control as HTMLElement).offsetTop, (control as HTMLElement).offsetWidth, (control as HTMLElement).offsetHeight]);
+    const before = boxes();
+    for (const control of controls.filter((element) => !(element as HTMLButtonElement).disabled)) {
+      await userEvent.hover(control);
+      expect(boxes()).toEqual(before);
+    }
+  });
+});
