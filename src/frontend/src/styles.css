@@ -399,6 +399,8 @@ label:is(.check, .radio, .switch):has(:disabled) { cursor: not-allowed; }
 .figure > .unit { padding-left: 0.3em; }
 .row-chevron { grid-area: chevron; color: var(--ink-3); transition: transform var(--dur-small) var(--ease-move); }
 :is([open] > summary, [aria-expanded='true']) > .row-chevron { transform: rotate(180deg); }
+[open] > .figure-row .meter { background: color-mix(in oklab, var(--ink) 12%, transparent); }
+[open] > .figure-row > .glyph { background: var(--surface); }
 .row-nest { padding-left: 16px; }
 @media (max-width: 760px) {
   .figure-row:not(.no-bar) { grid-template-columns: var(--row-lead, 26px) minmax(0, 1fr) var(--row-figure, 88px) 16px; grid-template-areas: 'lead name figure chevron' '. bar bar bar'; gap: 8px 12px; padding-block: 12px; }
@@ -502,6 +504,12 @@ html:has(.frame-public) {
 .swap-enter-active { transition: opacity var(--dur-small) var(--ease-out), filter var(--dur-small) var(--ease-out); }
 .swap-leave-active { transition: opacity var(--dur-press) var(--ease-out), filter var(--dur-press) var(--ease-out); }
 .swap-enter-from, .swap-leave-to { opacity: 0; filter: blur(2px); }
+
+.swap-blur-enter-active, .swap-blur-leave-active {
+  transition: opacity var(--dur-small) var(--ease-out), filter var(--dur-small) var(--ease-out), transform var(--dur-small) var(--ease-out);
+}
+.swap-blur-enter-from { opacity: 0; filter: blur(4px); }
+.swap-blur-leave-to { opacity: 0; filter: blur(4px); transform: scale(0.94); }
 
 .list-enter-active {
   transition: opacity var(--dur-medium) var(--ease-out), transform var(--dur-medium) var(--ease-out);
