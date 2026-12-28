@@ -68,6 +68,7 @@ it('goes back to the same place in the guide list after reading a guide', async 
   await expect.element(page.getByRole('link', { name: 'Guides', exact: true }).first()).toBeVisible();
   expect(document.title).toBe('Hướng dẫn thử 20 · OmniCourse');
 
+  window.scrollTo(0, 0);
   window.history.back();
   await expect.element(last).toBeInTheDocument();
   await expect.poll(() => window.scrollY).toBe(scrollYAtClick);
