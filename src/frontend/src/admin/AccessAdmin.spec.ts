@@ -69,12 +69,13 @@ describe('AccessAdmin (F12, UC-11 section 8): grants and revocations of an acces
     const row = get(w, 'access-program-grant');
     expect(row.attributes('data-program')).toBe('ZZPROG');
     expect(row.findAll('th, td').slice(0, 3).map((cell) => cell.text())).toEqual(['ZZPROG', formatDateTime(programGrant().grantedAt, 'vi'), MANAGER_ID]);
-    expect(state(w, 'catalog_maintainer')).toEqual(['held', `Đang có · cấp lúc ${formatDateTime(globalGrant('catalog_maintainer').grantedAt, 'vi')}`]);
+    expect(state(w, 'catalog_maintainer')).toEqual(['held', formatDateTime(globalGrant('catalog_maintainer').grantedAt, 'vi')]);
     expect(state(w, 'access_manager')).toEqual(['not-held', 'Chưa có']);
     expect(get(w, 'access-program').attributes('aria-label')).toBe(ADMIN_MESSAGES.vi.access.program);
     expect(get(w, 'access-program').element.closest('label')).toBeNull();
     expect(optionsOf(get(w, 'access-program'))).toEqual(['ZZEMPTY · Chương trình thử chưa có khóa', 'ZZPROG · Chương trình thử']);
-    expect(globalRow(w, 'access_manager').text()).toContain(ADMIN_MESSAGES.vi.access.describe.access_manager);
+    expect(globalRow(w, 'catalog_maintainer').findAll('td')[1]!.text()).toBe(ADMIN_MESSAGES.vi.access.noGranter);
+    expect(get(w, 'program-list').findAll('li').map((item) => item.findAll('span').map((part) => part.text()))).toEqual([['ZZEMPTY', 'Chương trình thử chưa có khóa'], ['ZZPROG', 'Chương trình thử']]);
   });
 
   it('says when no account has the ID, and shows the API\'s refusal of a malformed one under the box', async () => {
@@ -92,7 +93,7 @@ describe('AccessAdmin (F12, UC-11 section 8): grants and revocations of an acces
     expect(get(w, 'access-refused').text()).toBe(ADMIN_MESSAGES.vi.access.badUserId);
     expect(w.get('#access-user-id-error').text()).toBe('userId: must be a UUID');
     expect(get(w, 'access-user-id').attributes('aria-invalid')).toBe('true');
-    expect(get(w, 'access-user-id').attributes('aria-describedby')).toBe('access-hint access-user-id-error');
+    expect(get(w, 'access-user-id').attributes('aria-describedby')).toBe('access-user-id-error');
   });
 
   it('grants a program to the user, and shows the grants the API answers', async () => {
@@ -223,7 +224,7 @@ describe('AccessAdmin (F12, UC-11 section 8): grants and revocations of an acces
     });
     await find(w, OWN_ID);
     expect(get(w, 'access-own').text()).toBe(ADMIN_MESSAGES.vi.access.ownAccount);
-    expect(get(globalRow(w, 'access_manager'), 'access-status').text()).toContain('Đang có');
+    expect(globalRow(w, 'access_manager').attributes('data-state')).toBe('held');
     expect(w.findAll('.admin-tabs a').map((a) => a.text())).toEqual(['Phân quyền']);
     const before = calls(fetch, 'GET').filter((call) => pathOf(call) === '/admin/grants').length;
     await click(w, 'access-grant-catalog_maintainer');
@@ -442,11 +443,11 @@ describe('AccessAdmin (F12, UC-11 section 8): grants and revocations of an acces
     useLocale().set('en');
     await find(w, OTHER_USER_ID);
     expect(w.get('#access-admin-title').text()).toBe(ADMIN_MESSAGES.en.access.heading);
-    expect(state(w, 'catalog_maintainer')[1]).toBe(`Held · granted ${formatDateTime(globalGrant('catalog_maintainer').grantedAt, 'en')}`);
+    expect(state(w, 'catalog_maintainer')[1]).toBe(formatDateTime(globalGrant('catalog_maintainer').grantedAt, 'en'));
     expect(state(w, 'access_manager')[1]).toBe(ADMIN_MESSAGES.en.access.notHeld);
     expect(get(w, 'access-grant-access_manager').attributes('aria-label')).toBe('Grant the permission Access manager');
     expect(get(w, 'access-program-grant').findAll('td')[1]!.text()).toBe(MANAGER_ID);
-    expect(globalRow(w, 'catalog_maintainer').findAll('td')[0]!.text()).toContain('Held');
+    expect(globalRow(w, 'catalog_maintainer').findAll('td')[1]!.text()).toBe(ADMIN_MESSAGES.en.access.noGranter);
     await click(get(w, 'access-program-grant'), 'access-revoke-program');
     expect(w.get('dialog[open]').text()).toContain('Revoke “Program administrator of ZZPROG”?');
   });

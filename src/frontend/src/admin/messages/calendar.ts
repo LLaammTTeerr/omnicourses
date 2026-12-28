@@ -24,7 +24,7 @@ export interface CalendarAdminMessages {
   wholeYear: (year: number) => string;
   wholeYearOption: string;
   termOption: (number: number) => string;
-  sourceLink: string;
+  sourceLabel: (title: string) => string;
   editLabel: (title: string) => string;
   deleteLabel: (title: string) => string;
   dialogNew: string;
@@ -62,7 +62,7 @@ export const CALENDAR_MESSAGES: Record<Lang, CalendarAdminMessages> = {
     wholeYear: (year) => `Cả năm ${year}–${year + 1}`,
     wholeYearOption: 'Cả năm',
     termOption: (number) => `Học kỳ ${number}`,
-    sourceLink: 'Thông báo của trường',
+    sourceLabel: (title) => `Thông báo của trường: ${title}`,
     editLabel: (title) => `Sửa mốc lịch ${title}`,
     deleteLabel: (title) => `Xóa mốc lịch ${title}`,
     dialogNew: 'Mốc lịch mới',
@@ -108,7 +108,7 @@ export const CALENDAR_MESSAGES: Record<Lang, CalendarAdminMessages> = {
     wholeYear: (year) => `Whole year ${year}–${year + 1}`,
     wholeYearOption: 'Whole year',
     termOption: (number) => `Term ${number}`,
-    sourceLink: 'School announcement',
+    sourceLabel: (title) => `School announcement: ${title}`,
     editLabel: (title) => `Edit the school date ${title}`,
     deleteLabel: (title) => `Delete the school date ${title}`,
     dialogNew: 'New school date',

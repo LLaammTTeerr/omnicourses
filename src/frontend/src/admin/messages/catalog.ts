@@ -24,8 +24,6 @@ export interface CatalogMessages {
   dialogNew: string;
   dialogEdit: (course: string) => string;
   codeHint: string;
-  periodsHintNew: string;
-  periodsHintEdit: string;
   sharedWarningTitle: string;
   sharedWarningText: (curricula: string) => string;
   created: (course: string) => string;
@@ -59,7 +57,7 @@ export const CATALOG_MESSAGES: Record<Lang, CatalogMessages> = {
     notFound: (code) => `Không có học phần ${code} trong danh mục`,
     notACode: `Mã học phần gồm ${CODE_MIN} đến ${CODE_MAX} chữ cái A-Z hoặc chữ số.`,
     lookupFailed: 'Chưa tải được học phần.',
-    importLink: 'Nhập học phần từ tệp CSV',
+    importLink: 'Nhập từ CSV',
     fields: {
       code: 'Mã học phần',
       nameVi: 'Tên tiếng Việt',
@@ -78,9 +76,7 @@ export const CATALOG_MESSAGES: Record<Lang, CatalogMessages> = {
     deleteLabel: (course) => `Xóa học phần ${course}`,
     dialogNew: 'Học phần mới',
     dialogEdit: (course) => `Sửa học phần ${course}`,
-    codeHint: `${CODE_MIN} đến ${CODE_MAX} chữ cái và chữ số. Không đổi được sau khi tạo.`,
-    periodsHintNew: 'Ô để trống được lưu là 0.',
-    periodsHintEdit: 'Để trống nếu bảng chính thức không ghi.',
+    codeHint: 'Không đổi được sau khi tạo.',
     sharedWarningTitle: 'Thay đổi áp dụng cho mọi chương trình dùng học phần này',
     sharedWarningText: (curricula) => `Đang dùng: ${curricula}`,
     created: (course) => `Đã thêm học phần ${course} vào danh mục.`,
@@ -112,7 +108,7 @@ export const CATALOG_MESSAGES: Record<Lang, CatalogMessages> = {
     notFound: (code) => `The catalog has no course ${code}`,
     notACode: `A course code has ${CODE_MIN} to ${CODE_MAX} letters A-Z or digits.`,
     lookupFailed: 'Could not load the course.',
-    importLink: 'Import courses from a CSV file',
+    importLink: 'Import from CSV',
     fields: {
       code: 'Course code',
       nameVi: 'Vietnamese name',
@@ -131,9 +127,7 @@ export const CATALOG_MESSAGES: Record<Lang, CatalogMessages> = {
     deleteLabel: (course) => `Delete the course ${course}`,
     dialogNew: 'New course',
     dialogEdit: (course) => `Edit the course ${course}`,
-    codeHint: `${CODE_MIN} to ${CODE_MAX} letters and digits. It cannot change once created.`,
-    periodsHintNew: 'An empty box is saved as 0.',
-    periodsHintEdit: 'Leave a box empty where the official table is blank.',
+    codeHint: 'It cannot change after it is created.',
     sharedWarningTitle: 'This changes every curriculum that uses the course',
     sharedWarningText: (curricula) => `Used in ${curricula}`,
     created: (course) => `Added the course ${course} to the catalog.`,

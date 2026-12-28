@@ -1,6 +1,6 @@
 import { computed, reactive, ref, watch, type ComputedRef } from 'vue';
 import { TERM_NUMBERS } from '../terms.js';
-import type { CurriculumMessages } from './messages/curriculum.js';
+import type { RuleWords } from './messages/curriculum.js';
 import type { Course, CurriculumCourse, Curriculum, RegistrationRule, RequirementGroup, RequirementGroupKind } from '../curriculum/api.js';
 import type {
   AffectedCurriculum,
@@ -112,7 +112,7 @@ export function sameList<T>(a: readonly T[] | null | undefined, b: readonly T[] 
   return a.length === b.length && a.every((item, i) => item === b[i]);
 }
 
-export function ruleChips(rule: RegistrationRule | null, text: CurriculumMessages): string[] {
+export function ruleChips(rule: RegistrationRule | null, text: RuleWords): string[] {
   if (!rule) return [];
   return [
     ...(rule.earliest ? [text.earliestChip(rule.earliest.yearOfStudy, rule.earliest.number)] : []),

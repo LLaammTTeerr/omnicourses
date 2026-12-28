@@ -44,7 +44,7 @@ const EXAMPLE_CODE = 'ZZ-PROG-2026';
         field="cohortYear"
         :label="text.cohortFields.cohortYear"
         :placeholder="cohort ? undefined : EXAMPLE_YEAR"
-        :hint-id="IDENTITY_HINT_ID"
+        :hint-id="cohort ? undefined : IDENTITY_HINT_ID"
         :problem="problem"
         inputmode="numeric"
         autocomplete="off"
@@ -58,7 +58,7 @@ const EXAMPLE_CODE = 'ZZ-PROG-2026';
         field="code"
         :label="text.cohortFields.code"
         :placeholder="cohort ? undefined : EXAMPLE_CODE"
-        :hint-id="IDENTITY_HINT_ID"
+        :hint-id="cohort ? undefined : IDENTITY_HINT_ID"
         :problem="problem"
         class="mono"
         autocomplete="off"
@@ -67,7 +67,7 @@ const EXAMPLE_CODE = 'ZZ-PROG-2026';
         data-test="cohort-code"
       />
     </div>
-    <p :id="IDENTITY_HINT_ID" class="hint">{{ text.identityFixed }}</p>
+    <p v-if="!cohort" :id="IDENTITY_HINT_ID" class="hint">{{ text.identityFixed }}</p>
     <AdminTextField
       v-for="field in TEXT_FIELDS"
       :key="field"
@@ -97,7 +97,6 @@ const EXAMPLE_CODE = 'ZZ-PROG-2026';
       <p id="cohort-offered-hint" class="hint">{{ text.offeredHint }}</p>
       <FieldErrors id="cohort-offered-error" :problem="problem" field="offered" />
     </div>
-    <p class="hint" data-test="cohort-not-here">{{ text.cohortNotHere }}</p>
   </AdminFormDialog>
 </template>
 

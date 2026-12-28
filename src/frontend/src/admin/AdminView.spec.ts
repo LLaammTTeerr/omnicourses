@@ -22,7 +22,7 @@ async function render(path: string, routes: Record<string, unknown>) {
   return { w: wrapper, fetch, ...app };
 }
 
-beforeAll(() => warmRoutes('admin-curriculum'));
+beforeAll(() => warmRoutes('admin-overview', 'admin-curriculum'));
 
 describe('AdminView: who may open the administration page (ADR 0011, UC-11 A4)', () => {
   it('tells a signed-in user without a grant that they have no permission, and where their user ID is', async () => {
@@ -30,10 +30,9 @@ describe('AdminView: who may open the administration page (ADR 0011, UC-11 A4)',
     expect(w.get('h1').text()).toBe(ADMIN_MESSAGES.vi.title);
     const none = w.get('[data-test="admin-no-permission"]');
     expect(none.get('h2').text()).toBe(ADMIN_MESSAGES.vi.noPermissionTitle);
-    expect(none.text()).toContain(ADMIN_MESSAGES.vi.noPermissionText);
+    expect(none.text()).toContain(ADMIN_MESSAGES.vi.noPermissionHow);
     expect(none.get('a').attributes('href')).toBe('/settings#profile');
     expect(has(w, 'admin-tabs')).toBe(false);
-    expect(has(w, 'admin-held')).toBe(false);
     useLocale().set('en');
     await flushPromises();
     expect(w.get('[data-test="admin-no-permission"] h2').text()).toBe(ADMIN_MESSAGES.en.noPermissionTitle);
@@ -45,17 +44,11 @@ describe('AdminView: who may open the administration page (ADR 0011, UC-11 A4)',
     expect(fetch.mock.calls.map(([url]) => String(url).split('/api')[1])).toEqual(['/admin/grants']);
   });
 
-  it('lists the permissions the user holds', async () => {
-    const { w } = await render('/admin', { 'GET /admin/grants': EVERY_GRANT });
-    expect(w.get('[data-test="admin-held"]').findAll('li').map((li) => li.text())).toEqual(['Quản trị chương trình · ZZPROG', 'Quản lý phân quyền', 'Quản lý danh mục học phần']);
-    expect(has(w, 'admin-no-permission')).toBe(false);
-  });
-
-  it('opens the first section the user holds from /admin, and marks it in the tabs', async () => {
+  it('opens the overview from /admin for a program administrator, and marks it in the tabs', async () => {
     const { w } = await render('/admin', { 'GET /admin/grants': PROGRAM_ADMIN, 'GET /admin/programs': { programs: [] } });
-    expect(router.currentRoute.value.name).toBe('admin-curriculum');
-    const tab = w.get('[data-test="admin-tab-curriculum"]');
-    expect(tab.text()).toBe('Nhóm yêu cầu');
+    expect(router.currentRoute.value.name).toBe('admin-overview');
+    const tab = w.get('[data-test="admin-tab-overview"]');
+    expect(tab.text()).toBe('Tổng quan');
     expect(tab.attributes('aria-current')).toBe('page');
     expect(w.get('[data-test="admin-tabs"]').attributes('aria-label')).toBe(ADMIN_MESSAGES.vi.sections);
     expect(has(w, 'no-programs')).toBe(true);
@@ -64,6 +57,7 @@ describe('AdminView: who may open the administration page (ADR 0011, UC-11 A4)',
   it('offers each section only to a user who holds its permission: the three are independent', async () => {
     const all = await render('/admin/access', { 'GET /admin/grants': EVERY_GRANT, 'GET /admin/access/programs': { programs: [] } });
     expect(all.w.findAll('.admin-tabs a').map((a) => [a.text(), a.attributes('href')])).toEqual([
+      ['Tổng quan', '/admin/overview'],
       ['Nhóm yêu cầu', '/admin/curriculum'],
       ['Lịch năm học', '/admin/calendar'],
       ['Danh mục học phần', '/admin/catalog'],
@@ -128,7 +122,7 @@ describe('AdminView: who may open the administration page (ADR 0011, UC-11 A4)',
     wrapper = mount(RouterView, { global: { plugins: [app.pinia, app.router] }, attachTo: document.body });
     await flushPromises();
     expect(wrapper.get('[data-test="admin-loading"] .load-swap, .load-swap[data-test="admin-loading"]').attributes('aria-busy')).toBe('true');
-    expect(has(wrapper, 'admin-held')).toBe(false);
+    expect(has(wrapper, 'admin-tabs')).toBe(false);
     expect(has(wrapper, 'admin-no-permission')).toBe(false);
     answer(Response.json(NO_GRANTS));
     await flushPromises();

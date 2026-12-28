@@ -1,13 +1,12 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import { EVENT_KIND_ICONS, eventTitle, otherEventTitle, spanIn } from '../calendar/present.js';
-import ExternalLink from '../components/ExternalLink.vue';
+import { useRoute } from 'vue-router';
+import { EVENT_KIND_ICONS, eventTitle, spanIn } from '../calendar/present.js';
 import EmptyState from '../components/EmptyState.vue';
 import LoadSwap from '../components/LoadSwap.vue';
-import SelectMenu from '../components/SelectMenu.vue';
 import Skeleton from '../components/Skeleton.vue';
 import StatusRegion from '../components/StatusRegion.vue';
-import { formatDate, LANGUAGES, useLocale, useMessages } from '../locale.js';
+import { formatDate, useLocale, useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
 import { focusOnceRendered, runThenFocus } from '../focus.js';
 import { useToast } from '../shell/toast.js';
@@ -30,7 +29,8 @@ import {
 import { ADMIN_MESSAGES } from './messages.js';
 import { describeProblem } from './problem.js';
 import { useSavedDocument } from './saved-document.js';
-import { reloadProgramsOnGrantChange, useProgramPicker } from './store.js';
+import { askedScope, reloadProgramsOnGrantChange, useProgramPicker } from './store.js';
+import ScopeBar from './ScopeBar.vue';
 import SortHeader from './SortHeader.vue';
 import { isRowClick, keepSelectionInCell, useSortedTable } from './table.js';
 import { useAdminDialog, type WriteOutcome } from './write.js';
@@ -40,7 +40,7 @@ const toast = useToast();
 const m = useMessages(ADMIN_MESSAGES);
 const text = computed(() => m.value.calendar);
 
-const picker = useProgramPicker('the programs to administer');
+const picker = useProgramPicker('the programs to administer', askedScope(useRoute().query));
 const { programList, programsStatus, loadPrograms, picked, program } = picker;
 const heading = ref<HTMLHeadingElement | null>(null);
 const retryPrograms = runThenFocus(loadPrograms, heading);
@@ -68,11 +68,8 @@ async function reloadStale(): Promise<void> {
 
 const events = computed(() => calendar.value?.events ?? []);
 const titleIn = (event: CalendarEvent) => eventTitle(event, locale.lang);
-const otherTitle = (event: CalendarEvent) => otherEventTitle(event, locale.lang);
 const datesOf = (event: CalendarEvent) => spanIn(event, (iso) => formatDate(iso, locale.lang));
 
-const dayOf = (event: CalendarEvent) => Number(event.startsOn.slice(-2));
-const monthOf = (event: CalendarEvent) => new Date(`${event.startsOn}T00:00:00`).toLocaleDateString(LANGUAGES[locale.lang].tag, { month: 'short' });
 const termOf = (event: CalendarEvent) => (event.term === null ? text.value.wholeYear(event.academicYear) : text.value.term(event.term, event.academicYear));
 
 const { query, sortBy, ariaSort, shown } = useSortedTable({
@@ -179,18 +176,7 @@ watch(
       <template #skeleton><Skeleton shape="block" height="64px" /></template>
       <EmptyState v-if="!program" icon="lock" :title="text.noPrograms" data-test="no-programs" />
       <div v-else class="admin-section">
-      <div class="admin-banner">
-        <div class="field">
-          <span class="label">{{ text.program }}</span>
-          <SelectMenu
-            :model-value="program.id"
-            :aria-label="text.program"
-            :options="(programList ?? []).map((item) => ({ value: item.id, label: `${item.code} · ${item.nameVi}` }))"
-            data-test="admin-program"
-            @update:model-value="pickProgram"
-          />
-        </div>
-      </div>
+      <ScopeBar :programs="programList ?? []" :program="program" @pick-program="pickProgram" />
 
       <LoadSwap :status="status" :failed-text="text.loadFailed" :data-test="status === 'failed' ? 'calendar-failed' : undefined" @retry="retryCalendar">
         <template #skeleton><Skeleton shape="row" :count="6" :columns="4" /></template>
@@ -220,7 +206,7 @@ watch(
             <button class="btn sm" type="button" @click="query = ''">{{ text.clearSearch }}</button>
           </EmptyState>
           <div v-else class="table-wrap long">
-            <table class="table admin-cards admin-events" @pointerdown="keepSelectionInCell">
+            <table class="table admin-cards admin-table admin-events" @pointerdown="keepSelectionInCell">
               <thead>
                 <tr>
                   <SortHeader :label="text.columns.title" :order="ariaSort('title')" @sort="sortBy('title')" />
@@ -231,17 +217,9 @@ watch(
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="event in shown" :key="event.id" class="clickable" data-test="event-row" :data-event-id="event.id" :data-kind="event.kind" @click="openRow(event, $event)">
+                <tr v-for="event in shown" :key="event.id" :class="['clickable', { on: dialog?.type === 'event' && dialog.event?.id === event.id }]" data-test="event-row" :data-event-id="event.id" :data-kind="event.kind" @click="openRow(event, $event)">
                   <th scope="row">
-                    <div class="event-head">
-                    <span class="day" aria-hidden="true"><b>{{ dayOf(event) }}</b>{{ monthOf(event) }}</span>
-                    <div class="event-words">
                     <span class="event-title">{{ titleIn(event) }}</span>
-                    <span v-if="otherTitle(event)" class="small t3 sub">{{ otherTitle(event) }}</span>
-                    <p v-if="event.notes" class="small t2 notes" data-test="event-notes">{{ event.notes }}</p>
-                    <ExternalLink v-if="event.sourceUrl" class="link small source" :href="event.sourceUrl" data-test="event-source">{{ text.sourceLink }}</ExternalLink>
-                    </div>
-                    </div>
                   </th>
                   <td data-own-selection data-test="event-kind" :data-kind="event.kind" :data-label="text.columns.kind">
                     <span class="chip"><Icon :name="EVENT_KIND_ICONS[event.kind]" size="sm" />{{ text.kinds[event.kind] }}</span>
@@ -254,6 +232,7 @@ watch(
                   </td>
                   <td class="r acts">
                     <div class="row-acts">
+                      <a v-if="event.sourceUrl" class="btn sm ghost icon-only" :href="event.sourceUrl" target="_blank" rel="noopener noreferrer" :aria-label="text.sourceLabel(titleIn(event))" :title="text.sourceLabel(titleIn(event))" data-test="event-source"><Icon name="external" size="sm" /></a>
                       <button
                         class="btn sm ghost icon-only"
                         type="button"
@@ -312,17 +291,15 @@ watch(
 </template>
 
 <style scoped>
-.admin-banner .field { max-width: 420px; }
 .admin-section .card-head .head-acts { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
 .search { width: 220px; }
-.event-head { display: flex; gap: 12px; align-items: center; }
-.event-words { min-width: 0; }
-.day { flex: none; min-width: 60px; white-space: nowrap; display: grid; justify-items: center; padding: 4px; border-radius: var(--r-xs); background: var(--surface-3); font-size: var(--fs-xs); color: var(--ink-2); font-weight: 400; }
-.day b { font-size: var(--fs-lg); color: var(--ink); line-height: 1.2; font-variant-numeric: tabular-nums; }
-.admin-events .event-title { display: block; overflow-wrap: anywhere; }
-.admin-events .sub { display: block; font-weight: 400; margin-top: 2px; overflow-wrap: anywhere; }
-.admin-events .notes { font-weight: 400; white-space: pre-line; margin-top: 4px; max-width: 60ch; overflow-wrap: anywhere; }
-.admin-events .source { display: inline-block; margin-top: 4px; }
+.admin-events { table-layout: fixed; }
+.admin-events :is(td, th):not(:first-child) { padding-inline: 8px; }
+.admin-events th:nth-child(2) { width: 186px; }
+.admin-events th:nth-child(3) { width: 172px; }
+.admin-events th:nth-child(4) { width: 196px; }
+.admin-events th:nth-child(5) { width: 124px; }
+.admin-events :is(td, th) { overflow-wrap: anywhere; }
 .admin-events .dates { font-variant-numeric: tabular-nums; white-space: nowrap; }
 @media (max-width: 760px) {
   .admin-section .card-head .head-acts { flex: 1 1 100%; min-width: 0; flex-wrap: nowrap; }

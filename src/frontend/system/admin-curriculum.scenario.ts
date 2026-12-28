@@ -8,7 +8,7 @@ const CURRICULUM = '/admin/curriculum';
 test('a program administrator opens their curriculum and sees requirement groups', async ({ page }) => {
   await makeAdmin(page, 'program_admin');
   await page.goto(CURRICULUM);
-  await expect(page.getByTestId('admin-held')).toContainText('APCS');
+  await expect(page.getByTestId('admin-program')).toContainText('APCS');
   await expect(page.getByTestId('group-row').first()).toBeVisible();
 });
 
@@ -123,7 +123,7 @@ test('a program administrator previews a CSV course link and removes it after co
   await page.getByRole('radio', { name: 'Elective' }).check();
   await page.getByTestId('dialog-save').click();
   await expect(page.getByRole('button', { name: `Open now: the group ${group}` })).toHaveAttribute('aria-expanded', 'true');
-  await page.getByRole('link', { name: 'Import group courses from a CSV file' }).click();
+  await page.getByRole('link', { name: 'Import from CSV' }).click();
   const header = await csvHeader(page);
   await page.getByTestId('import-file').setInputFiles({
     name: 'synthetic-group-links.csv',

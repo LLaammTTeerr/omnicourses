@@ -50,6 +50,7 @@ const CALENDAR_EVENTS = CALENDAR_EVENT_KINDS.map((kind, index) =>
 );
 const CALENDAR_ROUTES = {
   'GET /academic-calendar': calendar(CALENDAR_EVENTS),
+  'GET /programs/ZZPROG/curricula/2025': status(404, { statusCode: 404, code: 'not_found', message: 'x' }),
   'GET /notifications/unread-count': { unread: 0 },
 };
 const PHONE_WIDTH = 360;
@@ -121,9 +122,8 @@ describe('the administration screens at a phone width and on a desktop', () => {
       await page.getByRole('button', { name: lang === 'vi' ? `Sửa nhóm ${LONG}` : `Edit the group ${LONG}` }).click();
       const dialog = page.getByRole('dialog', { name: lang === 'vi' ? `Sửa nhóm ${LONG}` : `Edit the group ${LONG}` });
       await expect.element(dialog).toBeVisible();
-      const box = (dialog.element() as HTMLElement).getBoundingClientRect();
-      expect(box.left, 'the dialog on screen').toBeGreaterThanOrEqual(0);
-      expect(box.right, 'the dialog on screen').toBeLessThanOrEqual(window.innerWidth);
+      await expect.poll(() => (dialog.element() as HTMLElement).getBoundingClientRect().right, 'the drawer on screen').toBeLessThanOrEqual(window.innerWidth);
+      expect((dialog.element() as HTMLElement).getBoundingClientRect().left, 'the drawer on screen').toBeGreaterThanOrEqual(0);
       expect((dialog.element() as HTMLElement).scrollWidth).toBeLessThanOrEqual((dialog.element() as HTMLElement).clientWidth);
       close();
 
@@ -148,7 +148,7 @@ describe('the administration screens at a phone width and on a desktop', () => {
     await open('/admin');
     const link = page.getByRole('banner').getByRole('link', { name: 'Quản trị' });
     await expect.element(link).toBeVisible();
-    await expect.poll(() => document.querySelector('[data-test="admin-tab-curriculum"]')?.getAttribute('aria-current')).toBe('page');
+    await expect.poll(() => document.querySelector('[data-test="admin-tab-overview"]')?.getAttribute('aria-current')).toBe('page');
     await expect.element(link).toHaveAttribute('aria-current', 'page');
     close();
 
@@ -172,7 +172,7 @@ describe('the administration section links', () => {
   const MIN_TOUCH_HEIGHT = 44;
   const PIXEL_TOLERANCE = 1;
   const DESKTOP_WIDTH = 1280;
-  const allPaths = ['/admin/curriculum', '/admin/calendar', '/admin/catalog', '/admin/import', '/admin/access'];
+  const allPaths = ['/admin/overview', '/admin/curriculum', '/admin/calendar', '/admin/catalog', '/admin/import', '/admin/access'];
   const cases = [
     { role: 'all sections', grants: EVERY_GRANT, paths: allPaths },
     { role: 'catalog maintainer', grants: CATALOG_MAINTAINER, paths: ['/admin/catalog', '/admin/import'] },
@@ -226,8 +226,10 @@ describe('the administration section links', () => {
     const element = nav.element();
     const frame = element.getBoundingClientRect();
     const container = element.parentElement!.getBoundingClientRect();
-    expect(frame.width).toBeLessThan(container.width);
-    expect(frame.left).toBe(container.left);
+    const title = document.querySelector('#admin-title')!.getBoundingClientRect();
+    expect(frame.right).toBe(container.right);
+    expect(frame.left).toBeGreaterThan(title.right);
+    expect(frame.top).toBeLessThan(title.bottom);
     const links = [...element.querySelectorAll('a')];
     expect(links.map((link) => link.getAttribute('href'))).toEqual(allPaths);
     expect(new Set(links.map((link) => link.getBoundingClientRect().top)).size).toBe(1);
@@ -520,6 +522,7 @@ describe('the CSV import screen and the program and cohort dialogs (UC-11 A1, A2
         const dialog = page.getByRole('dialog');
         await expect.element(dialog).toBeVisible();
         const element = dialog.element() as HTMLElement;
+        await expect.poll(() => element.getBoundingClientRect().right, button).toBeLessThanOrEqual(window.innerWidth);
         inside(button, element);
         expect(element.scrollWidth, button).toBeLessThanOrEqual(element.clientWidth);
         await userEvent.keyboard('{Escape}');
@@ -533,6 +536,7 @@ describe('the CSV import screen and the program and cohort dialogs (UC-11 A1, A2
       q('program-add')!.click();
       const dialog = page.getByRole('dialog');
       await expect.element(dialog).toBeVisible();
+      await expect.poll(() => (dialog.element() as HTMLElement).getBoundingClientRect().right, 'the new program drawer').toBeLessThanOrEqual(window.innerWidth);
       inside('the new program dialog', dialog.element() as HTMLElement);
       fits('the access screen with the new program dialog');
       close();

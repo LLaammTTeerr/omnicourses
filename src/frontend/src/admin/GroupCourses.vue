@@ -90,7 +90,6 @@ const noteExpanded = ref(false);
       <div class="panel-name">
         <h3 id="group-panel-title" :class="{ 'sr-only': inDrawer }">{{ text.coursesIn(name, group.courses.length) }}</h3>
         <p class="facts t2 small">
-          <span v-if="name !== group.name" lang="vi" data-test="group-other-name">{{ group.name }}</span>
           <span data-test="group-kind">{{ text.kinds[group.kind] }}</span>
           <span class="locked" :title="text.totalsReadOnly"><Icon name="lock" size="sm" />{{ credits }}<span class="sr-only">{{ text.totalsReadOnly }}</span></span>
         </p>
@@ -118,20 +117,17 @@ const noteExpanded = ref(false);
     </div>
 
     <div class="tools">
-      <div v-if="group.courses.length" class="field search">
-        <label for="course-filter">{{ text.searchCourses }}</label>
-        <span class="search-field"><Icon name="search" size="sm" /><input id="course-filter" v-model="query" class="input" type="search" autocomplete="off" data-test="course-filter" /></span>
-      </div>
+      <span v-if="group.courses.length" class="search-field search"><Icon name="search" size="sm" /><input id="course-filter" v-model="query" class="input" type="search" autocomplete="off" :aria-label="text.searchCourses" :placeholder="text.searchCourses" data-test="course-filter" /></span>
       <form class="link-form" novalidate @submit.prevent="emit('link')">
         <div class="field">
-          <label for="link-code">{{ text.linkLabel }}</label>
           <input
             id="link-code"
             v-model="linkCode"
             class="input mono"
             autocomplete="off"
             spellcheck="false"
-            placeholder="CS101"
+            :aria-label="text.linkLabel"
+            :placeholder="text.linkLabel"
             data-test="link-code"
             :aria-invalid="linkProblem?.fields.courseCode ? 'true' : undefined"
             :aria-describedby="linkProblem?.fields.courseCode ? 'link-error' : undefined"
@@ -160,21 +156,21 @@ const noteExpanded = ref(false);
         <button class="btn sm" type="button" @click="query = ''">{{ text.clearSearch }}</button>
       </EmptyState>
       <div v-else class="table-wrap long">
-        <table class="table admin-cards admin-courses" @pointerdown="keepSelectionInCell">
+        <table class="table admin-cards admin-table admin-courses" @pointerdown="keepSelectionInCell">
           <thead>
             <tr>
               <th scope="col" class="pick"><label class="check"><input type="checkbox" :checked="allPicked" :indeterminate="pickedCourses.length > 0 && !allPicked" data-test="pick-all" @change="pickAll" /><span class="sr-only">{{ text.pickAll }}</span></label></th>
-              <SortHeader :label="text.courseColumns.code" :order="ariaSort('code')" @sort="sortBy('code')" />
+              <SortHeader class="code-column" :label="text.courseColumns.code" :order="ariaSort('code')" @sort="sortBy('code')" />
               <SortHeader :label="text.courseColumns.name" :order="ariaSort('name')" @sort="sortBy('name')" />
-              <SortHeader number :label="text.courseColumns.credits" :order="ariaSort('credits')" @sort="sortBy('credits')" />
-              <SortHeader :label="text.courseColumns.prerequisites" :order="ariaSort('prerequisites')" @sort="sortBy('prerequisites')" />
-              <SortHeader :label="text.courseColumns.terms" :order="ariaSort('terms')" @sort="sortBy('terms')" />
-              <th scope="col">{{ text.courseColumns.registration }}</th>
+              <SortHeader number class="credits" :label="text.courseColumns.credits" :order="ariaSort('credits')" @sort="sortBy('credits')" />
+              <SortHeader class="prerequisites" :label="text.courseColumns.prerequisites" :order="ariaSort('prerequisites')" @sort="sortBy('prerequisites')" />
+              <SortHeader class="terms" :label="text.shortColumns.terms" :order="ariaSort('terms')" @sort="sortBy('terms')" />
+              <th scope="col" class="registration">{{ text.shortColumns.registration }}</th>
               <th scope="col" class="last"><span class="sr-only">{{ text.courseColumns.actions }}</span></th>
             </tr>
           </thead>
           <tbody>
-            <tr v-for="course in shown" :key="course.code" class="clickable" data-test="course-row" :data-course="course.code" @click="openRow(course, $event)">
+            <tr v-for="course in shown" :key="course.code" :class="['clickable', { on: picked.has(course.code) || course.code === openCode }]" data-test="course-row" :data-course="course.code" @click="openRow(course, $event)">
               <td class="pick"><label class="check"><input type="checkbox" :checked="picked.has(course.code)" data-test="pick-course" @change="pick(course.code)" /><span class="sr-only">{{ text.pickLabel(course.code) }}</span></label></td>
               <th scope="row"><button class="code c open-course" type="button" data-test="course-open" @click="openCode = course.code">{{ course.code }}</button></th>
               <td class="name">{{ courseName(course, locale.lang) }}</td>
@@ -194,7 +190,7 @@ const noteExpanded = ref(false);
               <td data-own-selection class="rule" data-test="registration-rule" :data-state="course.registrationRule === null ? 'none' : 'recorded'" :data-label="text.courseColumns.registration">
                 <div class="rule-value">
                   <span v-if="course.registrationRule === null" class="t3">{{ text.noRegistrationRule }}</span>
-                  <template v-else><span v-for="chip in ruleChips(course.registrationRule, text)" :key="chip" class="chip">{{ chip }}</span></template>
+                  <template v-else><span v-for="chip in ruleChips(course.registrationRule, text.shortRule)" :key="chip" class="chip">{{ chip }}</span></template>
                 </div>
               </td>
               <td class="r last">
@@ -217,28 +213,35 @@ const noteExpanded = ref(false);
 .facts { display: flex; flex-wrap: wrap; gap: 2px 12px; }
 .locked { display: inline-flex; align-items: center; gap: 4px; }
 .panel-acts { display: flex; gap: 4px; }
-.note { padding: 0 var(--pad) 8px; }
-.note p { white-space: pre-line; overflow-wrap: anywhere; }
-.note .clamped { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.note { display: flex; align-items: baseline; gap: 12px; padding: 0 var(--pad) 8px; }
+.note p { flex: 1; min-width: 0; white-space: pre-line; overflow-wrap: anywhere; }
+.note .clamped { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1; overflow: hidden; }
+.note .link { flex: none; }
 .options { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 0 var(--pad) 12px; font-size: var(--fs-md); }
 .options-label { font-size: var(--fs-sm); font-weight: 600; color: var(--ink-3); }
-.tools { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; padding: 12px var(--pad) 0; border-top: 1px solid var(--line); }
+.tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px var(--pad) 0; border-top: 1px solid var(--line); }
 .tools .search { flex: 1 1 180px; max-width: 280px; }
-.tools label { font-weight: 600; font-size: var(--fs-sm); color: var(--ink-3); }
-.tools .link-form .field { flex: 0 1 130px; }
+.tools .link-form { flex: 0 1 auto; flex-wrap: nowrap; }
+.tools .link-form .field { flex: 0 1 150px; }
 .tools-msg { margin-inline: var(--pad); }
 .gap { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 var(--pad) 8px; font-size: var(--fs-md); }
 .table-wrap.long { border-top: 1px solid var(--line); }
-.admin-courses td, .admin-courses th { padding-inline: 5px; }
+.admin-courses { table-layout: fixed; }
+.admin-courses :is(td, th) { padding-inline: 5px; }
+.admin-courses .code-column { width: 78px; }
+.admin-courses .credits { width: 48px; }
+.admin-courses .prerequisites { width: 114px; }
+.admin-courses .terms { width: 102px; }
+.admin-courses .registration { width: 92px; }
 .admin-courses thead th { white-space: normal; vertical-align: bottom; }
 .admin-courses .chip { white-space: normal; }
-.admin-courses .pick { width: 1%; padding-left: var(--pad); padding-right: 0; }
-.admin-courses .last { width: 1%; padding-right: 10px; }
-.admin-courses td.name { min-width: 120px; overflow-wrap: anywhere; }
+.admin-courses .pick { width: 46px; padding-left: var(--pad); padding-right: 0; }
+.admin-courses .last { width: 48px; padding-right: 10px; }
+.admin-courses td.name { overflow-wrap: anywhere; }
 .rule-value { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
 .gap-mark { white-space: nowrap; color: var(--ink-2); text-decoration: underline dotted var(--warn) 2px; text-underline-offset: 4px; }
-.open-course { border: 0; cursor: pointer; }
-.open-course:hover { text-decoration: underline; }
+.open-course { border: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; cursor: pointer; }
+@media (hover: hover) { .open-course:hover { text-decoration: underline; } }
 @media (max-width: 760px) {
   .admin-cards.admin-courses tr { grid-template-columns: auto minmax(0, 1fr) auto; padding-inline: 0; }
   .admin-cards.admin-courses td.pick { grid-column: 1; grid-row: 1; align-self: center; }

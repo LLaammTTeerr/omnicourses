@@ -1,4 +1,6 @@
+import { defineStore, storeToRefs } from 'pinia';
 import { computed, ref, shallowRef, watch } from 'vue';
+import type { LocationQuery } from 'vue-router';
 import { newestOnly, reportFailure } from '../async-load.js';
 import { useAdminAccess } from './access.js';
 import { fetchAdminPrograms, type AdminProgram } from './api.js';
@@ -6,6 +8,13 @@ import { fetchAdminPrograms, type AdminProgram } from './api.js';
 interface ProgramPick {
   programId: string | null;
   curriculumId: string | null;
+}
+
+const useAdminScope = defineStore('admin-scope', () => ({ picked: ref<ProgramPick | null>(null) }));
+
+export function askedScope(query: LocationQuery): ProgramPick {
+  const idIn = (value: LocationQuery[string] | undefined) => (typeof value === 'string' ? value : null);
+  return { programId: idIn(query.program), curriculumId: idIn(query.cohort) };
 }
 
 export function useProgramPicker(what: string, initial: ProgramPick | null = null) {
@@ -30,7 +39,8 @@ export function useProgramPicker(what: string, initial: ProgramPick | null = nul
     }
   }
 
-  const picked = ref<ProgramPick | null>(initial);
+  const { picked } = storeToRefs(useAdminScope());
+  if (initial?.programId) picked.value = initial;
   const program = computed(() => {
     const list = programList.value ?? [];
     return list.find((item) => item.id === picked.value?.programId) ?? list[0] ?? null;

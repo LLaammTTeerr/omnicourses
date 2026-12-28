@@ -122,6 +122,7 @@ describe('CatalogAdmin (F12, UC-11 A8): the shared course catalog of a catalog m
       }),
     });
     const dialog = await open(w, 'catalog-add');
+    expect(get(dialog, 'course-labPeriods').attributes('placeholder')).toBe('0');
     await get(dialog, 'course-code').setValue('Z');
     await get(dialog, 'course-credits').setValue('ba');
     await get(dialog, 'course-labPeriods').setValue('1.5');
@@ -137,7 +138,7 @@ describe('CatalogAdmin (F12, UC-11 A8): the shared course catalog of a catalog m
     ]);
     expect(get(dialog, 'course-credits').attributes('aria-invalid')).toBe('true');
     expect(get(dialog, 'course-credits').attributes('aria-describedby')).toBe('course-credits-error');
-    expect(get(dialog, 'course-labPeriods').attributes('aria-describedby')).toBe('course-periods-hint course-labPeriods-error');
+    expect(get(dialog, 'course-labPeriods').attributes('aria-describedby')).toBe('course-labPeriods-error');
     expect(value(dialog, 'course-credits')).toBe('ba');
   });
 
