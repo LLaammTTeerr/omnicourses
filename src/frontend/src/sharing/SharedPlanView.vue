@@ -350,6 +350,7 @@ const shortGroupsCount = computed(() => (shared.value?.coverage ? shortCount(sha
   font-weight: 650;
   color: var(--info);
   margin-bottom: 4px;
+  overflow-wrap: anywhere;
 }
 .shared-plan-page .page-head {
   align-items: flex-start;
