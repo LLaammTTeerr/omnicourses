@@ -54,7 +54,7 @@ describe('App shell', () => {
     expect(student.w.find('.pub-head').exists()).toBe(false);
     expect(student.w.find('.pub-foot').exists()).toBe(false);
     expect(student.w.find('.tabbar').exists()).toBe(true);
-    expect(student.w.findAll('.side .nav a').map((a) => a.text())).toEqual(['Tổng quan', 'Lịch', 'Xét tốt nghiệp', 'Bảng điểm', 'Chương trình', 'Lộ trình', 'Tạo lộ trình', 'Trợ lý học vụ', 'Hướng dẫn', 'Cài đặt']);
+    expect(student.w.findAll('.side .nav a').map((a) => a.text())).toEqual(['Tổng quan', 'Lịch', 'Xét tốt nghiệp', 'Bảng điểm', 'Chương trình', 'Lộ trình', 'Tạo lộ trình', 'Trợ lý học vụ', 'Hướng dẫn']);
     expect(student.w.get('.side .nav a[href="/guides"]').attributes('aria-current')).toBe('page');
     expect(student.w.get('.side .me').text()).toContain('Sinh viên thử');
   });
@@ -84,14 +84,14 @@ describe('App shell', () => {
 
   it('lists Administration in the sidebar only for a user who holds a grant, as the API says (ADR 0011)', async () => {
     const holder = await render('/guides', true, { 'GET /admin/grants': EVERY_GRANT });
-    expect(holder.w.findAll('.side .nav a').map((a) => a.text())).toEqual(['Tổng quan', 'Lịch', 'Xét tốt nghiệp', 'Bảng điểm', 'Chương trình', 'Lộ trình', 'Tạo lộ trình', 'Trợ lý học vụ', 'Hướng dẫn', 'Cài đặt', 'Quản trị']);
+    expect(holder.w.findAll('.side .nav a').map((a) => a.text())).toEqual(['Tổng quan', 'Lịch', 'Xét tốt nghiệp', 'Bảng điểm', 'Chương trình', 'Lộ trình', 'Tạo lộ trình', 'Trợ lý học vụ', 'Hướng dẫn', 'Quản trị']);
     expect(holder.w.get('[data-test="nav-admin"]').attributes('href')).toBe('/admin');
     holder.w.unmount();
 
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const unknown = await render('/guides', true, { 'GET /admin/grants': () => new Response(null, { status: 503 }) });
     expect(unknown.w.find('[data-test="nav-admin"]').exists()).toBe(false);
-    expect(unknown.w.findAll('.side .nav a')).toHaveLength(10);
+    expect(unknown.w.findAll('.side .nav a')).toHaveLength(9);
   });
 
   it('frames the privacy notice with the public header for a visitor, and links it from the footer', async () => {
@@ -176,7 +176,7 @@ describe('App shell', () => {
     await nextTick();
     expect(useSidebar().mini).toBe(true);
     expect(w.get('.frame').classes()).toContain('side-mini');
-    w.get('.side-toggle[aria-pressed]').element.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    w.get('.collapse-toggle').element.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     await nextTick();
     expect(useSidebar().mini).toBe(false);
 

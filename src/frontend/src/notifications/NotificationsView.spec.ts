@@ -5,6 +5,7 @@ import { LANG_STORAGE_KEY } from '../locale.js';
 import { useToast } from '../shell/toast.js';
 import { hang, mockApi, status } from '../testing/fetch.js';
 import { setup } from '../testing/signed-in.js';
+import { NOTIFICATION_MESSAGES } from './messages.js';
 import NotificationsView from './NotificationsView.vue';
 import { useUnread } from './store.js';
 import { list, notification, SOON, TERM, TRANSCRIPT } from './testing/fixtures.js';
@@ -393,6 +394,23 @@ describe('NotificationsView (F10, UC-12)', () => {
     expect(items(w)).toHaveLength(0);
     expect(w.find('[data-test="filter-empty"]').exists()).toBe(true);
     expect(document.activeElement).toBe(w.get('[data-test="filter-unread"]').element);
+  });
+
+  it('keeps the list on screen while another filter loads, and says so when it fails', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    let answer: (response: Response) => void = () => {};
+    const { w } = await render({
+      'GET /notifications': (_init: RequestInit | undefined, url: string) =>
+        new URL(url, 'http://localhost').searchParams.has('kind') ? new Promise<Response>((resolve) => (answer = resolve)) : Response.json(list([SOON], SOON.id)),
+    });
+    await w.get('[data-test="filter-transcript"]').trigger('click');
+    await flushPromises();
+    expect(items(w)).toHaveLength(1);
+    expect(w.get('[data-test="older"]').attributes('disabled')).toBeDefined();
+    answer(new Response(null, { status: 500 }));
+    await flushPromises();
+    expect(items(w)).toHaveLength(1);
+    expect(w.get('.callout.bad[role="alert"]').text()).toContain(NOTIFICATION_MESSAGES.vi.loadFailed);
   });
 
   it('announces an empty Term filter through the live region already in the inbox', async () => {

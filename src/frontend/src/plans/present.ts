@@ -88,6 +88,7 @@ export function usePlanCourses(plan: Ref<Plan | null>) {
       return c ? fetchCurriculum(c.programCode, c.cohortYear) : null;
     },
     () => plan.value?.curriculum.id ?? null,
+    { oldData: 'dropped with its key' },
   );
   const requirementGroups = computed<readonly RequirementGroup[]>(() => curriculum.data.value?.requirementGroups ?? []);
   const catalog = computed(() => courseMap(requirementGroups.value));

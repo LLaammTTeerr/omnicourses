@@ -288,21 +288,21 @@ usePageTitle(() => m.value.auditTitle);
 <style scoped>
 .audit-page .au-sum-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
 .au-fig { display: grid; gap: 6px; align-content: start; min-width: 0; }
-.au-fig .label { font-size: 13px; font-weight: 650; color: var(--ink-3); }
-.au-fig > b { font-size: 22px; letter-spacing: -0.02em; }
+.au-fig .label { font-size: var(--fs-sm); font-weight: 600; color: var(--ink-3); }
+.au-fig > b { font-size: var(--fs-2xl); letter-spacing: -0.02em; }
 .au-fig .chip { white-space: normal; min-height: 30px; padding: 4px 12px; justify-self: start; }
 .au-dl { display: grid; grid-template-columns: auto auto; gap: 2px 12px; margin: 0; justify-content: start; }
 .au-dl dt { color: var(--ink-3); }
-.au-dl dd { margin: 0; font-weight: 650; }
+.au-dl dd { margin: 0; font-weight: 600; }
 .au-conditions { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--line); }
 .au-conditions h3 { margin-bottom: 6px; }
-.au-conditions ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; font-size: 14px; }
+.au-conditions ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; font-size: var(--fs-md); }
 .au-conditions li { overflow-wrap: anywhere; }
-.audit-page .state { font-weight: 650; color: var(--ink-3); }
+.audit-page .state { font-weight: 600; color: var(--ink-3); }
 .audit-page .state.ok { color: color-mix(in oklab, var(--ok) 80%, var(--ink)); }
 .audit-page .state.todo { color: color-mix(in oklab, var(--warn) 80%, var(--ink)); }
 .audit-page .cite {
-  display: inline-block; font-size: 12px; font-weight: 600; color: var(--ink-3); padding: 0 6px; border-radius: 6px;
+  display: inline-block; font-size: var(--fs-xs); font-weight: 600; color: var(--ink-3); padding: 0 6px; border-radius: var(--r-xs);
   border: 1px solid var(--edge); white-space: normal; overflow-wrap: anywhere;
 }
 .au-group { display: grid; gap: 12px; }
@@ -311,10 +311,10 @@ usePageTitle(() => m.value.auditTitle);
 .au-group-title { flex: 1 1 160px; min-width: 0; display: grid; gap: 2px; }
 .au-group-title h2 { overflow-wrap: anywhere; }
 .au-group-head > .chip { white-space: nowrap; }
-.au-missing { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; justify-content: space-between; font-size: 14px; padding: 10px 12px; border-radius: 10px; background: var(--c-soft); }
+.au-missing { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; justify-content: space-between; font-size: var(--fs-md); padding: 10px 12px; border-radius: var(--r-sm); background: var(--c-soft); }
 .au-courses td { padding: 8px 12px; }
-.au-courses .chip { margin-left: 6px; min-height: 20px; font-size: 11.5px; }
-.au-courses .status { font-weight: 650; font-size: 13px; }
+.au-courses .chip { margin-left: 6px; min-height: 20px; font-size: var(--fs-xs); }
+.au-courses .status { font-weight: 600; font-size: var(--fs-sm); }
 .au-courses .status.passed { color: color-mix(in oklab, var(--ok) 80%, var(--ink)); }
 .au-courses .status.failed { color: color-mix(in oklab, var(--bad) 80%, var(--ink)); }
 .au-courses .status.in_progress { color: var(--c-ink); }
@@ -336,7 +336,7 @@ usePageTitle(() => m.value.auditTitle);
   .au-terms tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; padding: 12px 16px; border-top: 1px solid var(--line); }
   .au-terms tbody tr:first-child { border-top: 0; }
   :is(.au-courses, .au-terms) td { display: block; padding: 0; border: 0; text-align: left; min-width: 0; }
-  :is(.au-courses, .au-terms) td[data-label]::before { content: attr(data-label) ': '; color: var(--ink-3); font-size: 12.5px; font-weight: 600; }
+  :is(.au-courses, .au-terms) td[data-label]::before { content: attr(data-label) ': '; color: var(--ink-3); font-size: var(--fs-sm); font-weight: 600; }
   .au-courses td:first-child, .au-courses td.au-course-name, .au-courses td.au-course-status { grid-column: 1 / -1; }
   .au-courses td.au-course-name { font-weight: 600; overflow-wrap: anywhere; }
   .au-terms td.au-term-name, .au-terms td.au-term-status { grid-column: 1 / -1; }

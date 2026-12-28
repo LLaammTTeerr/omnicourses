@@ -8,7 +8,7 @@ export const notificationRoutes: RouteRecordRaw[] = [
     component: () => import('./NotificationsView.vue'),
     meta: {
       ...APP_PAGE,
-      menu: { icon: 'bell', label: { vi: 'Thông báo', en: 'Notifications' }, group: 'pol', unreadBadge: true },
+      menu: { icon: 'bell', label: { vi: 'Thông báo', en: 'Notifications' }, unreadBadge: true },
     },
   },
 ];

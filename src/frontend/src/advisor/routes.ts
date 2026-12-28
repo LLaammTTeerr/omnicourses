@@ -10,7 +10,7 @@ export const advisorRoutes: RouteRecordRaw[] = [
       ...APP_PAGE,
       onboarding: 'optional',
       keepAlive: true,
-      menu: { icon: 'chat', label: { vi: 'Trợ lý học vụ', en: 'Advisor chat' }, group: 'pol', section: 'main' },
+      menu: { icon: 'chat', label: { vi: 'Trợ lý học vụ', en: 'Advisor chat' }, sidebar: true },
     },
   },
 ];

@@ -9,7 +9,15 @@ const shell = useMessages(SHELL_MESSAGES);
 </script>
 
 <template>
-  <p class="callout bad" role="alert">
-    <Icon name="alert" /><span>{{ text }} <button class="btn sm" type="button" @click="$emit('retry')">{{ shell.retry }}</button></span>
-  </p>
+  <div class="callout bad load-failed" role="alert">
+    <Icon name="alert" />
+    <span class="load-failed-text">{{ text }}</span>
+    <button class="btn sm" type="button" @click="$emit('retry')"><Icon name="refresh" size="sm" />{{ shell.retry }}</button>
+  </div>
 </template>
+
+<style scoped>
+.load-failed { align-items: center; flex-wrap: wrap; }
+.load-failed > .icon { margin-top: 0; color: var(--bad); }
+.load-failed-text { flex: 1 1 180px; min-width: 0; overflow-wrap: anywhere; }
+</style>

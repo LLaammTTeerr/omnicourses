@@ -159,15 +159,15 @@ async function follow(event: MouseEvent, item: Notification, navigate: () => Pro
 .bell { position: relative; }
 .bell :deep(.badge) { margin-left: auto; }
 .bell.icon-only :deep(.badge) {
-  position: absolute; top: -4px; right: -4px; min-width: 16px; height: 16px; padding: 0 4px; font-size: 10.5px;
+  position: absolute; top: -4px; right: -4px; min-width: 16px; height: 16px; padding: 0 4px; font-size: var(--fs-xs);
 }
 .side-mini .bell:not(.icon-only) :deep(.badge) {
-  position: absolute; top: 2px; right: 2px; min-width: 16px; height: 16px; padding: 0 4px; font-size: 10.5px;
+  position: absolute; top: 2px; right: 2px; min-width: 16px; height: 16px; padding: 0 4px; font-size: var(--fs-xs);
 }
 .notification-preview {
   position: fixed; margin: 0; inset: auto auto 16px calc(var(--side) + 8px); width: min(360px, calc(100vw - var(--side) - 24px));
   max-height: calc(100dvh - 32px); overflow: auto; padding: 0; border: 1px solid var(--edge);
-  background: var(--surface); color: var(--ink); border-radius: 14px; box-shadow: var(--shadow-lg);
+  background: var(--surface); color: var(--ink); border-radius: var(--r); box-shadow: var(--shadow-lg);
 }
 .preview-mobile {
   inset: calc(var(--topbar-height, 55px) + 8px) 10px auto auto;
@@ -176,7 +176,7 @@ async function follow(event: MouseEvent, item: Notification, navigate: () => Pro
 @media (max-width: 960px) { .notification-preview:not(.preview-mobile) { display: none; } }
 @media (min-width: 961px) { .preview-mobile { display: none; } }
 .preview-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; justify-content: space-between; padding: 12px 14px; }
-.preview-head h2 { margin: 0; font-size: 16px; }
+.preview-head h2 { margin: 0; font-size: var(--fs-lg); }
 .preview-head h2:focus { outline: none; }
 .preview-message { margin: 0; padding: 10px 14px; }
 .preview-list { list-style: none; margin: 0; padding: 0; }
@@ -186,13 +186,13 @@ async function follow(event: MouseEvent, item: Notification, navigate: () => Pro
 }
 .preview-list a.unread { background: color-mix(in oklab, var(--acc) 6%, var(--surface)); }
 .preview-list a.unread strong::before {
-  content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: var(--bad); vertical-align: middle;
+  content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: var(--r-pill); background: var(--bad); vertical-align: middle;
 }
-.preview-detail { display: grid; gap: 3px; font-size: 13px; overflow-wrap: anywhere; }
+.preview-detail { display: grid; gap: 3px; font-size: var(--fs-sm); overflow-wrap: anywhere; }
 .preview-detail span, .preview-detail time { color: var(--ink-3); }
 .preview-all {
   display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 14px;
-  color: var(--ink); font-weight: 650; text-decoration: none; border-top: 1px solid var(--edge);
+  color: var(--ink); font-weight: 600; text-decoration: none; border-top: 1px solid var(--edge);
 }
 .preview-list a:hover, .preview-all:hover { background: var(--surface-2); }
 .preview-list a:focus-visible, .preview-all:focus-visible { outline-offset: -3px; }

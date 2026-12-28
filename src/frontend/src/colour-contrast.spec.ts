@@ -50,6 +50,21 @@ function ruleContrast(sheet: string, selector: string, theme: Theme): number {
   return contrast(rule.color!, rule.background!, cascade(styles, THEME_RULES[theme]));
 }
 
+const HUE_APART_MIN_DEGREES = 20;
+const GREY_CHROMA_MAX = 40;
+const STATUS_TOKENS = ['--ok', '--warn', '--bad'];
+
+function hueOf(token: string, vars: Declarations): number | null {
+  const [r, g, b] = resolveColour(`var(${token})`, vars);
+  const max = Math.max(r, g, b);
+  const chroma = max - Math.min(r, g, b);
+  if (chroma < GREY_CHROMA_MAX) return null;
+  const sixth = max === r ? (g - b) / chroma : max === g ? 2 + (b - r) / chroma : 4 + (r - g) / chroma;
+  return (sixth * 60 + 360) % 360;
+}
+
+const degreesApart = (a: number, b: number): number => Math.min(Math.abs(a - b), 360 - Math.abs(a - b));
+
 describe('colour contrast (WCAG 1.4.3, 1.4.11)', () => {
   it('mixes colours in oklab as CSS Color 5 defines', () => {
     const [r, g, b] = resolveColour('color-mix(in oklab, #000 50%, #ffffff)');
@@ -69,5 +84,13 @@ describe('colour contrast (WCAG 1.4.3, 1.4.11)', () => {
 
   it.each(THEMES)('keeps the dashboard attention icons at 3:1 (%s)', (theme) => {
     for (const [sheet, selector] of STATUS_ICON_RULES) expect(ruleContrast(sheet, selector, theme), selector).toBeGreaterThanOrEqual(NON_TEXT_CONTRAST_MIN);
+  });
+
+  it.each(THEMES)('keeps every requirement group’s hue apart from the status hues (%s)', (theme) => {
+    const vars = cascade(styles, THEME_RULES[theme]);
+    for (const group of GROUP_IDS) {
+      const hue = hueOf(`--${group}`, vars);
+      for (const status of STATUS_TOKENS) if (hue !== null) expect(degreesApart(hue, hueOf(status, vars)!), `${group} and ${status}`).toBeGreaterThanOrEqual(HUE_APART_MIN_DEGREES);
+    }
   });
 });

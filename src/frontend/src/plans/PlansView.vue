@@ -213,17 +213,17 @@ usePageTitle(() => m.value.title);
 .plan-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 14px; }
 .plan-card {
   display: grid; grid-template-rows: 1fr auto; gap: 14px; cursor: pointer; min-width: 0;
-  transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+  transition: border-color var(--dur-small) var(--ease-out), box-shadow var(--dur-small) var(--ease-out), transform var(--dur-small) var(--ease-move);
 }
 .plan-card:hover { border-color: var(--edge-strong); box-shadow: var(--shadow-lg); transform: translateY(-1px); }
 .plan-card:has(.plan-name:focus-visible) { outline: 2px solid var(--info); outline-offset: 2px; }
 .plan-card-main { min-width: 0; display: grid; gap: 6px; align-content: start; }
 .plan-name {
-  font: 700 17px var(--display); color: var(--ink); text-decoration: none; overflow-wrap: anywhere; outline: none;
+  font: 700 var(--fs-lg) var(--display); color: var(--ink); text-decoration: none; overflow-wrap: anywhere; outline: none;
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
 }
-.plan-span { display: flex; align-items: center; gap: 6px; font-weight: 650; font-size: 14px; color: var(--ink-2); }
+.plan-span { display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: var(--fs-md); color: var(--ink-2); }
 .plan-span .icon { color: var(--ink-3); }
-.plan-counts { font-size: 14px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.plan-counts { font-size: var(--fs-md); color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .plan-card-acts { display: flex; gap: 8px; flex-wrap: wrap; padding-top: 12px; border-top: 1px solid var(--edge); }
 </style>

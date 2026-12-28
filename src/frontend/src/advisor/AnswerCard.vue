@@ -73,11 +73,11 @@ const leftOutUnsaid = computed(
 <style scoped>
 .answer { display: grid; gap: 14px; }
 .run { display: grid; gap: 8px; }
-.source { font-size: 12.5px; font-weight: 650; color: var(--ink-3); letter-spacing: 0; }
+.source { font-size: var(--fs-sm); font-weight: 600; color: var(--ink-3); letter-spacing: 0; }
 .run p, .facts li { overflow-wrap: anywhere; }
 
 .engine { padding-left: 14px; border-left: 3px solid var(--info); }
-.facts { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-weight: 550; }
+.facts { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-weight: 500; }
 .guides { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-weight: 600; }
 .guides .chip { margin-left: 8px; vertical-align: middle; }
 
@@ -85,15 +85,15 @@ const leftOutUnsaid = computed(
 .quote + .quote { margin-top: 12px; }
 .quote::before {
   content: '§'; position: absolute; left: 0; top: -6px;
-  font-size: 30px; font-weight: 700; line-height: 1; color: color-mix(in oklab, var(--c) 78%, var(--ink));
+  font-size: var(--fs-3xl); font-weight: 700; line-height: 1; color: color-mix(in oklab, var(--c) 78%, var(--ink));
 }
-figcaption { margin-top: 6px; font-size: 12.5px; font-weight: 650; color: color-mix(in oklab, var(--c) 70%, var(--ink)); }
+figcaption { margin-top: 6px; font-size: var(--fs-sm); font-weight: 600; color: color-mix(in oklab, var(--c) 70%, var(--ink)); }
 cite { font-style: normal; }
 
 .explanation { padding: 12px 14px; border: 1.5px dashed var(--edge-strong); border-radius: var(--r-sm); color: var(--ink-2); }
 .notice { padding: 12px 14px; border-radius: var(--r-sm); background: var(--surface-2); color: var(--ink-2); }
 
-.badge { display: flex; gap: 8px; align-items: flex-start; font-size: 12.5px; color: var(--ink-3); }
+.badge { display: flex; gap: 8px; align-items: flex-start; font-size: var(--fs-sm); color: var(--ink-3); }
 .badge .icon { margin-top: 2px; }
 .facts .plans { margin-right: 6px; }
 </style>

@@ -6,6 +6,6 @@ export const calendarRoutes: RouteRecordRaw[] = [
     path: '/calendar',
     name: 'calendar',
     component: () => import('./CalendarView.vue'),
-    meta: { ...APP_PAGE, menu: { icon: 'calendar', label: { vi: 'Lịch', en: 'Calendar' }, group: 'pol', section: 'main' } },
+    meta: { ...APP_PAGE, menu: { icon: 'calendar', label: { vi: 'Lịch', en: 'Calendar' }, sidebar: true } },
   },
 ];

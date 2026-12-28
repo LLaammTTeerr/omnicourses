@@ -490,6 +490,21 @@ describe('SettingsView', () => {
     expect(rows(w)).toHaveLength(1);
   });
 
+  it('says when the sessions cannot be listed again after a revoke, and keeps the list', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    let listed = 0;
+    const { w } = await render({
+      'GET /auth/sessions': () => (listed++ === 0 ? Response.json([OLD, PHONE, HERE]) : new Response(null, { status: 500 })),
+      [`DELETE /auth/sessions/${PHONE.id}`]: status(204),
+    });
+    await rows(w)[1]!.get('button').trigger('click');
+    await flushPromises();
+    await w.get('dialog[open]').findAll('button').find((b) => b.text() === 'Thu hồi')!.trigger('click');
+    await flushPromises();
+    expect(w.get('#security [role="alert"]').text()).toContain(SETTINGS_MESSAGES.vi.sessionsFailed);
+    expect(rows(w)).toHaveLength(3);
+  });
+
   it('stays quiet and shows no revoke error toast when revoking a session answers 401', async () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
     const { w } = await render({ [`DELETE /auth/sessions/${PHONE.id}`]: status(401) });

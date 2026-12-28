@@ -165,12 +165,12 @@ const prerequisiteState = (course: CurriculumCourse) => (course.prerequisites ==
 
 <style scoped>
 .group-panel { border-top: 2px solid var(--edge); padding: 18px 22px 22px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; background: var(--c-soft); border-radius: 0 0 var(--r) var(--r); }
-.group-panel .table-wrap { background: var(--surface); border: 1px solid var(--edge); border-radius: 12px; }
+.group-panel .table-wrap { background: var(--surface); border: 1px solid var(--edge); border-radius: var(--r-sm); }
 .admin-courses td.name { min-width: 180px; overflow-wrap: anywhere; }
 .admin-courses .rule { display: flex; align-items: center; gap: 6px; }
 .admin-courses .codes { display: flex; flex-wrap: wrap; gap: 4px; }
-.group-panel .options { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 14px; }
-.group-panel .options-label { font-size: 12px; font-weight: 650; color: var(--ink-3); }
+.group-panel .options { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: var(--fs-md); }
+.group-panel .options-label { font-size: var(--fs-xs); font-weight: 600; color: var(--ink-3); }
 @media (max-width: 620px) {
   .group-panel { padding: 16px; }
 }
@@ -179,6 +179,6 @@ const prerequisiteState = (course: CurriculumCourse) => (course.prerequisites ==
   .admin-cards.admin-courses th[scope='row'] { grid-column: 1; grid-row: 1; align-self: center; }
   .admin-cards.admin-courses td.acts { grid-column: 2; grid-row: 1; }
   .admin-cards.admin-courses td.name, .admin-cards.admin-courses td[data-label] { grid-column: 1 / -1; }
-  .admin-cards.admin-courses td.name { font-weight: 650; min-width: 0; }
+  .admin-cards.admin-courses td.name { font-weight: 600; min-width: 0; }
 }
 </style>

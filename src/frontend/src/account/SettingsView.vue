@@ -234,7 +234,7 @@ usePageTitle(() => m.value.title);
 
         <StudySettings />
 
-        <section id="security" class="card flush" aria-labelledby="security-title" :aria-busy="sessions.status.value === 'loading'">
+        <section id="security" class="card flush" aria-labelledby="security-title" :aria-busy="sessions.status.value === 'loading' || sessions.refreshing.value">
           <div class="card-head">
             <h2 id="security-title" ref="securityTitle" tabindex="-1">{{ m.sessions }}</h2>
             <button v-if="sorted.some((session) => !session.current)" class="btn sm" type="button" data-test="sign-out-others" :disabled="revokeBusy" @click="openRevocation('others', $event)">
@@ -242,11 +242,11 @@ usePageTitle(() => m.value.title);
             </button>
           </div>
           <p class="srow-note t2 small">{{ m.sessionsNote }}</p>
-          <p v-if="sessions.status.value === 'failed'" class="srow" role="alert">
+          <p v-if="sessions.error.value" class="srow" role="alert">
             {{ m.sessionsFailed }} <button class="btn sm" type="button" @click="retrySessions">{{ m.retry }}</button>
           </p>
-          <p v-else-if="sessions.status.value === 'loading'" class="srow t3">{{ m.loading }}</p>
-          <div v-else class="table-wrap">
+          <p v-if="sessions.status.value === 'loading'" class="srow t3">{{ m.loading }}</p>
+          <div v-else-if="sessions.status.value === 'loaded'" class="table-wrap">
             <table class="table sessions" data-test="sessions">
               <thead>
                 <tr>
@@ -331,22 +331,22 @@ usePageTitle(() => m.value.title);
 .settings { display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 22px; align-items: start; }
 .settings > .stack { grid-row: 1; grid-column: 1; }
 .snav { grid-column: 2; display: grid; gap: 4px; padding: 10px; position: sticky; top: 20px; }
-.snav a { padding: 9px 12px; border-radius: 10px; text-decoration: none; font-weight: 600; color: var(--ink-2); font-size: 14px; }
+.snav a { padding: 9px 12px; border-radius: var(--r-sm); text-decoration: none; font-weight: 600; color: var(--ink-2); font-size: var(--fs-md); }
 .snav a:hover { background: var(--surface-2); color: var(--ink); }
 .settings :deep(section) { scroll-margin-top: 20px; }
 .srow { display: flex; justify-content: space-between; align-items: center; gap: 12px 16px; padding: 16px 22px; border-top: 1px solid var(--line); flex-wrap: wrap; }
 .card-head + .srow { border-top: 0; }
 .srow .txt { min-width: 0; flex: 1 1 260px; }
-.srow .txt b { display: block; font-size: 14.5px; }
-.srow .txt p { font-size: 13.5px; color: var(--ink-2); }
+.srow .txt b { display: block; font-size: var(--fs-body); }
+.srow .txt p { font-size: var(--fs-md); color: var(--ink-2); }
 .srow .value { font-weight: 600; overflow-wrap: anywhere; min-width: 0; }
 .srow-note { padding: 0 22px 8px; }
 .user-id { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
-.user-id .input { flex: 1 1 calc(36ch + 28px); width: calc(36ch + 28px); min-width: 0; font-size: 13px; }
+.user-id .input { flex: 1 1 calc(36ch + 28px); width: calc(36ch + 28px); min-width: 0; font-size: var(--fs-sm); }
 .profile-form { align-items: flex-start; }
 .profile-field { display: grid; gap: 6px; flex: 1 1 220px; min-width: 0; }
-.profile-field b { font-size: 14.5px; }
-.profile-field p:not(.field-error) { font-size: 13.5px; color: var(--ink-2); }
+.profile-field b { font-size: var(--fs-body); }
+.profile-field p:not(.field-error) { font-size: var(--fs-md); color: var(--ink-2); }
 .profile-save { display: grid; gap: 6px; flex: 1 1 100%; justify-items: start; }
 .danger-zone { border-color: var(--bad); box-shadow: 4px 4px 0 var(--bad); }
 .sign-out { justify-self: start; }

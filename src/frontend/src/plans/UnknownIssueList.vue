@@ -14,7 +14,7 @@ defineProps<{ items: { text: string; place: string }[] }>();
 </template>
 
 <style scoped>
-.unknown-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 12.5px; color: var(--ink-2); }
+.unknown-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: var(--fs-sm); color: var(--ink-2); }
 .unknown-list li { display: flex; gap: 6px; align-items: flex-start; }
 .unknown-list .icon { flex: none; width: 14px; height: 14px; margin-top: 2px; color: var(--ink-3); }
 </style>

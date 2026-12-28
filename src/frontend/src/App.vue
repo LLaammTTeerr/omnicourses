@@ -86,7 +86,7 @@ useUnreadPolling();
 .frame-public #main { padding: 32px clamp(16px, 4vw, 48px) 80px; }
 .frame-app {
   display: grid; grid-template-columns: var(--side) minmax(0, 1fr); min-height: 100vh;
-  transition: grid-template-columns 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: grid-template-columns var(--dur-large) var(--ease-sheet);
 }
 .frame-app .column { min-width: 0; }
 .frame-app #main { padding: 28px clamp(16px, 3.2vw, 44px) 80px; }

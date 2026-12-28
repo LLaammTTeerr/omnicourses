@@ -1,0 +1,22 @@
+<script setup lang="ts">
+import Icon from '../shell/Icon.vue';
+import type { IconName } from '../shell/icons.js';
+
+withDefaults(defineProps<{ icon: IconName; title: string; as?: 'p' | 'h2' | 'h3' }>(), { as: 'p' });
+defineSlots<{ default?(): unknown }>();
+</script>
+
+<template>
+  <div class="empty-state">
+    <span class="empty-icon"><Icon :name="icon" size="lg" /></span>
+    <component :is="as" class="empty-title">{{ title }}</component>
+    <div v-if="$slots.default" class="empty-action"><slot /></div>
+  </div>
+</template>
+
+<style scoped>
+.empty-state { display: grid; justify-items: center; align-content: center; gap: 12px; padding: 32px 22px; text-align: center; }
+.empty-icon { display: grid; place-items: center; width: 48px; height: 48px; border-radius: var(--r); background: var(--surface-2); color: var(--ink-3); }
+.empty-title { margin: 0; font-size: var(--fs-body); font-weight: 600; line-height: 1.4; text-wrap: balance; overflow-wrap: anywhere; }
+.empty-action { margin-top: 4px; }
+</style>

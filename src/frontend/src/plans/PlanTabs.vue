@@ -131,7 +131,7 @@ async function confirmDelete(): Promise<void> {
 .plan-tabs { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 .plan-tabs a, .plan-tabs .add, .plan-tabs .del {
   display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; border: 1px solid var(--edge); background: var(--surface); padding: 7px 14px;
-  border-radius: 12px; font: inherit; font-weight: 650; font-size: 14px; color: var(--ink); text-decoration: none; cursor: pointer; transition: background 0.15s, border-color 0.15s, color 0.15s;
+  border-radius: var(--r-sm); font: inherit; font-weight: 600; font-size: var(--fs-md); color: var(--ink); text-decoration: none; cursor: pointer; transition: background var(--dur-small) var(--ease-out), border-color var(--dur-small) var(--ease-out), color var(--dur-small) var(--ease-out);
 }
 .plan-tabs a { max-width: 260px; }
 .plan-tabs .tab-name { overflow: hidden; text-overflow: ellipsis; }

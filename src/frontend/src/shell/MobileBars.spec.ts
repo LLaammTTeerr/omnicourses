@@ -23,6 +23,13 @@ async function render(path: string, part: 'top' | 'tabs' = 'tabs') {
 const tabs = (w: VueWrapper) => w.findAll('.tabbar > *').map((tab) => tab.text());
 const more = (w: VueWrapper) => w.get('[data-test="more"]');
 const sheet = (w: VueWrapper) => w.get('dialog#more-sheet');
+const INSIDE = { clientX: 0, clientY: 0 };
+const OUTSIDE = { clientX: -1, clientY: -1 };
+async function press(target: Element, at: typeof INSIDE): Promise<void> {
+  target.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, ...at }));
+  target.dispatchEvent(new MouseEvent('click', { bubbles: true, ...at }));
+  await flushPromises();
+}
 
 beforeAll(() => warmRoutes('guides'));
 
@@ -94,13 +101,9 @@ describe('the phone tab bar', () => {
     closed();
 
     await open();
-    await sheet(w).get('#more-title').trigger('mousedown');
-    await sheet(w).get('#more-title').trigger('click');
-    await flushPromises();
+    await press(sheet(w).element, INSIDE);
     expect(sheet(w).attributes('open')).toBeDefined();
-    await sheet(w).trigger('mousedown');
-    await sheet(w).trigger('click');
-    await flushPromises();
+    await press(sheet(w).element, OUTSIDE);
     closed();
   });
 
@@ -108,19 +111,10 @@ describe('the phone tab bar', () => {
     const w = await render('/dashboard');
     await more(w).trigger('click');
     await flushPromises();
-    await sheet(w).get('.more-list').trigger('mousedown');
-    await sheet(w).trigger('click');
+    await sheet(w).get('.more-list').trigger('pointerdown');
+    sheet(w).element.dispatchEvent(new MouseEvent('click', OUTSIDE));
     await flushPromises();
     expect(sheet(w).attributes('open')).toBeDefined();
-  });
-
-  it('fills the sheet with its content, so a tap in its margin lands inside it', async () => {
-    const w = await render('/dashboard');
-    await more(w).trigger('click');
-    await flushPromises();
-    const children = sheet(w).element.children;
-    expect(children).toHaveLength(1);
-    expect(children[0]!.classList.contains('more-body')).toBe(true);
   });
 
   it('closes when the student follows a link in it', async () => {

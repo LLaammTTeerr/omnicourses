@@ -25,6 +25,7 @@ const detail = useAsyncLoad(
   'the course',
   async () => (props.course ? fetchCourse(props.course!.code) : null),
   () => props.course?.code,
+  { oldData: 'dropped with its key' },
 );
 const prerequisiteNote = computed(() => {
   const prerequisites = props.course?.prerequisites ?? null;
@@ -52,18 +53,14 @@ const periods = computed(() => {
 </script>
 
 <template>
-  <ModalDialog class="drawer" :open="course !== null" labelledby="course-title" @close="emit('close')">
+  <ModalDialog variant="drawer" :open="course !== null" labelledby="course-title" :title="name" @close="emit('close')">
+    <template v-if="group" #lead><span :class="['glyph', groupClass(group.id)]" aria-hidden="true">{{ glyph }}</span></template>
+    <template #subtitle>
+      <p v-if="other">{{ other }}</p>
+      <p v-if="group">{{ localGroupName(group, locale.lang) }}</p>
+    </template>
     <template v-if="course">
-      <div :class="['drawer-head', group ? groupClass(group.id) : '']">
-        <span v-if="group" class="glyph" aria-hidden="true">{{ glyph }}</span>
-        <div class="drawer-title">
-          <p v-if="group" class="eyebrow">{{ localGroupName(group, locale.lang) }}</p>
-          <h2 id="course-title">{{ name }}</h2>
-          <p v-if="other" class="small t3">{{ other }}</p>
-        </div>
-        <button class="btn sm icon-only" type="button" :aria-label="m.close" @click="emit('close')"><Icon name="x" size="sm" /></button>
-      </div>
-      <dl class="kv drawer-part">
+      <dl class="kv">
         <dt>{{ m.code }}</dt>
         <dd><span class="code">{{ course.code }}</span></dd>
         <dt>{{ m.creditsLabel }}</dt>
@@ -108,28 +105,19 @@ const periods = computed(() => {
           </ul>
         </dd>
       </dl>
-      <p class="small t3 drawer-part" data-test="no-prerequisites"><Icon name="info" size="sm" class="inline" />{{ prerequisiteNote }}</p>
-      <div class="drawer-acts drawer-part">
+      <p class="small t3" data-test="no-prerequisites"><Icon name="info" size="sm" class="inline" />{{ prerequisiteNote }}</p>
+      <div class="drawer-acts">
         <RouterLink class="btn sm" :to="{ name: 'plans' }" data-test="open-planner" @click="emit('close')">
           <Icon name="columns" size="sm" />{{ m.openPlanner }}
         </RouterLink>
       </div>
-      <p class="xs t3 drawer-part">{{ m.source }}</p>
+      <p class="xs t3">{{ m.source }}</p>
     </template>
   </ModalDialog>
 </template>
 
 <style scoped>
-dialog.modal.drawer {
-  margin: 0 0 0 auto; width: min(460px, 100vw); height: 100vh; max-height: 100vh; border-radius: 0; border-width: 0 0 0 1px;
-  align-content: start; padding: 0 0 24px;
-}
-.drawer-part { margin: 0 22px; }
-.drawer-head { display: flex; align-items: flex-start; gap: 14px; padding: 20px 22px; border-bottom: 1px solid var(--edge); }
-.drawer-title { flex: 1; min-width: 0; }
-.drawer-title h2 { overflow-wrap: anywhere; }
-.drawer .eyebrow { margin-bottom: 4px; }
-.kv { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 10px 16px; font-size: 14px; }
+.kv { margin: 0; display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 10px 16px; font-size: var(--fs-md); }
 .kv dt { color: var(--ink-3); font-weight: 600; }
 .kv dd { margin: 0; min-width: 0; }
 .standing-cell { display: grid; gap: 4px; justify-items: start; }

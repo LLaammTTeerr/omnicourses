@@ -108,25 +108,25 @@ usePageTitle(() => m.value.title);
 .admin-page { max-width: 1180px; }
 .admin-held { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .admin-tabs { justify-self: start; }
-.admin-tabs a { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 9px; font-weight: 650; font-size: 13.5px; color: var(--ink-2); text-decoration: none; }
+.admin-tabs a { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: var(--r-sm); font-weight: 600; font-size: var(--fs-md); color: var(--ink-2); text-decoration: none; }
 .admin-tabs a.router-link-active { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-sm); }
 .admin-tabs a.router-link-active:not(:focus-visible) { outline: 1px solid var(--edge); }
 .admin-none { display: grid; gap: 12px; justify-items: start; max-width: 640px; }
 .admin-refused > div { display: grid; gap: 6px; justify-items: start; min-width: 0; }
 #admin-title:focus { outline: none; }
-.admin-none .ic { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-3); color: var(--ink-2); }
+.admin-none .ic { width: 44px; height: 44px; border-radius: var(--r-pill); display: grid; place-items: center; background: var(--surface-3); color: var(--ink-2); }
 
 :deep(.admin-section) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
 :deep(.admin-tools) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 6px 22px 20px; }
 :deep(.link-form) { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
 :deep(.link-form .field) { flex: 0 1 220px; min-width: 0; }
-:deep(.link-form label), :deep(.link-form .label) { font-weight: 650; font-size: 13.5px; }
-:deep(.admin-section .table th[scope='row']) { text-align: left; font-size: 14px; color: var(--ink); padding: 12px 14px; border-bottom: 1px solid var(--line); white-space: normal; font-weight: 650; }
+:deep(.link-form label), :deep(.link-form .label) { font-weight: 600; font-size: var(--fs-md); }
+:deep(.admin-section .table th[scope='row']) { text-align: left; font-size: var(--fs-md); color: var(--ink); padding: 12px 14px; border-bottom: 1px solid var(--line); white-space: normal; font-weight: 600; }
 :deep(.admin-section .table tr:last-child th[scope='row']), :deep(dialog.modal .table tr:last-child th[scope='row']) { border-bottom: 0; }
 :deep(.admin-section .row-acts) { display: flex; justify-content: flex-end; align-items: center; gap: 6px; }
 :deep(.admin-form) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
-:deep(.admin-form label), :deep(.admin-form legend) { font-weight: 650; font-size: 13.5px; }
-:deep(.admin-form .check) { font-weight: 400; font-size: 14px; }
+:deep(.admin-form label), :deep(.admin-form legend) { font-weight: 600; font-size: var(--fs-md); }
+:deep(.admin-form .check) { font-weight: 400; font-size: var(--fs-md); }
 :deep(.admin-choices) { border: 0; margin: 0; padding: 0; min-width: 0; }
 :deep(.admin-choices legend) { padding: 0; margin-bottom: 6px; }
 :deep(.admin-form textarea.input) { resize: vertical; min-height: 76px; }
@@ -143,7 +143,7 @@ usePageTitle(() => m.value.title);
   :deep(.admin-cards tr) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 12px; padding: 12px 16px; border-top: 1px solid var(--line); }
   :deep(.admin-cards tbody tr:first-child) { border-top: 0; }
   :deep(.admin-section .admin-cards tr > th[scope='row']), :deep(.admin-section .admin-cards tr > td) { display: block; padding: 0; border: 0; text-align: left; background: none; min-width: 0; }
-  :deep(.admin-cards td[data-label]::before) { content: attr(data-label); display: block; font-size: 12px; font-weight: 650; color: var(--ink-3); }
+  :deep(.admin-cards td[data-label]::before) { content: attr(data-label); display: block; font-size: var(--fs-xs); font-weight: 600; color: var(--ink-3); }
   :deep(.admin-cards th[scope='row']), :deep(.admin-cards td.acts), :deep(.admin-cards td.wide) { grid-column: 1 / -1; }
   :deep(.admin-section .admin-cards .row-acts) { justify-content: flex-start; flex-wrap: wrap; }
 }

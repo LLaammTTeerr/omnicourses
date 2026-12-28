@@ -65,6 +65,7 @@ const curriculum = useAsyncLoad(
   'the curriculum',
   async () => (selection.value ? fetchCurriculum(selection.value!.program, selection.value!.cohort) : null),
   () => (selection.value ? `${selection.value.program}-${selection.value.cohort}` : null),
+  { oldData: 'dropped with its key' },
 );
 const heading = ref<HTMLHeadingElement | null>(null);
 
@@ -366,8 +367,8 @@ usePageTitle(() => m.value.title);
 .ex-panel { display: grid; gap: 22px; min-width: 0; }
 .ex-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
 .ex-tabs button {
-  min-height: 44px; padding: 7px 14px; border: 1px solid var(--edge); border-radius: 10px;
-  background: var(--surface); color: var(--ink-2); font: inherit; font-weight: 650; cursor: pointer;
+  min-height: 44px; padding: 7px 14px; border: 1px solid var(--edge); border-radius: var(--r-sm);
+  background: var(--surface); color: var(--ink-2); font: inherit; font-weight: 600; cursor: pointer;
 }
 .ex-tabs button[aria-selected='true'] { border-color: currentColor; background: var(--acc-bg); color: var(--acc-ink); }
 .ex-tabs button:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; }
@@ -382,22 +383,22 @@ usePageTitle(() => m.value.title);
 .ex-group { display: grid; gap: 12px; }
 .ex-group-head { display: flex; align-items: flex-start; gap: 12px; }
 .ex-group-head > div { min-width: 0; }
-.ex-group-head h2 { font-size: 19px; }
+.ex-group-head h2 { font-size: var(--fs-xl); }
 .ex-group-head .notes { margin-top: 4px; max-width: 70ch; }
 .ex-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
 .tile {
   position: relative; width: 100%; height: 100%; min-height: 84px; text-align: left; display: grid; gap: 6px; align-content: start;
-  padding: 12px 14px 12px 18px; border-radius: 12px; border: 1px solid var(--edge); background: var(--surface); color: var(--ink);
+  padding: 12px 14px 12px 18px; border-radius: var(--r-sm); border: 1px solid var(--edge); background: var(--surface); color: var(--ink);
   font: inherit; cursor: pointer; box-shadow: var(--shadow-sm);
 }
-.tile::before { content: ''; position: absolute; left: 6px; top: 10px; bottom: 10px; width: 4px; border-radius: 4px; background: var(--c); }
+.tile::before { content: ''; position: absolute; left: 6px; top: 10px; bottom: 10px; width: 4px; border-radius: var(--r-xs); background: var(--c); }
 .tile:hover { border-color: var(--c); }
 .tile .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.tile .k { font: 700 12px var(--mono); color: var(--c-ink); }
-.tile .cr { font-size: 11.5px; font-weight: 650; padding: 1px 7px; border-radius: 999px; background: var(--c); color: var(--on); white-space: nowrap; }
-.tile .nm { font-weight: 650; font-size: 13.5px; line-height: 1.3; overflow-wrap: anywhere; }
+.tile .k { font: 700 var(--fs-xs) var(--mono); color: var(--c-ink); }
+.tile .cr { font-size: var(--fs-xs); font-weight: 600; padding: 1px 7px; border-radius: var(--r-pill); background: var(--c); color: var(--on); white-space: nowrap; }
+.tile .nm { font-weight: 600; font-size: var(--fs-md); line-height: 1.3; overflow-wrap: anywhere; }
 .tile .marks { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
-.tile .mark { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; color: var(--ink-2); }
+.tile .mark { display: inline-flex; align-items: center; gap: 5px; font-size: var(--fs-xs); font-weight: 600; color: var(--ink-2); }
 .tile .mark.is-passed, .tile .mark.is-available { color: color-mix(in oklab, var(--ok) 75%, var(--ink)); }
 .tile .mark.is-in_progress { color: color-mix(in oklab, var(--info) 78%, var(--ink)); }
 .tile .mark.is-failed { color: color-mix(in oklab, var(--bad) 80%, var(--ink)); }

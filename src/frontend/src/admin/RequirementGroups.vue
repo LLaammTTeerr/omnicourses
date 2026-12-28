@@ -118,8 +118,8 @@ function toggleNote(groupId: string): void {
 .admin-groups .group-name { display: flex; gap: 10px; align-items: center; min-width: 160px; }
 .card .admin-groups tr.noted > * { border-bottom: 0; padding-bottom: 6px; }
 .admin-groups tr.group-note > td { padding-top: 0; }
-.admin-groups .note { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; font-size: 13px; color: var(--ink-2); padding-left: 36px; }
-.admin-groups .note-label { font-size: 12px; font-weight: 650; color: var(--ink-3); }
+.admin-groups .note { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; font-size: var(--fs-sm); color: var(--ink-2); padding-left: 36px; }
+.admin-groups .note-label { font-size: var(--fs-xs); font-weight: 600; color: var(--ink-3); }
 .admin-groups .note-text { flex: 1 1 320px; min-width: 0; white-space: pre-line; overflow-wrap: anywhere; }
 .admin-groups .note-text.clamped { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 @media (max-width: 620px) {

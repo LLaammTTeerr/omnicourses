@@ -84,7 +84,7 @@ const describedBy = (field: Field, hasError: boolean) => (hasError ? `${id(field
 <style scoped>
 .goal-fields { display: grid; gap: 18px; }
 .goal-fields .goal-select { max-width: 320px; }
-.goal-fields .field > span, .goal-fields .field > label { font-weight: 650; font-size: 13.5px; }
+.goal-fields .field > span, .goal-fields .field > label { font-weight: 600; font-size: var(--fs-md); }
 .goal-fields .hint { font-weight: 400; }
 .credits-row { display: flex; align-items: center; gap: 10px; }
 .credits-row .input { width: 120px; }

@@ -20,20 +20,20 @@ describe('navigation', () => {
     expect(PUBLIC_NAV.map((item) => item.route)).toEqual(['guides']);
   });
 
-  it('gives each page its icon and sidebar section, and leaves Notifications to the bell', () => {
-    expect(NAV.map(({ route, section, icon }) => ({ route, section, icon }))).toEqual([
-      { route: 'dashboard', section: 'main', icon: 'home' },
-      { route: 'calendar', section: 'main', icon: 'calendar' },
-      { route: 'notifications', section: undefined, icon: 'bell' },
-      { route: 'audit', section: 'main', icon: 'audit' },
-      { route: 'transcript', section: 'main', icon: 'file' },
-      { route: 'explorer', section: 'main', icon: 'graph' },
-      { route: 'plans', section: 'main', icon: 'columns' },
-      { route: 'plan-generate', section: 'main', icon: 'flag' },
-      { route: 'advisor', section: 'main', icon: 'chat' },
-      { route: 'guides', section: 'main', icon: 'book' },
-      { route: 'settings', section: 'account', icon: 'sliders' },
-      { route: 'admin', section: 'account', icon: 'db' },
+  it('gives each page its icon, and leaves Notifications to the bell and Settings to the profile', () => {
+    expect(NAV.map(({ route, sidebar, icon }) => ({ route, sidebar, icon }))).toEqual([
+      { route: 'dashboard', sidebar: true, icon: 'home' },
+      { route: 'calendar', sidebar: true, icon: 'calendar' },
+      { route: 'notifications', sidebar: undefined, icon: 'bell' },
+      { route: 'audit', sidebar: true, icon: 'audit' },
+      { route: 'transcript', sidebar: true, icon: 'file' },
+      { route: 'explorer', sidebar: true, icon: 'graph' },
+      { route: 'plans', sidebar: true, icon: 'columns' },
+      { route: 'plan-generate', sidebar: true, icon: 'flag' },
+      { route: 'advisor', sidebar: true, icon: 'chat' },
+      { route: 'guides', sidebar: true, icon: 'book' },
+      { route: 'settings', sidebar: undefined, icon: 'sliders' },
+      { route: 'admin', sidebar: true, icon: 'db' },
     ]);
   });
 

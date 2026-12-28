@@ -58,6 +58,7 @@ const { status, data: shared, error, reload } = useAsyncLoad(
   'the shared plan',
   () => fetchSharedPlan(props.token),
   () => props.token,
+  { oldData: 'dropped with its key' },
 );
 const page = ref<HTMLElement | null>(null);
 
@@ -340,7 +341,7 @@ function printPlan(): void {
   gap: 10px;
   flex-wrap: wrap;
   padding: 10px 16px;
-  border-radius: 12px;
+  border-radius: var(--r-sm);
   background: color-mix(in oklab, var(--info) 12%, var(--surface));
   border: 1px solid color-mix(in oklab, var(--info) 34%, var(--edge));
   color: var(--ink);
@@ -350,8 +351,8 @@ function printPlan(): void {
   color: var(--ink-2);
 }
 .eyebrow {
-  font-size: 13px;
-  font-weight: 650;
+  font-size: var(--fs-sm);
+  font-weight: 600;
   color: var(--info);
   margin-bottom: 4px;
 }
@@ -378,7 +379,7 @@ function printPlan(): void {
 }
 .grad-ok {
   color: color-mix(in oklab, var(--ok) 80%, var(--ink));
-  font-weight: 650;
+  font-weight: 600;
 }
 .cov-badges {
   display: flex;
@@ -399,7 +400,7 @@ function printPlan(): void {
   align-items: center;
   gap: 10px;
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: var(--r-sm);
   background: var(--surface-2);
   border: 1px solid var(--edge);
 }
@@ -412,12 +413,12 @@ function printPlan(): void {
   gap: 2px;
 }
 .cov-body .nm {
-  font-size: 13px;
-  font-weight: 650;
+  font-size: var(--fs-sm);
+  font-weight: 600;
   overflow-wrap: anywhere;
 }
 .cov-body .v {
-  font-size: 12.5px;
+  font-size: var(--fs-sm);
   color: var(--ink-2);
 }
 .cov-item.short .v {
@@ -441,7 +442,7 @@ function printPlan(): void {
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  font-size: 13px;
+  font-size: var(--fs-sm);
 }
 .cov-min.short .v {
   color: color-mix(in oklab, var(--bad) 80%, var(--ink));
@@ -489,20 +490,20 @@ function printPlan(): void {
 }
 .tname .when {
   width: 100%;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: var(--ink-3);
 }
 .tload {
-  font-size: 13px;
+  font-size: var(--fs-sm);
   color: var(--ink-2);
   font-variant-numeric: tabular-nums;
 }
 .tload b {
-  font-size: 16px;
+  font-size: var(--fs-lg);
   color: var(--ink);
 }
 .caps-text {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: var(--ink-3);
 }
 .row-issues {
@@ -516,7 +517,7 @@ function printPlan(): void {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 600;
   color: var(--ink-2);
 }
@@ -545,7 +546,7 @@ function printPlan(): void {
   align-content: start;
   min-width: 0;
   padding: 9px 11px 9px 15px;
-  border-radius: 10px;
+  border-radius: var(--r-sm);
   background: var(--surface);
   color: var(--ink);
   border: 1px solid var(--edge-strong);
@@ -557,7 +558,7 @@ function printPlan(): void {
   top: 8px;
   bottom: 8px;
   width: 3px;
-  border-radius: 4px;
+  border-radius: var(--r-xs);
   background: var(--c, var(--core));
 }
 .ptile.slot {
@@ -581,12 +582,12 @@ function printPlan(): void {
   right: -6px;
   width: 18px;
   height: 18px;
-  border-radius: 50%;
+  border-radius: var(--r-pill);
   display: grid;
   place-items: center;
   background: var(--bad);
   color: #fff;
-  font: 700 11px var(--display);
+  font: 700 var(--fs-xs) var(--display);
 }
 .ptile .top {
   display: flex;
@@ -595,13 +596,13 @@ function printPlan(): void {
   gap: 8px;
 }
 .ptile .k {
-  font: 700 12px var(--mono);
+  font: 700 var(--fs-xs) var(--mono);
   overflow-wrap: anywhere;
 }
 .ptile .cr {
-  font: 650 11.5px var(--display);
+  font: 600 var(--fs-xs) var(--display);
   padding: 1px 7px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--c, var(--surface-3));
   color: var(--on, var(--ink));
   white-space: nowrap;
@@ -611,8 +612,8 @@ function printPlan(): void {
   color: var(--ink);
 }
 .ptile .nm {
-  font-weight: 650;
-  font-size: 13.5px;
+  font-weight: 600;
+  font-size: var(--fs-md);
   line-height: 1.3;
   overflow-wrap: anywhere;
 }
@@ -622,7 +623,7 @@ function printPlan(): void {
   padding: 0;
   display: grid;
   gap: 2px;
-  font-size: 11.5px;
+  font-size: var(--fs-xs);
   font-weight: 600;
 }
 .ti.violation {
@@ -651,10 +652,10 @@ function printPlan(): void {
   min-width: 26px;
   height: 26px;
   padding: 0 8px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--bad);
   color: #fff;
-  font: 700 13px var(--display);
+  font: 700 var(--fs-sm) var(--display);
   display: grid;
   place-items: center;
 }
@@ -662,7 +663,7 @@ function printPlan(): void {
   background: var(--ok-bg, var(--ok));
 }
 .rail-sub {
-  font-size: 12.5px;
+  font-size: var(--fs-sm);
   color: var(--ink-3);
 }
 .rail-list {
@@ -678,7 +679,7 @@ function printPlan(): void {
   gap: 4px;
   text-align: center;
   padding: 20px 10px;
-  font-size: 13px;
+  font-size: var(--fs-sm);
   color: var(--ink-3);
 }
 .rail-empty .icon {

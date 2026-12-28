@@ -73,21 +73,21 @@ const glyphOf = (group: Pick<PlanGroupCoverage, 'name' | 'kind'>) => {
 <style scoped>
 .status-strip { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 18px; align-items: center; padding: 14px 18px; }
 .status-strip .est { display: flex; gap: 12px; align-items: center; }
-.status-strip .est-ic { width: 46px; height: 46px; flex: none; border-radius: 14px; display: grid; place-items: center; background: var(--ok); color: #fff; border: 1px solid var(--edge); transition: background 0.25s; }
+.status-strip .est-ic { width: 46px; height: 46px; flex: none; border-radius: var(--r); display: grid; place-items: center; background: var(--ok); color: #fff; border: 1px solid var(--edge); transition: background var(--dur-small) var(--ease-out); }
 .status-strip .est.bad .est-ic { background: var(--bad); }
 .status-strip .est.pending .est-ic { background: var(--surface-2); color: var(--ink-2); }
-.status-strip .est b { font: 700 20px var(--display); display: block; letter-spacing: -0.02em; }
-.status-strip .est small { font-size: 12.5px; color: var(--ink-3); }
-.status-strip .est .previous-check { display: block; color: var(--ink-2); font-weight: 650; }
+.status-strip .est b { font: 700 var(--fs-xl) var(--display); display: block; letter-spacing: -0.02em; }
+.status-strip .est small { font-size: var(--fs-sm); color: var(--ink-3); }
+.status-strip .est .previous-check { display: block; color: var(--ink-2); font-weight: 600; }
 .status-strip .cov { list-style: none; margin: 0; padding: 0; display: flex; gap: 8px; flex-wrap: wrap; }
 .status-strip .cov li {
-  display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px 4px 4px; border-radius: 10px; background: var(--surface-2);
-  font-size: 12.5px; font-weight: 650; font-variant-numeric: tabular-nums; cursor: default; transition: background 0.2s, color 0.2s;
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px 4px 4px; border-radius: var(--r-sm); background: var(--surface-2);
+  font-size: var(--fs-sm); font-weight: 600; font-variant-numeric: tabular-nums; cursor: default; transition: background var(--dur-small) var(--ease-out), color var(--dur-small) var(--ease-out);
 }
 .status-strip .cov li.miss { background: color-mix(in oklab, var(--bad) 14%, var(--surface)); color: color-mix(in oklab, var(--bad) 80%, var(--ink)); }
-.status-strip .num { font-weight: 750; }
+.status-strip .num { font-weight: 700; }
 .status-strip .placeholder .est-ic, .status-strip .placeholder .glyph, .status-strip .placeholder .bar { background: var(--surface-3); }
-.status-strip .placeholder .bar { display: inline-block; vertical-align: middle; height: 0.75em; border-radius: 999px; }
+.status-strip .placeholder .bar { display: inline-block; vertical-align: middle; height: 0.75em; border-radius: var(--r-pill); }
 .status-strip .est.placeholder small .bar { width: 10em; }
 .status-strip .est.placeholder b .bar { width: 7em; }
 .status-strip .cov.placeholder .bar { width: 4.5ch; }

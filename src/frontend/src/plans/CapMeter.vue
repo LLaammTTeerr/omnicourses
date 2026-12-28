@@ -25,14 +25,14 @@ const m = useMessages(PLANNER_MESSAGES);
 .cap { position: relative; }
 .cap.in-editor { padding-bottom: 16px; margin-top: 2px; }
 .cap.in-shared { padding-bottom: 14px; }
-.cap .track { display: block; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
+.cap .track { display: block; border-radius: var(--r-pill); background: var(--surface-3); overflow: hidden; }
 .cap.in-editor .track { position: relative; height: 8px; }
 .cap.in-shared .track { height: 6px; }
-.cap .fill { border-radius: 999px; }
+.cap .fill { border-radius: var(--r-pill); }
 .cap.in-editor .fill {
   position: absolute; top: 0; bottom: 0; left: 0; background: var(--ink-3);
-  transition: width 0.34s cubic-bezier(0.2, 0.8, 0.2, 1), left 0.34s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.25s;
-  animation: grow 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: width var(--dur-medium) var(--ease-move), left var(--dur-medium) var(--ease-move), background-color var(--dur-small) var(--ease-out);
+  animation: grow var(--dur-large) var(--ease-out);
 }
 .cap.in-shared .fill { display: block; height: 100%; background: var(--info); }
 .cap.ok .fill { background: var(--ok); }
@@ -41,10 +41,10 @@ const m = useMessages(PLANNER_MESSAGES);
 .cap .tick { position: absolute; }
 .cap.in-editor .tick { top: -3px; width: 2px; height: 14px; margin-left: -1px; border-radius: 2px; background: var(--edge-strong); }
 .cap.in-editor .tick.max { background: var(--ink-3); }
-.cap.in-editor .tick em { position: absolute; top: 15px; left: 50%; transform: translateX(-50%); font: 600 10.5px var(--font); font-style: normal; color: var(--ink-3); }
+.cap.in-editor .tick em { position: absolute; top: 15px; left: 50%; transform: translateX(-50%); font: 600 var(--fs-xs) var(--font); font-style: normal; color: var(--ink-3); }
 .cap.in-shared .tick { top: 0; transform: translateX(-50%); }
 .cap.in-shared .tick::before { content: ''; display: block; width: 2px; height: 8px; background: var(--ink-3); margin: -1px auto 0; }
-.cap.in-shared .tick em { display: block; font: 600 10.5px var(--mono); color: var(--ink-3); margin-top: 1px; }
-.cap-state { margin: 16px 0 0; font-size: 12px; }
+.cap.in-shared .tick em { display: block; font: 600 var(--fs-xs) var(--mono); color: var(--ink-3); margin-top: 1px; }
+.cap-state { margin: 16px 0 0; font-size: var(--fs-xs); }
 @keyframes grow { from { width: 0; } }
 </style>

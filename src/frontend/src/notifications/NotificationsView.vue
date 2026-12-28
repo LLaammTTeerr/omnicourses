@@ -26,7 +26,7 @@ onBeforeRouteLeave(linkClicks.drop);
 usePageTitle(() => m.value.title);
 
 const filter = ref<NotificationFilterKey>('all');
-const { status, data, reload } = useAsyncLoad('the notifications', () => fetchNotifications(PAGE_SIZE, null, INBOX_FILTERS[filter.value]), filter);
+const { status, refreshing, data, error, reload } = useAsyncLoad('the notifications', () => fetchNotifications(PAGE_SIZE, null, INBOX_FILTERS[filter.value]), filter);
 const newerRequests = newestOnly();
 const olderRequests = newestOnly();
 const items = ref<Notification[]>([]);
@@ -46,6 +46,7 @@ watch(data, (list) => {
 
 const unreadShown = computed(() => items.value.filter(unread.isUnread).length);
 const visibleItems = computed(() => (filter.value === 'unread' ? items.value.filter(unread.isUnread) : items.value));
+const answered = computed(() => status.value === 'loaded' && !refreshing.value && !error.value);
 const anyUnread = computed(() => unreadShown.value > 0 || unread.count > 0);
 const titleId = (item: Notification) => `notification-${item.id}`;
 const detail = (item: Notification) => (item.event ? eventLine(item.event, locale.lang) : m.value.transcriptDetail);
@@ -60,7 +61,7 @@ function selectFilter(value: NotificationFilterKey): void {
 watch(() => unread.allRead, () => {
   olderRequests.drop();
   newerRequests.drop();
-  if (status.value === 'loading' || unread.count > 0) {
+  if (status.value === 'loading' || refreshing.value || unread.count > 0) {
     void reload();
     return;
   }
@@ -121,12 +122,12 @@ async function addNewer(): Promise<void> {
 watch(
   () => unread.count,
   (now, before) => {
-    if (status.value === 'loaded' && now > before && (filter.value !== 'all' || now > unreadShown.value)) void addNewer();
+    if (status.value === 'loaded' && !refreshing.value && now > before && (filter.value !== 'all' || now > unreadShown.value)) void addNewer();
   },
 );
 
 async function loadOlder(): Promise<void> {
-  if (!nextBefore.value || olderStatus.value === 'loading') return;
+  if (!nextBefore.value || refreshing.value || olderStatus.value === 'loading') return;
   const isNewest = olderRequests.start();
   olderStatus.value = 'loading';
   try {
@@ -170,12 +171,12 @@ async function loadOlder(): Promise<void> {
 
     <StatusRegion>
       <p v-if="status === 'loading'" class="t3">{{ m.loading }}</p>
-      <p v-else-if="status === 'loaded' && filter !== 'all' && visibleItems.length === 0" class="card inbox-empty" data-test="filter-empty">{{ m.filterEmpty }}</p>
+      <p v-else-if="answered && filter !== 'all' && visibleItems.length === 0" class="card inbox-empty" data-test="filter-empty">{{ m.filterEmpty }}</p>
     </StatusRegion>
 
-    <LoadFailed v-if="status === 'failed'" :text="m.loadFailed" @retry="retry" />
-    <template v-else-if="status === 'loaded'">
-      <section v-if="visibleItems.length === 0 && filter === 'all'" class="card inbox-empty" data-test="empty">
+    <LoadFailed v-if="error" :text="m.loadFailed" @retry="retry" />
+    <template v-if="status === 'loaded'">
+      <section v-if="answered && visibleItems.length === 0 && filter === 'all'" class="card inbox-empty" data-test="empty">
         <Icon name="check" size="lg" />
         <h2>{{ m.empty }}</h2>
         <p class="t3">{{ m.emptyText }}</p>
@@ -212,7 +213,7 @@ async function loadOlder(): Promise<void> {
         </li>
       </ul>
       <p v-if="olderStatus === 'failed'" class="callout bad" role="alert"><Icon name="alert" /><span>{{ m.olderFailed }}</span></p>
-      <button v-if="nextBefore" class="btn inbox-older" type="button" :disabled="olderStatus === 'loading'" data-test="older" @click="loadOlder">
+      <button v-if="nextBefore" class="btn inbox-older" type="button" :disabled="refreshing || olderStatus === 'loading'" data-test="older" @click="loadOlder">
         {{ m.older }}
       </button>
     </template>
@@ -227,14 +228,14 @@ async function loadOlder(): Promise<void> {
 .inbox-list article { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; padding: 16px 20px; align-items: start; }
 .inbox-list .note.unread { background: color-mix(in oklab, var(--acc) 5%, var(--surface)); }
 .inbox-list .note.unread .note-title::before {
-  content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--bad); margin-right: 8px; vertical-align: middle;
+  content: ''; display: inline-block; width: 8px; height: 8px; border-radius: var(--r-pill); background: var(--bad); margin-right: 8px; vertical-align: middle;
 }
-.note-title { font-size: 15px; font-weight: 650; margin: 0; }
-.note .note-detail { margin: 4px 0 0; color: var(--ink-2); font-size: 14px; }
+.note-title { font-size: var(--fs-body); font-weight: 600; margin: 0; }
+.note .note-detail { margin: 4px 0 0; color: var(--ink-2); font-size: var(--fs-md); }
 .note-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-.note-time { font-size: 12.5px; color: var(--ink-3); white-space: nowrap; }
+.note-time { font-size: var(--fs-sm); color: var(--ink-3); white-space: nowrap; }
 .inbox-empty { display: grid; justify-items: center; gap: 8px; text-align: center; padding: 40px 24px; }
-.inbox-empty h2 { font-size: 17px; margin: 0; }
+.inbox-empty h2 { font-size: var(--fs-lg); margin: 0; }
 .inbox-older { justify-self: center; }
 .inbox-page h1:focus, .note-title:focus { outline: none; }
 @media (max-width: 600px) {

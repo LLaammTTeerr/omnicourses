@@ -16,7 +16,7 @@ const props = defineProps<{ id: string }>();
 const locale = useLocale();
 const m = useMessages(GUIDE_MESSAGES);
 
-const { status, data: guide, reload } = useAsyncLoad('the guide', () => fetchGuide(props.id), () => props.id);
+const { status, data: guide, reload } = useAsyncLoad('the guide', () => fetchGuide(props.id), () => props.id, { oldData: 'dropped with its key' });
 const page = ref<HTMLElement | null>(null);
 
 const retry = runThenFocus(reload, page);
@@ -171,7 +171,7 @@ usePageTitle(() => t.value?.title ?? (missing.value ? m.value.notFoundTitle : m.
 }
 .crumbs {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--fs-sm);
   color: var(--ink-3);
 }
 .crumbs a {
@@ -192,7 +192,7 @@ usePageTitle(() => t.value?.title ?? (missing.value ? m.value.notFoundTitle : m.
   max-width: 70ch;
 }
 h2 {
-  font-size: 16px;
+  font-size: var(--fs-lg);
   margin: 0 0 10px;
 }
 .column h2 + h2,
@@ -201,7 +201,7 @@ h2 {
   margin-top: 16px;
 }
 h3 {
-  font-size: 14.5px;
+  font-size: var(--fs-body);
   margin: 0 0 4px;
 }
 .layout {
@@ -246,12 +246,12 @@ h3 {
   content: counter(step);
   width: 34px;
   height: 34px;
-  border-radius: 10px;
+  border-radius: var(--r-sm);
   display: grid;
   place-items: center;
   background: var(--acc-bg);
   color: var(--acc-ink);
-  font: 700 15px var(--display);
+  font: 700 var(--fs-body) var(--display);
 }
 .board {
   list-style: none;
@@ -265,21 +265,21 @@ h3 {
   display: grid;
   gap: 2px;
   padding: 12px 14px;
-  border-radius: 12px;
+  border-radius: var(--r-sm);
   background: var(--surface-2);
-  font-size: 13.5px;
+  font-size: var(--fs-md);
 }
 .note + .note {
   border-top: 1px solid var(--line);
   padding-top: 10px;
 }
 .source {
-  font-size: 13px;
+  font-size: var(--fs-sm);
   color: var(--ink-3);
 }
 .host {
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: var(--info);
 }
 .callout {
@@ -300,7 +300,7 @@ h3 {
   margin-top: 4px;
 }
 .meta {
-  font-size: 13px;
+  font-size: var(--fs-sm);
   color: var(--ink-3);
 }
 .meta p {

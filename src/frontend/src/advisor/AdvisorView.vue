@@ -53,7 +53,7 @@ const m = useMessages(ADVISOR_MESSAGES);
 usePageTitle(() => m.value.title);
 
 const accountSession = ref(0);
-const consent = useAsyncLoad('the advisor consent', () => (auth.user ? fetchConsent() : Promise.resolve(null)), accountSession);
+const consent = useAsyncLoad('the advisor consent', () => (auth.user ? fetchConsent() : Promise.resolve(null)), accountSession, { oldData: 'dropped with its key' });
 const savingConsent = ref(false);
 const consentUnsaved = ref(false);
 const consentError = computed(() => (consentUnsaved.value ? m.value.consentSaveFailed : null));
@@ -398,12 +398,12 @@ const failureText = computed(() => {
 .advisor { --tap-height: 48px; max-width: 76ch; margin: 0 auto; display: grid; gap: 22px; }
 .mode { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .mode .chip { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
-.callout-title { font-size: 15px; }
+.callout-title { font-size: var(--fs-body); }
 .callout .btn { margin-top: 10px; }
 
 .conversations { display: grid; gap: 8px; min-width: 0; }
 .conversation-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
-.conversation-heading h2 { font-size: 15px; }
+.conversation-heading h2 { font-size: var(--fs-body); }
 .conversation-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
 .conversation-list li { min-width: 0; }
 .conversation-list .btn { width: 100%; justify-content: flex-start; white-space: normal; }
@@ -411,27 +411,27 @@ const failureText = computed(() => {
 .conversation-list .btn span {
   min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden;
 }
-.conversation-list .btn[aria-current="true"] { background: var(--hi); border-color: var(--info); font-weight: 650; }
+.conversation-list .btn[aria-current="true"] { background: var(--hi); border-color: var(--info); font-weight: 600; }
 
 .empty { display: grid; gap: 10px; padding: 8px 0 4px; }
-.empty h2 { font-size: 22px; }
-.examples-title { margin-top: 8px; font-size: 13px; color: var(--ink-3); }
+.empty h2 { font-size: var(--fs-2xl); }
+.examples-title { margin-top: 8px; font-size: var(--fs-sm); color: var(--ink-3); }
 .examples { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
 .examples button {
   width: 100%; text-align: left; cursor: pointer; padding: 11px 14px; border-radius: var(--r-sm);
-  background: var(--surface); border: 1px solid var(--edge-strong); font-weight: 550;
+  background: var(--surface); border: 1px solid var(--edge-strong); font-weight: 500;
 }
 .examples button:hover { background: var(--surface-2); }
 
 .thread { margin: 0; padding: 0; list-style: none; display: grid; gap: 30px; }
 .turn { display: grid; gap: 14px; scroll-margin-top: 16px; }
 .question {
-  justify-self: end; max-width: min(85%, 60ch); padding: 10px 14px; border-radius: 14px 14px 4px 14px;
+  justify-self: end; max-width: min(85%, 60ch); padding: 10px 14px; border-radius: var(--r) var(--r) var(--r-xs) var(--r);
   background: var(--hi); white-space: pre-line; overflow-wrap: anywhere; font: inherit; letter-spacing: inherit;
 }
 .checking { display: grid; gap: 4px; }
-.progress { display: block; height: 3px; width: 100%; max-width: 220px; border-radius: 999px; background: var(--surface-3); overflow: hidden; margin-bottom: 6px; }
-.progress i { display: block; height: 100%; width: 40%; border-radius: inherit; background: var(--info); animation: sweep 1.4s ease-in-out infinite; }
+.progress { display: block; height: 3px; width: 100%; max-width: 220px; border-radius: var(--r-pill); background: var(--surface-3); overflow: hidden; margin-bottom: 6px; }
+.progress i { display: block; height: 100%; width: 40%; border-radius: inherit; background: var(--info); animation: sweep 1.4s var(--ease-move) infinite; }
 @keyframes sweep {
   from { transform: translateX(-100%); }
   to { transform: translateX(250%); }

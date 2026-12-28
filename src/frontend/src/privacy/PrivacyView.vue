@@ -76,7 +76,7 @@ h1 {
   margin: 0;
 }
 h2 {
-  font-size: 17px;
+  font-size: var(--fs-lg);
   margin: 0 0 8px;
 }
 p {
@@ -86,7 +86,7 @@ p {
   color: var(--ink-2);
 }
 .updated {
-  font-size: 13px;
+  font-size: var(--fs-sm);
   color: var(--ink-3);
 }
 ul {

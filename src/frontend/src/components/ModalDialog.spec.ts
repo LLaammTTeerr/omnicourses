@@ -33,3 +33,28 @@ describe('ModalDialog busy text', () => {
     expect(status({}).exists()).toBe(false);
   });
 });
+
+describe('ModalDialog head', () => {
+  const head = (props: Record<string, unknown>) => {
+    const pinia = createPinia();
+    setActivePinia(pinia);
+    return mount(ModalDialog, { props: { open: true, labelledby: 'zz-title', ...props }, slots: { subtitle: 'zz-subtitle' }, global: { plugins: [pinia] } });
+  };
+
+  it('names the dialog by its title and closes from the one close button', async () => {
+    const w = head({ title: 'zz-name' });
+    expect(w.get('h2#zz-title').text()).toBe('zz-name');
+    expect(w.get('.dialog-subtitle').text()).toBe('zz-subtitle');
+    await w.get(`button[aria-label="${SHELL_MESSAGES.vi.close}"]`).trigger('click');
+    expect(w.emitted('close')).toHaveLength(1);
+  });
+
+  it('cannot be closed from the button while busy', () => {
+    expect(head({ title: 'zz-name', busy: true }).get('.dialog-close').attributes('disabled')).toBeDefined();
+  });
+
+  it('has no close button on an alert, which must be answered, and no head without a title', () => {
+    expect(head({ title: 'zz-name', role: 'alertdialog' }).find('.dialog-close').exists()).toBe(false);
+    expect(head({}).find('.dialog-head').exists()).toBe(false);
+  });
+});

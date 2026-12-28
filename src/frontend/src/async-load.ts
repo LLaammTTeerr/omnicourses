@@ -57,16 +57,24 @@ export function useAttempt(failureText: () => string) {
   return { busy, error, clearError, run };
 }
 
-export function useAsyncLoad<T>(what: string, load: () => Promise<T>, key: WatchSource = () => null) {
+type OldData = 'kept' | 'dropped with its key' | 'dropped';
+
+export function useAsyncLoad<T>(what: string, load: () => Promise<T>, key: WatchSource = () => null, { oldData = 'kept' }: { oldData?: OldData } = {}) {
   const status = ref<'loading' | 'loaded' | 'failed'>('loading');
+  const refreshing = ref(false);
   const data = shallowRef<T | null>(null);
   const error = shallowRef<unknown>(null);
   const newest = newestOnly();
 
-  async function reload(): Promise<void> {
-    const isNewest = newest.start();
+  function startOver(): void {
     status.value = 'loading';
     data.value = null;
+  }
+
+  async function run(keepOldData: boolean): Promise<void> {
+    const isNewest = newest.start();
+    if (!keepOldData || status.value !== 'loaded' || data.value === null) startOver();
+    refreshing.value = status.value === 'loaded';
     error.value = null;
     try {
       const loaded = await load();
@@ -76,11 +84,15 @@ export function useAsyncLoad<T>(what: string, load: () => Promise<T>, key: Watch
     } catch (e) {
       if (!isNewest() || !reportFailure(`Loading ${what}`, e)) return;
       error.value = e;
-      status.value = 'failed';
+      if (!refreshing.value) status.value = 'failed';
+    } finally {
+      if (isNewest()) refreshing.value = false;
     }
   }
 
+  const reload = (): Promise<void> => run(oldData !== 'dropped');
+
   onScopeDispose(newest.drop);
-  watch(key, reload, { immediate: true });
-  return { status, data, error, reload };
+  watch(key, () => run(oldData === 'kept'), { immediate: true });
+  return { status, refreshing, data, error, reload };
 }

@@ -128,6 +128,7 @@ export const frontendKernel = [
   'focus.ts',
   'groups.ts',
   'locale.ts',
+  'motion.ts',
   'page-title.ts',
   'route-meta.ts',
   'shell/BrandLink.vue',

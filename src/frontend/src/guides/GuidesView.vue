@@ -168,7 +168,7 @@ usePageTitle(() => m.value.listTitle);
   gap: 8px;
   align-items: flex-start;
   color: var(--ink-3);
-  font-size: 13.5px;
+  font-size: var(--fs-md);
 }
 .search {
   display: grid;
@@ -180,17 +180,17 @@ usePageTitle(() => m.value.listTitle);
   box-shadow: var(--shadow);
 }
 .search label {
-  font-weight: 650;
-  font-size: 17px;
+  font-weight: 600;
+  font-size: var(--fs-lg);
 }
 .search input {
   font: inherit;
-  font-size: 16px;
+  font-size: var(--fs-lg);
   width: 100%;
   min-height: 52px;
   padding: 10px 14px;
   border: 1px solid var(--edge-strong);
-  border-radius: 10px;
+  border-radius: var(--r-sm);
   background: var(--surface);
 }
 .search input:focus {
@@ -208,7 +208,7 @@ usePageTitle(() => m.value.listTitle);
 }
 .group h2 {
   margin: 0 0 10px;
-  font-size: 17px;
+  font-size: var(--fs-lg);
 }
 .entries,
 .groups {
@@ -229,10 +229,10 @@ usePageTitle(() => m.value.listTitle);
 .groups button {
   font: inherit;
   font-weight: 600;
-  font-size: 14px;
+  font-size: var(--fs-md);
   min-height: 38px;
   padding: 0 14px;
-  border-radius: 9px;
+  border-radius: var(--r-sm);
   border: 1px solid var(--edge-strong);
   background: var(--surface);
   cursor: pointer;
@@ -245,15 +245,15 @@ usePageTitle(() => m.value.listTitle);
   gap: 8px;
   align-content: start;
   padding: 16px;
-  transition: border-color 0.15s, box-shadow 0.15s;
+  transition: border-color var(--dur-small) var(--ease-out), box-shadow var(--dur-small) var(--ease-out);
 }
 .entry:hover {
   border-color: var(--edge-strong);
   box-shadow: var(--shadow-lg);
 }
 .title {
-  font-weight: 650;
-  font-size: 15.5px;
+  font-weight: 600;
+  font-size: var(--fs-body);
   line-height: 1.3;
   color: var(--ink);
   text-decoration: none;
@@ -265,7 +265,7 @@ usePageTitle(() => m.value.listTitle);
 .meta {
   margin: 0;
   color: var(--ink-3);
-  font-size: 13px;
+  font-size: var(--fs-sm);
 }
 .meta,
 .title,
@@ -286,7 +286,7 @@ usePageTitle(() => m.value.listTitle);
   justify-self: start;
   color: var(--info);
   font-weight: 600;
-  font-size: 14px;
+  font-size: var(--fs-md);
   text-decoration: none;
 }
 .directory-item {
@@ -294,11 +294,11 @@ usePageTitle(() => m.value.listTitle);
   gap: 2px;
   align-content: start;
   padding: 8px 12px;
-  border-radius: 10px;
+  border-radius: var(--r-sm);
   background: var(--surface-2);
 }
 .portal-address {
-  font-size: 13px;
+  font-size: var(--fs-sm);
   font-weight: 400;
   color: var(--ink-3);
 }

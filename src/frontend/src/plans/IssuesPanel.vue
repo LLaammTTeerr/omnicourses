@@ -175,43 +175,43 @@ const icon = (c: { issue: PlanIssue; state: string }) => (c.state === 'gone' ? '
 <style scoped>
 .rail { display: flex; flex-direction: column; overflow: hidden; min-width: 0; padding: 0; }
 .rail-head { display: flex; align-items: center; gap: 10px; padding: 14px 14px 10px; }
-.rail-head h2 { flex: 1; min-width: 0; font-size: 18px; }
-.rail-toggle { width: 32px; height: 32px; border-radius: 9px; border: 0; background: var(--surface-2); color: var(--ink-2); display: grid; place-items: center; cursor: pointer; flex: none; }
+.rail-head h2 { flex: 1; min-width: 0; font-size: var(--fs-lg); }
+.rail-toggle { width: 32px; height: 32px; border-radius: var(--r-sm); border: 0; background: var(--surface-2); color: var(--ink-2); display: grid; place-items: center; cursor: pointer; flex: none; }
 .rail-toggle:hover { background: var(--surface-3); color: var(--ink); }
-.rail-toggle .icon { width: 18px; height: 18px; transform: scaleX(-1); transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.rail-toggle .icon { width: 18px; height: 18px; transform: scaleX(-1); transition: transform var(--dur-small) var(--ease-move); }
 .rail.mini .rail-toggle .icon { transform: none; }
 .rail-n {
-  min-width: 26px; height: 26px; padding: 0 8px; border-radius: 999px; background: var(--bad); color: #fff; font: 700 13px var(--display);
-  display: grid; place-items: center; font-variant-numeric: tabular-nums; transition: background 0.25s; animation: bump 0.4s cubic-bezier(0.3, 1.6, 0.5, 1);
+  min-width: 26px; height: 26px; padding: 0 8px; border-radius: var(--r-pill); background: var(--bad); color: #fff; font: 700 var(--fs-sm) var(--display);
+  display: grid; place-items: center; font-variant-numeric: tabular-nums; transition: background var(--dur-small) var(--ease-out); animation: bump var(--dur-medium) var(--ease-out);
 }
 .rail-n.zero { background: var(--ok-bg, var(--ok)); }
 @keyframes bump { 40% { transform: scale(1.28); } }
 @keyframes pre-pulse { from { opacity: 0.35; } to { opacity: 0.75; } }
 .rail-body { display: grid; gap: 10px; padding: 0 14px 14px; overflow-y: auto; min-height: 0; }
-.rail-sub { font-size: 12.5px; color: var(--ink-3); display: flex; align-items: center; gap: 7px; margin: 0; }
+.rail-sub { font-size: var(--fs-sm); color: var(--ink-3); display: flex; align-items: center; gap: 7px; margin: 0; }
 .rail.previewing .rail-sub { color: var(--info); font-weight: 600; }
-.rail-sub .live { width: 7px; height: 7px; border-radius: 50%; background: var(--info); flex: none; animation: pre-pulse 0.7s ease-in-out infinite alternate; }
+.rail-sub .live { width: 7px; height: 7px; border-radius: var(--r-pill); background: var(--info); flex: none; animation: pre-pulse 0.7s var(--ease-move) infinite alternate; }
 .rail-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .vfoot .btn { margin-left: auto; }
-.vitem { transition: border-color 0.2s, background 0.2s, box-shadow 0.2s, opacity 0.2s; }
-.v-enter-active { transition: opacity 0.32s cubic-bezier(0.2, 0.8, 0.2, 1), transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.vitem { transition: border-color var(--dur-small) var(--ease-out), background var(--dur-small) var(--ease-out), box-shadow var(--dur-small) var(--ease-out), opacity var(--dur-small) var(--ease-out); }
+.v-enter-active { transition: opacity var(--dur-medium) var(--ease-out), transform var(--dur-medium) var(--ease-move); }
 .v-enter-from { opacity: 0; transform: translateX(14px); }
-.v-move { transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
-.tag { font-size: 11.5px; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: var(--bad); color: #fff; }
+.v-move { transition: transform var(--dur-small) var(--ease-move); }
+.tag { font-size: var(--fs-xs); font-weight: 700; padding: 1px 8px; border-radius: var(--r-pill); background: var(--bad); color: #fff; }
 .tag.ok { background: var(--ok); }
-.rail-empty { display: grid; justify-items: center; gap: 4px; text-align: center; padding: 22px 10px; font-size: 13px; color: var(--ink-3); }
+.rail-empty { display: grid; justify-items: center; gap: 4px; text-align: center; padding: 22px 10px; font-size: var(--fs-sm); color: var(--ink-3); }
 .rail-empty .icon { width: 28px; height: 28px; color: var(--ok); }
 .rail-empty b { color: var(--ink); }
 .rail.mini { cursor: pointer; }
 .rail.mini .rail-head { flex-direction: column; padding: 12px 0; gap: 12px; }
 .rail.mini .rail-head h2 { display: none; }
-.unknowns summary, .coverage summary { cursor: pointer; font-weight: 650; font-size: 13.5px; color: var(--ink-2); }
+.unknowns summary, .coverage summary { cursor: pointer; font-weight: 600; font-size: var(--fs-md); color: var(--ink-2); }
 .coverage summary .chip { margin-left: 6px; }
 .unknowns[open], .coverage[open] { display: grid; gap: 8px; }
-.coverage { font-size: 13.5px; }
-.coverage .ok { color: color-mix(in oklab, var(--ok) 80%, var(--ink)); font-weight: 650; }
+.coverage { font-size: var(--fs-md); }
+.coverage .ok { color: color-mix(in oklab, var(--ok) 80%, var(--ink)); font-weight: 600; }
 .cov-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
-.cov-list li { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; }
+.cov-list li { display: flex; justify-content: space-between; gap: 10px; font-size: var(--fs-sm); }
 .cov-list .nm { min-width: 0; overflow-wrap: anywhere; color: var(--ink-2); }
 .option-choices { display: block; }
 .cov-list .v { white-space: nowrap; font-weight: 600; }

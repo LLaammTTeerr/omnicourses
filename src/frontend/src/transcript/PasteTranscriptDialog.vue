@@ -139,6 +139,6 @@ dialog.modal.paste-dialog { width: min(720px, calc(100vw - 24px)); }
 .error-content { min-width: 0; }
 .error-list { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 4px; }
 .error-list code { word-break: break-all; }
-.preview-table-wrap { max-height: 220px; overflow-y: auto; border: 1px solid var(--edge); border-radius: 10px; }
-.preview-table th, .preview-table td { padding: 8px 10px; font-size: 13px; }
+.preview-table-wrap { max-height: 220px; overflow-y: auto; border: 1px solid var(--edge); border-radius: var(--r-sm); }
+.preview-table th, .preview-table td { padding: 8px 10px; font-size: var(--fs-sm); }
 </style>

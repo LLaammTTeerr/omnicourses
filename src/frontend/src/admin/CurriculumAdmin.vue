@@ -477,5 +477,5 @@ watch(openId, () => {
 
 <style scoped>
 .admin-late > div { display: grid; gap: 4px; min-width: 0; }
-.admin-late ul { margin: 0; padding-left: 18px; font-size: 14px; }
+.admin-late ul { margin: 0; padding-left: 18px; font-size: var(--fs-md); }
 </style>

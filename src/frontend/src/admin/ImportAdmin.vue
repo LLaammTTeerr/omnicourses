@@ -489,15 +489,15 @@ function pickCohort(curriculumId: string): void {
 .import-header .input { flex: 1 1 320px; min-width: 0; }
 .link-form.import-file .field { flex: 1 1 320px; }
 .import-preview { border-top: 1px solid var(--edge); padding: 18px 22px 22px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
-.import-preview h3 { font-size: 17px; }
-.import-preview h4 { font-size: 14px; font-weight: 650; margin: 0; }
-.import-preview .table-wrap { border: 1px solid var(--edge); border-radius: 12px; }
-.import-summary { font-weight: 650; }
+.import-preview h3 { font-size: var(--fs-lg); }
+.import-preview h4 { font-size: var(--fs-md); font-weight: 600; margin: 0; }
+.import-preview .table-wrap { border: 1px solid var(--edge); border-radius: var(--r-sm); }
+.import-summary { font-weight: 600; }
 .import-errors { display: grid; gap: 8px; }
 .import-rows td.wide, .import-errors td.wide { overflow-wrap: anywhere; min-width: 140px; }
-.import-changes { margin: 0; padding-left: 16px; font-size: 13px; }
+.import-changes { margin: 0; padding-left: 16px; font-size: var(--fs-sm); }
 .import-affected > div { display: grid; gap: 4px; min-width: 0; }
-.import-affected ul { margin: 0; padding-left: 18px; font-size: 14px; }
+.import-affected ul { margin: 0; padding-left: 18px; font-size: var(--fs-md); }
 .import-rows .chip { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .import-acts { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
 @media (max-width: 620px) {

@@ -34,6 +34,7 @@ import { useOnboarding } from './onboarding/store.js';
 import { planRoutes } from './plans/routes.js';
 import { privacyRoutes } from './privacy/routes.js';
 import { SHELL_MESSAGES } from './shell/messages.js';
+import { animatePageChange } from './shell/page-change.js';
 import { MAIN_ID } from './shell/skip.js';
 import { useToast } from './shell/toast.js';
 import { sharingRoutes } from './sharing/routes.js';
@@ -228,6 +229,7 @@ export function createAppRouter(
     }
     return verdict;
   });
+  animatePageChange(router, openedAnotherPage);
   router.afterEach((to, from, failure) => {
     if (failure) return;
     if (openedAnotherPage(to, from)) focusMain();

@@ -82,8 +82,8 @@ async function save(): Promise<void> {
 .srow { display: flex; justify-content: space-between; align-items: center; gap: 12px 16px; padding: 16px 22px; border-top: 1px solid var(--line); flex-wrap: wrap; }
 .card-head + .srow { border-top: 0; }
 .srow .txt { min-width: 0; flex: 1 1 260px; }
-.srow .txt b { display: block; font-size: 14.5px; }
-.srow .txt p { font-size: 13.5px; color: var(--ink-2); }
+.srow .txt b { display: block; font-size: var(--fs-body); }
+.srow .txt p { font-size: var(--fs-md); color: var(--ink-2); }
 .study-form { display: grid; gap: 18px; padding: 4px 22px 22px; }
 .study-program { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 14px; }
 .study-program .field { flex: 1 1 200px; max-width: 320px; }

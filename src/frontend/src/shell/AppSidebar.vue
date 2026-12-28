@@ -4,7 +4,6 @@ import { RouterLink } from 'vue-router';
 import { HOME_SIGNED_IN } from '../auth/redirect.js';
 import { useAdminAccess } from '../admin/access.js';
 import { useAuth } from '../auth/store.js';
-import { groupClass } from '../groups.js';
 import { LANGUAGES, useLocale, useMessages } from '../locale.js';
 import NotificationPreview from '../notifications/NotificationPreview.vue';
 import BrandLink from './BrandLink.vue';
@@ -12,7 +11,7 @@ import Icon from './Icon.vue';
 import LangButton from './LangButton.vue';
 import { SHELL_MESSAGES } from './messages.js';
 import { listed, NAV, useCurrentNav } from './nav.js';
-import { isSidebarKey, useSidebar } from './sidebar.js';
+import { isSidebarKey, SIDEBAR_KEY, useSidebar } from './sidebar.js';
 import { useTheme } from './theme.js';
 import ThemeButton from './ThemeButton.vue';
 
@@ -25,10 +24,8 @@ const sidebar = useSidebar();
 const theme = useTheme();
 const m = useMessages(SHELL_MESSAGES);
 
-const nav = computed(() => listed(NAV, access.any));
+const nav = computed(() => listed(NAV, access.any).filter((item) => item.sidebar));
 const currentNav = useCurrentNav();
-const main = computed(() => nav.value.filter((item) => item.section === 'main'));
-const account = computed(() => nav.value.filter((item) => item.section === 'account'));
 const initials = computed(() =>
   (auth.user?.displayName ?? '')
     .split(/\s+/)
@@ -50,24 +47,22 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
 
 <template>
   <header class="side">
-    <BrandLink :to="HOME_SIGNED_IN" />
+    <div class="side-top">
+      <BrandLink :to="HOME_SIGNED_IN" />
+      <button type="button" class="collapse-toggle" :aria-pressed="sidebar.mini" :aria-label="m.collapse" :aria-keyshortcuts="SIDEBAR_KEY" :title="`${sidebar.mini ? m.expand : m.collapse} (${SIDEBAR_KEY})`" data-test="collapse-sidebar" @click="sidebar.toggle()">
+        <Icon name="panel" />
+      </button>
+    </div>
     <nav class="nav" :aria-label="m.nav">
-      <RouterLink v-for="item in main" :key="item.route" :class="groupClass(item.group)" :to="{ name: item.route }" active-class="" :aria-current="currentNav === item.route ? 'page' : undefined" :title="tip(item.label[locale.lang])" :data-test="`nav-${item.route}`">
-        <span class="ico"><Icon :name="item.icon" /></span><span class="tx">{{ item.label[locale.lang] }}</span>
-      </RouterLink>
-      <span class="nav-label" aria-hidden="true"><span class="tx">{{ m.account }}</span></span>
-      <RouterLink v-for="item in account" :key="item.route" :class="groupClass(item.group)" :to="{ name: item.route }" active-class="" :aria-current="currentNav === item.route ? 'page' : undefined" :title="tip(item.label[locale.lang])" :data-test="`nav-${item.route}`">
+      <RouterLink v-for="item in nav" :key="item.route" :to="{ name: item.route }" active-class="" :aria-current="currentNav === item.route ? 'page' : undefined" :title="tip(item.label[locale.lang])" :data-test="`nav-${item.route}`">
         <span class="ico"><Icon :name="item.icon" /></span><span class="tx">{{ item.label[locale.lang] }}</span>
       </RouterLink>
     </nav>
     <div class="side-foot">
-      <NotificationPreview :compact="sidebar.mini" />
       <ThemeButton class="side-toggle" :title="tip(nextThemeLabel)" />
       <LangButton class="side-toggle" :title="tip(nextLangLabel)" />
-      <button type="button" class="side-toggle" :aria-pressed="sidebar.mini" :aria-label="m.collapse" :title="tip(m.expand)" @click="sidebar.toggle()">
-        <span class="ico"><Icon name="panel" /></span><span class="tx">{{ m.collapse }}</span><kbd class="tx" aria-hidden="true">[</kbd>
-      </button>
-      <RouterLink v-if="auth.user" class="me" :to="{ name: 'settings' }" :title="tip(auth.user.displayName)">
+      <NotificationPreview :compact="sidebar.mini" />
+      <RouterLink v-if="auth.user" class="me" :to="{ name: 'settings' }" active-class="" :aria-current="currentNav === 'settings' ? 'page' : undefined" :title="tip(auth.user.displayName)" data-test="profile">
         <span class="avatar" aria-hidden="true">{{ initials }}</span>
         <span class="tx"><b>{{ auth.user.displayName }}</b><small>{{ auth.user.email }}</small></span>
       </RouterLink>
@@ -77,42 +72,48 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
 
 <style scoped>
 .side {
-  --rail-time: 0.3s;
   position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: 6px;
-  padding: 20px 16px; background: var(--surface); border-right: 1px solid var(--edge);
-  overflow-y: auto; overflow-x: hidden; scrollbar-width: none; transition: padding var(--rail-time) cubic-bezier(0.2, 0.8, 0.2, 1);
+  padding: 20px 16px 16px; background: var(--surface); border-right: 1px solid var(--edge);
+  overflow-y: auto; overflow-x: hidden; scrollbar-width: none;
 }
-.side :deep(.brand) { padding: 2px 6px 16px; }
-.nav { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; }
-.nav-label { font-size: 12px; font-weight: 650; color: var(--ink-3); padding: 14px 10px 6px; transition: margin 0.3s, padding 0.3s; }
+.side-top { position: relative; flex: none; display: flex; align-items: center; height: 40px; margin-bottom: 12px; }
+.side-top :deep(.brand) { padding-left: 6px; transition: opacity var(--dur-small) var(--ease-out), visibility 0s; }
+.collapse-toggle {
+  position: absolute; right: 0; top: 0; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: var(--r-sm);
+  background: none; color: var(--ink-3); cursor: pointer;
+}
+.collapse-toggle .icon { width: 18px; height: 18px; }
+.nav { flex: 0 1 auto; min-height: 152px; margin: -4px; padding: 4px; overflow-y: auto; scrollbar-width: none; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 3px; }
 .nav a, .side :deep(.side-toggle) {
-  display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 8px; text-decoration: none;
-  font-weight: 550; font-size: 14px; color: var(--ink-2); white-space: nowrap; overflow: hidden; position: relative;
+  display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 7px 10px; border-radius: var(--r-sm); text-decoration: none;
+  font-weight: 500; font-size: var(--fs-md); color: var(--ink-2); white-space: nowrap; overflow: hidden; position: relative;
 }
+.nav a, .collapse-toggle, .me, .side :deep(.side-toggle) { transition: background-color var(--dur-small) var(--ease-out), color var(--dur-small) var(--ease-out); }
 .side :deep(.side-toggle) { border: 0; background: none; cursor: pointer; text-align: left; width: 100%; color: var(--ink-3); }
-.nav a:hover, .side :deep(.side-toggle:hover) { background: var(--surface-2); color: var(--ink); }
-.nav a[aria-current='page'] { background: var(--surface-3); color: var(--ink); font-weight: 650; }
-.side :deep(.ico) { width: 20px; height: 20px; display: grid; place-items: center; color: var(--ink-3); flex: none; }
-.nav a[aria-current='page'] .ico { color: var(--c); }
-.side :deep(.ico .icon) { width: 18px; height: 18px; }
-.side :deep(.tx) { white-space: nowrap; overflow: hidden; transition: opacity 0.2s 0.08s; }
-.side-toggle kbd { margin-left: auto; font: 600 11px var(--mono); padding: 1px 6px; border-radius: 5px; background: var(--surface-3); color: var(--ink-3); }
-.side-toggle[aria-pressed='true'] :deep(.ico .icon) { transform: scaleX(-1); }
-.side-foot { margin-top: auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; padding-top: 16px; }
-.me { display: flex; align-items: center; gap: 10px; padding: 10px; margin-top: 6px; border-radius: 14px; background: var(--surface-2); text-decoration: none; overflow: hidden; }
-.me .tx { min-width: 0; }
-.me b { display: block; font-size: 14px; line-height: 1.25; white-space: normal; overflow-wrap: anywhere; transition: white-space 0s var(--rail-time) allow-discrete; }
-.me small { display: block; color: var(--ink-3); font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
-.avatar {
-  width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; flex: none;
-  background: var(--surface-3); color: var(--ink); font-weight: 650; font-size: 13px; text-decoration: none;
+@media (hover: hover) {
+  .nav a:hover, .collapse-toggle:hover, .side :deep(.side-toggle:hover) { background: var(--surface-2); color: var(--ink); }
+  .me:hover { background: var(--surface-3); }
 }
+.nav a:active, .collapse-toggle:active, .side :deep(.side-toggle:active), .me:active { background: var(--surface-3); transition-duration: var(--dur-press); }
+.nav a[aria-current='page'] { background: var(--surface-3); color: var(--ink); font-weight: 600; }
+.side :deep(.ico) { width: 20px; height: 20px; display: grid; place-items: center; color: var(--ink-3); flex: none; }
+.nav a[aria-current='page'] .ico { color: var(--info); }
+.side :deep(.ico .icon) { width: 18px; height: 18px; }
+.side :deep(.tx) { white-space: nowrap; transition: opacity var(--dur-small) var(--ease-out); }
+.side-foot { margin-top: auto; flex: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; padding-top: 16px; }
+.me { display: flex; align-items: center; gap: 10px; padding: 9px 6px; margin-top: 7px; border-radius: var(--r-sm); background: var(--surface-2); text-decoration: none; overflow: hidden; }
+.me[aria-current='page'] { background: var(--surface-3); }
+.me .tx { flex: none; width: calc(var(--side-open) - 32px - 12px - 28px - 10px); }
+.me b { display: block; font-size: var(--fs-md); font-weight: 600; line-height: 1.25; white-space: normal; overflow-wrap: anywhere; }
+.me small { display: block; color: var(--ink-3); font-size: var(--fs-xs); overflow: hidden; text-overflow: ellipsis; }
+.avatar {
+  width: 28px; height: 28px; border-radius: var(--r-pill); display: grid; place-items: center; flex: none;
+  background: var(--surface-3); color: var(--ink); font-weight: 600; font-size: var(--fs-xs);
+}
+.me[aria-current='page'] .avatar { background: var(--acc-bg); color: var(--acc-ink); }
 
 :global(.side-mini) { --side: 72px; }
-.side-mini .side :deep(.brand .name), .side-mini .side :deep(.tx) { opacity: 0; transition-delay: 0s; }
-.side-mini .nav-label { height: 0; padding: 6px 0 0; margin: 6px 10px; border-top: 1px solid var(--edge); }
-.side-mini .me { background: none; padding: 3px; }
-.side-mini .me b { white-space: nowrap; transition: none; }
-.side-mini .nav a, .side-mini .side :deep(.side-toggle) { width: 40px; height: 36px; padding: 0; justify-content: center; justify-self: center; gap: 0; }
-.side-mini .nav a .tx, .side-mini .side :deep(.side-toggle .tx) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.side-mini .side :deep(.tx), .side-mini .side-top :deep(.brand) { opacity: 0; }
+.side-mini .side-top :deep(.brand) { visibility: hidden; transition: opacity var(--dur-press) var(--ease-out), visibility 0s var(--dur-press); }
+.side-mini .me:not([aria-current='page']) { background: none; }
 </style>

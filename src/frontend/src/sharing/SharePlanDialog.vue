@@ -428,8 +428,8 @@ async function focusOnceShown(target: Readonly<Ref<HTMLButtonElement | null>>): 
   flex-wrap: wrap;
 }
 .link-meta label {
-  font-weight: 650;
-  font-size: 13.5px;
+  font-weight: 600;
+  font-size: var(--fs-md);
 }
 .url-row {
   display: flex;
@@ -439,7 +439,7 @@ async function focusOnceShown(target: Readonly<Ref<HTMLButtonElement | null>>): 
 .url-row .input {
   flex: 1 1 auto;
   min-width: 0;
-  font-size: 12.5px;
+  font-size: var(--fs-sm);
 }
 .share-acts .stop-btn {
   margin-right: auto;

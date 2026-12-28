@@ -361,12 +361,12 @@ usePageTitle(() => m.value.title);
 .rows-fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .status-strip { display: flex; flex-wrap: wrap; gap: 14px 20px; align-items: center; }
 .status-strip .est { display: flex; gap: 12px; align-items: center; flex: 0 1 auto; min-width: 0; }
-.status-strip .cap { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: color-mix(in oklab, var(--ok) 15%, var(--surface)); color: var(--ok); flex: none; }
+.status-strip .cap { width: 40px; height: 40px; border-radius: var(--r-sm); display: grid; place-items: center; background: color-mix(in oklab, var(--ok) 15%, var(--surface)); color: var(--ok); flex: none; }
 .status-strip.bad .cap { background: color-mix(in oklab, var(--bad) 14%, var(--surface)); color: var(--bad); }
 .status-strip .est b { display: block; }
-.status-strip .est small { display: block; color: var(--ink-3); font-size: 13px; }
-.diff-summary { display: inline-block; margin-top: 2px; font-family: var(--mono); font-size: 12.5px; font-weight: 650; color: var(--info); }
-.counts { flex: 1 1 260px; list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--ink-2); }
+.status-strip .est small { display: block; color: var(--ink-3); font-size: var(--fs-sm); }
+.diff-summary { display: inline-block; margin-top: 2px; font-family: var(--mono); font-size: var(--fs-sm); font-weight: 600; color: var(--info); }
+.counts { flex: 1 1 260px; list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: var(--fs-sm); color: var(--ink-2); }
 .counts li { display: inline-flex; align-items: center; gap: 6px; }
 .status-strip .head-actions { margin-left: auto; }
 .review-card { container-type: inline-size; }
@@ -374,17 +374,17 @@ usePageTitle(() => m.value.title);
 .review th { padding: 10px 6px; }
 .review th:first-child, .review td:first-child { padding-left: 16px; }
 .review th:last-child, .review td:last-child { padding-right: 12px; }
-.review :deep(.select), .review .input { min-height: 36px; padding: 4px 8px; border-radius: 9px; }
+.review :deep(.select), .review .input { min-height: 36px; padding: 4px 8px; border-radius: var(--r-sm); }
 .review .term :deep(.select) { width: auto; }
 .review .code-input { width: 104px; text-transform: uppercase; }
 .code-cell { vertical-align: middle; }
-.outside-chip { display: inline-flex; margin-top: 4px; min-height: 22px; padding: 0 8px; font-size: 11.5px; }
+.outside-chip { display: inline-flex; margin-top: 4px; min-height: 22px; padding: 0 8px; font-size: var(--fs-xs); }
 .review .num-input { width: 64px; }
 .review td:nth-child(3) .input { min-width: 140px; }
 .review tr.err td, .review tr.problems td { background: color-mix(in oklab, var(--bad) 7%, var(--surface)); }
 .review tr.err td { border-bottom: 0; }
-.review tr.problems td { padding-top: 0; font-size: 13px; font-weight: 650; color: color-mix(in oklab, var(--bad) 85%, var(--ink)); }
-.st { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 650; white-space: nowrap; }
+.review tr.problems td { padding-top: 0; font-size: var(--fs-sm); font-weight: 600; color: color-mix(in oklab, var(--bad) 85%, var(--ink)); }
+.st { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-sm); font-weight: 600; white-space: nowrap; }
 .st.ok { color: color-mix(in oklab, var(--ok) 80%, var(--ink)); }
 .st.bad { color: color-mix(in oklab, var(--bad) 85%, var(--ink)); }
 .empty { padding: 32px 22px; text-align: center; }
@@ -398,7 +398,7 @@ usePageTitle(() => m.value.title);
   .review tr.err, .review tr.problems { background: color-mix(in oklab, var(--bad) 7%, var(--surface)); }
   .review tr.problems { border-top: 0; padding-top: 0; display: block; }
   .review td { display: grid; gap: 4px; padding: 0 !important; border: 0; min-width: 0; background: none !important; }
-  .review td[data-label]::before { content: attr(data-label); font-size: 12px; font-weight: 650; color: var(--ink-3); }
+  .review td[data-label]::before { content: attr(data-label); font-size: var(--fs-xs); font-weight: 600; color: var(--ink-3); }
   .review .term, .review td:nth-child(3) { grid-column: 1 / -1; }
   .review .term :deep(.select), .review .code-input, .review .num-input, .review td:nth-child(3) .input { width: 100%; min-width: 0; }
   .outside-chip { justify-self: start; }

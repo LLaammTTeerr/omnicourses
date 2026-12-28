@@ -45,14 +45,14 @@ const article = computed(() => clause(props.issue.citation));
 
 <style scoped>
 .vitem {
-  display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 10px; padding: 10px 12px; border-radius: 12px;
+  display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 10px; padding: 10px 12px; border-radius: var(--r-sm);
   background: color-mix(in oklab, var(--bad) 5%, var(--surface)); border: 1px solid;
 }
 .vitem.in-editor { border-color: color-mix(in oklab, var(--bad) 22%, var(--edge)); }
 .vitem.in-shared { border-color: color-mix(in oklab, var(--bad) 24%, var(--edge)); }
-.vitem .ic { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; background: var(--bad); color: #fff; }
-.vitem b { display: block; font-size: 13.5px; line-height: 1.35; }
-.vitem p { font-size: 12.5px; color: var(--ink-2); margin-top: 2px; }
+.vitem .ic { width: 26px; height: 26px; border-radius: var(--r-sm); display: grid; place-items: center; background: var(--bad); color: #fff; }
+.vitem b { display: block; font-size: var(--fs-md); line-height: 1.35; }
+.vitem p { font-size: var(--fs-sm); color: var(--ink-2); margin-top: 2px; }
 .vitem.in-shared p { overflow-wrap: anywhere; }
 .vfoot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
 .vitem.flag { background: color-mix(in oklab, var(--warn) 6%, var(--surface)); }
@@ -65,7 +65,7 @@ const article = computed(() => clause(props.issue.citation));
 .vitem.gone b { color: var(--ink-2); text-decoration: line-through; text-decoration-color: color-mix(in oklab, var(--ink-3) 60%, transparent); }
 .vitem [data-test="citation"].chip { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .ref {
-  display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 650; text-decoration: none; padding: 1px 8px; border-radius: 999px;
+  display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-xs); font-weight: 600; text-decoration: none; padding: 1px 8px; border-radius: var(--r-pill);
   border: 1px solid var(--edge-strong); color: var(--ink-2); background: var(--surface);
 }
 .in-editor .ref { white-space: nowrap; }

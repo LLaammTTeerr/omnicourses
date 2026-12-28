@@ -329,10 +329,10 @@ async function recheckInline(): Promise<void> {
               </tbody>
             </table>
           </div>
-          <p v-if="programs.status.value === 'failed'" class="callout bad small" role="alert" data-test="access-programs-failed">
+          <p v-if="programs.error.value" class="callout bad small" role="alert" data-test="access-programs-failed">
             <Icon name="alert" size="sm" /><span>{{ text.programsFailed }} <button class="btn sm" type="button" @click="retryPrograms">{{ shell.retry }}</button></span>
           </p>
-          <form v-else class="link-form" novalidate @submit.prevent="giveProgram">
+          <form v-if="programs.status.value !== 'failed'" class="link-form" novalidate @submit.prevent="giveProgram">
             <div class="field">
               <span class="label">{{ text.program }}</span>
               <SelectMenu
@@ -434,8 +434,8 @@ async function recheckInline(): Promise<void> {
 .access-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .access-head h3 { overflow-wrap: anywhere; }
 .access-user section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
-.access-user h4 { font-size: 15px; font-weight: 650; margin: 0; }
-.access-user .table-wrap { border: 1px solid var(--edge); border-radius: 12px; }
+.access-user h4 { font-size: var(--fs-body); font-weight: 600; margin: 0; }
+.access-user .table-wrap { border: 1px solid var(--edge); border-radius: var(--r-sm); }
 .access-table .about { display: block; font-weight: 400; max-width: 56ch; margin-top: 2px; }
 .access-table .granter { overflow-wrap: anywhere; }
 @media (max-width: 760px) {

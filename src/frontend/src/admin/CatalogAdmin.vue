@@ -292,13 +292,13 @@ const details = computed(() => (course.value ? EDITABLE_COURSE_FIELDS.filter((fi
 <style scoped>
 .catalog-course { border-top: 1px solid var(--edge); padding: 18px 22px 22px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .catalog-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
-.catalog-head h3 { font-size: 19px; margin-top: 6px; overflow-wrap: anywhere; }
+.catalog-head h3 { font-size: var(--fs-xl); margin-top: 6px; overflow-wrap: anywhere; }
 .catalog-facts { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
-.catalog-facts > div { background: var(--surface-2); border-radius: 12px; padding: 10px 14px; }
-.catalog-facts dt { font-size: 12.5px; font-weight: 650; color: var(--ink-3); }
-.catalog-facts dd { margin: 2px 0 0; font-weight: 650; }
-.catalog-course h4 { font-size: 13.5px; font-weight: 650; margin: 0 0 6px; }
-.catalog-used { margin: 0; padding-left: 18px; display: grid; gap: 2px; font-size: 14px; }
+.catalog-facts > div { background: var(--surface-2); border-radius: var(--r-sm); padding: 10px 14px; }
+.catalog-facts dt { font-size: var(--fs-sm); font-weight: 600; color: var(--ink-3); }
+.catalog-facts dd { margin: 2px 0 0; font-weight: 600; }
+.catalog-course h4 { font-size: var(--fs-md); font-weight: 600; margin: 0 0 6px; }
+.catalog-used { margin: 0; padding-left: 18px; display: grid; gap: 2px; font-size: var(--fs-md); }
 @media (max-width: 620px) {
   .catalog-course { padding: 16px; }
 }

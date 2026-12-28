@@ -173,7 +173,7 @@ usePageTitle(() => m.value.gradesTitle);
 .attempt-list { display: grid; gap: 6px; margin-bottom: 10px; }
 .attempt {
   grid-template-columns: minmax(0, 1fr) max-content max-content; padding: 8px 12px;
-  background: var(--surface-2); border-radius: 9px; overflow-wrap: anywhere;
+  background: var(--surface-2); border-radius: var(--r-sm); overflow-wrap: anywhere;
 }
 .attempt-name { display: block; }
 .attempt-score { font-variant-numeric: tabular-nums; }

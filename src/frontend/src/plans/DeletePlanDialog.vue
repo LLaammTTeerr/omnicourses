@@ -34,7 +34,7 @@ const m = useMessages(PLANNER_MESSAGES);
 
 <style scoped>
 .plan-quote {
-  padding: 10px 12px; border-radius: 10px; background: var(--surface-2); font-weight: 650; overflow-wrap: anywhere;
+  padding: 10px 12px; border-radius: var(--r-sm); background: var(--surface-2); font-weight: 600; overflow-wrap: anywhere;
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden;
 }
 </style>

@@ -129,6 +129,8 @@ function expectNoSidewaysScroll(): void {
 
 const all = (selector: string) => [...document.querySelectorAll(selector)];
 
+const NARROW_RAIL_WIDTH = 72;
+
 describe('text spaced as wide as WCAG 2.2 SC 1.4.12 lets a reader set it', () => {
   it.each(LANGS)('keeps each phone tab label and the brand inside their controls at 360 px (%s)', async (lang) => {
     await open({ path: '/dashboard', lang, width: PHONE_WIDTH, routes: STUDENT_ROUTES });
@@ -152,29 +154,31 @@ describe('text spaced as wide as WCAG 2.2 SC 1.4.12 lets a reader set it', () =>
     expectWhole(account.querySelector('b')!, account);
   });
 
-  it('keeps the account name on one line while the rail is narrow or opening, then shows it whole', async () => {
+  it('keeps the account name in the same lines while the rail narrows and opens, so the row never changes height', async () => {
     await open({ path: '/dashboard', lang: 'en', width: DESKTOP_WIDTH, routes: STUDENT_ROUTES });
     await expect.poll(() => document.querySelector('.side .me b')?.textContent).toBe(LONG_DISPLAY_NAME);
     await document.fonts.ready;
     const account = document.querySelector('.side .me')!;
     const name = account.querySelector('b')!;
     const rail = document.querySelector('.side')!;
-    const railButton = rail.querySelector<HTMLButtonElement>('.side-toggle[aria-pressed]')!;
+    const railButton = rail.querySelector<HTMLButtonElement>('.collapse-toggle')!;
     const frame = document.querySelector('.frame')!;
-    const railTarget = () => Number.parseFloat(getComputedStyle(frame).getPropertyValue('--side'));
+    const shape = () => [lineCount(name), account.getBoundingClientRect().height];
+    const whenOpen = shape();
+    expect(whenOpen[0]).toBeGreaterThan(1);
 
     railButton.click();
     await nextTick();
+    expect(shape(), 'while the rail narrows').toEqual(whenOpen);
     await transitionsEnd(frame);
-    expect(rail.getBoundingClientRect().width).toBe(railTarget());
-    expect(lineCount(name), 'in the narrow rail').toBe(1);
+    expect(rail.getBoundingClientRect().width).toBe(NARROW_RAIL_WIDTH);
+    expect(shape(), 'in the narrow rail').toEqual(whenOpen);
 
     railButton.click();
     await nextTick();
-    expect(rail.getBoundingClientRect().width, 'the rail is still opening').toBeLessThan(railTarget());
-    expect(lineCount(name), 'while the rail opens').toBe(1);
-    await transitionsEnd(frame, name);
-    expect(lineCount(name), 'in the open rail').toBeGreaterThan(1);
+    expect(shape(), 'while the rail opens').toEqual(whenOpen);
+    await transitionsEnd(frame);
+    expect(shape(), 'in the open rail').toEqual(whenOpen);
     expectWhole(name, account);
   });
 

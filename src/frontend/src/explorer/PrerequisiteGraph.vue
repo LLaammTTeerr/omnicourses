@@ -155,7 +155,7 @@ function openDetails(trigger: HTMLElement): void {
 .prerequisite-graph { display: grid; gap: 12px; min-width: 0; padding: clamp(12px, 3vw, 20px); }
 .graph-scroll {
   max-height: min(58vh, 560px); overflow: auto; overscroll-behavior-inline: contain;
-  border: 1px solid var(--edge); border-radius: 12px; background: var(--surface-2);
+  border: 1px solid var(--edge); border-radius: var(--r-sm); background: var(--surface-2);
 }
 .graph-canvas { position: relative; }
 .graph-lines { position: absolute; inset: 0; pointer-events: none; }
@@ -167,19 +167,19 @@ function openDetails(trigger: HTMLElement): void {
 .graph-node { position: absolute; }
 .graph-node button, .graph-node .external {
   width: 100%; height: 100%; display: grid; align-content: center; gap: 4px; text-align: left;
-  padding: 10px 12px; border: 1px solid var(--edge-strong); border-radius: 10px;
+  padding: 10px 12px; border: 1px solid var(--edge-strong); border-radius: var(--r-sm);
   background: var(--surface); color: var(--ink); font: inherit; overflow-wrap: anywhere;
 }
 .graph-node button { cursor: pointer; border-inline-start: 4px solid var(--c); }
 .graph-node .external { color: var(--ink-2); border-style: dashed; }
-.graph-node b { font: 700 12px var(--mono); }
-.graph-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; font-size: 14px; line-height: 1.3; }
+.graph-node b { font: 700 var(--fs-xs) var(--mono); }
+.graph-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; font-size: var(--fs-md); line-height: 1.3; }
 .graph-node.related > * { border-color: var(--ink); }
 .graph-node button[aria-pressed='true'] { box-shadow: inset 0 0 0 2px currentColor; }
 .graph-scroll:focus-visible, .graph-node button:focus-visible { outline: 2px solid var(--info); outline-offset: 3px; }
 .graph-chain { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 16px; }
 .graph-chain-empty { position: absolute; }
-.graph-chain h2 { font-size: 15px; }
+.graph-chain h2 { font-size: var(--fs-body); }
 @media (forced-colors: active) {
   .graph-edge, .graph-edge.highlighted { stroke: CanvasText; }
   .arrow, .arrow.active { fill: CanvasText; }
