@@ -149,13 +149,13 @@ describe('TranscriptView (F2, UC-02)', () => {
     const code = row(w, 2).get('input.code-input');
     expect(code.attributes('aria-invalid')).toBe('true');
     expect(document.getElementById(code.attributes('aria-describedby')!)?.textContent?.trim()).toBe(w.get('[data-test="problems-2"]').text());
-    expect(row(w, 2).find('[role="combobox"]').attributes('aria-describedby')).toBeUndefined();
+    expect(row(w, 2).find('.term-cell [role="combobox"]').attributes('aria-describedby')).toBeUndefined();
     expect(saveButton(w).attributes('disabled')).toBeDefined();
 
     await row(w, 2).get('input.code-input').setValue('zz103');
     await row(w, 2).findAll('input')[1]!.setValue('Môn thử ba');
     await row(w, 2).get('input[inputmode="numeric"]').setValue('2');
-    await chooseOption(row(w, 2).findAll('[role="combobox"]')[1]!, 'Có điểm');
+    await chooseOption(row(w, 2).get('.result-cell [role="combobox"]'), 'Có điểm');
     expect(w.get('[data-test="problems-2"]').text()).toBe('Cần sửa: điểm (0–10, tối đa một chữ số thập phân)');
     await row(w, 2).get('input[inputmode="decimal"]').setValue('7,5');
     expect(summary(w)).toBe('3 môn · chưa lưu');
@@ -167,7 +167,7 @@ describe('TranscriptView (F2, UC-02)', () => {
     const { w, fetch } = await render({
       'PUT /users/me/transcript': (init: RequestInit) => Response.json(sentBody(init)),
     });
-    await chooseOption(row(w, 1).findAll('[role="combobox"]')[1]!, 'Đạt');
+    await chooseOption(row(w, 1).get('.result-cell [role="combobox"]'), 'Đạt');
     await row(w, 0).get('input.code-input').setValue(' zz101 ');
     await saveButton(w).trigger('click');
     await flushPromises();
@@ -184,7 +184,7 @@ describe('TranscriptView (F2, UC-02)', () => {
 
   it('picks the term and academic year in one choice', async () => {
     const { w, fetch } = await render({ 'PUT /users/me/transcript': (init: RequestInit) => Response.json(sentBody(init)) });
-    const term = row(w, 0).get('[role="combobox"]');
+    const term = row(w, 0).get('.term-cell [role="combobox"]');
     expect(term.attributes('aria-label')).toBe('Học kỳ, dòng 1 (ZZ101)');
     expect(term.text()).toBe('HK1 2024–2025');
     await chooseOption(term, 'HK3 2023–2024');
@@ -204,7 +204,7 @@ describe('TranscriptView (F2, UC-02)', () => {
     expect(fetch).toHaveBeenCalledTimes(initialCalls);
     expect(fetch).not.toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ method: 'PUT' }));
     expect(useToast().message).toBe('Đã xóa ZZ101');
-    expect(document.activeElement).toBe(row(w, 0).get('[data-test="edit-0"]').element);
+    expect(document.activeElement).toBe(removeButton(w, 0));
     expect(saveButton(w).attributes('disabled')).toBeUndefined();
     useToast().action?.run();
     await flushPromises();
@@ -216,7 +216,7 @@ describe('TranscriptView (F2, UC-02)', () => {
     const { w } = await render();
     await row(w, 1).get('button.icon-only').trigger('click');
     await flushPromises();
-    expect(document.activeElement).toBe(row(w, 0).get('[data-test="edit-0"]').element);
+    expect(document.activeElement).toBe(removeButton(w, 0));
   });
 
   it('moves focus to "Add row" when the only row is removed', async () => {
@@ -540,7 +540,7 @@ describe('TranscriptView (F2, UC-02)', () => {
     const { w } = await render({ 'GET /users/me/transcript': { rows: [] } });
     expect(w.text()).toContain(TRANSCRIPT_MESSAGES.vi.empty);
     expect(w.find('[data-test="summary"]').exists()).toBe(false);
-    expect(w.findAll('[data-main-action]').filter((button) => !button.element.closest('dialog')).map((button) => button.text())).toEqual([TRANSCRIPT_MESSAGES.vi.openPaste]);
+    expect(w.findAll('[data-main-action]').filter((button) => !button.element.closest('dialog')).map((button) => button.text())).toEqual([`${TRANSCRIPT_MESSAGES.vi.openPaste} ${TRANSCRIPT_MESSAGES.vi.empty}`]);
   });
 
   it('says plainly that no PDF reader exists yet, so rows are entered by hand', async () => {
@@ -552,19 +552,52 @@ describe('TranscriptView (F2, UC-02)', () => {
     expect(w.find('#paste-transcript-hint').exists()).toBe(false);
   });
 
-  it('shows the credits of each course on its line, and which one the student has failed', async () => {
+  it('shows the credits, result and grade of each course in its row, and which one the student has failed', async () => {
     const failing: TranscriptRow = { ...SAVED[0]!, courseCode: 'ZZ104', grade: 3.5, term: SAVED[1]!.term };
     const { w } = await render({
       'GET /users/me/transcript': { rows: [...SAVED, failing, { ...SAVED[1]!, courseCode: 'ZZ105', result: 'fail' }] },
       'GET /programs/APCS/curricula/2024/standing': { courses: [{ code: 'ZZ104', transcriptStatus: 'failed', readiness: 'available', missingPrerequisites: [] }] },
     });
-    const line = (i: number) => w.get(`[data-test="edit-${i}"]`);
-    expect(line(0).get('.line-credits').text()).toBe('4 TC');
-    expect([0, 1, 2, 3].map((i) => line(i).get('.line-result').text())).toEqual(['Có điểm 8,5', 'Đang học', 'Chưa đạt 3,5', 'Chưa đạt']);
-    expect([0, 1, 2, 3].map((i) => line(i).find('.failed .icon').exists())).toEqual([false, false, true, true]);
+    const valueOf = (i: number, field: string) => (row(w, i).get(field).element as HTMLInputElement).value;
+    const all = [0, 1, 2, 3];
+    expect(valueOf(0, 'input[inputmode="numeric"]')).toBe('4');
+    expect(all.map((i) => row(w, i).get('.result-cell [role="combobox"]').text())).toEqual(['Có điểm', 'Đang học', 'Có điểm', 'Chưa đạt']);
+    expect([0, 2].map((i) => valueOf(i, 'input[inputmode="decimal"]'))).toEqual(['8.5', '3.5']);
+    const failed = () => all.map((i) => row(w, i).find('[data-test="failed"]').exists());
+    expect(failed()).toEqual([false, false, true, true]);
 
     await row(w, 0).get('input.code-input').setValue('ZZ103');
-    expect(line(2).get('.line-result').text()).toBe('Có điểm 3,5');
+    expect(failed()).toEqual([false, false, false, true]);
+  });
+
+  it('keeps the columns in the order code, course, credits, result, grade, term', async () => {
+    const { w } = await render();
+    expect(w.findAll('[data-test="rows"] thead th').map((head) => head.text())).toEqual(['Mã môn', 'Tên môn', 'TC', 'Kết quả', 'Điểm', 'Học kỳ', 'Xóa']);
+    expect(row(w, 0).findAll('td').map((cell) => cell.classes()[0])).toEqual(['code-cell', 'name-cell', 'credits-cell', 'result-cell', 'grade-cell', 'term-cell', 'remove-cell']);
+  });
+
+  it('marks each added and each changed row, and says what the changed value was', async () => {
+    const { w } = await render();
+    const marks = (i: number) => row(w, i).findAll('[data-test="added-mark"], [data-test="changed-mark"]').map((mark) => mark.text());
+    expect([marks(0), marks(1)]).toEqual([[], []]);
+    await row(w, 0).get('input[inputmode="decimal"]').setValue('9.0');
+    await w.get('#add-row').trigger('click');
+    await flushPromises();
+    expect([marks(0), marks(1), marks(2)]).toEqual([['Đã đổi: trước là 8,5'], [], ['Mới']]);
+    expect(row(w, 0).classes()).toContain('changed');
+    await row(w, 0).get('input[inputmode="decimal"]').setValue('8.5');
+    await row(w, 0).get('input[inputmode="numeric"]').setValue('5');
+    expect(marks(0)).toEqual(['Đã đổi: trước là 4 TC']);
+  });
+
+  it('counts up the courses, the rows to fix and each figure of the changes', async () => {
+    const { w } = await render();
+    const settled = (selector: string) => w.get(selector).findAll('[data-settled]').map((figure) => figure.attributes('data-settled'));
+    expect(settled('[data-test="summary"]')).toEqual(['2']);
+    await w.get('#add-row').trigger('click');
+    await flushPromises();
+    expect(settled('[data-test="summary"]')).toEqual(['3', '1']);
+    expect(settled('[data-test="diff-summary"]')).toEqual(['1', '0', '0']);
   });
 
   describe('as the record of each term', () => {
@@ -576,24 +609,25 @@ describe('TranscriptView (F2, UC-02)', () => {
       'GET /users/me/transcript': { rows: [attempt('ZZ101', 7, SECOND), attempt('ZZ101', 3.5, FIRST), attempt('ZZ999', 6, FIRST)] },
       'GET /users/me/audit': { terms: [{ term: FIRST, average: 4.75, attempts: [recorded(3.5, false)] }, { term: SECOND, average: 7, attempts: [recorded(7, true)] }] },
     };
-    const headings = (w: VueWrapper) => w.findAll('[data-test="term-block"] .term-head').map((head) => head.text());
-    const codesIn = (w: VueWrapper) => w.findAll('[data-test="term-block"]').map((block) => block.findAll<HTMLInputElement>('input.code-input').map((input) => input.element.value));
+    const termsShown = (w: VueWrapper) => w.findAll('.term-cell [role="combobox"]').map((term) => term.text());
+    const averages = (w: VueWrapper) => w.findAll('[data-test="term-average"]').map((cell) => cell.attributes('title'));
+    const codesIn = (w: VueWrapper) => w.findAll<HTMLInputElement>('input.code-input').map((input) => input.element.value);
 
-    it('groups the courses by term, oldest first, under the average the API gives', async () => {
+    it('lists the courses oldest term first, each term in its own column with the average the API gives', async () => {
       const { w } = await render(RETAKEN);
-      expect(headings(w)).toEqual(['HK1 2024–2025ĐTB4,75', 'HK2 2024–2025ĐTB7,00']);
-      expect(codesIn(w)).toEqual([['ZZ101', 'ZZ999'], ['ZZ101']]);
-      expect(w.get('[data-test="edit-0"] .code').classes()).toContain('c');
-      expect(w.get('[data-test="edit-1"] .code').classes()).not.toContain('c');
+      expect(termsShown(w)).toEqual(['HK1 2024–2025', 'HK1 2024–2025', 'HK2 2024–2025']);
+      expect(averages(w)).toEqual(['ĐTB 4,75', 'ĐTB 4,75', 'ĐTB 7,00']);
+      expect(codesIn(w)).toEqual(['ZZ101', 'ZZ999', 'ZZ101']);
+      expect([0, 1, 2].map((i) => row(w, i).find('[data-test="not-in-curriculum"]').exists())).toEqual([false, true, false]);
     });
 
     it('ties a failed attempt to its retake, and marks only the attempt that failed', async () => {
       const { w } = await render(RETAKEN);
-      const other = (i: number) => w.get(`[data-test="edit-${i}"] [data-test="other-attempt"]`);
+      const other = (i: number) => row(w, i).get('[data-test="other-attempt"]');
       expect([other(0).text(), other(2).text()]).toEqual(['HK2 2024–2025', 'HK1 2024–2025']);
       expect(other(2).attributes('title')).toBe('Lần học khác: HK1 2024–2025 · 3,5');
-      expect(w.find('[data-test="edit-1"] [data-test="other-attempt"]').exists()).toBe(false);
-      expect([0, 1, 2].map((i) => w.find(`[data-test="edit-${i}"] .failed`).exists())).toEqual([true, false, false]);
+      expect(row(w, 1).find('[data-test="other-attempt"]').exists()).toBe(false);
+      expect([0, 1, 2].map((i) => row(w, i).find('[data-test="failed"]').exists())).toEqual([true, false, false]);
       await row(w, 0).trigger('pointerenter');
       expect([0, 1, 2].map((i) => row(w, i).classes('tied'))).toEqual([true, false, true]);
     });
@@ -606,25 +640,27 @@ describe('TranscriptView (F2, UC-02)', () => {
 
     it('keeps a row in its place while its term is edited, and moves it once saved', async () => {
       const { w } = await render({ ...RETAKEN, 'PUT /users/me/transcript': (init: RequestInit) => Response.json(sentBody(init)) });
-      await chooseOption(row(w, 1).get('[role="combobox"]'), 'HK2 2024–2025');
-      expect(codesIn(w)).toEqual([['ZZ101', 'ZZ999'], ['ZZ101']]);
+      await chooseOption(row(w, 1).get('.term-cell [role="combobox"]'), 'HK2 2024–2025');
+      expect(codesIn(w)).toEqual(['ZZ101', 'ZZ999', 'ZZ101']);
+      expect(termsShown(w)[1]).toBe('HK2 2024–2025');
       await saveButton(w).trigger('click');
       await flushPromises();
-      expect(codesIn(w)).toEqual([['ZZ101'], ['ZZ101', 'ZZ999']]);
+      expect(codesIn(w)).toEqual(['ZZ101', 'ZZ101', 'ZZ999']);
     });
 
     it('removes the row that was pressed when the rows were saved in another order', async () => {
       const { w } = await render(RETAKEN);
       await row(w, 0).get('button.icon-only').trigger('click');
       await flushPromises();
-      expect(codesIn(w)).toEqual([['ZZ999'], ['ZZ101']]);
-      expect(document.activeElement).toBe(w.get('[data-test="edit-0"]').element);
+      expect(codesIn(w)).toEqual(['ZZ999', 'ZZ101']);
+      expect(document.activeElement).toBe(removeButton(w, 0));
     });
 
     it('keeps the transcript when its averages cannot be loaded', async () => {
       vi.spyOn(console, 'error').mockImplementation(() => {});
       const { w } = await render({ ...RETAKEN, 'GET /users/me/audit': status(503) });
-      expect(headings(w)).toEqual(['HK1 2024–2025', 'HK2 2024–2025']);
+      expect(termsShown(w)).toEqual(['HK1 2024–2025', 'HK1 2024–2025', 'HK2 2024–2025']);
+      expect(averages(w)).toEqual([]);
     });
   });
 
@@ -670,15 +706,13 @@ describe('TranscriptView (F2, UC-02)', () => {
     expect(router.currentRoute.value.name).toBe('settings');
   });
 
-  it('opens a row to edit on demand, and a row with a problem by itself', async () => {
+  it('keeps every field of every row open to edit, with no step before it', async () => {
     const { w } = await render();
-    expect(row(w, 0).classes()).not.toContain('editing');
-    await w.get('[data-test="edit-0"]').trigger('click');
-    await flushPromises();
-    expect(row(w, 0).classes()).toContain('editing');
-    expect(document.activeElement).toBe(row(w, 0).get('input.code-input').element);
-    await row(w, 1).get('input.code-input').setValue('');
-    expect(row(w, 1).classes()).toContain('editing');
+    for (const i of [0, 1]) {
+      expect(row(w, i).findAll('input:not(:disabled)').length).toBeGreaterThanOrEqual(3);
+      expect(row(w, i).findAll('[role="combobox"]:not(:disabled)')).toHaveLength(2);
+      expect(row(w, i).find('.record').exists()).toBe(false);
+    }
   });
 
   it('offers to replace the current courses only when there are some', async () => {
@@ -825,7 +859,7 @@ describe('TranscriptView (F2, UC-02)', () => {
     await added.get('input.code-input').setValue('ZZ999');
     await added.get(`input[aria-label^="Tên môn"]`).setValue('Môn tự do ngoài CTĐT');
     await added.get('input[inputmode="numeric"]').setValue('3');
-    await chooseOption(added.findAll('[role="combobox"]')[1]!, 'Đạt');
+    await chooseOption(added.get('.result-cell [role="combobox"]'), 'Đạt');
     await flushPromises();
 
     expect(added.get('[data-test="not-in-curriculum"]').text()).toBe(TRANSCRIPT_MESSAGES.vi.notInCurriculum);

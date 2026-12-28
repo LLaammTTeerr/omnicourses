@@ -5,14 +5,13 @@ import { onBeforeRouteLeave, RouterLink } from 'vue-router';
 import { statusOf } from '../api.js';
 import { reportFailure, useAsyncLoad } from '../async-load.js';
 import { useAuth } from '../auth/store.js';
+import CountUp from '../components/CountUp.vue';
 import LoadSwap from '../components/LoadSwap.vue';
 import ModalDialog from '../components/ModalDialog.vue';
 import SelectMenu from '../components/SelectMenu.vue';
 import Skeleton from '../components/Skeleton.vue';
 import StatusRegion from '../components/StatusRegion.vue';
 import { fetchCurriculum, fetchCurriculumStanding, type CurriculumCourse } from '../curriculum/api.js';
-import { groupColour } from '../curriculum/present.js';
-import type { GroupId } from '../groups.js';
 import { useLocale, useMessages } from '../locale.js';
 import { shake } from '../motion.js';
 import { useOnboarding } from '../onboarding/store.js';
@@ -38,11 +37,10 @@ const locale = useLocale();
 const m = useMessages(TRANSCRIPT_MESSAGES);
 
 const curriculumCourses = shallowRef<ReadonlyMap<string, CurriculumCourse> | null>(null);
-const colours = shallowRef<ReadonlyMap<string, GroupId>>(new Map());
 const failedCodes = shallowRef<ReadonlySet<string>>(new Set());
 const failedAttempts = shallowRef<ReadonlySet<string>>(new Set());
 const averages = shallowRef<ReadonlyMap<string, number | null>>(new Map());
-const { rows, dirty, diff, adoptSaved, send, addBlankRow, remove, putBack, cancel, appendPasted, replaceWithPasted, syncAutoFill } = useTranscriptDraft(curriculumCourses);
+const { rows, dirty, changes, diff, adoptSaved, send, addBlankRow, remove, putBack, cancel, appendPasted, replaceWithPasted, syncAutoFill } = useTranscriptDraft(curriculumCourses);
 
 async function loadCurriculumInBackground(): Promise<void> {
   try {
@@ -52,16 +50,7 @@ async function loadCurriculumInBackground(): Promise<void> {
       return;
     }
     const curriculum = await fetchCurriculum(answers.program, answers.cohort);
-    const byCode = new Map<string, CurriculumCourse>();
-    const colourOf = new Map<string, GroupId>();
-    for (const group of curriculum.requirementGroups) {
-      for (const course of group.courses) {
-        byCode.set(normalizeCode(course.code), course);
-        colourOf.set(normalizeCode(course.code), groupColour(group));
-      }
-    }
-    colours.value = colourOf;
-    curriculumCourses.value = byCode;
+    curriculumCourses.value = new Map(curriculum.requirementGroups.flatMap(({ courses }) => courses.map((course) => [normalizeCode(course.code), course])));
     await loadRecord();
   } catch {
     curriculumCourses.value = null;
@@ -103,7 +92,6 @@ void loadCurriculumInBackground();
 const { status, reload } = useAsyncLoad('the transcript', async () => adoptSaved(await fetchTranscript()));
 const heading = ref<HTMLHeadingElement | null>(null);
 const addRowButton = ref<HTMLButtonElement | null>(null);
-const reviewTitle = ref<HTMLHeadingElement | null>(null);
 const strip = ref<HTMLElement | null>(null);
 const saveButton = ref<HTMLButtonElement | null>(null);
 
@@ -115,8 +103,6 @@ const toFix = computed(() => checked.value.filter((entry) => entry.problems.leng
 const years = computed(() => yearChoices(rows.value));
 const termOptions = computed(() => years.value.flatMap((year) => TERM_NUMBERS.map((n) => ({ value: termKey({ year, number: n }), label: m.value.term(year, n) }))));
 const resultOptions = computed(() => TRANSCRIPT_RESULTS.map((result) => ({ value: result, label: m.value.results[result] })));
-const editing = ref(new Set<number>());
-const isEditing = (row: DraftRow, rowProblems: readonly Problem[]): boolean => editing.value.has(row.key) || rowProblems.length > 0;
 const shownResult = (row: DraftRow): string => (row.result && row.result !== 'graded' ? m.value.results[row.result] : '');
 const failedAsSaved = (row: DraftRow): boolean => failedAttempts.value.has(attemptKey(termKey(row), row.courseCode, parseGrade(row.grade))) || (!dirty.value && failedCodes.value.has(normalizeCode(row.courseCode)));
 const isFailed = (row: DraftRow): boolean => row.result === 'fail' || (row.result === 'graded' && failedAsSaved(row));
@@ -126,25 +112,40 @@ function shownGrade(row: DraftRow): string {
   const grade = row.result === 'graded' ? parseGrade(row.grade) : null;
   return grade === null ? '' : oneDecimal.value.format(grade);
 }
-function shownAverage(key: string): string | null {
-  const average = dirty.value ? null : averages.value.get(key);
-  return average === null || average === undefined ? null : twoDecimals.value.format(average);
+function averageOf(row: DraftRow): string | undefined {
+  const average = dirty.value ? null : averages.value.get(termKey(row));
+  return average === null || average === undefined ? undefined : `${m.value.termAverage} ${twoDecimals.value.format(average)}`;
 }
 
-const DIFF_TONES = ['ok', 'warn', 'plain'] as const;
-const diffChips = computed(() => (diff.value ? [m.value.diffAdded(diff.value.added), m.value.diffChanged(diff.value.changed), m.value.diffRemoved(diff.value.removed)].map((text, i) => ({ text, tone: DIFF_TONES[i] })) : []));
+const diffChips = computed(() =>
+  diff.value
+    ? [
+        { sign: '+', count: diff.value.added, word: m.value.added, tone: 'ok' },
+        { sign: '~', count: diff.value.changed, word: m.value.changed, tone: 'warn' },
+        { sign: '-', count: diff.value.removed, word: m.value.removedCount, tone: 'plain' },
+      ]
+    : [],
+);
+
+function changedFrom(row: DraftRow): string | null {
+  const saved = changes.value?.changedFrom.get(row.key);
+  if (!saved) return null;
+  const term = m.value.term(saved.year, saved.number);
+  const values = (of: DraftRow) => [shownGrade(of) || shownResult(of), normalizeCode(of.courseCode), termKey(of), of.credits.trim(), of.courseName.trim()];
+  const shown = [shownGrade(saved) || shownResult(saved), normalizeCode(saved.courseCode), term, `${saved.credits} ${m.value.creditUnit}`, saved.courseName];
+  const now = values(row);
+  const at = values(saved).findIndex((value, i) => value !== now[i]);
+  return shown[at] ?? null;
+}
 
 const placedIn = ref(new Map<number, string>());
 const placeOf = (row: DraftRow): string => placedIn.value.get(row.key) ?? termKey(row);
-const termGroups = computed(() => {
-  const byTerm = groupedBy(checked.value.map((entry, index) => ({ ...entry, index })), ({ row }) => placeOf(row));
-  let shown = 0;
-  return [...byTerm.keys()].sort().map((key) => {
-    const { year, number } = parseTermKey(key)!;
-    return { key, name: m.value.term(year, number), entries: byTerm.get(key)!.map((entry) => ({ ...entry, position: shown++ })) };
-  });
-});
-const shownRows = computed(() => termGroups.value.flatMap(({ entries }) => entries));
+const shownRows = computed(() =>
+  checked.value
+    .map((entry, index) => ({ ...entry, index, place: placeOf(entry.row) }))
+    .sort((a, b) => a.place.localeCompare(b.place) || a.index - b.index),
+);
+const empty = computed(() => status.value === 'loaded' && rows.value.length === 0);
 
 const attemptsByCode = computed(() => groupedBy(shownRows.value, ({ row }) => normalizeCode(row.courseCode)));
 function otherAttempt(row: DraftRow): { term: string; title: string } | null {
@@ -159,11 +160,6 @@ const pointedCode = ref<string | null>(null);
 const pointAt = (row: DraftRow | null) => (pointedCode.value = row && otherAttempt(row) ? normalizeCode(row.courseCode) : null);
 const isTied = (row: DraftRow): boolean => pointedCode.value !== null && normalizeCode(row.courseCode) === pointedCode.value;
 
-async function edit(row: DraftRow): Promise<void> {
-  editing.value.add(row.key);
-  await nextTick();
-  document.getElementById(`code-${row.key}`)?.focus();
-}
 function setTerm(row: DraftRow, value: string): void {
   placedIn.value.set(row.key, placeOf(row));
   Object.assign(row, parseTermKey(value));
@@ -222,7 +218,7 @@ function cancelEdits(): void {
   cancel();
   placedIn.value.clear();
   saveError.value = null;
-  void focusOnceRendered(full.value ? reviewTitle : addRowButton);
+  void focusOnceRendered(full.value ? heading : addRowButton);
 }
 
 let removedAt = -Infinity;
@@ -237,7 +233,7 @@ async function removeRow(index: number, position: number, { detail: clicks, time
   const neighbour = (shownRows.value[position] ?? shownRows.value.at(-1))?.row;
   if (!neighbour) return focusOnceRendered(addRowButton);
   await nextTick();
-  document.getElementById(`${isEditing(neighbour, problems(neighbour)) ? 'remove' : 'line'}-${neighbour.key}`)?.focus();
+  document.getElementById(`remove-${neighbour.key}`)?.focus();
 }
 
 function showRefusal(): void {
@@ -257,10 +253,9 @@ async function save(): Promise<void> {
       const focusReview = document.activeElement === saveButton.value;
       adoptSaved(saved, true);
       void loadRecord();
-      editing.value.clear();
       placedIn.value.clear();
       toast.show(m.value.saved(saved.rows.length));
-      if (focusReview) await focusOnceRendered(reviewTitle);
+      if (focusReview) await focusOnceRendered(heading);
     }
   } catch (e) {
     const code = statusOf(e);
@@ -300,82 +295,121 @@ usePageTitle(() => m.value.title);
 </script>
 
 <template>
-  <div class="page transcript-page" @keydown.enter="ignoreHeldEnter">
+  <div :class="['page', 'transcript-page', { bringing: empty }]" @keydown.enter="ignoreHeldEnter">
     <header class="page-head">
-      <h1 ref="heading" tabindex="-1">{{ m.title }}</h1>
-      <RouterLink class="btn" :to="{ name: 'guides' }"><Icon name="book" size="sm" />{{ m.guides }}</RouterLink>
+      <h1 id="review-title" ref="heading" tabindex="-1">{{ m.title }}</h1>
+      <RouterLink v-if="empty" class="link" :to="{ name: 'guides' }">{{ m.guides }}</RouterLink>
+      <div v-if="diff" class="diff" data-test="diff-summary"><template v-for="(chip, i) in diffChips" :key="chip.sign"><span v-if="i" class="sr-only">{{ ' / ' }}</span><span :class="['chip', chip.tone]"><span>{{ chip.sign }}<CountUp :value="chip.count" />{{ ` ${chip.word}` }}</span></span></template></div>
     </header>
 
     <LoadSwap :status="status" :failed-text="m.loadFailed" @retry="retry">
-      <template #skeleton><div class="card flush"><Skeleton shape="row" :count="8" :columns="5" /></div></template>
-      <div class="stack">
-        <section class="card flush review-card" aria-labelledby="review-title">
-          <div ref="strip" :class="['card-head', 'status-strip', { dirty }]">
-            <div class="state">
-              <h2 id="review-title" ref="reviewTitle" tabindex="-1">{{ m.review }}</h2>
-              <div v-if="rows.length || dirty" class="counts" role="status" data-test="summary">
-                <b>{{ m.rowsCount(rows.length) }}<span :class="{ 'sr-only': !dirty }"> · {{ toFix ? m.toFix(toFix) : dirty ? m.ready : m.unchanged }}</span></b>
-                <span v-if="diff" class="diff" data-test="diff-summary"><template v-for="(chip, i) in diffChips" :key="chip.tone"><span v-if="i" class="sr-only">{{ ' / ' }}</span><span :class="['chip', chip.tone]">{{ chip.text }}</span></template></span>
-              </div>
-            </div>
-            <div class="tools">
-              <button v-if="rows.length" class="btn sm" type="button" data-test="open-paste" :disabled="saving" @click="openPaste"><Icon name="copy" size="sm" /><span>{{ m.openPaste }}</span></button>
-              <button id="add-row" ref="addRowButton" class="btn sm" type="button" :disabled="full || saving" @click="addRow"><Icon name="plus" size="sm" /><span>{{ m.addRow }}</span></button>
-            </div>
-            <div v-if="dirty" class="head-actions">
-              <button class="btn" type="button" data-test="cancel-edits" :disabled="saving" @click="cancelEdits">{{ m.cancelChanges }}</button>
-              <button ref="saveButton" class="btn primary save" type="button" :disabled="toFix > 0" :aria-disabled="saving || justRefused || undefined" :aria-describedby="diff ? 'save-replaces' : undefined" @click="save">
-                {{ m.save }}<Icon v-if="saving" name="refresh" size="sm" class="spin" />
-              </button>
-              <span v-if="diff" id="save-replaces" class="sr-only" data-test="replaces">{{ m.replaceText }}</span>
-            </div>
-            <StatusRegion class="sr-only" data-test="saving">{{ saving ? m.saving : '' }}</StatusRegion>
-            <p v-if="saveError" class="callout bad" role="alert" data-test="save-error"><Icon name="alert" /><span>{{ m[saveError] }}</span></p>
-          </div>
-          <p v-if="full" class="full small t2">{{ m.full }}</p>
-          <div v-if="rows.length === 0" class="upload">
-            <p class="upload-title">{{ m.empty }}</p>
-            <button class="upload-drop" type="button" data-main-action data-test="open-paste" @click="openPaste"><Icon name="copy" size="lg" />{{ m.openPaste }}</button>
+      <template #skeleton><div class="card flush"><Skeleton shape="row" :count="8" :columns="7" /></div></template>
+      <div>
+        <section class="review-card" aria-labelledby="review-title">
+          <template v-if="rows.length === 0">
+            <button class="upload-drop" type="button" data-main-action data-test="open-paste" :disabled="saving" @click="openPaste">
+              <Icon name="copy" size="lg" /><span class="upload-title">{{ m.openPaste }}</span>{{ ' ' }}<span class="upload-note">{{ m.empty }}</span>
+            </button>
             <p class="callout"><Icon name="info" size="sm" /><span>{{ m.pasteHint }}</span></p>
-          </div>
-        <fieldset v-else class="table-wrap rows-fieldset" :disabled="saving">
-          <table class="table review" data-test="rows">
-            <thead>
-              <tr>
-                <th scope="col">{{ m.columns.term }}</th>
-                <th scope="col">{{ m.columns.courseCode }}</th>
-                <th scope="col">{{ m.columns.courseName }}</th>
-                <th scope="col">{{ m.columns.credits }}</th>
-                <th scope="col">{{ m.columns.result }}</th>
-                <th scope="col">{{ m.columns.grade }}</th>
-                <th scope="col"><span class="sr-only">{{ m.columns.remove }}</span></th>
-              </tr>
-            </thead>
-            <tbody v-for="group in termGroups" :key="group.key" class="term-block" data-test="term-block">
-              <tr class="term-head">
-                <th scope="rowgroup" colspan="6">{{ group.name }}</th>
-                <td><span v-if="shownAverage(group.key)" class="term-average" data-test="term-average">{{ m.termAverage }}<b>{{ shownAverage(group.key) }}</b></span></td>
-              </tr>
-              <template v-for="{ row, problems: rowProblems, index, position: i } in group.entries" :key="row.key">
-                <tr :class="{ err: rowProblems.length, editing: isEditing(row, rowProblems), tied: isTied(row) }" :data-test="`row-${i}`" @focusin="rowProblems.length && editing.add(row.key); pointAt(row)" @focusout="pointAt(null)" @pointerenter="pointAt(row)" @pointerleave="pointAt(null)">
-                  <td class="line">
-                    <TranscriptLine
-                      :id="`line-${row.key}`"
-                      :data-test="`edit-${i}`"
-                      :code="row.courseCode"
-                      :name="row.courseName"
-                      :credits="row.credits"
-                      :colour="colours.get(normalizeCode(row.courseCode)) ?? null"
-                      :outside="notInCurriculum(row, rowProblems)"
-                      :other="otherAttempt(row)"
-                      :failed="isFailed(row)"
-                      :word="shownResult(row)"
-                      :grade="shownGrade(row)"
-                      @click="edit(row)"
+          </template>
+          <fieldset v-else class="table-wrap rows-fieldset" :disabled="saving">
+            <table class="table review" data-test="rows">
+              <thead>
+                <tr>
+                  <th scope="col">{{ m.columns.courseCode }}</th>
+                  <th scope="col">{{ m.columns.courseName }}</th>
+                  <th scope="col">{{ m.columns.credits }}</th>
+                  <th scope="col">{{ m.columns.result }}</th>
+                  <th scope="col">{{ m.gradeHead }}</th>
+                  <th scope="col">{{ m.columns.term }}</th>
+                  <th scope="col"><span class="sr-only">{{ m.columns.remove }}</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr
+                  v-for="({ row, problems: rowProblems, index }, i) in shownRows"
+                  :key="row.key"
+                  :class="{ tied: isTied(row), changed: changes?.changedFrom.has(row.key), err: rowProblems.length }"
+                  :data-test="`row-${i}`"
+                  @focusin="pointAt(row)"
+                  @focusout="pointAt(null)"
+                  @pointerenter="pointAt(row)"
+                  @pointerleave="pointAt(null)"
+                >
+                  <td class="code-cell">
+                    <input
+                      :id="`code-${row.key}`"
+                      v-model="row.courseCode"
+                      class="input sm quiet code-input"
+                      autocomplete="off"
+                      spellcheck="false"
+                      :placeholder="m.columns.courseCode"
+                      :aria-label="m.fieldLabel(m.columns.courseCode, label(row, i))"
+                      :aria-invalid="rowProblems.includes('courseCode') || undefined"
+                      :aria-describedby="describedBy(row, rowProblems, 'courseCode')"
+                      @input="syncAutoFill(row)"
+                      @blur="onCodeBlur(row)"
                     />
                   </td>
-                  <td class="term" :data-label="m.columns.term">
+                  <td class="name-cell">
+                    <input
+                      v-model="row.courseName"
+                      class="input sm quiet"
+                      :title="row.courseName || undefined"
+                      :placeholder="m.columns.courseName"
+                      :aria-label="m.fieldLabel(m.columns.courseName, label(row, i))"
+                      :aria-invalid="rowProblems.includes('courseName') || undefined"
+                      :aria-describedby="describedBy(row, rowProblems, 'courseName')"
+                    />
+                    <TranscriptLine
+                      :problems-id="`problems-${row.key}`"
+                      :position="i"
+                      :problems="rowProblems"
+                      :outside="notInCurriculum(row, rowProblems)"
+                      :in-progress="row.result === 'in_progress'"
+                      :failed="isFailed(row)"
+                      :added="changes?.added.has(row.key) ?? false"
+                      :changed-from="changedFrom(row)"
+                      :other="otherAttempt(row)"
+                    />
+                  </td>
+                  <td class="credits-cell" :data-unit="m.creditUnit">
+                    <input
+                      v-model="row.credits"
+                      class="input sm quiet"
+                      inputmode="numeric"
+                      placeholder="0"
+                      :aria-label="m.fieldLabel(m.columns.credits, label(row, i))"
+                      :aria-invalid="rowProblems.includes('credits') || undefined"
+                      :aria-describedby="describedBy(row, rowProblems, 'credits')"
+                    />
+                  </td>
+                  <td class="result-cell">
                     <SelectMenu
+                      v-model="row.result"
+                      size="sm"
+                      :options="resultOptions"
+                      :placeholder="m.pickResult"
+                      :aria-label="m.fieldLabel(m.columns.result, label(row, i))"
+                      :aria-invalid="rowProblems.includes('result') || undefined"
+                      :aria-describedby="describedBy(row, rowProblems, 'result')"
+                    />
+                  </td>
+                  <td class="grade-cell">
+                    <input
+                      v-if="row.result === 'graded'"
+                      v-model="row.grade"
+                      class="input sm"
+                      inputmode="decimal"
+                      :aria-label="m.fieldLabel(m.columns.grade, label(row, i))"
+                      :aria-invalid="rowProblems.includes('grade') || undefined"
+                      :aria-describedby="describedBy(row, rowProblems, 'grade')"
+                    />
+                    <span v-else class="t3"><span aria-hidden="true">–</span><span class="sr-only">{{ m.noGrade }}</span></span>
+                  </td>
+                  <td class="term-cell" :title="averageOf(row)" :data-test="averageOf(row) && 'term-average'">
+                    <SelectMenu
+                      class="quiet-select"
                       size="sm"
                       :model-value="termKey(row)"
                       :options="termOptions"
@@ -385,81 +419,36 @@ usePageTitle(() => m.value.title);
                       @update:model-value="setTerm(row, $event)"
                     />
                   </td>
-                  <td class="code-cell" :data-label="m.columns.courseCode">
-                    <input
-                      :id="`code-${row.key}`"
-                      v-model="row.courseCode"
-                      class="input sm mono code-input"
-                      autocomplete="off"
-                      spellcheck="false"
-                      :aria-label="m.fieldLabel(m.columns.courseCode, label(row, i))"
-                      :aria-invalid="rowProblems.includes('courseCode') || undefined"
-                      :aria-describedby="describedBy(row, rowProblems, 'courseCode')"
-                      @input="syncAutoFill(row)"
-                      @blur="onCodeBlur(row)"
-                    />
-                  </td>
-                  <td class="name-cell" :data-label="m.columns.courseName">
-                    <input
-                      v-model="row.courseName"
-                      class="input sm"
-                      :aria-label="m.fieldLabel(m.columns.courseName, label(row, i))"
-                      :aria-invalid="rowProblems.includes('courseName') || undefined"
-                      :aria-describedby="describedBy(row, rowProblems, 'courseName')"
-                    />
-                    <span v-if="notInCurriculum(row, rowProblems)" class="chip outside-chip" data-test="not-in-curriculum">
-                      {{ m.notInCurriculum }}
-                    </span>
-                  </td>
-                  <td :data-label="m.columns.credits">
-                    <input
-                      v-model="row.credits"
-                      class="input sm num-input"
-                      inputmode="numeric"
-                      :aria-label="m.fieldLabel(m.columns.credits, label(row, i))"
-                      :aria-invalid="rowProblems.includes('credits') || undefined"
-                      :aria-describedby="describedBy(row, rowProblems, 'credits')"
-                    />
-                  </td>
-                  <td :data-label="m.columns.result">
-                    <SelectMenu
-                      size="sm"
-                      v-model="row.result"
-                      :options="resultOptions"
-                      :placeholder="m.pickResult"
-                      :aria-label="m.fieldLabel(m.columns.result, label(row, i))"
-                      :aria-invalid="rowProblems.includes('result') || undefined"
-                      :aria-describedby="describedBy(row, rowProblems, 'result')"
-                    />
-                  </td>
-                  <td :data-label="m.columns.grade">
-                    <input
-                      v-if="row.result === 'graded'"
-                      v-model="row.grade"
-                      class="input sm num-input"
-                      inputmode="decimal"
-                      :aria-label="m.fieldLabel(m.columns.grade, label(row, i))"
-                      :aria-invalid="rowProblems.includes('grade') || undefined"
-                      :aria-describedby="describedBy(row, rowProblems, 'grade')"
-                    />
-                    <span v-else class="t3">{{ m.noGrade }}</span>
-                  </td>
-                  <td class="r">
+                  <td class="remove-cell">
                     <button :id="`remove-${row.key}`" class="btn sm ghost icon-only" type="button" :aria-label="m.removeRow(label(row, i))" :title="m.removeRow(label(row, i))" @click="removeRow(index, i, $event)">
-                      <Icon name="trash" size="sm" />
+                      <Icon name="x" size="sm" />
                     </button>
                   </td>
                 </tr>
-                <tr v-if="rowProblems.length" class="problems">
-                  <td :id="`problems-${row.key}`" colspan="7" :data-test="`problems-${i}`">
-                    {{ m.needsFix }} {{ rowProblems.map((p) => m.problems[p]).join(', ') }}
-                  </td>
-                </tr>
-              </template>
-            </tbody>
-          </table>
-        </fieldset>
-      </section>
+              </tbody>
+            </table>
+          </fieldset>
+          <p v-if="full" class="small t2">{{ m.full }}</p>
+          <div class="tools">
+            <button id="add-row" ref="addRowButton" :class="rows.length ? 'link' : 'btn'" type="button" :disabled="full || saving" @click="addRow">{{ m.addRow }}</button>
+            <button v-if="rows.length" class="link" type="button" data-test="open-paste" :disabled="saving" @click="openPaste">{{ m.openPaste }}</button>
+            <RouterLink v-else-if="!dirty" class="btn ghost" :to="{ name: 'dashboard' }">{{ m.cancel }}</RouterLink>
+          </div>
+          <div v-if="rows.length || dirty" ref="strip" :class="['status-strip', { dirty }]">
+            <p :class="['counts', { incomplete: toFix }]" role="status" data-test="summary">
+              <b><CountUp :value="rows.length" />{{ ` ${m.courses(rows.length)}` }}<span :class="{ 'sr-only': !dirty }"> · <template v-if="toFix"><CountUp :value="toFix" />{{ ` ${m.toFix}` }}</template><template v-else>{{ dirty ? m.ready : m.unchanged }}</template></span></b>
+            </p>
+            <div v-if="dirty" class="head-actions">
+              <button class="btn ghost" type="button" data-test="cancel-edits" :aria-label="m.cancelChanges" :disabled="saving" @click="cancelEdits">{{ m.cancel }}</button>
+              <button ref="saveButton" class="btn primary save" type="button" :disabled="toFix > 0" :aria-disabled="saving || justRefused || undefined" :aria-describedby="diff ? 'save-replaces' : undefined" @click="save">
+                {{ m.save }}<Icon v-if="saving" name="refresh" size="sm" class="spin" />
+              </button>
+              <span v-if="diff" id="save-replaces" class="sr-only" data-test="replaces">{{ m.replaceText }}</span>
+            </div>
+            <StatusRegion class="sr-only" data-test="saving">{{ saving ? m.saving : '' }}</StatusRegion>
+            <p v-if="saveError" class="callout bad" role="alert" data-test="save-error"><Icon name="alert" /><span>{{ m[saveError] }}</span></p>
+          </div>
+        </section>
       <PasteTranscriptDialog
         :open="pasteOpen"
         :current-count="rows.length"
@@ -481,80 +470,80 @@ usePageTitle(() => m.value.title);
 
 <style scoped>
 .transcript-page { max-width: 1160px; }
-.rows-fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
-.review-card { container-type: inline-size; --review-columns: 104px minmax(0, 1fr) 56px 150px 116px 36px; }
-.status-strip { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: 'state actions tools'; gap: 0 8px; min-height: 84px; padding-block: 12px; border-radius: var(--r) var(--r) 0 0; background: var(--surface); }
-.status-strip.dirty { position: sticky; top: calc(var(--topbar-height, 0px) + 8px); z-index: 20; box-shadow: var(--shadow-raised); }
-.state { grid-area: state; display: grid; gap: 4px; min-width: 0; font-variant-numeric: tabular-nums; }
-.counts { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; font-size: var(--fs-md); }
+.transcript-page.bringing { max-width: 720px; }
+.bringing .page-head { display: grid; justify-items: start; gap: 8px; }
+.diff { display: flex; flex-wrap: wrap; gap: 6px; font-variant-numeric: tabular-nums; }
+.review-card { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; --review-columns: 104px minmax(0, 1fr) 62px 142px 78px 158px 36px; }
+.upload-drop {
+  display: grid; place-content: center; justify-items: center; gap: 10px; width: 100%; min-height: 260px; padding: 24px; border: 2px dashed var(--edge-strong); border-radius: var(--r-lg);
+  background: var(--surface-2); color: var(--ink); line-height: 1.25; cursor: pointer; transition: border-color var(--dur-small) var(--ease-out), background-color var(--dur-small) var(--ease-out);
+}
+.upload-drop > .icon { width: 34px; height: 34px; color: var(--acc); }
+.upload-title { font-size: var(--fs-xl); font-weight: 600; }
+.upload-note { font-size: var(--fs-md); color: var(--ink-2); }
+.upload-drop:focus-visible { border-radius: var(--r-lg); }
+.review-card > .callout { padding: 12px 14px; border-color: transparent; font-size: var(--fs-md); }
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
+.tools > .link { min-height: 28px; font-size: var(--fs-md); }
+.tools > .link:disabled { opacity: 0.5; cursor: not-allowed; }
+.rows-fieldset { margin: 0; padding: 0; min-width: 0; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); }
+.review { display: block; }
+.review :is(thead, tbody) { display: block; }
+.review thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.review :is(th, td) { min-width: 0; padding: 0; border: 0; }
+.review tbody tr {
+  display: grid; grid-template-columns: 92px 58px minmax(0, 1fr) 72px 32px; gap: 6px 8px; align-items: center; padding: 10px 14px;
+  grid-template-areas: 'name name name name remove' 'code credits term term term' 'result result result grade grade';
+}
+.review tbody tr + tr { border-top: 1px solid var(--line); }
+.review tbody tr:first-child { border-radius: var(--r) var(--r) 0 0; }
+.review tbody tr:last-child { border-radius: 0 0 var(--r) var(--r); }
+.review tbody tr:only-child { border-radius: var(--r); }
+.review tr.tied { background: color-mix(in oklab, var(--info) 7%, transparent); }
+.review tr.changed { background: color-mix(in oklab, var(--warn) 8%, var(--surface)); }
+.review tr.err { background: color-mix(in oklab, var(--bad) 9%, var(--surface)); }
+.code-cell { grid-area: code; }
+.name-cell { grid-area: name; }
+.credits-cell { grid-area: credits; display: flex; align-items: center; color: var(--ink-2); font-size: var(--fs-sm); }
+.credits-cell::after { content: attr(data-unit); }
+.credits-cell .input { width: 36px; }
+.result-cell { grid-area: result; }
+.grade-cell { grid-area: grade; }
+.term-cell { grid-area: term; }
+.remove-cell { grid-area: remove; align-self: start; }
+.review .input { min-width: 0; font-variant-numeric: tabular-nums; text-overflow: ellipsis; scroll-margin-block: 96px; }
+.review .code-input { font-weight: 600; }
+.review .code-input:not(:placeholder-shown) { text-transform: uppercase; }
+.quiet { width: calc(100% + 9px); margin-left: -9px; }
+.quiet:not(:focus, [aria-invalid='true']) { border-color: transparent; background: transparent; }
+.quiet-select { margin-left: -9px; }
+.quiet-select :deep(.ui-select-trigger) { font-size: var(--fs-sm); color: var(--ink-2); }
+.quiet-select:not(.open) :deep(.ui-select-trigger:not(:hover, :focus, [aria-invalid='true'])) { border-color: transparent; background: transparent; }
+.status-strip { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 10px; min-height: 72px; padding: 12px 16px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); }
+.status-strip.dirty { position: sticky; bottom: calc(var(--tabbar-reserve, 0px) + 8px); z-index: 20; box-shadow: var(--shadow-raised); }
+.counts { flex: 1 1 0; min-width: 0; font-size: var(--fs-md); color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .counts b { font-weight: 600; }
-.diff { display: inline-flex; flex-wrap: wrap; gap: 6px; }
-.diff .chip { min-height: 22px; padding: 0 8px; border-width: 0; }
-.status-strip > .callout { grid-column: 1 / -1; margin: 12px 0 0; }
-.tools, .head-actions { display: flex; gap: 8px; }
-.tools { grid-area: tools; }
-.head-actions { grid-area: actions; }
+.counts.incomplete { color: color-mix(in oklab, var(--bad) 85%, var(--ink)); }
+.head-actions { display: flex; gap: 8px; }
 .save { position: relative; }
 .save .spin { position: absolute; right: 2px; }
-.full { padding: 0 var(--inset) 8px; }
-.upload { display: grid; gap: 16px; max-width: 720px; margin-inline: auto; padding: 12px var(--inset) 32px; }
-.upload-title { color: var(--ink-2); text-align: center; }
-.upload-drop {
-  display: grid; place-content: center; justify-items: center; gap: 12px; width: 100%; min-height: 240px; padding: 24px; border: 2px dashed var(--edge-strong); border-radius: var(--r-lg);
-  background: var(--surface-2); color: var(--ink); font-size: var(--fs-xl); font-weight: 600; line-height: 1.25; cursor: pointer; transition: border-color var(--dur-small) var(--ease-out), background-color var(--dur-small) var(--ease-out);
-}
-.upload-drop > .icon { width: 34px; height: 34px; color: var(--info); }
-.upload-drop:focus-visible { border-radius: var(--r-lg); }
-.upload > .callout { padding: 12px 14px; border-color: transparent; border-radius: var(--r-sm); font-size: var(--fs-md); }
-.review { display: grid; }
-.review thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.term-block { display: block; }
-.review tr { display: block; border-top: 1px solid var(--line); }
-.term-block:last-child > tr:last-child { border-radius: 0 0 var(--r) var(--r); }
-.review .term-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; padding: 4px 16px; background: var(--surface-2); }
-.term-head :is(th, td) { padding: 0; border: 0; background: none; color: var(--ink); font-size: var(--fs-md); font-weight: 600; letter-spacing: 0; text-transform: none; }
-.term-average { display: flex; align-items: baseline; gap: 8px; font-size: var(--fs-sm); font-weight: 400; color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.term-average b { font-size: var(--fs-lg); font-weight: 600; color: var(--ink); }
-.review tr:not(.editing, .problems, .term-head) > td:not(.line), .review tr.editing > .line { display: none; }
-.review tr:not(.editing) > .line { display: block; flex: 1; min-width: 0; padding: 0; border: 0; border-radius: inherit; }
-.review tr.tied:not(.editing) { background: color-mix(in oklab, var(--info) 7%, transparent); }
-.review tr.editing { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 16px; background: color-mix(in oklab, var(--info) 5%, var(--surface)); }
-.review tr.editing td, .review tr.problems td { padding: 0; border: 0; min-width: 0; }
-.review tr.editing > td:not(.line) { display: grid; gap: 4px; align-content: start; }
-.review td[data-label]::before { content: attr(data-label); font-size: var(--fs-sm); font-weight: 600; color: var(--ink-2); white-space: nowrap; }
-.review .term, .review .name-cell { grid-column: 1 / -1; }
-.review .input { width: 100%; min-width: 0; }
-.review .code-input { text-transform: uppercase; }
-.review .num-input { text-align: right; font-variant-numeric: tabular-nums; }
-.outside-chip { justify-self: start; white-space: normal; }
-.review tr.editing td.r { grid-column: 1 / -1; justify-self: end; }
-.review tr.err, .review tr.problems { background: color-mix(in oklab, var(--bad) 9%, var(--surface)); }
-.review tr.problems { border-top: 0; padding: 0 16px 12px; }
-.review tr.problems td { display: block; font-size: var(--fs-sm); font-weight: 600; color: color-mix(in oklab, var(--bad) 85%, var(--ink)); }
+.status-strip > .callout { flex-basis: 100%; margin-top: 12px; }
 @container (min-width: 821px) {
   .review thead { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
-  .review thead tr { display: grid; grid-template-columns: var(--review-columns); gap: 12px; padding: 10px 16px; }
-  .review thead th { padding: 0; border: 0; }
-  .review thead th:first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .review thead th:nth-child(4) { text-align: right; }
-  .review tr:not(.editing, .problems, .term-head) { display: flex; align-items: center; }
-  .review thead tr:not(.editing, .problems, .term-head) { display: grid; }
-  .review tr:not(.editing, .problems, .term-head) > td.r { display: block; padding: 0 16px 0 0; border: 0; }
-  .review td.r > .btn { width: 36px; }
-  .review tr.editing { grid-template-columns: var(--review-columns); gap: 12px; padding: 12px 16px; }
-  .review .name-cell, .review tr.editing td.r { grid-column: auto; }
-  .review tr.editing > td.term { grid-template-columns: auto 200px; gap: 12px; align-items: center; justify-content: start; }
-  .review td[data-label]:not(.term)::before { display: none; }
-  .review td > .t3 { align-self: center; min-height: var(--control-row); line-height: var(--control-row); }
+  .review tr, .review tbody tr { display: grid; grid-template-columns: var(--review-columns); grid-template-areas: none; gap: 10px; align-items: center; padding: 8px 14px; }
+  .review thead tr { border-bottom: 1px solid var(--line); }
+  .review tbody tr:first-child:not(:only-child) { border-radius: 0; }
+  .review tbody tr:only-child { border-radius: 0 0 var(--r) var(--r); }
+  .review tbody td { grid-area: auto; align-self: center; }
+  .credits-cell::after { content: none; }
+  .credits-cell .input { width: calc(100% + 9px); }
 }
-@media (hover: hover) { .upload-drop:hover { border-color: var(--info); background: color-mix(in oklab, var(--info) 7%, var(--surface)); } }
+@media (hover: hover) {
+  .upload-drop:hover { border-color: var(--acc); background: color-mix(in oklab, var(--acc) 7%, var(--surface)); }
+  .quiet:hover:not(:focus, :disabled, [aria-invalid='true']) { border-color: var(--edge-strong); background: var(--surface); }
+  .quiet-select:not(.open) :deep(.ui-select-trigger:not(:hover, :focus) > .icon) { opacity: 0; }
+}
 @media (max-width: 680px) {
-  .status-strip { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'state state' 'tools tools'; grid-template-rows: minmax(76px, auto) minmax(44px, auto); align-items: center; gap: 8px; }
-  .status-strip.dirty { grid-template-areas: 'state tools' 'actions actions'; }
-  .status-strip:not(.dirty) .tools > .btn, .head-actions > .btn { flex: 1; }
-  .status-strip.dirty .tools > .btn > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .diff { gap: 4px; }
-  .diff .chip { min-height: 20px; padding: 0 6px; }
-  .upload-drop { min-height: 200px; }
+  .upload-drop { min-height: 220px; }
 }
 </style>

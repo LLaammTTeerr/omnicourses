@@ -47,39 +47,32 @@ describe('TranscriptView in a real browser: where focus goes when the pressed co
     return wrapper;
   }
 
-  async function openRow(w: VueWrapper, i: number): Promise<void> {
-    const field = () => w.get(`[data-test="row-${i}"] .code-input`).element as HTMLElement;
-    if (field().offsetHeight === 0) (w.get(`[data-test="edit-${i}"]`).element as HTMLElement).click();
-    await expect.poll(() => field().offsetHeight).toBeGreaterThan(0);
-  }
-
   async function cancelChanges(w: VueWrapper): Promise<void> {
     await expect.poll(() => w.find('[data-test="cancel-edits"]').exists(), rendered).toBe(true);
     await pressEnterOn(w.get('[data-test="cancel-edits"]').element);
     await expect.poll(() => w.find('[data-test="cancel-edits"]').exists(), rendered).toBe(false);
   }
 
-  it.each([PHONE, DESKTOP])('shows one line for each course at %i px, and the whole form only for the course the student opens', async (width) => {
+  it.each([PHONE, DESKTOP])('shows every field of every course at %i px, without a sideways scroll', async (width) => {
     await page.viewport(width, HEIGHT);
     const w = await render(FULL_TRANSCRIPT.slice(0, SHORT_TRANSCRIPT_ROWS));
-    const codeShown = (i: number) => w.get(`[data-test="row-${i}"] .code-input`).element.getBoundingClientRect().height > 0;
-    const line = w.get('[data-test="edit-0"]').element as HTMLElement;
-    expect([codeShown(0), codeShown(1), line.offsetHeight > 0]).toEqual([false, false, true]);
-    await pressEnterOn(line);
-    await expect.poll(() => codeShown(0)).toBe(true);
-    expect(document.activeElement).toBe(w.get('[data-test="row-0"] .code-input').element);
-    expect(codeShown(1)).toBe(false);
+    const fields = w.findAll('[data-test="rows"] tbody :is(input, [role="combobox"], button.icon-only)').map(({ element }) => element.getBoundingClientRect());
+    expect(fields.length).toBeGreaterThan(SHORT_TRANSCRIPT_ROWS);
+    for (const { height, left, right } of fields) {
+      expect(height).toBeGreaterThan(0);
+      expect(left).toBeGreaterThanOrEqual(0);
+      expect(right).toBeLessThanOrEqual(width);
+    }
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
   });
 
-  it('keeps every column of the table on the screen on a desktop', async () => {
+  it('keeps every column of the table on the screen on a desktop, under its own heading', async () => {
     const w = await render(FULL_TRANSCRIPT.slice(0, SHORT_TRANSCRIPT_ROWS));
     const frame = w.get('.table-wrap').element;
     expect(frame.scrollWidth).toBeLessThanOrEqual(frame.clientWidth);
-    await openRow(w, 0);
-    expect(frame.scrollWidth).toBeLessThanOrEqual(frame.clientWidth);
-    const lefts = (selector: string) => new Set(w.findAll(selector).map(({ element }) => element.getBoundingClientRect().left));
-    expect(lefts('tr:not(.editing) .line-code').size).toBe(1);
+    const lefts = (selector: string) => w.findAll(selector).map(({ element }) => Math.round(element.getBoundingClientRect().left));
+    const heads = lefts('thead th');
+    for (let i = 0; i < SHORT_TRANSCRIPT_ROWS; i++) expect(lefts(`[data-test="row-${i}"] > td`)).toEqual(heads);
   });
 
   describe.each([PHONE, DESKTOP])('at %i px', (width) => {
@@ -95,22 +88,18 @@ describe('TranscriptView in a real browser: where focus goes when the pressed co
     it('ends every score and every credit figure on one line, and moves nothing under the pointer', async () => {
       await page.viewport(width, HEIGHT);
       const w = await render(RECORD);
-      const edges = (selector: string, edge: 'left' | 'right') => new Set(w.findAll(selector).map(({ element }) => Math.round(element.getBoundingClientRect()[edge])));
-      expect(edges('.line-result', 'right').size).toBe(1);
-      if (width === DESKTOP) {
-        expect(edges('.line-credits', 'right').size).toBe(1);
-        expect(new Set(w.findAll('.record').map(({ element }) => (element as HTMLElement).offsetHeight)).size).toBe(1);
-      }
-      await expectStillUnderThePointer(w.get('.review-card').element, w.findAll('.record').map(({ element }) => element));
+      const edges = (selector: string) => new Set(w.findAll(selector).map(({ element }) => Math.round(element.getBoundingClientRect().right)));
+      expect(edges('.grade-cell').size).toBe(1);
+      expect(edges('.credits-cell').size).toBe(1);
+      await expectStillUnderThePointer(w.get('.review-card').element, w.findAll('tbody tr').map(({ element }) => element));
       expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
     });
 
-    it('keeps the bar above the courses one height when there is something to save', async () => {
+    it('keeps the bar below the courses one height when there is something to save', async () => {
       await page.viewport(width, HEIGHT);
       const w = await render(RECORD);
       const height = () => (w.get('.status-strip').element as HTMLElement).offsetHeight;
       const clean = height();
-      await openRow(w, 0);
       await userEvent.fill(w.get('[data-test="row-0"] .code-input').element, 'ZZ999');
       await expect.poll(() => w.find('.status-strip.dirty').exists()).toBe(true);
       expect(height()).toBe(clean);
@@ -119,7 +108,6 @@ describe('TranscriptView in a real browser: where focus goes when the pressed co
 
   it('keeps the save bar on the screen while the student edits a row far down', async () => {
     const w = await render(FULL_TRANSCRIPT.slice(0, LONG_TRANSCRIPT_ROWS));
-    await openRow(w, REMOVED_ROW);
     await userEvent.fill(w.get(`[data-test="row-${REMOVED_ROW}"] .code-input`).element, 'ZZ999');
     await expect.poll(() => w.find('.status-strip.dirty').exists()).toBe(true);
     const { top, bottom } = w.get('.status-strip').element.getBoundingClientRect();
@@ -132,21 +120,18 @@ describe('TranscriptView in a real browser: where focus goes when the pressed co
     const w = await render(FULL_TRANSCRIPT.slice(0, LONG_TRANSCRIPT_ROWS));
     const removeButton = () => w.get(`[data-test="row-${REMOVED_ROW}"] button.icon-only`).element as HTMLElement;
     await expect.poll(() => w.find(`[data-test="row-${LONG_TRANSCRIPT_ROWS - 1}"]`).exists(), rendered).toBe(true);
-    await openRow(w, REMOVED_ROW);
-    const line = () => w.get(`[data-test="edit-${REMOVED_ROW}"]`).element;
     removeButton().scrollIntoView({ block: 'center' });
     const scrolledTo = window.scrollY;
     const heightOfButton = removeButton().offsetHeight;
     expect(scrolledTo).toBeGreaterThan(window.innerHeight);
     await pressEnterOn(removeButton());
     await expect.poll(() => w.findAll('[data-test^="row-"]').length, rendered).toBe(LONG_TRANSCRIPT_ROWS - 1);
-    await expect.poll(() => document.activeElement === line(), rendered).toBe(true);
+    await expect.poll(() => document.activeElement === removeButton(), rendered).toBe(true);
     expect(Math.abs(window.scrollY - scrolledTo)).toBeLessThan(heightOfButton);
   });
 
   it('removes one row while Enter is held down, although focus is then on the next row', async () => {
     const w = await render(FULL_TRANSCRIPT.slice(0, SHORT_TRANSCRIPT_ROWS));
-    await openRow(w, 0);
     await holdEnterOn(w.get('[data-test="row-0"] button.icon-only').element);
     await expect.poll(() => w.findAll('[data-test^="row-"]').length).toBe(SHORT_TRANSCRIPT_ROWS - 1);
   });
@@ -160,7 +145,6 @@ describe('TranscriptView in a real browser: where focus goes when the pressed co
         return Response.json({ statusCode: 409, code: 'transcript_changed', message: 'The transcript changed' }, { status: 409 });
       },
     });
-    await openRow(w, 0);
     await userEvent.fill(w.get('[data-test="row-0"] .code-input').element, 'ZZ999');
     await holdEnterOn(w.get('.head-actions .btn.primary').element);
     await expect.poll(() => w.find('[data-test="save-error"]').exists()).toBe(true);
@@ -171,7 +155,6 @@ describe('TranscriptView in a real browser: where focus goes when the pressed co
     const w = await render([savedRow(0)], {
       'PUT /users/me/transcript': status(409, { statusCode: 409, code: 'transcript_changed', message: 'The transcript changed' }),
     });
-    await openRow(w, 0);
     await userEvent.fill(w.get('[data-test="row-0"] .code-input').element, 'ZZ999');
     const save = page.getByRole('button', { name: 'Lưu bảng điểm' });
     await pressEnterOn(save.element());
@@ -204,7 +187,6 @@ describe('TranscriptView in a real browser: where focus goes when the pressed co
         return new Promise<Response>((resolve) => (respond = resolve));
       },
     });
-    await openRow(w, 0);
     await userEvent.fill(w.get('[data-test="row-0"] .code-input').element, edited.courseCode);
     const trigger = page.getByRole('button', { name: 'Lưu bảng điểm' }).element();
     await pressEnterOn(trigger);
@@ -227,7 +209,6 @@ describe('TranscriptView in a real browser: where focus goes when the pressed co
 
   it('moves focus from "Cancel changes" to the review heading when the restored transcript is full and "Add row" is off', async () => {
     const w = await render(FULL_TRANSCRIPT);
-    await openRow(w, 0);
     await userEvent.fill(w.get('[data-test="row-0"] .code-input').element, 'ZZ999');
     await cancelChanges(w);
     expect(w.get('#add-row').attributes('disabled')).toBeDefined();

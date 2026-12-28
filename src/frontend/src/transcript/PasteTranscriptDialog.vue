@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import CountUp from '../components/CountUp.vue';
 import ModalDialog from '../components/ModalDialog.vue';
 import { useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
-import { termKey } from '../terms.js';
 import { TRANSCRIPT_MESSAGES } from './messages.js';
 import { parseTranscriptPaste, type PastedRow } from './paste.js';
-import { groupedBy, MAX_ROWS } from './rows.js';
+import { MAX_ROWS } from './rows.js';
 
 const EMPTY_ROWS = 6;
 const READ_ROWS = 2;
@@ -27,7 +27,6 @@ watch(
 const hasInput = computed(() => raw.value.trim().length > 0);
 const parsed = computed(() => parseTranscriptPaste(raw.value));
 const clean = computed(() => parsed.value.rows.length > 0 && parsed.value.errors.length === 0);
-const terms = computed(() => [...groupedBy(parsed.value.rows, termKey)].map(([key, rows]) => ({ key, name: m.value.term(rows[0]!.year, rows[0]!.number), rows })));
 const overReplaceLimit = computed(() => parsed.value.rows.length > MAX_ROWS);
 const overAppendLimit = computed(() => props.currentCount + parsed.value.rows.length > MAX_ROWS);
 const canReplace = computed(() => clean.value && !overReplaceLimit.value);
@@ -62,7 +61,7 @@ const canAppend = computed(() => clean.value && !overAppendLimit.value);
 
     <div v-if="hasInput" class="preview-block">
       <div class="preview-summary" role="status" data-test="paste-summary">
-        <b v-if="parsed.rows.length > 0">{{ m.pasteParsedCount(parsed.rows.length) }}</b>
+        <b v-if="parsed.rows.length > 0">{{ `${m.pasteFound} ` }}<CountUp :value="parsed.rows.length" />{{ ` ${m.courses(parsed.rows.length)}` }}</b>
         <span v-if="parsed.errors.length > 0" class="chip bad">{{ m.pasteErrorCount(parsed.errors.length) }}</span>
       </div>
 
@@ -103,16 +102,19 @@ const canAppend = computed(() => clean.value && !overAppendLimit.value);
               <th scope="col" class="code-cell">{{ m.columns.courseCode }}</th>
               <th scope="col">{{ m.columns.courseName }}</th>
               <th scope="col" class="num num-cell">{{ m.columns.credits }}</th>
-              <th scope="col" class="num result-cell">{{ m.columns.result }}</th>
+              <th scope="col" class="result-cell">{{ m.columns.result }}</th>
+              <th scope="col" class="num grade-cell">{{ m.gradeHead }}</th>
+              <th scope="col" class="term-cell">{{ m.columns.term }}</th>
             </tr>
           </thead>
-          <tbody v-for="term in terms" :key="term.key">
-            <tr class="band"><th scope="rowgroup" colspan="4">{{ term.name }}</th></tr>
-            <tr v-for="(row, i) in term.rows" :key="i" data-test="paste-preview-row">
+          <tbody>
+            <tr v-for="(row, i) in parsed.rows" :key="i" data-test="paste-preview-row">
               <td class="code-cell">{{ row.courseCode }}</td>
               <td>{{ row.courseName }}</td>
               <td class="num">{{ row.credits }}</td>
-              <td class="num"><b v-if="row.result === 'graded'">{{ row.grade }}</b><template v-else>{{ m.results[row.result] }}</template></td>
+              <td class="result-cell">{{ m.results[row.result] }}</td>
+              <td class="num"><b v-if="row.result === 'graded'">{{ row.grade }}</b><span v-else class="t3"><span aria-hidden="true">–</span><span class="sr-only">{{ m.noGrade }}</span></span></td>
+              <td class="term-cell">{{ m.term(row.year, row.number) }}</td>
             </tr>
           </tbody>
         </table>
@@ -142,9 +144,12 @@ dialog.modal.paste-dialog { width: min(720px, calc(100vw - 24px)); }
 .error-content { min-width: 0; }
 .error-list { margin: 8px 0 0; padding-left: 16px; display: grid; gap: 4px; }
 .error-list code { word-break: break-all; }
-.preview-table-wrap { background: var(--surface); max-height: min(320px, 45dvh); overflow-y: auto; }
+.preview-table-wrap { background: var(--surface); border-radius: var(--r); max-height: min(320px, 45dvh); overflow: auto; }
+.error-box { border-color: transparent; }
 .preview-table-wrap thead th { position: sticky; top: 0; z-index: 1; background: var(--surface); }
-.preview-table-wrap .band :is(th, td) { background: var(--surface-2); }
-.result-cell { width: 104px; }
-@media (max-width: 620px) { .panel-table .num-cell { width: 40px; } .result-cell { width: 80px; } .panel-table .code-cell { width: 76px; } }
+.panel-table .num-cell { width: 58px; }
+.result-cell { width: 96px; }
+.grade-cell { width: 62px; }
+.term-cell { width: 144px; color: var(--ink-2); }
+@media (max-width: 620px) { .preview-table-wrap .panel-table { min-width: 600px; } }
 </style>

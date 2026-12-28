@@ -105,6 +105,12 @@ export interface TranscriptDiff {
   removed: number;
 }
 
+export interface RowChanges {
+  added: ReadonlySet<number>;
+  changedFrom: ReadonlyMap<number, DraftRow>;
+  removed: number;
+}
+
 export function canonicalRowSignature(row: DraftRow): string {
   const credits = parseCredits(row.credits);
   const grade = row.result === 'graded' ? parseGrade(row.grade) : null;
@@ -119,31 +125,39 @@ export function canonicalRowSignature(row: DraftRow): string {
   ]);
 }
 
-export function diffRows(baseline: readonly DraftRow[], current: readonly DraftRow[]): TranscriptDiff {
+export function rowChanges(baseline: readonly DraftRow[], current: readonly DraftRow[]): RowChanges {
   const signatures = new Map([...baseline, ...current].map((row) => [row, canonicalRowSignature(row)]));
   const saved = [...baseline];
   let drafts = [...current];
+  const changedFrom = new Map<number, DraftRow>();
 
-  function pairOff(matches: (saved: DraftRow, draft: DraftRow) => boolean): number {
-    const before = drafts.length;
+  function pairOff(matches: (saved: DraftRow, draft: DraftRow) => boolean, onPair?: (saved: DraftRow, draft: DraftRow) => void): void {
     drafts = drafts.filter((draft) => {
       const at = saved.findIndex((row) => matches(row, draft));
-      if (at >= 0) saved.splice(at, 1);
-      return at < 0;
+      if (at < 0) return true;
+      const [match] = saved.splice(at, 1);
+      onPair?.(match!, draft);
+      return false;
     });
-    return before - drafts.length;
   }
 
   const sameKey = (s: DraftRow, d: DraftRow) => s.key === d.key;
   const sameContent = (s: DraftRow, d: DraftRow) => signatures.get(s) === signatures.get(d);
   const sameCourse = (s: DraftRow, d: DraftRow) => normalizeCode(d.courseCode) !== '' && normalizeCode(s.courseCode) === normalizeCode(d.courseCode);
   const sameTerm = (s: DraftRow, d: DraftRow) => s.year === d.year && s.number === d.number;
+  const asChanged = (s: DraftRow, d: DraftRow) => void changedFrom.set(d.key, s);
 
   pairOff((s, d) => sameKey(s, d) && sameContent(s, d));
   pairOff(sameContent);
-  const changed = pairOff((s, d) => sameCourse(s, d) && sameTerm(s, d)) + pairOff(sameKey) + pairOff(sameCourse);
-  return { added: drafts.length, changed, removed: saved.length };
+  pairOff((s, d) => sameCourse(s, d) && sameTerm(s, d), asChanged);
+  pairOff(sameKey, asChanged);
+  pairOff(sameCourse, asChanged);
+  return { added: new Set(drafts.map((row) => row.key)), changedFrom, removed: saved.length };
 }
+
+export const countChanges = ({ added, changedFrom, removed }: RowChanges): TranscriptDiff => ({ added: added.size, changed: changedFrom.size, removed });
+
+export const diffRows = (baseline: readonly DraftRow[], current: readonly DraftRow[]): TranscriptDiff => countChanges(rowChanges(baseline, current));
 
 export function groupedBy<K, T>(items: readonly T[], keyOf: (item: T) => K): Map<K, T[]> {
   const groups = new Map<K, T[]>();
