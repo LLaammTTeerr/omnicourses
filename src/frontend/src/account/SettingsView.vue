@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { focusDialogOpener, runThenFocus } from '../focus.js';
 import { RouterLink, useRouter } from 'vue-router';
 import { codePoints, failureKind, statusOf } from '../api.js';
@@ -90,19 +90,36 @@ function openDeletionDialog(button: HTMLButtonElement): void {
   deleting.value = true;
 }
 
-const studentId = ref(auth.user?.studentId ?? '');
-const className = ref(auth.user?.className ?? '');
+const studentId = ref('');
+const className = ref('');
+function fillProfile(): void {
+  studentId.value = auth.user?.studentId ?? '';
+  className.value = auth.user?.className ?? '';
+}
+fillProfile();
+const stopFillingProfile = watch(
+  () => auth.unconfirmed,
+  (unconfirmed) => {
+    if (unconfirmed) return;
+    fillProfile();
+    stopFillingProfile();
+  },
+);
 const profileChecked = ref(false);
 const profileSaving = ref(false);
 const profileFailed = ref(false);
 const studentIdInvalid = computed(() => profileChecked.value && studentId.value.trim() !== '' && !STUDENT_ID_PATTERN.test(studentId.value.trim()));
 const classNameTooLong = computed(() => profileChecked.value && codePoints(className.value.trim()) > CLASS_NAME_MAX_LENGTH);
 async function saveProfile(): Promise<void> {
-  profileChecked.value = true;
+  profileChecked.value = !auth.unconfirmed;
   if (profileSaving.value || studentIdInvalid.value || classNameTooLong.value) return;
   profileSaving.value = true;
   profileFailed.value = false;
   try {
+    if (auth.unconfirmed) {
+      profileFailed.value = (await auth.renew()) !== null;
+      return;
+    }
     const saved = await updateProfile({ studentId: studentId.value.trim() || null, className: className.value.trim() || null });
     auth.setUser(saved);
     studentId.value = saved.studentId ?? '';
@@ -190,6 +207,7 @@ usePageTitle(() => m.value.title);
               <input
                 id="student-id"
                 v-model="studentId"
+                :readonly="auth.unconfirmed"
                 class="input mono"
                 type="text"
                 inputmode="numeric"
@@ -207,6 +225,7 @@ usePageTitle(() => m.value.title);
               <input
                 id="class-name"
                 v-model="className"
+                :readonly="auth.unconfirmed"
                 class="input"
                 type="text"
                 autocomplete="off"

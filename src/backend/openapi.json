@@ -6697,13 +6697,22 @@
           "accountRestored": {
             "type": "boolean",
             "description": "True when this sign-in cancelled a pending account deletion; tell the student."
+          },
+          "onboarding": {
+            "description": "The answers GET /users/me/onboarding returns, sent here so a page that only asks whether onboarding is finished needs no second request.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OnboardingDto"
+              }
+            ]
           }
         },
         "required": [
           "token",
           "expiresAt",
           "user",
-          "accountRestored"
+          "accountRestored",
+          "onboarding"
         ]
       },
       "CalendarProgramDto": {
