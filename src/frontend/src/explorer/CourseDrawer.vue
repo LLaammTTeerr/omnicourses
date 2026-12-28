@@ -230,7 +230,7 @@ function follow(code: string): void {
 .hours-bar i:nth-child(4), .hours-key span:nth-child(4) i { background: var(--ink-3); }
 .hours-key { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: var(--fs-sm); line-height: 20px; color: var(--ink-2); }
 .hours-key span { display: inline-flex; align-items: baseline; gap: 6px; }
-.hours-key i { flex: none; width: 9px; height: 9px; width: 1cap; height: 1cap; border-radius: 2px; }
+.hours-key i { flex: none; width: 9px; height: 9px; width: 1cap; height: 1cap; border-radius: var(--r-pill); }
 .hours-key b { font-weight: 600; color: var(--ink); }
 
 .memberships { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }

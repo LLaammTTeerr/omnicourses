@@ -6,18 +6,18 @@ export const BOARD_GUIDE_ID = 'accounts-and-portals';
 export const BOARD_ICON: IconName = 'globe';
 
 export const GUIDE_GROUP_ICONS: Record<GuideGroup, IconName> = {
-  'accounts-and-portals': 'key',
-  registration: 'edit',
+  'accounts-and-portals': 'shield',
+  registration: 'columns',
   'timetable-and-exams': 'calendar',
   'tuition-and-fees': 'money',
   'records-and-certificates': 'file',
-  scholarships: 'flag',
+  scholarships: 'cap',
   'internship-and-thesis': 'book',
-  graduation: 'cap',
+  graduation: 'flag',
 };
 
-export const GUIDE_GROUP_COLOURS: Record<GuideGroup, GroupId> = {
-  'accounts-and-portals': 'thesis',
+export const GUIDE_GROUP_COLOURS: Record<GuideGroup, GroupId | null> = {
+  'accounts-and-portals': null,
   registration: 'core',
   'timetable-and-exams': 'phys',
   'tuition-and-fees': 'eng',

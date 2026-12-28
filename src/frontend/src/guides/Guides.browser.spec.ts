@@ -6,7 +6,7 @@ import { createOmniCourseApp } from '../app.js';
 import { LANG_STORAGE_KEY } from '../locale.js';
 import { nameOf, onTopAtItsCentre, rendered, shiftTabBackThrough, TEXT_FIELD_CARET_INSET, topReserve, withMinimumFontSize } from '../testing/focus-in-view.js';
 import { createAppRouter } from '../router.js';
-import type { Guide, GuideListItem } from './api.js';
+import { GUIDE_GROUPS, type Guide, type GuideListItem } from './api.js';
 import { guideText, listText } from './testing/guide-fixtures.js';
 import { browserForcesColours, drawsRing, forceColours, outlineOf } from '../testing/forced-colours.js';
 
@@ -176,6 +176,29 @@ describe('guide pages in a real browser', () => {
     window.scrollTo(0, document.documentElement.scrollHeight / 3);
     await rendered();
     if (width === DESKTOP_WIDTH) expect(onTopAtItsCentre(portal as HTMLElement)).toBe(true);
+  });
+
+  it('fades the task row only on a side that has more to scroll', async () => {
+    await page.viewport(NARROWEST_SUPPORTED_WIDTH, VIEWPORT_HEIGHT);
+    const guides = GUIDE_GROUPS.map((group) => ({ ...SHELF[0]!, id: `zz-${group}`, group }));
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json({ guides }));
+    await mountAt('/guides');
+    await expect.poll(() => document.querySelector('[data-test="tasks"]')).not.toBeNull();
+    const row = document.querySelector('[data-test="tasks"]')!;
+    const faded = () => ['more-left', 'more-right'].filter((side) => row.classList.contains(side));
+    await expect.poll(faded).toEqual(['more-right']);
+    row.scrollLeft = 100;
+    await expect.poll(faded).toEqual(['more-left', 'more-right']);
+    row.scrollLeft = row.scrollWidth;
+    await expect.poll(faded).toEqual(['more-left']);
+    unmountApp();
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json({ guides: SHELF }));
+    await page.viewport(DESKTOP_WIDTH, VIEWPORT_HEIGHT);
+    await mountAt('/guides');
+    await expect.poll(() => document.querySelector('[data-test="tasks"]')).not.toBeNull();
+    await rendered();
+    expect(getComputedStyle(document.querySelector('[data-test="tasks"]')!).maskImage).toBe('none');
   });
 
   it('moves nothing when a guide or a portal is hovered', async () => {

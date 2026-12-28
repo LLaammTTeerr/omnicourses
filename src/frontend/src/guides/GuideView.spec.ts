@@ -69,9 +69,9 @@ describe('GuideView (UC-10 steps 4–6)', () => {
     expect(w.get('a[href="https://example.com/reg.pdf"]').text()).toContain('Test regulation, Article 1');
     expect(w.text()).toContain("The OmniCourse team's experience");
     expect(w.text()).toContain('Go to the test office.');
-    expect(w.get('.head').text()).toBe('Test guide');
-    expect(w.get('[data-test="version-number"] dd').text()).toBe('3');
-    expect(w.get('[data-test="last-checked"] dd').text()).toBe('1 Nov 2026');
+    expect(w.findAll('.head .chip').map((chip) => chip.text())).toEqual(['Registration', 'Version 3', 'Last checked 1 Nov 2026']);
+    expect(w.get('[data-test="version-number"]').text()).toBe('Version 3');
+    expect(w.get('[data-test="last-checked"]').text()).toBe('Last checked 1 Nov 2026');
     const history = w.get('[data-test="version"] button');
     expect(history.attributes('aria-expanded')).toBe('false');
     await history.trigger('click');
@@ -127,7 +127,7 @@ describe('GuideView (UC-10 steps 4–6)', () => {
     useLocale().set('vi');
     await nextTick();
     expect(w.get('h1').text()).toBe('Hướng dẫn thử');
-    expect(w.text()).toContain('Kiểm tra lần cuối01/11/2026');
+    expect(w.text()).toContain('Kiểm tra lần cuối 01/11/2026');
     expect(router.currentRoute.value.fullPath).toBe('/guides/zz-fresh');
   });
 
@@ -185,6 +185,6 @@ describe('GuideView (UC-10 steps 4–6)', () => {
         }),
       },
     });
-    expect(w.findAll('.host').map((el) => el.text())).toEqual(['not-a-valid-url', 'also-not-a-url']);
+    expect(w.findAll('.host').map((el) => el.text())).toEqual(['also-not-a-url', 'not-a-valid-url']);
   });
 });

@@ -22,6 +22,7 @@ import { matches } from './search.js';
 const SKELETON_GUIDES = 6;
 const FEATURED_GUIDE_ID = 'register-courses';
 const BOARD_PORTALS_NAMED = 2;
+const SCROLL_ROUNDING = 1;
 
 const locale = useLocale();
 const m = useMessages(GUIDE_MESSAGES);
@@ -71,9 +72,26 @@ const pinned = (id: string) => (browsingAll.value ? shown.value.find(({ guide })
 const featured = computed(() => pinned(FEATURED_GUIDE_ID));
 const board = computed(() => pinned(BOARD_GUIDE_ID));
 const cards = computed(() => shown.value.filter((entry) => entry !== featured.value && entry !== board.value));
+const pairsUp = computed(() => cards.value.length === 1 && Boolean(featured.value) !== Boolean(board.value));
 const linkable = (portal: GuidePortal, outOfDate: boolean) => !outOfDate && /^https:\/\//i.test(portal.url) && isSafeLink(portal.url);
 
 const groupsWithGuides = computed(() => GUIDE_GROUPS.filter((group) => guides.value?.some((g) => g.group === group)));
+
+const taskRow = ref<HTMLElement | null>(null);
+const more = ref({ left: false, right: false });
+function measureTaskRow(): void {
+  const row = taskRow.value;
+  if (!row) return;
+  const hidden = row.scrollWidth - row.clientWidth;
+  more.value = { left: row.scrollLeft > SCROLL_ROUNDING, right: hidden - row.scrollLeft > SCROLL_ROUNDING };
+}
+watch([taskRow, () => locale.lang], ([row], _previous, onCleanup) => {
+  if (!row || typeof ResizeObserver === 'undefined') return;
+  const observer = new ResizeObserver(measureTaskRow);
+  observer.observe(row);
+  for (const button of row.children) observer.observe(button);
+  onCleanup(() => observer.disconnect());
+}, { flush: 'post' });
 
 const taskId = (group: GuideGroup) => `task-${group}`;
 
@@ -116,7 +134,7 @@ usePageTitle(() => m.value.listTitle);
           @focus="revealSearch"
         />
       </div>
-      <div v-if="groupsWithGuides.length" class="tasks" role="group" :aria-label="m.tasks" data-test="tasks">
+      <div v-if="groupsWithGuides.length" ref="taskRow" class="tasks" :class="{ 'more-left': more.left, 'more-right': more.right }" role="group" :aria-label="m.tasks" data-test="tasks" @scroll.passive="measureTaskRow">
         <button class="task" type="button" :aria-pressed="task === null" @click="browse(null)">{{ m.allTasks }}</button>
         <button v-for="group in groupsWithGuides" :id="taskId(group)" :key="group" class="task" type="button" :aria-pressed="task === group" @click="browse(group)">
           <Icon :name="GUIDE_GROUP_ICONS[group]" size="sm" />{{ m.groups[group] }}
@@ -128,9 +146,10 @@ usePageTitle(() => m.value.listTitle);
       <LoadSwap :status="status" :failed-text="m.loadFailed" @retry="retry">
         <template #skeleton><div class="grid"><Skeleton v-for="card in SKELETON_GUIDES" :key="card" shape="block" height="168px" /></div></template>
         <div v-if="guides?.length === 0" class="card"><EmptyState icon="book" as="h2" :title="m.noGuides" /></div>
-        <div v-else-if="shown.length" class="shelf">
+        <div v-else-if="shown.length" class="shelf" :class="{ pair: pairsUp }">
           <div v-if="featured || board" class="top">
             <article v-if="featured" class="featured" :data-test="`guide-${featured.guide.id}`">
+              <p class="featured-group"><Icon :name="GUIDE_GROUP_ICONS[featured.guide.group]" size="sm" />{{ m.groups[featured.guide.group] }}</p>
               <h2><RouterLink data-test="title" :to="{ name: 'guide', params: { id: featured.guide.id } }" :lang="featured.lang">{{ featured.text.title }}</RouterLink></h2>
               <p v-if="featured.text.outOfDate || featured.fallback" class="chips">
                 <span v-if="featured.text.outOfDate" class="chip warn"><Icon name="alert" size="sm" />{{ m.outOfDateChip }}</span>
@@ -165,10 +184,13 @@ usePageTitle(() => m.value.listTitle);
                 </p>
               </div>
               <h2><RouterLink class="title" data-test="title" :to="{ name: 'guide', params: { id: entry.guide.id } }" :lang="entry.lang">{{ entry.text.title }}</RouterLink></h2>
-              <ExternalLink v-if="linkable(entry.text.portal, entry.text.outOfDate)" class="link open" :href="entry.text.portal.url">
-                <span :lang="entry.lang">{{ entry.text.portal.name }}</span><Icon name="external" size="sm" />
-              </ExternalLink>
-              <p v-else class="meta" :lang="entry.lang">{{ entry.text.portal.name }}</p>
+              <div class="tile-foot">
+                <p class="group-name">{{ m.groups[entry.guide.group] }}</p>
+                <ExternalLink v-if="linkable(entry.text.portal, entry.text.outOfDate)" class="link open" :href="entry.text.portal.url">
+                  <span :lang="entry.lang">{{ entry.text.portal.name }}</span><Icon name="external" size="sm" />
+                </ExternalLink>
+                <p v-else class="meta" :lang="entry.lang">{{ entry.text.portal.name }}</p>
+              </div>
             </li>
           </ul>
         </div>
@@ -202,23 +224,28 @@ usePageTitle(() => m.value.listTitle);
 </template>
 
 <style scoped>
-.guides { max-width: 1100px; gap: 24px; }
+.guides { max-width: 1020px; gap: 24px; }
 .finder, .tile, .featured { min-width: 0; }
 .finder { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .finder .search-field > .icon { left: 18px; color: var(--ink-2); }
+.finder .input:not(:focus) { border-color: var(--edge-strong); }
 .finder .input { min-height: 56px; padding: 8px 18px 8px 50px; border-radius: var(--r); background: var(--surface-2); font-size: var(--fs-lg); font-weight: 500; }
-.tasks { display: flex; gap: 6px; margin: -4px; padding: 4px; overflow-x: auto; scrollbar-width: none; }
+.tasks { display: flex; gap: 6px; margin: -4px; padding: 4px; overflow-x: auto; scroll-padding-inline: 56px; scrollbar-width: none; }
+.tasks.more-left { --fade-left: 56px; }
+.tasks.more-right { --fade-right: 56px; }
+.tasks:is(.more-left, .more-right) { mask-image: linear-gradient(90deg, transparent, #000 var(--fade-left, 0px), #000 calc(100% - var(--fade-right, 0px)), transparent); }
 .task {
   flex: none; display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 14px; border: 1px solid var(--edge-strong); border-radius: var(--r-sm); background: none;
   color: var(--ink-2); font-size: var(--fs-md); font-weight: 600; line-height: var(--label-line); white-space: nowrap; cursor: pointer; transition: background-color var(--dur-small) var(--ease-out), color var(--dur-small) var(--ease-out);
 }
 .task[aria-pressed='true'] { border-color: var(--ink); background: var(--ink); color: var(--surface); }
 #guide-results { min-width: 0; }
-.shelf { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.shelf { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
 .top { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .grid, .group-buttons { list-style: none; margin: 0; padding: 0; }
 .grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .featured { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 24px; border-radius: var(--r-lg); background: var(--acc-bg); color: var(--acc-ink); }
+.featured-group { display: flex; align-items: center; gap: 6px; font-size: var(--fs-sm); font-weight: 600; }
 .featured h2 { font-size: var(--fs-3xl); font-weight: 700; line-height: 1.14; letter-spacing: -0.022em; text-wrap: balance; }
 .featured h2 a { color: inherit; text-decoration: none; }
 .featured h2 a::after { content: ''; position: absolute; inset: 0; border-radius: var(--r-lg); }
@@ -239,7 +266,9 @@ usePageTitle(() => m.value.listTitle);
 .title::after { content: ''; position: absolute; inset: 0; border-radius: var(--r); }
 .title:focus-visible { outline: none; }
 .title:focus-visible::after { outline: 2px solid var(--info); outline-offset: 2px; }
-.meta { color: var(--ink-2); font-size: var(--fs-sm); }
+.tile-foot { display: grid; justify-items: start; gap: 2px; }
+.group-name { color: var(--ink-3); font-size: var(--fs-xs); }
+.meta { min-height: 24px; color: var(--ink-2); font-size: var(--fs-sm); }
 .open { position: relative; z-index: 1; display: inline-flex; align-items: center; align-self: flex-start; gap: 5px; min-height: 24px; font-size: var(--fs-md); }
 .go { position: absolute; top: 22px; right: 18px; color: var(--ink-3); pointer-events: none; }
 .board { padding: 24px; border-radius: var(--r-lg); background: var(--surface-2); }
@@ -263,11 +292,16 @@ usePageTitle(() => m.value.listTitle);
 @media (min-width: 621px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .shelf .tile:not(.board) { min-height: 168px; } }
 @media (min-width: 881px) {
   .top:has(> .featured + .board) { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
-  .featured { min-height: 200px; }
+  .featured, .shelf:not(.pair) .top:has(> .featured) > .board { min-height: 200px; }
+  .pair { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 12px; }
+  .pair > .grid { grid-template-columns: minmax(0, 1fr); }
+  .pair .tile { border-radius: var(--r-lg); }
+  .pair .tile:not(.board) { padding: 24px; }
 }
 @media (min-width: 621px) and (max-width: 1099.98px) { .shelf .grid > .tile:nth-child(2n + 3):last-child { grid-column: 1 / -1; min-height: 0; } }
 @media (min-width: 1100px) {
-  .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .shelf:not(.pair) > .grid, .directory { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .shelf:not(.pair) > .grid:has(> :nth-child(2):last-child), .directory:has(> :nth-child(2):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .shelf .grid > .tile:nth-child(3n + 4):last-child { grid-column: 1 / -1; min-height: 0; }
 }
 @media (max-width: 620px) { .featured, .board { padding: 18px; } .board > .go { top: 30px; } }

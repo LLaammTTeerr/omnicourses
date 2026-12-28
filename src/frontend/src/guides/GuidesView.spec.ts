@@ -78,11 +78,22 @@ describe('GuidesView (UC-10 steps 1–3)', () => {
     expect(titles(w).filter((title) => title === 'Tài khoản và cổng')).toHaveLength(1);
   });
 
-  it('names only the portal on a card that leads to its guide and to a portal that is still checked (A1)', async () => {
+  it.each([
+    [1, true],
+    [2, false],
+  ])('puts the portal guide beside a lone card, and above more than one: %i', async (count, paired) => {
+    const accounts: GuideListItem = { id: 'accounts-and-portals', group: 'accounts-and-portals', texts: { vi: text('Tài khoản và cổng', []) } };
+    const others = LIST.filter((guide) => guide.id !== 'register-courses').slice(0, count);
+    vi.mocked(fetchGuides).mockResolvedValue([accounts, ...others]);
+    const w = await render();
+    expect(w.get('.shelf').classes('pair')).toBe(paired);
+  });
+
+  it('names the task and the portal on a card that leads to its guide and to a portal that is still checked (A1)', async () => {
     const w = await render();
     const entry = w.get('[data-test="guide-register-courses"]');
     expect(entry.get(`a[href="${PORTAL.url}"]`).text()).toBe('Cổng thử (mở ở tab mới)');
-    expect(w.get('[data-test="guide-pay-tuition"]').text()).toBe('Đóng học phíCổng thử (mở ở tab mới)');
+    expect(w.get('[data-test="guide-pay-tuition"]').text()).toBe('Đóng học phíHọc phí và lệ phíCổng thử (mở ở tab mới)');
     expect(w.get('[data-test="guide-zz-vi-only"]').text()).toContain(PORTAL.name);
     expect(w.text()).not.toContain(PORTAL.account);
     expect(entry.findAll('a').map((link) => link.attributes('href'))).toEqual(['/guides/register-courses', PORTAL.url]);
