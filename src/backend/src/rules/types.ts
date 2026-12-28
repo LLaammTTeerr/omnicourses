@@ -229,8 +229,9 @@ export const CITATIONS = {
   foreignLanguage: `${REGULATION} Điều 17.3.d`,
   itStandard: `${REGULATION} Điều 17.3.e`,
   studyTimeLimit: `${REGULATION} Điều 2.7`,
-  planModel: 'ADR 0014',
-  curriculumTerms: 'ADR 0022',
+  planModel: 'Quy tắc lập kế hoạch của OmniCourse',
+  curriculumTermsEarliestTerm: 'Chương trình đào tạo: Kế hoạch giảng dạy',
+  curriculumTermsRightAfter: 'Chương trình đào tạo: Kiến thức tốt nghiệp; thông báo của Bộ phận Giáo vụ',
   graduationProjectCredits: 'Thông báo CTĐA 19/11/2026',
 } as const;
 

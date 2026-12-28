@@ -3,6 +3,7 @@ import { nextTick, reactive, ref, shallowRef } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { failureKind } from '../api.js';
 import { useMessages } from '../locale.js';
+import { loadPageCodeOnceLikely } from '../page-code.js';
 import { usePageTitle } from '../page-title.js';
 import Icon from '../shell/Icon.vue';
 import { isAccountLocked } from './api.js';
@@ -22,6 +23,12 @@ type Said = () => string;
 const errors = reactive<{ email?: Said | undefined; password?: Said | undefined }>({});
 const failure = shallowRef<Said | null>(null);
 const busy = ref(false);
+
+loadPageCodeOnceLikely(
+  () => looksLikeEmail(email.value),
+  router,
+  () => afterSignIn(route.query.redirect),
+);
 
 async function focusFirstInvalid(): Promise<boolean> {
   if (!errors.email && !errors.password) return false;

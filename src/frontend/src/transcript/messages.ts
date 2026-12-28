@@ -27,7 +27,9 @@ interface TranscriptMessages {
   saving: string;
   saved: (rows: number) => string;
   saveRefused: string;
+  saveTooLarge: string;
   saveFailed: string;
+  changedElsewhere: string;
   review: string;
   resultKinds: string;
   empty: string;
@@ -91,7 +93,9 @@ export const TRANSCRIPT_MESSAGES: Record<Lang, TranscriptMessages> = {
     saving: 'Đang lưu…',
     saved: (rows) => `Đã lưu ${rows} dòng.`,
     saveRefused: 'Máy chủ từ chối một dòng chưa hợp lệ. Chưa lưu gì; hãy kiểm tra lại bảng.',
+    saveTooLarge: 'Bảng điểm quá lớn nên chưa lưu được. Hãy rút ngắn tên môn rồi lưu lại.',
     saveFailed: 'Chưa lưu được. Các dòng vẫn còn ở đây; hãy thử lại sau ít phút.',
+    changedElsewhere: 'Chưa lưu gì: bảng điểm đã được thay đổi ở nơi khác. Lưu lại để thay bản đó, hoặc hủy thay đổi để xem bản đó.',
     review: 'Duyệt từng dòng',
     resultKinds: 'Kết quả: có điểm, đang học, miễn, đạt, không đạt',
     empty: 'Chưa có môn nào. Thêm dòng đầu tiên để bắt đầu.',
@@ -107,7 +111,7 @@ export const TRANSCRIPT_MESSAGES: Record<Lang, TranscriptMessages> = {
     needsFix: 'Cần sửa:',
     needsFixShort: 'Cần sửa',
     notInCurriculum: 'Ngoài CTĐT của bạn',
-    problems: { term: 'học kỳ', courseCode: 'mã môn (2–20 chữ hoặc số)', courseName: 'tên môn (tối đa 255 ký tự)', credits: 'số TC (0–30)', result: 'kết quả', grade: 'điểm (0–10, một chữ số thập phân)' },
+    problems: { term: 'học kỳ', courseCode: 'mã môn (2–20 chữ hoặc số)', courseName: 'tên môn (tối đa 255 ký tự)', credits: 'số TC (0–30)', result: 'kết quả', grade: 'điểm (0–10, tối đa một chữ số thập phân)' },
     removed: (row) => `Đã bỏ ${row} khỏi bảng. Bảng điểm đã lưu chỉ đổi khi bạn bấm lưu.`,
     noGrade: 'Không có điểm',
     engineNote: 'Bảng điểm chỉ ghi lại kết quả. Môn nào được tính cho nhóm nào, lần học nào được tính, do rule engine quyết định khi xét tốt nghiệp.',
@@ -130,7 +134,7 @@ export const TRANSCRIPT_MESSAGES: Record<Lang, TranscriptMessages> = {
       courseName: 'tên môn trống hoặc quá 255 ký tự',
       credits: 'số tín chỉ không hợp lệ (0–30)',
       result: 'kết quả không nhận diện được',
-      grade: 'điểm không hợp lệ (0–10, một chữ số thập phân)',
+      grade: 'điểm không hợp lệ (0–10, tối đa một chữ số thập phân)',
     },
     pasteCancel: 'Đóng',
     pasteReplace: 'Thay các dòng nháp',
@@ -161,7 +165,9 @@ export const TRANSCRIPT_MESSAGES: Record<Lang, TranscriptMessages> = {
     saving: 'Saving…',
     saved: (rows) => `Saved ${rows} row${rows === 1 ? '' : 's'}.`,
     saveRefused: 'The server refused a row that is not valid. Nothing was saved; check the table.',
+    saveTooLarge: 'Your transcript is too large to save. Shorten the course names, then save again.',
     saveFailed: 'Could not save. Your rows are still here; try again in a moment.',
+    changedElsewhere: 'Nothing was saved: your transcript was changed somewhere else. Save again to replace that version, or cancel your changes to see it.',
     review: 'Review each row',
     resultKinds: 'Results: graded, in progress, exempt, pass, fail',
     empty: 'No courses yet. Add the first row to start.',
@@ -177,7 +183,7 @@ export const TRANSCRIPT_MESSAGES: Record<Lang, TranscriptMessages> = {
     needsFix: 'Fix:',
     needsFixShort: 'Needs fixing',
     notInCurriculum: 'Not in your curriculum',
-    problems: { term: 'term', courseCode: 'code (2–20 letters or digits)', courseName: 'course name (at most 255 characters)', credits: 'credits (0–30)', result: 'result', grade: 'grade (0–10, one decimal)' },
+    problems: { term: 'term', courseCode: 'code (2–20 letters or digits)', courseName: 'course name (at most 255 characters)', credits: 'credits (0–30)', result: 'result', grade: 'grade (0–10, at most one decimal)' },
     removed: (row) => `Removed ${row} from the table. Your saved transcript changes only when you save.`,
     noGrade: 'No grade',
     engineNote: 'The transcript only records results. Which group a course counts for, and which attempt counts, is decided by the rule engine in the degree audit.',
@@ -200,7 +206,7 @@ export const TRANSCRIPT_MESSAGES: Record<Lang, TranscriptMessages> = {
       courseName: 'blank or over-255-character course name',
       credits: 'invalid credits (0–30)',
       result: 'unrecognized result or grade token',
-      grade: 'invalid grade (0–10, one decimal)',
+      grade: 'invalid grade (0–10, at most one decimal)',
     },
     pasteCancel: 'Cancel',
     pasteReplace: 'Replace draft rows',

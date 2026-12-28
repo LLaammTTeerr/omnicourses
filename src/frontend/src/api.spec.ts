@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { API_URL, codePoints, failureKind, fetchHealth, HttpError, request, REQUEST_TIMEOUT_MS, send, statusOf } from './api.js';
+import { API_URL, codePoints, failureKind, fetchHealth, HttpError, mayHaveTakenEffect, request, REQUEST_TIMEOUT_MS, send, statusOf } from './api.js';
 import { hang, restoreMocksAfterCheckingCalls } from './testing/fetch.js';
 
 describe('fetchHealth', () => {
@@ -181,6 +181,16 @@ describe('failureKind', () => {
     expect(failureKind(new DOMException('The operation timed out.', 'TimeoutError'))).toBe('timed_out');
     expect(failureKind(new DOMException('Left the page', 'AbortError'))).toBe('aborted');
     expect(failureKind(new TypeError('Failed to fetch'))).toBe('unreachable');
+  });
+});
+
+describe('mayHaveTakenEffect', () => {
+  it.each([400, 401, 409, 413, 429])('is false once the API refused the request (%s)', (status) => {
+    expect(mayHaveTakenEffect(new HttpError('/x', status))).toBe(false);
+  });
+
+  it.each([new TypeError('Failed to fetch'), new DOMException('The operation timed out.', 'TimeoutError'), new HttpError('/x', 500), new HttpError('/x', 502)])('is true when nothing says what became of it: %s', (error) => {
+    expect(mayHaveTakenEffect(error)).toBe(true);
   });
 });
 

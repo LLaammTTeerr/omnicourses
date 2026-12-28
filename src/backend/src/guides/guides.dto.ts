@@ -2,7 +2,7 @@ import { ApiProperty } from '@nestjs/swagger';
 import { GUIDE_GROUPS, type GuideGroup } from './guide-file.js';
 import { OUT_OF_DATE_MONTHS } from './out-of-date.js';
 
-class GuideLinkDto {
+export class GuideLinkDto {
   @ApiProperty({ example: 'Thông báo của Phòng Đào tạo' })
   label!: string;
 
@@ -10,7 +10,7 @@ class GuideLinkDto {
   url!: string;
 }
 
-class GuidePortalDto {
+export class GuidePortalDto {
   @ApiProperty({ example: 'Cổng thông tin sinh viên' })
   name!: string;
 
@@ -21,7 +21,7 @@ class GuidePortalDto {
   account!: string;
 }
 
-class GuideWhenDto {
+export class GuideWhenDto {
   @ApiProperty()
   text!: string;
 
@@ -29,7 +29,7 @@ class GuideWhenDto {
   announcement?: GuideLinkDto;
 }
 
-class GuideItemDto {
+export class GuideItemDto {
   @ApiProperty()
   text!: string;
 
@@ -59,7 +59,7 @@ class GuideNoteDto {
   source!: GuideNoteSourceDto;
 }
 
-class GuideCitationDto {
+export class GuideCitationDto {
   @ApiProperty()
   document!: string;
 
@@ -70,7 +70,7 @@ class GuideCitationDto {
   url!: string;
 }
 
-class GuideBoardPortalDto extends GuidePortalDto {
+export class GuideBoardPortalDto extends GuidePortalDto {
   @ApiProperty({ description: 'What the student does on this site' })
   purpose!: string;
 }

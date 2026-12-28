@@ -5,10 +5,11 @@ import { RouterLink } from 'vue-router';
 import { readStored, writeStored } from '../browser-storage.js';
 import { fetchAcademicCalendar, type CalendarEvent } from '../calendar/api.js';
 import { localGroupName } from '../curriculum/present.js';
-import { LANGUAGES, useLocale, useMessages } from '../locale.js';
+import { formatDate, LANGUAGES, useLocale, useMessages } from '../locale.js';
 import { fetchNotifications, type Notification } from '../notifications/api.js';
 import { NOTIFICATION_MESSAGES } from '../notifications/messages.js';
-import { fetchOnboarding, type Onboarding } from '../onboarding/api.js';
+import type { Onboarding } from '../onboarding/api.js';
+import { useOnboarding } from '../onboarding/store.js';
 import { usePageTitle } from '../page-title.js';
 import { fetchPlan, fetchPlanIssues, fetchPlans, type Plan, type PlanIssues } from '../plans/api.js';
 import { reducedMotion } from '../plans/flip.js';
@@ -68,14 +69,24 @@ const settled = async <T,>(p: Promise<T>): Promise<T | null> => {
   }
 };
 
-async function loadPlan(): Promise<{ plan: Plan | null; issues: PlanIssues | null }> {
+interface PlanWithIssues {
+  plan: Plan | null;
+  issues: PlanIssues | null;
+}
+
+async function planWithIssues(id: string): Promise<PlanWithIssues> {
+  const [plan, issues] = await Promise.all([settled(fetchPlan(id)), settled(fetchPlanIssues(id))]);
+  return { plan, issues };
+}
+
+async function loadPlan(): Promise<PlanWithIssues> {
+  const last = readLastPlan();
+  const askedAhead = last ? planWithIssues(last) : null;
   const list = await settled(fetchPlans());
   const plans = list?.plans ?? [];
-  const last = readLastPlan();
   const chosen = plans.find((p) => p.id === last) ?? [...plans].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
   if (!chosen) return { plan: null, issues: null };
-  const [plan, issues] = await Promise.all([settled(fetchPlan(chosen.id)), settled(fetchPlanIssues(chosen.id))]);
-  return { plan, issues };
+  return askedAhead && chosen.id === last ? askedAhead : planWithIssues(chosen.id);
 }
 
 async function loadExtras(): Promise<void> {
@@ -83,7 +94,7 @@ async function loadExtras(): Promise<void> {
     loadPlan(),
     settled(fetchNotifications(NOTIFICATIONS_SHOWN)),
     settled(fetchAcademicCalendar()),
-    settled(fetchOnboarding()),
+    settled(useOnboarding().load()),
   ]);
   extras.value = {
     ...planned,
@@ -350,7 +361,9 @@ const attention = computed<AttentionItem[]>(() => {
     if (n.readAt || n.links.length === 0) continue;
     const link = n.links[0]!;
     const to = link === 'planner' ? plannerTo.value : { name: link === 'calendar' ? 'calendar' : 'audit' };
-    items.push({ tone: 'info', mark: { icon: n.kind === 'transcript_changed' ? 'file' : 'calendar' }, title: nm.value.kinds[n.kind], cta: nm.value.links[link], to });
+    const kind = nm.value.kinds[n.kind];
+    const title = n.event ? `${kind} · ${formatDate(n.event.startsOn, locale.lang)}` : kind;
+    items.push({ tone: 'info', mark: { icon: n.kind === 'transcript_changed' ? 'file' : 'calendar' }, title, cta: nm.value.links[link], to });
   }
   return items;
 });
@@ -559,7 +572,7 @@ onBeforeUnmount(() => {
                   <span><i></i>{{ m.passed }}</span><span><i class="cur"></i>{{ m.inProgress }}</span><span><i class="left"></i>{{ m.left }}</span>
                 </div>
               </div>
-              <div :class="['db-groups', { focus: focus !== null }]" @mouseover="onGroupsOver" @mouseleave="onGroupsLeave">
+              <div class="db-groups" @mouseover="onGroupsOver" @mouseleave="onGroupsLeave">
                 <details
                   v-for="x in snap.rows"
                   :key="x.row.key"
@@ -785,8 +798,6 @@ onBeforeUnmount(() => {
 .dashboard-page .sq.fail { background: var(--bad); }
 
 .db-groups { padding: 0 12px 12px; }
-.db-groups .db-g { transition: opacity 0.2s; }
-.db-groups.focus .db-g:not(.on) { opacity: 0.42; }
 .db-g.on summary { background: var(--c-soft); }
 .db-g summary { list-style: none; display: grid; grid-template-columns: minmax(0, 1fr) 76px minmax(120px, 1.1fr) 20px; gap: 18px; align-items: center; padding: 14px 10px; cursor: pointer; border-radius: 12px; }
 .db-g summary::-webkit-details-marker { display: none; }

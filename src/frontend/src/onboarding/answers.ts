@@ -121,7 +121,7 @@ export function useAnswerForm(onLoaded: (answers: Onboarding) => void = () => {}
     shown = answers;
   }
   const answersLoad = useAsyncLoad('the onboarding answers', async () => {
-    const answers = await onboarding.load({ fresh });
+    const answers = await onboarding.load({ fresh, confirmed: true });
     showKeepingEdits(answers);
     onLoaded(answers);
   });
