@@ -1,4 +1,4 @@
-import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { type DOMWrapper, flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAuth } from '../auth/store.js';
 import { user } from '../auth/testing/fixtures.js';
@@ -174,7 +174,7 @@ describe('DashboardView (F3, UC-03)', () => {
     expect(together.get('[data-test="group-credits"]').text()).toBe('0/12');
     expect(together.element.parentElement).toBe(rows[GROUP_C]!.element.parentElement);
     expect(rows[GROUP_A]!.text()).not.toContain('Chưa đạt');
-    expect(rows[GROUP_A]!.findAll('[data-test="band"]').find((band) => band.find('.chip').exists())!.text()).toContain('Học kỳ 1, 2027–28');
+    expect(rows[GROUP_A]!.findAll('[data-test="band"]').find((band: DOMWrapper<Element>) => band.find('.chip').exists())!.text()).toContain('Học kỳ 1, 2027–28');
     expect(rows[GROUP_A]!.get('.chip').text()).toBe('Học lại');
     expect(rows[GROUP_C]!.text()).toContain('Môn tự chọn, chưa chọn');
     expect(rows[GROUP_C]!.text()).toContain('ZZ414');

@@ -54,4 +54,27 @@ describe('CourseTile', () => {
     expect(w.find('.course-credits').exists()).toBe(false);
     expect(w.find('.course-name').exists()).toBe(false);
   });
+
+  it('ends in one line with the state in words, its icon and the grade', () => {
+    const w = render({ state: { kind: 'failed', grade: 3.5 } });
+    expect(w.get('[data-state="failed"]').text()).toBe('Chưa đạt3,5');
+    expect(w.find('.course-line .icon').exists()).toBe(true);
+    expect(w.get('.course-credits').text()).toBe('4 TC');
+    expect(w.findAll('.course-line')).toHaveLength(1);
+  });
+
+  it('keeps the grade beside the words when the controls take the right end', () => {
+    const w = render({ state: { kind: 'retake', grade: 3.5 }, context: 'board' }, { trailing: '<button>zz-action</button>' });
+    expect(w.get('.course-word').text()).toBe('Học lại 3,5');
+    expect(w.find('.course-grade').exists()).toBe(false);
+    expect(w.get('.course-controls button').text()).toBe('zz-action');
+  });
+
+  it('draws a taken course as one small row with its result, and says the state to a screen reader', () => {
+    const w = render({ as: 'button', density: 'mini', state: { kind: 'failed', grade: 3.5 } });
+    expect(w.element.tagName).toBe('BUTTON');
+    expect(w.text()).toBe('ZZ101Chưa đạt 3,5');
+    expect(w.get('.sr-only').text()).toBe('Chưa đạt');
+    expect(render({ density: 'mini', state: { kind: 'exempt' } }).find('.sr-only').exists()).toBe(false);
+  });
 });
