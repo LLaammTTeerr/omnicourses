@@ -18,7 +18,6 @@ interface NotificationMessages {
   older: string;
   olderFailed: string;
   empty: string;
-  emptyText: string;
   loading: string;
   loadFailed: string;
   retry: string;
@@ -36,25 +35,24 @@ export const eventLine = (event: NotificationEvent, lang: Lang) => `${eventTitle
 export const NOTIFICATION_MESSAGES: Record<Lang, NotificationMessages> = {
   vi: {
     title: 'Thông báo',
-    subtitle: (n) => (n === 0 ? 'Bạn đã đọc hết thông báo.' : `${n} thông báo chưa đọc.`),
+    subtitle: (n) => (n === 0 ? 'Bạn đã đọc hết thông báo' : `${n} thông báo chưa đọc`),
     kinds: {
       registration_soon: 'Nhắc lịch đăng ký học phần',
       registration_open: 'Ngày mở đăng ký học phần',
       term_start: 'Ngày đầu học kỳ',
       transcript_changed: 'Bảng điểm đã thay đổi',
     },
-    transcriptDetail: 'Bảng điểm bạn vừa lưu khác bản trước. Xem lại kết quả xét tốt nghiệp.',
-    links: { calendar: 'Xem lịch', planner: 'Mở lộ trình', audit: 'Xem xét tốt nghiệp' },
+    transcriptDetail: 'Bảng điểm mới khác bản trước. Hãy xem lại kết quả xét tốt nghiệp.',
+    links: { calendar: 'Mở lịch', planner: 'Mở lộ trình', audit: 'Mở xét tốt nghiệp' },
     unread: 'Chưa đọc',
     markRead: 'Đánh dấu đã đọc',
     markReadOf: (title) => `Đánh dấu đã đọc: ${title}`,
-    markAllRead: 'Đánh dấu đã đọc hết',
-    allRead: 'Đã đánh dấu đã đọc hết.',
-    markFailed: 'Không đánh dấu được. Hãy thử lại.',
+    markAllRead: 'Đánh dấu tất cả đã đọc',
+    allRead: 'Đã đọc hết thông báo.',
+    markFailed: 'Không đánh dấu được là đã đọc.',
     older: 'Xem thông báo cũ hơn',
     olderFailed: 'Không tải được thông báo cũ hơn.',
     empty: 'Chưa có thông báo',
-    emptyText: 'Nhắc đăng ký học phần, ngày đầu học kỳ và thay đổi bảng điểm sẽ hiện ở đây.',
     loading: 'Đang tải thông báo…',
     loadFailed: 'Không tải được thông báo.',
     retry: 'Thử lại',
@@ -64,29 +62,28 @@ export const NOTIFICATION_MESSAGES: Record<Lang, NotificationMessages> = {
     viewAll: 'Xem tất cả thông báo',
     filter: 'Lọc thông báo',
     filters: { all: 'Tất cả', unread: 'Chưa đọc', registration: 'Đăng ký học phần', term: 'Học kỳ', transcript: 'Bảng điểm' },
-    filterEmpty: 'Không có thông báo phù hợp.',
+    filterEmpty: 'Không có thông báo nào ở mục này.',
   },
   en: {
     title: 'Notifications',
-    subtitle: (n) => (n === 0 ? 'You have read every notification.' : `${n} unread ${n === 1 ? 'notification' : 'notifications'}.`),
+    subtitle: (n) => (n === 0 ? 'You have read every notification' : `${n} unread ${n === 1 ? 'notification' : 'notifications'}`),
     kinds: {
       registration_soon: 'Reminder: course registration',
       registration_open: 'First day of course registration',
       term_start: 'First day of the term',
       transcript_changed: 'Your transcript changed',
     },
-    transcriptDetail: 'The transcript you saved differs from the one before. Check your degree audit again.',
+    transcriptDetail: 'Your new transcript differs from the last one. Check your degree audit again.',
     links: { calendar: 'Open the calendar', planner: 'Open your plans', audit: 'Open the degree audit' },
     unread: 'Unread',
     markRead: 'Mark as read',
     markReadOf: (title) => `Mark as read: ${title}`,
     markAllRead: 'Mark all as read',
-    allRead: 'Every notification is marked as read.',
-    markFailed: 'Could not mark it as read. Try again.',
+    allRead: 'All marked as read.',
+    markFailed: 'Could not mark as read.',
     older: 'Show older notifications',
     olderFailed: 'Older notifications could not be loaded.',
     empty: 'No notifications yet',
-    emptyText: 'Registration reminders, the first day of a term and changes to your transcript show here.',
     loading: 'Loading notifications…',
     loadFailed: 'Notifications could not be loaded.',
     retry: 'Try again',
@@ -96,6 +93,6 @@ export const NOTIFICATION_MESSAGES: Record<Lang, NotificationMessages> = {
     viewAll: 'View all notifications',
     filter: 'Filter notifications',
     filters: { all: 'All', unread: 'Unread', registration: 'Registration', term: 'Term', transcript: 'Transcript' },
-    filterEmpty: 'No matching notifications.',
+    filterEmpty: 'Nothing in this list.',
   },
 };

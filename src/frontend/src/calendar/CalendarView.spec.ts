@@ -5,7 +5,7 @@ import { mockApi, status } from '../testing/fetch.js';
 import { setup } from '../testing/signed-in.js';
 import CalendarView from './CalendarView.vue';
 import { CALENDAR_MESSAGES } from './messages.js';
-import { calendar, event, EXAMS, HOLIDAY, PROGRAM, REGISTRATION, TERM_END, TERM_START } from './testing/fixtures.js';
+import { calendar, event, EXAMS, HOLIDAY, REGISTRATION, TERM_END, TERM_START } from './testing/fixtures.js';
 
 const THURSDAY_12_NOV_10AM_IN_VIETNAM = new Date('2026-11-12T03:00:00Z');
 const SUNDAY_15_NOV_10AM_IN_VIETNAM = new Date('2026-11-15T03:00:00Z');
@@ -47,7 +47,7 @@ describe('CalendarView (F10 school dates)', () => {
     expect(first.get('.room').text()).toBe('10/11 – 20/11 · HK2');
     expect(first.text()).toContain('Đăng ký học phần học kỳ 2');
     
-    expect(first.classes()).toContain('g-elec');
+    expect(first.classes()).toContain('action');
     const next = cell(w, '2026-11-11').get('[data-test="event"]');
     expect(next.classes()).toContain('cont');
     expect(next.get('.event-title').text()).toBe('Đăng ký học phần học kỳ 2');
@@ -243,6 +243,18 @@ describe('CalendarView (F10 school dates)', () => {
     expect(w.find('[data-test="detail"]').exists()).toBe(false);
   });
 
+  it('says how soon each date starts, before the grid', async () => {
+    const { w } = await render();
+    expect(w.findAll('[data-test="upcoming-item"] small:last-child').filter((line) => line.text().includes('·')).map((line) => line.text())).toEqual([
+      'Đang diễn ra · 10/11 – 20/11',
+      'Còn 8 ngày · 20/11',
+      'Còn 39 ngày · 21/12 – 3/1',
+      'Còn 59 ngày · 10/1',
+    ]);
+    const [upcoming, grid] = [w.get('[data-test="upcoming"]').element, w.get('[data-test="week"]').element];
+    expect(upcoming.compareDocumentPosition(grid) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it('jumps the week view to a date picked from the list that is not on screen', async () => {
     const { w } = await render();
     await w.findAll('[data-test="upcoming-item"]')[2]!.trigger('click');
@@ -370,7 +382,8 @@ describe('CalendarView (F10 school dates)', () => {
     const { w } = await render(calendar([]));
     expect(text(w, 'no-dates')).toContain('Chưa có lịch của trường');
     expect(w.findAll('[data-test="event"]')).toHaveLength(0);
-    expect(w.text()).toContain(`quản trị chương trình ${PROGRAM.code}`);
+    for (const part of ['week', 'tab-week', 'range']) expect(w.find(`[data-test="${part}"]`).exists()).toBe(false);
+    expect(w.get('[data-test="no-dates"] a').attributes('href')).toBe('/guides');
   });
 
   it('says loading failed on a 404, not that there are no school dates (the route exists since #108)', async () => {
@@ -392,7 +405,7 @@ describe('CalendarView (F10 school dates)', () => {
 
   it('sends a student with no program to pick one', async () => {
     const { w } = await render({ program: null, events: [] });
-    expect(text(w, 'no-program')).toContain('Bạn chưa chọn chương trình');
+    expect(text(w, 'no-program')).toContain(CALENDAR_MESSAGES.vi.noProgram);
     expect(w.get('[data-test="no-program"] a').attributes('href')).toBe('/onboarding');
   });
 

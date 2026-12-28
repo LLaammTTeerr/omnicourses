@@ -11,12 +11,12 @@ interface ExplorerMessages {
   listTab: string;
   graphTab: string;
   graphHint: string;
+  graphPrompt: string;
   graphScrollHint: string;
   graphCoverage: (unknown: number, total: number) => string;
   graphNoRecords: string;
   graphNoPrerequisites: string;
   graphExternal: string;
-  graphChain: (code: string) => string;
   graphUpstream: (codes: string) => string;
   graphDownstream: (codes: string) => string;
   graphDetails: string;
@@ -24,99 +24,75 @@ interface ExplorerMessages {
   searchPlaceholder: string;
   filter: string;
   all: string;
-  courses: (n: number) => string;
+  count: (courses: number, passed: number) => string;
   rule: (kind: RequirementGroupKind, total: number | null, min: number | null) => string;
-  kinds: Record<RequirementGroupKind, string>;
+  officialRule: string;
   credits: (n: number) => string;
-  inTranscript: string;
-  transcriptStatuses: Record<TranscriptCourseStatus, string>;
-  transcriptNotes: Record<TranscriptCourseStatus, string>;
-  readiness: string;
-  readinessStatuses: Record<CourseReadiness, string>;
-  missingPrerequisites: (codes: string[]) => string;
+  standings: Record<TranscriptCourseStatus | CourseReadiness, string>;
+  needsFirst: string;
+  prerequisites: string;
+  noPrerequisite: string;
+  notRecorded: string;
   unlocks: string;
-  openPlanner: string;
-  noMatch: string;
-  noMatchHint: string;
-  loading: string;
-  loadFailed: string;
-  noCurriculum: string;
-  retry: string;
-  close: string;
-  code: string;
-  creditsLabel: string;
+  offeredIn: string;
+  terms: (terms: number[]) => string;
   periods: string;
   periodKinds: { theory: string; lab: string; exercise: string; project: string };
   memberships: string;
   membershipsFailed: string;
-  noPrerequisites: string;
-  prerequisitesNone: string;
-  prerequisitesListed: (codes: string[]) => string;
-  termsUnknown: string;
-  termsListed: (terms: number[]) => string;
-  source: string;
+  openPlans: string;
+  noMatch: string;
+  clearFilters: string;
+  loadFailed: string;
+  noCurriculum: string;
 }
 
 export const EXPLORER_MESSAGES: Record<Lang, ExplorerMessages> = {
   vi: {
     title: 'Chương trình đào tạo',
-    summary: (courses, credits) => `${courses} học phần` + (credits === null ? '' : ` · ${credits} TC để tốt nghiệp`),
+    summary: (courses, credits) => `${courses} học phần` + (credits === null ? '' : ` · ${credits} tín chỉ để tốt nghiệp`),
     program: 'Chương trình',
     cohort: 'Khóa',
     cohortOption: (year) => `Khóa ${year}`,
-    view: 'Cách xem chương trình đào tạo',
+    view: 'Cách xem',
     listTab: 'Danh sách',
     graphTab: 'Sơ đồ tiên quyết',
-    graphHint: 'Mũi tên đi từ môn tiên quyết đến môn yêu cầu. Chọn một môn để xem chuỗi tiên quyết.',
+    graphHint: 'Mũi tên đi từ học phần cần học trước đến học phần học sau.',
+    graphPrompt: 'Chọn một học phần để xem cần học gì trước.',
     graphScrollHint: 'Cuộn để xem thêm.',
-    graphCoverage: (unknown, total) => `Chưa ghi nhận dữ liệu tiên quyết cho ${unknown}/${total} học phần.`,
-    graphNoRecords: 'Chưa ghi nhận liên kết tiên quyết trong chương trình này.',
-    graphNoPrerequisites: 'Chương trình này không có môn tiên quyết.',
+    graphCoverage: (unknown, total) => `${unknown} trên ${total} học phần chưa có dữ liệu tiên quyết.`,
+    graphNoRecords: 'Chưa có dữ liệu tiên quyết cho chương trình này.',
+    graphNoPrerequisites: 'Chương trình này không có học phần tiên quyết.',
     graphExternal: 'Ngoài chương trình này',
-    graphChain: (code) => `Chuỗi tiên quyết của ${code}`,
     graphUpstream: (codes) => `Cần đạt trước: ${codes}`,
-    graphDownstream: (codes) => `Các môn phụ thuộc: ${codes}`,
-    graphDetails: 'Xem chi tiết học phần',
+    graphDownstream: (codes) => `Học được sau đó: ${codes}`,
+    graphDetails: 'Xem học phần',
     search: 'Tìm học phần',
-    searchPlaceholder: 'Mã hoặc tên môn, ví dụ hoc may',
+    searchPlaceholder: 'Mã hoặc tên học phần',
     filter: 'Lọc theo nhóm',
     all: 'Tất cả',
-    courses: (n) => `${n} học phần`,
+    count: (courses, passed) => `${courses} học phần` + (passed === 0 ? '' : ` · ${passed} đã đạt`),
     rule: (kind, total, min) =>
-      kind === 'compulsory' ? (total === null ? 'Bắt buộc' : `Bắt buộc · ${total} TC`) : min === null ? 'Tự chọn' : `Tự chọn · tối thiểu ${min} TC`,
-    kinds: { compulsory: 'bắt buộc', elective: 'tự chọn' },
-    credits: (n) => `${n} TC`,
-    inTranscript: 'Bảng điểm',
-    transcriptStatuses: { passed: 'Đã đạt', in_progress: 'Đang học', failed: 'Chưa đạt' },
-    transcriptNotes: {
-      passed: 'Lần hoàn thành gần nhất trong bảng điểm bạn đã lưu đạt học phần này.',
-      in_progress: 'Học phần này đang học trong bảng điểm bạn đã lưu.',
-      failed: 'Lần hoàn thành gần nhất trong bảng điểm bạn đã lưu chưa đạt học phần này.',
-    },
-    readiness: 'Điều kiện học',
-    readinessStatuses: { available: 'Có thể học', locked: 'Chưa đủ tiên quyết' },
-    missingPrerequisites: (codes) => `Cần đạt trước: ${codes.join(', ')}.`,
-    unlocks: 'Mở khóa',
-    openPlanner: 'Mở lộ trình học tập',
-    noMatch: 'Không có học phần nào khớp.',
-    noMatchHint: 'Thử mã môn hoặc bỏ lọc nhóm.',
-    loading: 'Đang tải chương trình…',
-    loadFailed: 'Chưa tải được chương trình đào tạo.',
-    noCurriculum: 'Chưa có chương trình đào tạo cho khóa này.',
-    retry: 'Thử lại',
-    close: 'Đóng',
-    code: 'Mã học phần',
-    creditsLabel: 'Tín chỉ',
+      kind === 'compulsory' ? (total === null ? 'Bắt buộc' : `Bắt buộc · ${total} tín chỉ`) : min === null ? 'Tự chọn' : `Tự chọn · tối thiểu ${min} tín chỉ`,
+    officialRule: 'Quy định',
+    credits: (n) => `${n} tín chỉ`,
+    standings: { passed: 'Đã đạt', in_progress: 'Đang học', failed: 'Chưa đạt', available: 'Có thể học', locked: 'Chưa đủ tiên quyết' },
+    needsFirst: 'Cần đạt trước:',
+    prerequisites: 'Tiên quyết',
+    noPrerequisite: 'Không có',
+    notRecorded: 'Chưa có dữ liệu',
+    unlocks: 'Học được sau đó',
+    offeredIn: 'Mở vào',
+    terms: (terms) => terms.map((n) => `Học kỳ ${n}`).join(', '),
     periods: 'Số tiết',
-    periodKinds: { theory: 'LT', lab: 'TH', exercise: 'BT', project: 'ĐT' },
+    periodKinds: { theory: 'Lý thuyết', lab: 'Thực hành', exercise: 'Bài tập', project: 'Đồ án' },
     memberships: 'Thuộc nhóm',
-    membershipsFailed: 'Chưa tải được các nhóm của môn này.',
-    noPrerequisites: 'Chưa ghi nhận môn tiên quyết.',
-    prerequisitesNone: 'Không có môn tiên quyết.',
-    prerequisitesListed: (codes) => `Môn tiên quyết: ${codes.join(', ')}.`,
-    termsUnknown: 'Chưa ghi nhận học kỳ mở môn.',
-    termsListed: (terms) => `Học kỳ mở môn: ${terms.map((n) => `HK${n}`).join(', ')}.`,
-    source: 'Dữ liệu CTĐT nhập theo văn bản gốc của trường, không do AI trích xuất.',
+    membershipsFailed: 'Không tải được nhóm của học phần này.',
+    openPlans: 'Mở lộ trình',
+    noMatch: 'Không có học phần nào khớp.',
+    clearFilters: 'Xóa bộ lọc',
+    loadFailed: 'Không tải được chương trình đào tạo.',
+    noCurriculum: 'Chưa có chương trình đào tạo cho khóa này.',
   },
   en: {
     title: 'Curriculum',
@@ -124,58 +100,44 @@ export const EXPLORER_MESSAGES: Record<Lang, ExplorerMessages> = {
     program: 'Program',
     cohort: 'Cohort',
     cohortOption: (year) => `Cohort ${year}`,
-    view: 'Curriculum view',
+    view: 'View',
     listTab: 'List',
     graphTab: 'Prerequisite graph',
-    graphHint: 'Arrows point from a prerequisite to the course that requires it. Select a course to see its chain.',
+    graphHint: 'Arrows go from a course to the ones you can take after it.',
+    graphPrompt: 'Select a course to see what comes before it.',
     graphScrollHint: 'Scroll to see more.',
     graphCoverage: (unknown, total) => `Prerequisite data is missing for ${unknown} of ${total} courses.`,
-    graphNoRecords: 'No prerequisite links have been recorded for this curriculum.',
+    graphNoRecords: 'No prerequisites are recorded for this curriculum yet.',
     graphNoPrerequisites: 'This curriculum has no prerequisites.',
     graphExternal: 'Outside this curriculum',
-    graphChain: (code) => `Dependency chain for ${code}`,
-    graphUpstream: (codes) => `Prerequisites in this chain: ${codes}`,
-    graphDownstream: (codes) => `Dependent courses: ${codes}`,
-    graphDetails: 'View course details',
+    graphUpstream: (codes) => `Pass first: ${codes}`,
+    graphDownstream: (codes) => `Opens up: ${codes}`,
+    graphDetails: 'View course',
     search: 'Search courses',
-    searchPlaceholder: 'A code or a name, e.g. hoc may',
+    searchPlaceholder: 'Course code or name',
     filter: 'Filter by group',
     all: 'All',
-    courses: (n) => `${n} courses`,
+    count: (courses, passed) => (courses === 1 ? '1 course' : `${courses} courses`) + (passed === 0 ? '' : ` · ${passed} passed`),
     rule: (kind, total, min) =>
       kind === 'compulsory' ? (total === null ? 'Compulsory' : `Compulsory · ${total} credits`) : min === null ? 'Elective' : `Elective · at least ${min} credits`,
-    kinds: { compulsory: 'compulsory', elective: 'elective' },
-    credits: (n) => `${n} cr`,
-    inTranscript: 'Transcript',
-    transcriptStatuses: { passed: 'Passed', in_progress: 'In progress', failed: 'Failed' },
-    transcriptNotes: {
-      passed: 'Your latest completed attempt in the saved transcript passed this course.',
-      in_progress: 'This course is currently in progress in your saved transcript.',
-      failed: 'Your latest completed attempt in the saved transcript failed this course.',
-    },
-    readiness: 'Readiness',
-    readinessStatuses: { available: 'Available', locked: 'Locked' },
-    missingPrerequisites: (codes) => `Needs first: ${codes.join(', ')}.`,
-    unlocks: 'Unlocks',
-    openPlanner: 'Open planner',
-    noMatch: 'No course matches.',
-    noMatchHint: 'Try a course code, or clear the group filter.',
-    loading: 'Loading the curriculum…',
-    loadFailed: 'The curriculum could not be loaded.',
-    noCurriculum: 'There is no curriculum for this cohort yet.',
-    retry: 'Try again',
-    close: 'Close',
-    code: 'Course code',
-    creditsLabel: 'Credits',
+    officialRule: 'School rule',
+    credits: (n) => (n === 1 ? '1 credit' : `${n} credits`),
+    standings: { passed: 'Passed', in_progress: 'In progress', failed: 'Failed', available: 'Available', locked: 'Locked' },
+    needsFirst: 'Needs first:',
+    prerequisites: 'Prerequisites',
+    noPrerequisite: 'No prerequisite',
+    notRecorded: 'Not recorded yet',
+    unlocks: 'Opens up',
+    offeredIn: 'Offered in',
+    terms: (terms) => terms.map((n) => `Term ${n}`).join(', '),
     periods: 'Periods',
     periodKinds: { theory: 'Lecture', lab: 'Lab', exercise: 'Exercise', project: 'Project' },
-    memberships: 'In groups',
-    membershipsFailed: 'The groups of this course could not be loaded.',
-    noPrerequisites: 'Prerequisites are not recorded yet.',
-    prerequisitesNone: 'No prerequisite.',
-    prerequisitesListed: (codes) => `Prerequisites: ${codes.join(', ')}.`,
-    termsUnknown: 'Offering terms are not recorded yet.',
-    termsListed: (terms) => `Offering terms: ${terms.map((n) => `term ${n}`).join(', ')}.`,
-    source: 'Curriculum data is entered from the school’s official documents, not extracted by AI.',
+    memberships: 'Group',
+    membershipsFailed: 'Could not load the group of this course.',
+    openPlans: 'Open plans',
+    noMatch: 'No course matches.',
+    clearFilters: 'Clear filters',
+    loadFailed: 'Could not load the curriculum.',
+    noCurriculum: 'There is no curriculum for this cohort yet.',
   },
 };

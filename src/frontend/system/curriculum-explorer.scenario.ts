@@ -28,6 +28,20 @@ test('a student closes a course drawer and returns to the course list', async ({
   await expect(course).toBeFocused();
 });
 
+test('a student closes a course drawer by clicking outside it', async ({ page }) => {
+  await signUpAndOnboard(page);
+  await page.goto('/explorer');
+  const course = page.getByTestId('course-CS251').first();
+  await course.click();
+  const drawer = page.getByRole('dialog');
+  await expect(drawer).toBeVisible();
+  const { x: drawerLeft, y: drawerTop } = (await drawer.boundingBox())!;
+  const OUTSIDE = 8;
+  await page.mouse.click(drawerLeft > OUTSIDE ? drawerLeft / 2 : page.viewportSize()!.width / 2, drawerLeft > OUTSIDE ? OUTSIDE : drawerTop / 2);
+  await expect(drawer).toHaveCount(0);
+  await expect(course).toBeFocused();
+});
+
 test('a student filters the curriculum to one requirement group', async ({ page }) => {
   await signUpAndOnboard(page);
   await page.goto('/explorer');

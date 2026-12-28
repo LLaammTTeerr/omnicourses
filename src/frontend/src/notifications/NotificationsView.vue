@@ -2,20 +2,24 @@
 import { computed, nextTick, onScopeDispose, ref, useTemplateRef, watch } from 'vue';
 import { onBeforeRouteLeave, RouterLink, useRouter } from 'vue-router';
 import { newestOnly, useAsyncLoad } from '../async-load.js';
+import EmptyState from '../components/EmptyState.vue';
 import LoadFailed from '../components/LoadFailed.vue';
+import LoadSwap from '../components/LoadSwap.vue';
+import Skeleton from '../components/Skeleton.vue';
 import StatusRegion from '../components/StatusRegion.vue';
 import { runThenFocus } from '../focus.js';
-import { groupClass } from '../groups.js';
 import { formatDateTime, useLocale, useMessages } from '../locale.js';
+import { shake } from '../motion.js';
 import { usePageTitle } from '../page-title.js';
 import Icon from '../shell/Icon.vue';
 import { fetchNotifications, type Notification } from './api.js';
 import { INBOX_FILTERS, type NotificationFilterKey } from './inbox-filters.js';
 import { eventLine, NOTIFICATION_MESSAGES } from './messages.js';
-import { KIND_LOOK, LINK_ROUTES, opensElsewhere } from './present.js';
+import { KIND_ICONS, LINK_ROUTES, opensElsewhere } from './present.js';
 import { asRead, useUnread } from './store.js';
 
 const PAGE_SIZE = 50;
+const SKELETON_ROWS = 4;
 const locale = useLocale();
 const m = useMessages(NOTIFICATION_MESSAGES);
 const unread = useUnread();
@@ -48,6 +52,7 @@ const unreadShown = computed(() => items.value.filter(unread.isUnread).length);
 const visibleItems = computed(() => (filter.value === 'unread' ? items.value.filter(unread.isUnread) : items.value));
 const answered = computed(() => status.value === 'loaded' && !refreshing.value && !error.value);
 const anyUnread = computed(() => unreadShown.value > 0 || unread.count > 0);
+const inboxEmpty = computed(() => answered.value && filter.value === 'all' && visibleItems.value.length === 0);
 const titleId = (item: Notification) => `notification-${item.id}`;
 const detail = (item: Notification) => (item.event ? eventLine(item.event, locale.lang) : m.value.transcriptDetail);
 
@@ -70,7 +75,7 @@ watch(() => unread.allRead, () => {
   if (filter.value === 'unread' && unread.count === 0) nextBefore.value = null;
 });
 
-const readOne = (item: Notification) => !unread.isUnread(item) || unread.readOne(item.id);
+const readOne = (item: Notification) => item.readAt !== null || unread.readOne(item.id);
 
 async function readAndCount(item: Notification): Promise<boolean> {
   const read = await readOne(item);
@@ -78,14 +83,20 @@ async function readAndCount(item: Notification): Promise<boolean> {
   return read;
 }
 
+const articleOf = (item: Notification) => list.value?.querySelector<HTMLElement>(`[aria-labelledby="${titleId(item)}"]`);
+
 async function focusItem(item: Notification): Promise<void> {
   await nextTick();
-  const article = list.value?.querySelector<HTMLElement>(`[aria-labelledby="${titleId(item)}"]`);
+  const article = articleOf(item);
   (article?.querySelector<HTMLElement>('a') ?? article?.querySelector<HTMLElement>('h2') ?? filters.value?.querySelector<HTMLElement>('button[aria-pressed=true]'))?.focus();
 }
 
 async function readWithButton(item: Notification): Promise<void> {
-  if (await readAndCount(item)) await focusItem(item);
+  const saved = readAndCount(item);
+  await focusItem(item);
+  if (await saved) return;
+  await nextTick();
+  shake(articleOf(item));
 }
 
 async function follow(event: MouseEvent, item: Notification, navigate: () => Promise<unknown>): Promise<void> {
@@ -102,9 +113,10 @@ async function follow(event: MouseEvent, item: Notification, navigate: () => Pro
 }
 
 async function readAll(): Promise<void> {
-  if (!(await unread.readAll())) return;
+  const saved = unread.readAll();
   await nextTick();
   heading.value?.focus();
+  await saved;
 }
 
 async function addNewer(): Promise<void> {
@@ -151,14 +163,14 @@ async function loadOlder(): Promise<void> {
     <header class="page-head">
       <div>
         <h1 ref="heading" tabindex="-1">{{ m.title }}</h1>
-        <p v-if="status === 'loaded'" class="t3" data-test="subtitle">{{ m.subtitle(unread.count) }}</p>
+        <p v-if="status === 'loaded' && !inboxEmpty" data-test="subtitle">{{ m.subtitle(unread.count) }}</p>
       </div>
-      <button v-if="status === 'loaded'" class="btn" type="button" :disabled="unread.markingAll || !anyUnread" data-test="read-all" @click="readAll">
+      <button v-if="status === 'loaded' && !inboxEmpty" class="btn" type="button" :disabled="unread.markingAll || !anyUnread" data-test="read-all" @click="readAll">
         <Icon name="check" />{{ m.markAllRead }}
       </button>
     </header>
 
-    <div ref="filters" class="seg inbox-filters" role="group" :aria-label="m.filter">
+    <div v-if="!inboxEmpty" ref="filters" class="seg inbox-filters" role="group" :aria-label="m.filter">
       <button
         v-for="(_, key) in INBOX_FILTERS"
         :key="key"
@@ -169,78 +181,82 @@ async function loadOlder(): Promise<void> {
       >{{ m.filters[key] }}</button>
     </div>
 
-    <StatusRegion>
-      <p v-if="status === 'loading'" class="t3">{{ m.loading }}</p>
-      <p v-else-if="answered && filter !== 'all' && visibleItems.length === 0" class="card inbox-empty" data-test="filter-empty">{{ m.filterEmpty }}</p>
-    </StatusRegion>
-
-    <LoadFailed v-if="error" :text="m.loadFailed" @retry="retry" />
-    <template v-if="status === 'loaded'">
-      <section v-if="answered && visibleItems.length === 0 && filter === 'all'" class="card inbox-empty" data-test="empty">
-        <Icon name="check" size="lg" />
-        <h2>{{ m.empty }}</h2>
-        <p class="t3">{{ m.emptyText }}</p>
-      </section>
-      <ul v-else-if="visibleItems.length > 0" ref="list" class="card flush inbox-list" :aria-label="m.title">
-        <li v-for="item in visibleItems" :key="item.id" :class="['note', { unread: unread.isUnread(item) }]" data-test="notification">
-          <article :aria-labelledby="titleId(item)">
-            <span :class="['glyph', groupClass(KIND_LOOK[item.kind].group)]" aria-hidden="true"><Icon :name="KIND_LOOK[item.kind].icon" /></span>
-            <div class="note-body">
-              <h2 :id="titleId(item)" class="note-title" tabindex="-1">
-                <span v-if="unread.isUnread(item)" class="sr-only">{{ m.unread }}: </span>{{ m.kinds[item.kind] }}
-              </h2>
-              <p class="note-detail">{{ detail(item) }}</p>
-              <div class="note-actions">
-                <RouterLink v-for="(link, i) in item.links" :key="link" v-slot="{ href, navigate }" :to="LINK_ROUTES[link]" custom>
-                  <a :href="href" :class="['btn', 'sm', { primary: i === 0 }]" :data-test="`link-${link}`" @click="follow($event, item, navigate)">
-                    {{ m.links[link] }}<Icon name="right" size="sm" />
-                  </a>
-                </RouterLink>
-                <button
-                  v-if="unread.isUnread(item)"
-                  class="btn sm ghost"
-                  type="button"
-                  :aria-label="m.markReadOf(m.kinds[item.kind])"
-                  data-test="mark-read"
-                  @click="readWithButton(item)"
-                >
-                  <Icon name="check" size="sm" />{{ m.markRead }}
-                </button>
-              </div>
-            </div>
-            <time class="note-time" :datetime="item.createdAt">{{ formatDateTime(item.createdAt, locale.lang) }}</time>
-          </article>
-        </li>
-      </ul>
-      <p v-if="olderStatus === 'failed'" class="callout bad" role="alert"><Icon name="alert" /><span>{{ m.olderFailed }}</span></p>
-      <button v-if="nextBefore" class="btn inbox-older" type="button" :disabled="refreshing || olderStatus === 'loading'" data-test="older" @click="loadOlder">
-        {{ m.older }}
-      </button>
-    </template>
+    <LoadFailed v-if="status === 'loaded' && error" :text="m.loadFailed" @retry="retry" />
+    <div class="inbox-content">
+      <StatusRegion>
+        <div v-if="answered && filter !== 'all' && visibleItems.length === 0" class="card" data-test="filter-empty"><EmptyState icon="bell" :title="m.filterEmpty" /></div>
+      </StatusRegion>
+      <LoadSwap :status="status" :failed-text="m.loadFailed" :loading-text="m.loading" @retry="retry">
+        <template #skeleton><div class="card"><Skeleton shape="row" :count="SKELETON_ROWS" /></div></template>
+        <div class="inbox-content">
+          <div v-if="inboxEmpty" class="card" data-test="empty"><EmptyState icon="bell" as="h2" :title="m.empty" /></div>
+          <ul v-else-if="visibleItems.length > 0" ref="list" class="card flush inbox-list" :aria-label="m.title">
+            <li v-for="item in visibleItems" :key="item.id" :class="['note', { unread: unread.isUnread(item) }]" data-test="notification">
+              <article :aria-labelledby="titleId(item)">
+                <span class="note-icon" aria-hidden="true"><Icon :name="KIND_ICONS[item.kind]" /></span>
+                <div class="note-body">
+                  <h2 :id="titleId(item)" class="note-title" tabindex="-1">
+                    <span v-if="unread.isUnread(item)" class="sr-only">{{ m.unread }}: </span>{{ m.kinds[item.kind] }}
+                  </h2>
+                  <p class="note-detail">{{ detail(item) }}</p>
+                  <div v-if="item.links.length || unread.isUnread(item)" class="note-actions">
+                    <RouterLink v-for="link in item.links" :key="link" v-slot="{ href, navigate }" :to="LINK_ROUTES[link]" custom>
+                      <a :href="href" class="btn sm" :data-test="`link-${link}`" @click="follow($event, item, navigate)">{{ m.links[link] }}</a>
+                    </RouterLink>
+                    <button
+                      v-if="unread.isUnread(item)"
+                      class="btn sm ghost"
+                      type="button"
+                      :aria-label="m.markReadOf(m.kinds[item.kind])"
+                      data-test="mark-read"
+                      @click="readWithButton(item)"
+                    >
+                      <Icon name="check" size="sm" />{{ m.markRead }}
+                    </button>
+                  </div>
+                </div>
+                <time class="note-time" :datetime="item.createdAt">{{ formatDateTime(item.createdAt, locale.lang) }}</time>
+              </article>
+            </li>
+          </ul>
+          <p v-if="olderStatus === 'failed'" class="callout bad" role="alert"><Icon name="alert" /><span>{{ m.olderFailed }}</span></p>
+          <button v-if="nextBefore" class="btn inbox-older" type="button" :disabled="refreshing || olderStatus === 'loading'" data-test="older" @click="loadOlder">
+            {{ m.older }}
+          </button>
+        </div>
+      </LoadSwap>
+    </div>
   </div>
 </template>
 
 <style scoped>
-.inbox-page { display: grid; gap: 20px; max-width: 860px; }
-.inbox-filters { justify-self: start; display: flex; flex-wrap: wrap; }
+.inbox-page > * { max-width: 860px; }
+.inbox-content { display: grid; grid-template-columns: minmax(0, 1fr); }
+.inbox-content .inbox-content { gap: 16px; }
+.inbox-filters { justify-self: start; max-width: 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.inbox-filters button { flex: none; white-space: nowrap; }
 .inbox-list { list-style: none; margin: 0; overflow: hidden; }
-.inbox-list .note + .note { border-top: 1px solid var(--edge); }
-.inbox-list article { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; padding: 16px 20px; align-items: start; }
+.inbox-list .note { transition: background-color var(--dur-small) var(--ease-out); }
+.inbox-list .note + .note { border-top: 1px solid var(--line); }
+.inbox-list article { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px 16px; padding: 16px 22px; align-items: start; }
 .inbox-list .note.unread { background: color-mix(in oklab, var(--acc) 5%, var(--surface)); }
 .inbox-list .note.unread .note-title::before {
-  content: ''; display: inline-block; width: 8px; height: 8px; border-radius: var(--r-pill); background: var(--bad); margin-right: 8px; vertical-align: middle;
+  content: ''; display: inline-block; width: 8px; height: 8px; border-radius: var(--r-pill); background: var(--acc); margin-right: 8px; vertical-align: middle;
 }
+.note-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--r-sm); background: var(--surface-3); color: var(--ink-2); }
 .note-title { font-size: var(--fs-body); font-weight: 600; margin: 0; }
+.note:not(.unread) .note-title { font-weight: 500; }
 .note .note-detail { margin: 4px 0 0; color: var(--ink-2); font-size: var(--fs-md); }
-.note-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.note-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .note-time { font-size: var(--fs-sm); color: var(--ink-3); white-space: nowrap; }
-.inbox-empty { display: grid; justify-items: center; gap: 8px; text-align: center; padding: 40px 24px; }
-.inbox-empty h2 { font-size: var(--fs-lg); margin: 0; }
 .inbox-older { justify-self: center; }
 .inbox-page h1:focus, .note-title:focus { outline: none; }
-@media (max-width: 600px) {
-  .inbox-list article { grid-template-columns: auto minmax(0, 1fr); padding: 14px; }
-  .note-time { grid-column: 2; grid-row: 1; justify-self: end; }
+@media (forced-colors: active) {
+  .inbox-list .note.unread .note-title::before { background: CanvasText; }
+}
+@media (max-width: 620px) {
+  .inbox-list article { grid-template-columns: auto minmax(0, 1fr); padding: 16px; }
+  .note-time { grid-column: 2; grid-row: 1; justify-self: end; align-self: center; }
   .note-body { grid-column: 1 / -1; grid-row: 2; }
 }
 </style>

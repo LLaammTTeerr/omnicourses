@@ -34,7 +34,7 @@ test('a student marks a notification read and the change persists', async ({ pag
 test('a student without any notifications sees the empty inbox', async ({ page }) => {
   await page.goto('/notifications');
   await expect(page.getByRole('heading', { name: 'No notifications yet' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Mark all as read' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Mark all as read' })).toHaveCount(0);
 });
 
 test('a student follows a transcript notification to the degree audit', async ({ page }) => {
@@ -47,6 +47,8 @@ test('a student follows a transcript notification to the degree audit', async ({
 
 async function triggerNotification(page: Page): Promise<void> {
   await importTranscript(page);
+  const openRow = page.getByTestId('edit-0');
+  if (await openRow.isVisible()) await openRow.click();
   await page.getByLabel(/^Grade \(out of 10\), row 1/).fill('9.1');
   await saveTranscript(page);
 }

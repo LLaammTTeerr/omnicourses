@@ -39,9 +39,9 @@ describe('NotificationsView (F10, UC-12)', () => {
     expect(term!.get('.note-detail').text()).toBe('Bắt đầu học kỳ 2 · 04/01/2027');
     expect(term!.classes()).not.toContain('unread');
     expect(transcript!.get('h2').text()).toBe('Chưa đọc: Bảng điểm đã thay đổi');
-    expect(transcript!.get('.note-detail').text()).toBe('Bảng điểm bạn vừa lưu khác bản trước. Xem lại kết quả xét tốt nghiệp.');
+    expect(transcript!.get('.note-detail').text()).toBe('Bảng điểm mới khác bản trước. Hãy xem lại kết quả xét tốt nghiệp.');
     expect(soon!.get('time').attributes('datetime')).toBe(SOON.createdAt);
-    expect(w.get('[data-test="subtitle"]').text()).toBe('2 thông báo chưa đọc.');
+    expect(w.get('[data-test="subtitle"]').text()).toBe('2 thông báo chưa đọc');
   });
 
   it('words each kind in English, with the English title when the date has one', async () => {
@@ -57,15 +57,15 @@ describe('NotificationsView (F10, UC-12)', () => {
     expect(items(w)[1]!.get('.note-detail').text()).toBe('Bắt đầu học kỳ 2 · 4 Jan 2027');
   });
 
-  it('links each notification to its pages by key, the first as the main action', async () => {
+  it('links each notification to its pages by key, with no loud button on every row', async () => {
     const { w } = await render({ 'GET /notifications': list() });
     const links = (i: number) => items(w)[i]!.findAll('a').map((a) => [a.text(), a.attributes('href'), a.classes().includes('primary')]);
     expect(links(0)).toEqual([
-      ['Xem lịch', '/calendar', true],
+      ['Mở lịch', '/calendar', false],
       ['Mở lộ trình', '/plans', false],
     ]);
-    expect(links(1)).toEqual([['Xem lịch', '/calendar', true]]);
-    expect(links(2)).toEqual([['Xem xét tốt nghiệp', '/audit', true]]);
+    expect(links(1)).toEqual([['Mở lịch', '/calendar', false]]);
+    expect(links(2)).toEqual([['Mở xét tốt nghiệp', '/audit', false]]);
   });
 
   it('marks one notification read with its own button, and updates the bell', async () => {
@@ -222,9 +222,9 @@ describe('NotificationsView (F10, UC-12)', () => {
     const { w } = await render({ 'GET /notifications': list(), [`POST /notifications/${SOON.id}/read`]: status(500) });
     await items(w)[0]!.get('[data-test="mark-read"]').trigger('click');
     await flushPromises();
-    expect(useToast().message).toBe('Không đánh dấu được. Hãy thử lại.');
+    expect(useToast().message).toBe(NOTIFICATION_MESSAGES.vi.markFailed);
     expect(items(w)[0]!.classes()).toContain('unread');
-    expect(document.activeElement).not.toBe(items(w)[0]!.get('[data-test="link-calendar"]').element);
+    expect(items(w)[0]!.element.contains(document.activeElement)).toBe(true);
   });
 
   it('marks every notification read, sets the bell to the answer and says so', async () => {
@@ -234,8 +234,8 @@ describe('NotificationsView (F10, UC-12)', () => {
     expect(calls(fetch, 'POST', '/notifications/read-all')).toHaveLength(1);
     expect(w.findAll('.note.unread')).toHaveLength(0);
     expect(useUnread().count).toBe(0);
-    expect(useToast().message).toBe('Đã đánh dấu đã đọc hết.');
-    expect(w.get('[data-test="subtitle"]').text()).toBe('Bạn đã đọc hết thông báo.');
+    expect(useToast().message).toBe(NOTIFICATION_MESSAGES.vi.allRead);
+    expect(w.get('[data-test="subtitle"]').text()).toBe('Bạn đã đọc hết thông báo');
     expect(w.get('[data-test="read-all"]').attributes('disabled')).toBeDefined();
     expect(document.activeElement).toBe(w.get('h1').element);
   });
@@ -274,7 +274,7 @@ describe('NotificationsView (F10, UC-12)', () => {
     await flushPromises();
 
     expect(items(w).map((item) => item.get('h2').attributes('id'))).toEqual([`notification-${arrived.id}`]);
-    expect(w.get('[data-test="subtitle"]').text()).toBe('1 thông báo chưa đọc.');
+    expect(w.get('[data-test="subtitle"]').text()).toBe('1 thông báo chưa đọc');
   });
 
   it('shows a notification that arrived during mark all as unread when the page opens again', async () => {
@@ -298,14 +298,14 @@ describe('NotificationsView (F10, UC-12)', () => {
   it('offers mark all while the bell counts unread ones beyond this page', async () => {
     const { w } = await render({ 'GET /notifications': list([TERM], TERM.id) });
     expect(w.findAll('.note.unread')).toHaveLength(0);
-    expect(w.get('[data-test="subtitle"]').text()).toBe('2 thông báo chưa đọc.');
+    expect(w.get('[data-test="subtitle"]').text()).toBe('2 thông báo chưa đọc');
     expect(w.get('[data-test="read-all"]').attributes('disabled')).toBeUndefined();
   });
 
   it('says one unread notification in the singular in English', async () => {
     localStorage.setItem(LANG_STORAGE_KEY, 'en');
     const { w } = await render({ 'GET /notifications': list(), 'GET /notifications/unread-count': { unread: 1 } });
-    expect(w.get('[data-test="subtitle"]').text()).toBe('1 unread notification.');
+    expect(w.get('[data-test="subtitle"]').text()).toBe('1 unread notification');
   });
 
   it('puts new notifications on top when the bell count rises', async () => {
@@ -360,7 +360,7 @@ describe('NotificationsView (F10, UC-12)', () => {
     await w.get('[data-test="read-all"]').trigger('click');
     await flushPromises();
     expect(w.findAll('.note.unread')).toHaveLength(2);
-    expect(useToast().message).toBe('Không đánh dấu được. Hãy thử lại.');
+    expect(useToast().message).toBe(NOTIFICATION_MESSAGES.vi.markFailed);
     expect(w.get('[data-test="read-all"]').attributes('disabled')).toBeUndefined();
   });
 
@@ -381,7 +381,7 @@ describe('NotificationsView (F10, UC-12)', () => {
   });
 
   it('shows only unread notifications and moves focus when marking one read removes it', async () => {
-    const pages = [list(), list([SOON])];
+    const pages = [list(), list([SOON]), list([])];
     const { w, fetch } = await render({
       'GET /notifications': () => Response.json(pages.shift()),
       [`POST /notifications/${SOON.id}/read`]: { ...SOON, readAt: '2026-12-02T04:00:00.000Z' },
@@ -424,7 +424,7 @@ describe('NotificationsView (F10, UC-12)', () => {
     await flushPromises();
     const message = w.get('[data-test="filter-empty"]');
     expect(message.element.closest('[role="status"]')).toBe(existing);
-    expect(message.text()).toBe('No matching notifications.');
+    expect(message.text()).toBe(NOTIFICATION_MESSAGES.en.filterEmpty);
   });
 
   it('keeps the new selection when an older request for the previous filter finishes last', async () => {
@@ -485,10 +485,19 @@ describe('NotificationsView (F10, UC-12)', () => {
     expect(w.get('[data-test="older"]').attributes('disabled')).toBeUndefined();
   });
 
+  it('shows a notification read as soon as the button is pressed', async () => {
+    const { w } = await render({ 'GET /notifications': list(), [`POST /notifications/${SOON.id}/read`]: () => new Promise<Response>(() => {}) });
+    await items(w)[0]!.get('[data-test="mark-read"]').trigger('click');
+    await flushPromises();
+    expect(items(w)[0]!.classes()).not.toContain('unread');
+    expect(w.get('[data-test="subtitle"]').text()).toBe('1 thông báo chưa đọc');
+    expect(document.activeElement).toBe(items(w)[0]!.get('[data-test="link-calendar"]').element);
+  });
+
   it('says when there is nothing yet, with nothing to mark', async () => {
     const { w } = await render({ 'GET /notifications': list([]), 'GET /notifications/unread-count': { unread: 0 } });
-    expect(w.get('[data-test="empty"]').text()).toContain('Chưa có thông báo');
-    expect(w.get('[data-test="read-all"]').attributes('disabled')).toBeDefined();
+    expect(w.get('[data-test="empty"]').text()).toBe('Chưa có thông báo');
+    for (const control of ['read-all', 'subtitle', 'filter-all']) expect(w.find(`[data-test="${control}"]`).exists()).toBe(false);
   });
 
   it.each([
@@ -505,7 +514,8 @@ describe('NotificationsView (F10, UC-12)', () => {
     const app = await setup('/notifications');
     wrapper = mount(NotificationsView, { global: { plugins: [app.pinia, app.router] } });
     await flushPromises();
-    expect(wrapper.get('[role="status"]').text()).toBe('Đang tải thông báo…');
+    expect(wrapper.find('[data-test="skeleton"]').exists()).toBe(true);
+    await vi.waitFor(() => expect(wrapper!.findAll('[role="status"]').map((region) => region.text())).toContain('Đang tải thông báo…'));
     wrapper.unmount();
     vi.restoreAllMocks();
 

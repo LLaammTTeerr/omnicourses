@@ -1,4 +1,5 @@
 import { formatSpan, type Lang } from '../locale.js';
+import type { IconName } from '../shell/icons.js';
 import type { CalendarEventKind } from './api.js';
 
 interface Titled {
@@ -20,6 +21,19 @@ export const EVENT_KIND_GROUP: Record<CalendarEventKind, string> = {
   holiday: 'g-gen',
   other: 'g-thesis',
 };
+
+export const EVENT_KIND_ICONS: Record<CalendarEventKind, IconName> = {
+  term_start: 'flag',
+  term_end: 'flag',
+  registration: 'edit',
+  add_drop: 'sliders',
+  exam_period: 'file',
+  holiday: 'sun',
+  other: 'calendar',
+};
+
+const STUDENT_ACTION_KINDS: ReadonlySet<CalendarEventKind> = new Set(['registration', 'add_drop']);
+export const isStudentAction = (kind: CalendarEventKind): boolean => STUDENT_ACTION_KINDS.has(kind);
 
 export const eventTitle = (event: Titled, lang: Lang): string => (lang === 'en' && event.titleEn ? event.titleEn : event.title);
 

@@ -94,7 +94,7 @@ describe('the unread count', () => {
     old.answer(Response.json({ unread: 0 }, { status: code }));
     expect(await late).toBe(false);
     expect(useAuth().user?.id).toBe(OTHER_STUDENT);
-    expect(unread.count).toBe(4);
+    expect(unread.count).toBe(0);
     expect(unread.allRead).toBe(0);
     expect(unread.markingAll).toBe(true);
     expect(useToast().message).toBe('');
@@ -102,6 +102,51 @@ describe('the unread count', () => {
     current.answer(Response.json({ unread: 0 }));
     expect(await active).toBe(true);
     expect(unread.markingAll).toBe(false);
+  });
+
+  it('shows one notification read before the server answers, and one request for two presses', async () => {
+    const held = heldResponse();
+    const fetch = mockApi({ [`POST /notifications/${SOON.id}/read`]: held.respond });
+    const unread = useUnread();
+    unread.set(2);
+    const first = unread.readOne(SOON.id);
+    const second = unread.readOne(SOON.id);
+    expect([unread.isUnread(SOON), unread.count]).toEqual([false, 1]);
+    held.answer(Response.json({ ...SOON, readAt: SOON.createdAt }));
+    expect(await Promise.all([first, second])).toEqual([true, true]);
+    expect([unread.isUnread(SOON), unread.count]).toEqual([false, 1]);
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('puts the unread mark and the count back when the server refuses, and offers to try again', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    let refuse = true;
+    mockApi({
+      [`POST /notifications/${SOON.id}/read`]: () => (refuse ? status(500)() : Response.json({ ...SOON, readAt: SOON.createdAt })),
+      'GET /notifications/unread-count': { unread: 1 },
+    });
+    const unread = useUnread();
+    unread.set(2);
+    expect(await unread.readOne(SOON.id)).toBe(false);
+    expect([unread.isUnread(SOON), unread.count]).toEqual([true, 2]);
+    refuse = false;
+    useToast().act();
+    await flushPromises();
+    expect([unread.isUnread(SOON), unread.count]).toEqual([false, 1]);
+  });
+
+  it('shows everything read before the server answers, and puts it back when the server refuses', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const held = heldResponse();
+    mockApi({ 'POST /notifications/read-all': held.respond });
+    const unread = useUnread();
+    unread.set(3);
+    const marking = unread.readAll();
+    expect([unread.isUnread(SOON), unread.count]).toEqual([false, 0]);
+    held.answer(status(500)());
+    expect(await marking).toBe(false);
+    expect([unread.isUnread(SOON), unread.count]).toEqual([true, 3]);
+    expect(useToast().action?.label).toBe('Thử lại');
   });
 
   it('lets a count set after marking all read win over a read still on its way', async () => {

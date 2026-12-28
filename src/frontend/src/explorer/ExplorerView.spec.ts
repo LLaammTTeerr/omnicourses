@@ -107,7 +107,8 @@ async function render(routes: Record<string, unknown> = {}, path = '/explorer', 
 
 const headings = (w: VueWrapper) => w.findAll('[data-test="group"] h2').map((h) => h.text());
 const drawerNote = (w: VueWrapper) => w.get('dialog[open] [data-test="no-prerequisites"]').text();
-const codes = (w: VueWrapper) => w.findAll('.tile .k').map((k) => k.text());
+const drawerTerms = (w: VueWrapper) => w.get('dialog[open] [data-test="offering-terms"]').text();
+const codes = (w: VueWrapper) => w.findAll('.course-tile .course-code').map((k) => k.text());
 
 beforeAll(() => warmRoutes('plans'));
 
@@ -196,7 +197,7 @@ describe('ExplorerView (F4)', () => {
 
     await w.get('[data-test="graph-node-CS469"]').trigger('click');
     const chain = w.get('[data-test="graph-chain"]').text();
-    expect(chain).toContain(EXPLORER_MESSAGES.en.prerequisitesNone);
+    expect(chain).toContain(EXPLORER_MESSAGES.en.noPrerequisite);
     expect(chain).toContain(EXPLORER_MESSAGES.en.graphDownstream('CS470'));
   });
 
@@ -216,12 +217,12 @@ describe('ExplorerView (F4)', () => {
     await flushPromises();
     expect(router.currentRoute.value.hash).toBe('#graph');
     expect(document.activeElement).toBe(graphTab.element);
-    expect(w.get('[data-test="graph-empty"]').text()).toContain('No prerequisite links have been recorded');
+    expect(w.get('[data-test="graph-empty"]').text()).toContain(EXPLORER_MESSAGES.en.graphNoRecords);
     expect(w.get('[data-test="graph-coverage"]').text()).toContain('missing for 3 of 4 courses');
 
     await chooseOption(w.findAll('.head-actions [role="combobox"]')[1]!, 'Cohort 2025');
     await flushPromises();
-    expect(w.get('[data-test="graph-empty"]').text()).toContain('This curriculum has no prerequisites');
+    expect(w.get('[data-test="graph-empty"]').text()).toContain(EXPLORER_MESSAGES.en.graphNoPrerequisites);
     expect(w.find('[data-test="graph-coverage"]').exists()).toBe(false);
     await graphTab.trigger('keydown', { key: 'Home' });
     await flushPromises();
@@ -306,7 +307,7 @@ describe('ExplorerView (F4)', () => {
 
     await w.get('[data-test="graph-node-CS469"]').trigger('click');
     const chain = w.get('[data-test="graph-chain"]');
-    expect(liveRegion.text()).toContain(EXPLORER_MESSAGES.en.noPrerequisites);
+    expect(liveRegion.text()).toContain(EXPLORER_MESSAGES.en.notRecorded);
     expect(liveRegion.find('button').exists()).toBe(false);
 
     const detailsButton = chain.get('button');
@@ -350,7 +351,7 @@ describe('ExplorerView (F4)', () => {
   it('opens the curriculum of the student’s program and cohort, groups in colour order, without wrapping SelectMenu in label', async () => {
     const { w, fetch } = await render();
     expect(fetch.mock.calls.map(([url]) => String(url))).toContainEqual(expect.stringContaining('/programs/APCS/curricula/2024'));
-    expect(w.get('[data-test="summary"]').text()).toBe('CTĐT thử khóa 2024 · 4 học phần · 163 TC để tốt nghiệp');
+    expect(w.get('[data-test="summary"]').text()).toBe('4 học phần · 163 tín chỉ để tốt nghiệp');
     expect(headings(w)).toEqual(['Kiến thức Computer Science (A): bắt buộc', 'Kiến thức Math', 'Tự chọn Computer Science (C)']);
     for (const combo of w.findAll('.head-actions [role="combobox"]')) {
       expect(combo.element.closest('label')).toBeNull();
@@ -358,11 +359,12 @@ describe('ExplorerView (F4)', () => {
     const [core, math, elective] = w.findAll('[data-test="group"]');
     expect(core!.classes()).toContain('g-core');
     expect(core!.get('.glyph').text()).toBe('</>');
-    expect(math!.text()).toContain('Bắt buộc · 8 TC · 2 học phần');
+    expect(math!.text()).toContain('Bắt buộc · 8 tín chỉ');
+    expect(math!.get('.meta').text()).toBe('2 học phần');
     expect(math!.text()).toContain('Ghi chú thử của nhóm.');
     expect(elective!.classes()).toContain('g-elec');
-    expect(elective!.text()).toContain('Tự chọn · tối thiểu 12 TC');
-    expect(w.get('[data-test="course-ZZ102"]').text()).toContain('3 TC');
+    expect(elective!.text()).toContain('Tự chọn · tối thiểu 12 tín chỉ');
+    expect(w.get('[data-test="course-ZZ102"]').text()).toContain('3 tín chỉ');
   });
 
   it('brings the course named by ?course= into view, focused and glowing (the planner’s Taken tags link here)', async () => {
@@ -420,7 +422,8 @@ describe('ExplorerView (F4)', () => {
     const { w } = await render({ 'GET /programs/APCS/curricula/2024': () => new Promise<Response>((resolve) => (answer = resolve)) });
     await w.get('input[type="search"]').setValue('khong co mon nay');
     const regions = statusRegions(w);
-    expect(regions.map((region) => region.textContent)).toEqual(['']);
+    expect(regions.map((region) => region.textContent).join('')).toBe('');
+    expect(regions.length).toBeGreaterThan(0);
 
     answer(Response.json(CURRICULUM));
     await flushPromises();
@@ -494,7 +497,7 @@ describe('ExplorerView (F4)', () => {
         ],
       },
     });
-    expect(w.findAll('.ex-grid button.tile').map((tile) => tile.attributes('data-test'))).toEqual(
+    expect(w.findAll('.ex-grid button.course-tile').map((tile) => tile.attributes('data-test'))).toEqual(
       ['ZZ302', 'ZZ303', 'ZZ305', 'ZZ304', 'ZZ307', 'ZZ306', 'ZZ301'].map((code) => `course-${code}`),
     );
   });
@@ -533,7 +536,7 @@ describe('ExplorerView (F4)', () => {
 
     await lockedRun.w.get('[data-test="course-CS470"]').trigger('click');
     await flushPromises();
-    expect(lockedRun.w.get('dialog[open] [data-test="readiness-note"]').text()).toContain('Cần đạt trước: CS469.');
+    expect(lockedRun.w.get('dialog[open] [data-test="readiness-note"]').text()).toContain('Cần đạt trước: CS469 Đề cương khóa luận thử');
     expect(lockedRun.w.find('dialog[open] [data-test="unlocks"]').exists()).toBe(false);
     await lockedRun.w.get('dialog[open] [data-test="open-planner"]').trigger('click');
     await flushPromises();
@@ -580,16 +583,16 @@ describe('ExplorerView (F4)', () => {
     const { w } = await render({ 'GET /courses/ZZ201': { ...DETAIL, code: 'ZZ201' } });
     await w.get('[data-test="course-ZZ201"]').trigger('click');
     await flushPromises();
-    expect(drawerNote(w)).toBe(`${EXPLORER_MESSAGES.vi.prerequisitesNone} ${EXPLORER_MESSAGES.vi.termsUnknown}`);
+    expect([drawerNote(w), drawerTerms(w)]).toEqual(['Không có', 'Chưa có dữ liệu']);
     useLocale().set('en');
     await flushPromises();
-    expect(drawerNote(w)).toBe(`${EXPLORER_MESSAGES.en.prerequisitesNone} ${EXPLORER_MESSAGES.en.termsUnknown}`);
+    expect([drawerNote(w), drawerTerms(w)]).toEqual(['No prerequisite', 'Not recorded yet']);
   });
 
   it.each([
-    [null, 'Chưa ghi nhận môn tiên quyết. Học kỳ mở môn: HK1, HK3.', 'Prerequisites are not recorded yet. Offering terms: term 1, term 3.'],
-    [[], 'Không có môn tiên quyết. Học kỳ mở môn: HK1, HK3.', 'No prerequisite. Offering terms: term 1, term 3.'],
-    [['ZZ201'], 'Môn tiên quyết: ZZ201. Học kỳ mở môn: HK1, HK3.', 'Prerequisites: ZZ201. Offering terms: term 1, term 3.'],
+    [null, 'Chưa có dữ liệu', 'Not recorded yet'],
+    [[], 'Không có', 'No prerequisite'],
+    [['ZZ201'], 'ZZ201 Lập trình thử', 'ZZ201 Lập trình thử'],
   ])('lists the recorded offering terms of a course whose prerequisites are %j, in both languages', async (prerequisites, vi, en) => {
     const withTerms: Curriculum = {
       ...CURRICULUM,
@@ -600,10 +603,10 @@ describe('ExplorerView (F4)', () => {
     const { w } = await render({ 'GET /programs/APCS/curricula/2024': withTerms, 'GET /courses/ZZ203': { ...DETAIL, code: 'ZZ203' } });
     await w.get('[data-test="course-ZZ203"]').trigger('click');
     await flushPromises();
-    expect(w.get('dialog[open] [data-test="no-prerequisites"]').text()).toBe(vi);
+    expect([drawerNote(w), drawerTerms(w)]).toEqual([vi, 'Học kỳ 1, Học kỳ 3']);
     useLocale().set('en');
     await flushPromises();
-    expect(w.get('dialog[open] [data-test="no-prerequisites"]').text()).toBe(en);
+    expect([drawerNote(w), drawerTerms(w)]).toEqual([en, 'Term 1, Term 3']);
   });
 
   it('lists the recorded prerequisites of a course, as the seed records CS469 for CS470, in both languages', async () => {
@@ -616,10 +619,10 @@ describe('ExplorerView (F4)', () => {
     const { w } = await render({ 'GET /programs/APCS/curricula/2024': withPrerequisite, 'GET /courses/ZZ202': { ...DETAIL, code: 'ZZ202' } });
     await w.get('[data-test="course-ZZ202"]').trigger('click');
     await flushPromises();
-    expect(drawerNote(w)).toBe('Môn tiên quyết: ZZ201. Chưa ghi nhận học kỳ mở môn.');
+    expect([drawerNote(w), drawerTerms(w)]).toEqual(['ZZ201 Lập trình thử', 'Chưa có dữ liệu']);
     useLocale().set('en');
     await flushPromises();
-    expect(drawerNote(w)).toBe('Prerequisites: ZZ201. Offering terms are not recorded yet.');
+    expect([drawerNote(w), drawerTerms(w)]).toEqual(['ZZ201 Lập trình thử', 'Not recorded yet']);
   });
 
   it('shows and logs no failed load when opening a course finds the session ended', async () => {
@@ -643,9 +646,9 @@ describe('ExplorerView (F4)', () => {
     const drawer = w.get('dialog[open]');
     expect(drawer.get('h2').text()).toBe('Học máy thử');
     expect(drawer.text()).toContain('Machine learning (test)');
-    expect(drawer.text()).toContain('LT 45 · TH 30');
-    expect(drawer.get('[data-test="memberships"]').text()).toContain('APCS2024 Tự chọn Computer Science (C)');
-    expect(drawerNote(w)).toBe(`${EXPLORER_MESSAGES.vi.noPrerequisites} ${EXPLORER_MESSAGES.vi.termsUnknown}`);
+    expect(drawer.text()).toContain('Lý thuyết 45 · Thực hành 30');
+    expect(drawer.get('[data-test="memberships"]').text()).toContain('Tự chọn Computer Science (C)');
+    expect([drawerNote(w), drawerTerms(w)]).toEqual(['Chưa có dữ liệu', 'Chưa có dữ liệu']);
     expect(drawer.find('[data-test="transcript-note"]').exists()).toBe(false);
     await drawer.get('button[aria-label="Đóng"]').trigger('click');
     await flushPromises();
@@ -668,12 +671,89 @@ describe('ExplorerView (F4)', () => {
     expect(document.activeElement).toBe(tile.element);
   });
 
+  it('closes the drawer on a press outside it, and gives focus back to the tile', async () => {
+    const { w } = await render();
+    const tile = w.get('[data-test="course-ZZ414"]');
+    await tile.trigger('click');
+    await flushPromises();
+    const drawer = w.get('dialog[open]');
+    drawer.element.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, clientX: 900, clientY: 900 }));
+    drawer.element.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1, clientX: 900, clientY: 900 }));
+    await flushPromises();
+    expect(w.find('dialog[open]').exists()).toBe(false);
+    expect(document.activeElement).toBe(tile.element);
+  });
+
+  it('lists only the groups of the shown curriculum in the drawer', async () => {
+    const elsewhere = { ...DETAIL.memberships[0]!, curriculumCode: 'APCS2025', requirementGroupId: 'zz-other', requirementGroupName: 'Nhóm khóa khác' };
+    const { w } = await render({ 'GET /courses/ZZ414': { ...DETAIL, memberships: [...DETAIL.memberships, elsewhere] } });
+    await w.get('[data-test="course-ZZ414"]').trigger('click');
+    await flushPromises();
+    expect(w.findAll('[data-test="memberships"] li').map((item) => item.text())).toEqual(['Tự chọn Computer Science (C)']);
+  });
+
+  it('goes from a course to its prerequisite inside the drawer', async () => {
+    const linked: Curriculum = {
+      ...CURRICULUM,
+      requirementGroups: [group('0a09', 'Tốt nghiệp', 'compulsory', [course('CS469', 'Đề cương thử'), { ...course('CS470', 'Khóa luận thử'), prerequisites: ['CS469'] }])],
+    };
+    const { w } = await render({
+      'GET /programs/APCS/curricula/2024': linked,
+      'GET /courses/CS469': { ...DETAIL, code: 'CS469' },
+      'GET /courses/CS470': { ...DETAIL, code: 'CS470' },
+    });
+    await w.get('[data-test="course-CS470"]').trigger('click');
+    await flushPromises();
+    await w.get('dialog[open] [data-test="open-CS469"]').trigger('click');
+    await flushPromises();
+    expect(w.get('dialog[open] h2').text()).toBe('Đề cương thử');
+    expect(w.get('dialog[open]').element.contains(document.activeElement)).toBe(true);
+  });
+
+  it('starts with a fully passed group closed, opens it on request, and opens it for a search', async () => {
+    const { w } = await render({
+      'GET /programs/APCS/curricula/2024/standing': { courses: [{ code: 'ZZ414', transcriptStatus: 'passed', readiness: null, missingPrerequisites: [] }] },
+    });
+    const expanded = () => w.findAll('.ex-toggle').map((toggle) => toggle.attributes('aria-expanded'));
+    expect(expanded()).toEqual(['true', 'true', 'false']);
+    await w.findAll('.ex-toggle')[2]!.trigger('click');
+    expect(expanded()).toEqual(['true', 'true', 'true']);
+    await w.findAll('.ex-toggle')[2]!.trigger('click');
+    await w.get('input[type="search"]').setValue('hoc may');
+    expect(expanded()).toEqual(['true']);
+  });
+
+  it('keeps the school’s text behind a button, and hides a text that only repeats the course count', async () => {
+    const { w } = await render({
+      'GET /programs/APCS/curricula/2024': {
+        ...CURRICULUM,
+        requirementGroups: CURRICULUM.requirementGroups.map((g) => (g.officialNotes ? g : { ...g, officialNotes: '1 học phần' })),
+      },
+    });
+    const rules = w.findAll('[data-test="official-rule"]');
+    expect(rules).toHaveLength(1);
+    expect(rules[0]!.attributes('aria-expanded')).toBe('false');
+    await rules[0]!.trigger('click');
+    expect(rules[0]!.attributes('aria-expanded')).toBe('true');
+    expect(w.get(`[id="${rules[0]!.attributes('aria-controls')}"]`).classes()).toContain('open');
+  });
+
+  it('clears the search and the group filter from the no-match message, and puts focus in the search field', async () => {
+    const { w } = await render();
+    await w.findAll('.chips button')[2]!.trigger('click');
+    await w.get('input[type="search"]').setValue('khong co mon nay');
+    await w.get('[data-test="clear-filters"]').trigger('click');
+    await flushPromises();
+    expect(headings(w)).toHaveLength(3);
+    expect(document.activeElement).toBe(w.get('input[type="search"]').element);
+  });
+
   it('switches to another cohort of the program', async () => {
-    const { w, fetch } = await render({ 'GET /programs/APCS/curricula/2025': { ...CURRICULUM, cohortYear: 2025, nameVi: 'CTĐT thử khóa 2025' } });
+    const { w, fetch } = await render({ 'GET /programs/APCS/curricula/2025': { ...CURRICULUM, cohortYear: 2025, totalCreditsMin: 150 } });
     await chooseOption(w.findAll('.head-actions [role="combobox"]')[1]!, 'Khóa 2025');
     await flushPromises();
     expect(fetch.mock.calls.map(([url]) => String(url))).toContainEqual(expect.stringContaining('/programs/APCS/curricula/2025'));
-    expect(w.get('[data-test="summary"]').text()).toContain('CTĐT thử khóa 2025');
+    expect(w.get('[data-test="summary"]').text()).toContain('150 tín chỉ');
   });
 
   it('says so when the cohort has no curriculum (404)', async () => {

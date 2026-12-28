@@ -3,8 +3,10 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { focusOnceRendered, runThenFocus } from '../focus.js';
 import { RouterLink } from 'vue-router';
 import { useAsyncLoad } from '../async-load.js';
+import EmptyState from '../components/EmptyState.vue';
 import ExternalLink from '../components/ExternalLink.vue';
-import LoadFailed from '../components/LoadFailed.vue';
+import LoadSwap from '../components/LoadSwap.vue';
+import Skeleton from '../components/Skeleton.vue';
 import { useLocale, useMessages, writeDate } from '../locale.js';
 import { usePageTitle } from '../page-title.js';
 import Icon from '../shell/Icon.vue';
@@ -30,9 +32,9 @@ import {
   weekDays as daysOfWeek,
 } from './dates.js';
 import { CALENDAR_MESSAGES } from './messages.js';
-import { EVENT_KIND_GROUP, eventTitle, otherEventTitle, spanIn } from './present.js';
+import { EVENT_KIND_ICONS, eventTitle, isStudentAction, otherEventTitle, spanIn } from './present.js';
 
-const UPCOMING_SHOWN = 8;
+const UPCOMING_SHOWN = 4;
 const EVENTS_SHOWN_PER_MONTH_DAY = 3;
 
 const locale = useLocale();
@@ -115,7 +117,7 @@ function showToday(): void {
   if (cell) centre(box, cell);
   else box.scrollLeft = 0;
 }
-watch(status, (now) => now === 'loaded' && showToday(), { flush: 'post' });
+watch(scroller, showToday, { flush: 'post' });
 
 function openWeek(day: string): void {
   showWeekOfMonth(mondayOf(day));
@@ -214,6 +216,8 @@ const continues = (e: CalendarEvent, day: string) => day !== e.startsOn && day !
 const ongoing = (e: CalendarEvent) => e.startsOn <= today.value && e.endsOn >= today.value;
 const firstDayShown = (e: CalendarEvent) => (e.startsOn < today.value ? today.value : e.startsOn);
 
+const startsIn = (e: CalendarEvent) => (ongoing(e) ? m.value.ongoing : m.value.startsIn(daysFromTo(today.value, e.startsOn) - 1));
+
 const upcoming = computed(() => events.value.filter((e) => e.endsOn >= today.value).slice(0, UPCOMING_SHOWN));
 const selected = computed(() => events.value.find((e) => e.id === selectedId.value) ?? null);
 
@@ -227,9 +231,12 @@ function select(e: CalendarEvent, press: Event): void {
 
 async function revealDetail(): Promise<void> {
   await nextTick();
-  const scrolledFrom = window.scrollY;
-  detailCard.value?.scrollIntoView?.({ block: 'nearest' });
-  if (window.scrollY !== scrolledFrom) detailTitle.value?.focus({ preventScroll: true });
+  const card = detailCard.value;
+  if (!card || !scroller.value) return;
+  const besideGrid = card.getBoundingClientRect().right <= scroller.value.getBoundingClientRect().left;
+  if (besideGrid) return;
+  card.scrollIntoView?.({ block: 'nearest' });
+  detailTitle.value?.focus({ preventScroll: true });
 }
 
 function selectInGrid(e: CalendarEvent, press: Event): void {
@@ -286,188 +293,186 @@ usePageTitle(() => m.value.title);
   <div class="page cal-page">
     <header class="page-head">
       <h1 ref="heading" tabindex="-1">{{ m.title }}</h1>
-      <div class="seg" role="group" :aria-label="m.view">
+      <div v-if="events.length > 0" class="seg" role="group" :aria-label="m.view">
         <button type="button" :aria-pressed="mode === 'week'" data-test="tab-week" @click="setMode('week')">{{ m.week }}</button>
         <button type="button" :aria-pressed="mode === 'month'" data-test="tab-month" @click="setMode('month')">{{ m.month }}</button>
       </div>
     </header>
 
-    <LoadFailed v-if="status === 'failed'" :text="m.loadFailed" @retry="retry" />
-    <p v-else-if="status === 'loading'" class="t3">{{ m.loading }}</p>
-
-    <div v-else class="cal-wrap" :class="{ 'with-detail': selected }" :data-mode="mode">
-      <section class="cal-main" :aria-label="m.title">
-        <div class="cal-bar">
-          <div ref="pickWrap" class="cal-pick-wrap" @focusout="onPickerFocusOut">
-            <button
-              ref="pickTrigger"
-              class="cal-pick"
-              type="button"
-              aria-haspopup="listbox"
-              :aria-expanded="pickerOpen"
-              :aria-controls="pickerOpen ? 'cal-picker' : undefined"
-              data-test="range"
-              @click="togglePicker"
-              @keydown="onTriggerKey"
-            >
-              <b>{{ rangeLabel }}</b><Icon name="down" />
-            </button>
-            <p class="cal-subt" data-test="subtitle">{{ subtitle }}</p>
-            <div v-if="pickerOpen" id="cal-picker" ref="pickerList" class="cal-picker" role="listbox" tabindex="-1" :aria-label="mode === 'week' ? m.pickWeek : m.pickMonth" @keydown="onPickerKey">
-              <button
-                v-for="item in pickerItems"
-                :key="item.key"
-                type="button"
-                role="option"
-                tabindex="-1"
-                :aria-selected="item.selected"
-                :class="{ wide: mode === 'month' }"
-                @click="pick(item.key)"
-              >
-                <b>{{ item.label }}</b><span>{{ item.range }}</span><em v-if="item.now">{{ m.now }}</em>
-              </button>
-            </div>
-          </div>
-          <div class="cal-nav">
-            <button class="btn sm ghost" type="button" :disabled="atHome" data-test="today" @click="goHome">{{ m.today }}</button>
-            <button class="btn sm ghost icon-only" type="button" :aria-label="m.previous" data-test="prev" @click="go(-1)"><Icon name="left" /></button>
-            <button class="btn sm ghost icon-only" type="button" :aria-label="m.next" data-test="next" @click="go(1)"><Icon name="right" /></button>
-          </div>
+    <LoadSwap :status="status" :failed-text="m.loadFailed" @retry="retry">
+      <template #skeleton>
+        <div class="cal-wrap">
+          <div class="card cal-up"><Skeleton shape="row" :count="UPCOMING_SHOWN" /></div>
+          <div class="card cal-main"><Skeleton shape="text" :lines="2" width="220px" /><Skeleton shape="block" height="320px" /></div>
         </div>
-
-        <div ref="scroller" class="cal-scroll" role="region" tabindex="0" :aria-label="m.grid">
-          <div v-if="mode === 'week'" class="cal-week" data-test="week">
-            <div v-for="(day, i) in weekDays" :key="day" class="cal-dh" :class="{ today: day === today }">
-              <span aria-hidden="true">{{ m.weekdays[i] }}</span><span class="sr-only">{{ m.spokenWeekdays[i] }}</span><b>{{ dayOfMonth(day) }}</b>
-            </div>
-            <div v-for="day in weekDays" :key="`c${day}`" class="cal-cell" :class="{ today: day === today, weekend: isWeekend(day) }" :data-day="day">
-              <button
-                v-for="e in on(day)"
-                :key="e.id"
-                type="button"
-                class="cal-ev"
-                :class="[EVENT_KIND_GROUP[e.kind], { exam: e.kind === 'exam_period', cont: continues(e, day), on: e.id === selectedId }]"
-                :aria-pressed="e.id === selectedId"
-                :title="titleOf(e)"
-                data-test="event"
-                @click="selectInGrid(e, $event)"
-              >
-                <template v-if="continues(e, day)">
-                  <span class="forced-colours-label">{{ m.kinds[e.kind] }}</span>
-                  <i></i><span class="event-title">{{ titleOf(e) }}</span>
-                </template>
-                <template v-else>
-                  <span class="code"><i></i><span>{{ m.kinds[e.kind] }}</span></span>
-                  <b class="event-title">{{ titleOf(e) }}</b>
-                  <span class="room">{{ spanOf(e) }}<template v-if="e.term"> · {{ m.termShort(e.term) }}</template></span>
-                </template>
+      </template>
+      <div v-if="!program" class="card" data-test="no-program">
+        <EmptyState icon="cap" as="h2" :title="m.noProgram"><RouterLink class="btn" :to="{ name: 'onboarding' }">{{ m.finishOnboarding }}</RouterLink></EmptyState>
+      </div>
+      <div v-else-if="events.length === 0" class="card" data-test="no-dates">
+        <EmptyState icon="calendar" as="h2" :title="m.noDates"><RouterLink class="btn" :to="{ name: 'guides' }">{{ m.openGuides }}</RouterLink></EmptyState>
+      </div>
+      <div v-else class="cal-wrap" :class="{ 'with-detail': selected }" :data-mode="mode">
+        <section class="card cal-up" aria-labelledby="cal-upcoming">
+          <h2 id="cal-upcoming">{{ m.upcoming }}</h2>
+          <p v-if="upcoming.length === 0" class="small t2">{{ m.noUpcoming }}</p>
+          <ul v-else ref="upcomingList" class="cal-up-list" data-test="upcoming">
+            <li v-for="e in upcoming" :key="e.id">
+              <button type="button" class="cal-up-item press" data-test="upcoming-item" :data-event-id="e.id" @click="selectUpcoming(e, $event)">
+                <span class="d"><b>{{ dayOfMonth(firstDayShown(e)) }}</b><small>{{ m.monthShort(firstDayShown(e)) }}</small></span>
+                <span class="t">
+                  <b>{{ titleOf(e) }}</b>
+                  <small><span :class="{ now: ongoing(e) }">{{ startsIn(e) }}</span> · {{ spanOf(e) }}</small>
+                </span>
               </button>
-            </div>
-          </div>
+            </li>
+          </ul>
+        </section>
 
-          <div v-else class="cal-month" data-test="month">
-            <div v-for="(d, i) in m.weekdays" :key="d" class="cal-mh"><span aria-hidden="true">{{ d }}</span><span class="sr-only">{{ m.spokenWeekdays[i] }}</span></div>
-            <div v-for="day in days" :key="day" class="cal-md" :class="{ out: !sameMonth(day, month), today: day === today }" :data-day="day">
-              <button type="button" class="n" :aria-label="m.spokenDay(day)" @click="openWeek(day)">{{ dayOfMonth(day) }}</button>
+        <section class="card cal-main" :aria-label="m.title">
+          <div class="cal-bar">
+            <div ref="pickWrap" class="cal-pick-wrap" @focusout="onPickerFocusOut">
               <button
-                v-for="e in shownOn(day)"
-                :key="e.id"
+                ref="pickTrigger"
+                class="cal-pick"
                 type="button"
-                class="cal-chip"
-                :class="[EVENT_KIND_GROUP[e.kind], { on: e.id === selectedId }]"
-                :aria-pressed="e.id === selectedId"
-                :title="titleOf(e)"
-                data-test="event"
-                @click="selectInGrid(e, $event)"
+                aria-haspopup="listbox"
+                :aria-expanded="pickerOpen"
+                :aria-controls="pickerOpen ? 'cal-picker' : undefined"
+                data-test="range"
+                @click="togglePicker"
+                @keydown="onTriggerKey"
               >
-                <span class="forced-colours-label">{{ m.kinds[e.kind] }}</span>
-                <i></i><span class="event-title">{{ titleOf(e) }}</span>
+                <b>{{ rangeLabel }}</b><Icon name="down" />
               </button>
-              <button v-if="hiddenOn(day)" type="button" class="more" :aria-label="m.moreLabel(hiddenOn(day), day)" @click="openWeek(day)">{{ m.more(hiddenOn(day)) }}</button>
+              <p class="cal-subt" data-test="subtitle">{{ subtitle }}</p>
+              <Transition name="pop">
+                <div v-if="pickerOpen" id="cal-picker" ref="pickerList" class="cal-picker" role="listbox" tabindex="-1" :aria-label="mode === 'week' ? m.pickWeek : m.pickMonth" @keydown="onPickerKey">
+                  <button
+                    v-for="item in pickerItems"
+                    :key="item.key"
+                    type="button"
+                    role="option"
+                    tabindex="-1"
+                    :aria-selected="item.selected"
+                    :class="{ wide: mode === 'month' }"
+                    @click="pick(item.key)"
+                  >
+                    <b>{{ item.label }}</b><span>{{ item.range }}</span><em v-if="item.now">{{ m.now }}</em>
+                  </button>
+                </div>
+              </Transition>
+            </div>
+            <div class="cal-nav">
+              <button class="btn sm ghost" type="button" :disabled="atHome" data-test="today" @click="goHome">{{ m.today }}</button>
+              <button class="btn sm ghost icon-only" type="button" :aria-label="m.previous" data-test="prev" @click="go(-1)"><Icon name="left" /></button>
+              <button class="btn sm ghost icon-only" type="button" :aria-label="m.next" data-test="next" @click="go(1)"><Icon name="right" /></button>
             </div>
           </div>
-        </div>
 
-        <p v-if="program" class="cal-foot"><Icon name="info" />{{ m.foot(program.code) }}</p>
-      </section>
-
-      <aside class="card cal-up" :aria-label="m.upcoming">
-        <div v-if="selected" ref="detailCard" class="cal-detail" :class="EVENT_KIND_GROUP[selected.kind]" data-test="detail">
-          <div class="hd">
-            <div>
-              <p class="eyebrow">{{ m.kinds[selected.kind] }}</p>
-              <h2 ref="detailTitle" tabindex="-1" data-test="detail-title">{{ titleOf(selected) }}</h2>
-              <p v-if="otherTitle(selected)" class="small t3">{{ otherTitle(selected) }}</p>
-            </div>
-            <button class="btn sm ghost icon-only" type="button" :aria-label="m.close" data-test="close" @click="closeDetail"><Icon name="x" /></button>
-          </div>
-          <div class="facts">
-            <div class="fact">
-              <span class="fi"><Icon name="calendar" /></span>
-              <div>
-                <span class="fl">{{ m.when }}</span>
-                <b><span aria-hidden="true">{{ spanIn(selected, m.longDay) }}</span><span class="sr-only">{{ spanIn(selected, m.spokenDay) }}</span></b>
-                <small>{{ m.days(daysFromTo(selected.startsOn, selected.endsOn)) }}<template v-if="ongoing(selected)"> · {{ m.ongoing }}</template></small>
+          <div ref="scroller" class="cal-scroll" role="region" tabindex="0" :aria-label="m.grid">
+            <div v-if="mode === 'week'" class="cal-week" data-test="week">
+              <div v-for="(day, i) in weekDays" :key="day" class="cal-dh" :class="{ today: day === today }">
+                <span aria-hidden="true">{{ m.weekdays[i] }}</span><span class="sr-only">{{ m.spokenWeekdays[i] }}</span><b>{{ dayOfMonth(day) }}</b>
+              </div>
+              <div v-for="day in weekDays" :key="`c${day}`" class="cal-cell" :class="{ today: day === today, weekend: isWeekend(day) }" :data-day="day">
+                <button
+                  v-for="e in on(day)"
+                  :key="e.id"
+                  type="button"
+                  class="cal-ev"
+                  :class="{ action: isStudentAction(e.kind), cont: continues(e, day), on: e.id === selectedId }"
+                  :aria-pressed="e.id === selectedId"
+                  :title="titleOf(e)"
+                  data-test="event"
+                  @click="selectInGrid(e, $event)"
+                >
+                  <template v-if="continues(e, day)">
+                    <span class="forced-colours-label">{{ m.kinds[e.kind] }}</span>
+                    <i></i><span class="event-title">{{ titleOf(e) }}</span>
+                  </template>
+                  <template v-else>
+                    <span class="code"><i></i><span>{{ m.kinds[e.kind] }}</span></span>
+                    <b class="event-title">{{ titleOf(e) }}</b>
+                    <span class="room">{{ spanOf(e) }}<template v-if="e.term"> · {{ m.termShort(e.term) }}</template></span>
+                  </template>
+                </button>
               </div>
             </div>
-            <div class="fact">
-              <span class="fi"><Icon name="cap" /></span>
-              <div><span class="fl">{{ m.termLabel }}</span><b>{{ termOf(selected) }}</b></div>
-            </div>
-            <div v-if="selected.notes" class="fact">
-              <span class="fi"><Icon name="info" /></span>
-              <div><span class="fl">{{ m.notes }}</span><b class="notes">{{ selected.notes }}</b></div>
-            </div>
-            <div v-if="selected.sourceUrl" class="fact">
-              <span class="fi"><Icon name="external" /></span>
-              <div><span class="fl">{{ m.source }}</span><b><ExternalLink class="link" :href="selected.sourceUrl">{{ m.sourceLink }}</ExternalLink></b></div>
-            </div>
-            <div class="fact">
-              <span class="fi"><Icon name="clock" /></span>
-              <div><span class="fl">{{ m.updated }}</span><b>{{ updatedOn(selected) }}</b></div>
-            </div>
-          </div>
-        </div>
 
-        <div v-else>
-          <h2>{{ m.upcoming }}</h2>
-          <div v-if="data && !program" class="cal-empty" data-test="no-program">
-            <p>{{ m.noProgram }}</p>
-            <RouterLink class="btn sm" :to="{ name: 'onboarding' }">{{ m.finishOnboarding }}</RouterLink>
+            <div v-else class="cal-month" data-test="month">
+              <div v-for="(d, i) in m.weekdays" :key="d" class="cal-mh"><span aria-hidden="true">{{ d }}</span><span class="sr-only">{{ m.spokenWeekdays[i] }}</span></div>
+              <div v-for="day in days" :key="day" class="cal-md" :class="{ out: !sameMonth(day, month), today: day === today }" :data-day="day">
+                <button type="button" class="n" :aria-label="m.spokenDay(day)" @click="openWeek(day)">{{ dayOfMonth(day) }}</button>
+                <button
+                  v-for="e in shownOn(day)"
+                  :key="e.id"
+                  type="button"
+                  class="cal-chip"
+                  :class="{ action: isStudentAction(e.kind), on: e.id === selectedId }"
+                  :aria-pressed="e.id === selectedId"
+                  :title="titleOf(e)"
+                  data-test="event"
+                  @click="selectInGrid(e, $event)"
+                >
+                  <span class="forced-colours-label">{{ m.kinds[e.kind] }}</span>
+                  <i></i><span class="event-title">{{ titleOf(e) }}</span>
+                </button>
+                <button v-if="hiddenOn(day)" type="button" class="more" :aria-label="m.moreLabel(hiddenOn(day), day)" @click="openWeek(day)">{{ m.more(hiddenOn(day)) }}</button>
+              </div>
+            </div>
           </div>
-          <div v-else-if="events.length === 0" class="cal-empty" data-test="no-dates">
-            <b>{{ m.noDates }}</b>
-            <p>{{ m.noDatesText }}</p>
-          </div>
-          <p v-else-if="upcoming.length === 0" class="cal-empty">{{ m.noUpcoming }}</p>
-          <div v-else ref="upcomingList" data-test="upcoming">
-            <button
-              v-for="e in upcoming"
-              :key="e.id"
-              type="button"
-              class="cal-up-item"
-              :class="EVENT_KIND_GROUP[e.kind]"
-              data-test="upcoming-item"
-              :data-event-id="e.id"
-              @click="selectUpcoming(e, $event)"
-            >
-              <span class="d"><b>{{ dayOfMonth(firstDayShown(e)) }}</b><small>{{ m.monthShort(firstDayShown(e)) }}</small></span>
-              <span class="t">
-                <b>{{ titleOf(e) }}</b>
-                <small><template v-if="ongoing(e)">{{ m.ongoing }} · </template>{{ m.kinds[e.kind] }} · {{ spanOf(e) }}</small>
-              </span>
-            </button>
-          </div>
-        </div>
-      </aside>
-    </div>
+        </section>
+
+        <Transition name="swap">
+          <section v-if="selected" ref="detailCard" class="card cal-detail" aria-labelledby="cal-detail-title" data-test="detail">
+            <div class="hd">
+              <div>
+                <p class="kind"><Icon :name="EVENT_KIND_ICONS[selected.kind]" size="sm" />{{ m.kinds[selected.kind] }}</p>
+                <h2 id="cal-detail-title" ref="detailTitle" tabindex="-1" data-test="detail-title">{{ titleOf(selected) }}</h2>
+                <p v-if="otherTitle(selected)" class="small t3">{{ otherTitle(selected) }}</p>
+              </div>
+              <button class="btn sm ghost icon-only" type="button" :aria-label="m.close" data-test="close" @click="closeDetail"><Icon name="x" /></button>
+            </div>
+            <div class="facts">
+              <div class="fact">
+                <span class="fi"><Icon name="calendar" /></span>
+                <div>
+                  <span class="fl">{{ m.when }}</span>
+                  <b><span aria-hidden="true">{{ spanIn(selected, m.longDay) }}</span><span class="sr-only">{{ spanIn(selected, m.spokenDay) }}</span></b>
+                  <small>{{ m.days(daysFromTo(selected.startsOn, selected.endsOn)) }}<template v-if="ongoing(selected)"> · {{ m.ongoing }}</template></small>
+                </div>
+              </div>
+              <div class="fact">
+                <span class="fi"><Icon name="cap" /></span>
+                <div><span class="fl">{{ m.termLabel }}</span><b>{{ termOf(selected) }}</b></div>
+              </div>
+              <div v-if="selected.notes" class="fact">
+                <span class="fi"><Icon name="info" /></span>
+                <div><span class="fl">{{ m.notes }}</span><b class="notes">{{ selected.notes }}</b></div>
+              </div>
+              <div v-if="selected.sourceUrl" class="fact">
+                <span class="fi"><Icon name="external" /></span>
+                <div><span class="fl">{{ m.source }}</span><b><ExternalLink class="link" :href="selected.sourceUrl">{{ m.sourceLink }}</ExternalLink></b></div>
+              </div>
+              <div class="fact">
+                <span class="fi"><Icon name="clock" /></span>
+                <div><span class="fl">{{ m.updated }}</span><b>{{ updatedOn(selected) }}</b></div>
+              </div>
+            </div>
+          </section>
+        </Transition>
+      </div>
+    </LoadSwap>
   </div>
 </template>
 
 <style scoped>
-.cal-page { max-width: 1440px; }
 .cal-page .page-head { align-items: center; }
-.cal-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; align-items: start; }
+.cal-wrap { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 16px; align-items: start; }
+.cal-up, .cal-detail { grid-column: 1; grid-row: 1; }
+.cal-main { grid-column: 2; grid-row: 1; }
+.with-detail .cal-up { visibility: hidden; }
 .cal-main { min-width: 0; display: grid; gap: 14px; }
 .cal-bar { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .cal-pick-wrap { position: relative; }
@@ -475,7 +480,6 @@ usePageTitle(() => m.value.title);
 .cal-pick b { font: 700 var(--fs-2xl)/1.15 var(--display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .cal-pick .icon { color: var(--ink-3); transition: transform var(--dur-small) var(--ease-move); }
 .cal-pick[aria-expanded='true'] .icon { transform: rotate(180deg); }
-.cal-pick:hover b { color: var(--info); }
 .cal-subt { font-size: var(--fs-md); color: var(--ink-3); margin-top: 2px; }
 .cal-picker {
   position: absolute; z-index: 40; top: calc(100% + 6px); left: 0; width: 280px; max-height: 340px; overflow-y: auto; padding: 6px; display: grid; gap: 2px;
@@ -483,7 +487,6 @@ usePageTitle(() => m.value.title);
 }
 .cal-picker button { display: grid; grid-template-columns: 76px 1fr auto; gap: 8px; align-items: center; padding: 8px 10px; border: 0; border-radius: var(--r-sm); background: none; text-align: left; cursor: pointer; font: 500 var(--fs-md) var(--font); color: var(--ink-2); }
 .cal-picker button.wide { grid-template-columns: 1fr 0 auto; }
-.cal-picker button:hover { background: var(--surface-2); color: var(--ink); }
 .cal-picker button[aria-selected='true'] { background: var(--surface-3); color: var(--ink); }
 .cal-picker b { font-weight: 600; color: var(--ink); }
 .cal-picker span { font-variant-numeric: tabular-nums; }
@@ -491,82 +494,100 @@ usePageTitle(() => m.value.title);
 .cal-nav { display: flex; align-items: center; gap: 4px; }
 .cal-scroll { position: relative; overflow-x: auto; }
 
-.cal-week { display: grid; grid-template-columns: repeat(7, minmax(min-content, 1fr)); gap: 8px; min-width: 660px; }
+.cal-week { display: grid; grid-template-columns: repeat(7, minmax(min-content, 1fr)); gap: 6px; min-width: 660px; }
 .cal-dh { display: flex; align-items: center; gap: 8px; padding: 4px 4px 6px; font-size: var(--fs-md); color: var(--ink-2); }
 .cal-dh b { font: 600 var(--fs-xl) var(--display); color: var(--ink); width: 34px; height: 34px; display: grid; place-items: center; margin-left: -4px; border-radius: var(--r-pill); font-variant-numeric: tabular-nums; }
 .cal-dh.today b { background: var(--acc-bg); color: var(--acc-ink); }
-.cal-cell { min-height: 280px; border-radius: var(--r-sm); background: var(--surface-2); display: grid; align-content: start; gap: 6px; }
+.cal-cell { min-height: 240px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface-2); display: grid; align-content: start; gap: 6px; }
 .cal-cell.weekend { background: color-mix(in oklab, var(--surface-2) 55%, var(--surface)); }
 .cal-cell.today { background: color-mix(in oklab, var(--info) 6%, var(--surface-2)); }
 .cal-ev {
-  display: grid; gap: 3px; min-width: min-content; padding: 10px 12px; border-radius: var(--r-sm); text-align: left; cursor: pointer; font: inherit; color: var(--ink);
-  background: color-mix(in oklab, var(--c) 14%, var(--surface)); border: 1.5px solid color-mix(in oklab, var(--c) 70%, transparent);
-  transition: background var(--dur-small) var(--ease-out), box-shadow var(--dur-small) var(--ease-out);
+  display: grid; gap: 4px; min-width: min-content; padding: 8px; border-radius: var(--r-xs); text-align: left; cursor: pointer; font: inherit; color: var(--ink);
+  background: var(--surface); border: 1px solid var(--edge);
+  transition: background-color var(--dur-small) var(--ease-out), border-color var(--dur-small) var(--ease-out);
 }
-.cal-ev:hover { background: color-mix(in oklab, var(--c) 22%, var(--surface)); }
-.cal-ev.on { box-shadow: 0 0 0 3px color-mix(in oklab, var(--c) 35%, transparent); }
-.cal-ev .code { display: flex; align-items: center; gap: 6px; font: 700 var(--fs-xs) var(--font); color: var(--c-ink); }
-:root[data-theme='dark'] .cal-ev .code { color: color-mix(in oklab, var(--c) 55%, var(--ink)); }
-.cal-ev .code i, .cal-ev.cont i { width: 8px; height: 8px; border-radius: 2px; background: var(--c); flex: none; }
+.cal-ev.action { background: color-mix(in oklab, var(--acc) 8%, var(--surface)); border-color: color-mix(in oklab, var(--acc) 40%, var(--edge)); }
+.cal-ev.on, .cal-chip.on { outline: 2px solid var(--info); outline-offset: -1px; }
+.cal-ev .code { display: flex; align-items: center; gap: 6px; padding: 0; background: none; font: 600 var(--fs-xs) var(--font); color: var(--ink-2); }
+.cal-ev.action .code { color: var(--info); }
+.cal-ev .code i, .cal-ev.cont i { width: 8px; height: 8px; border-radius: var(--r-pill); background: var(--ink-3); flex: none; }
 .cal-ev .code span { white-space: normal; }
 .cal-ev .code em { margin-left: auto; font: 600 var(--fs-xs) var(--mono); font-style: normal; padding: 1px 6px; border-radius: var(--r-xs); background: color-mix(in oklab, var(--c) 22%, var(--surface)); color: var(--c-ink); white-space: nowrap; }
 .cal-ev b { font-size: var(--fs-md); font-weight: 600; line-height: 1.3; }
-.cal-ev .room { font: 600 var(--fs-xs) var(--mono); color: var(--ink-2); font-variant-numeric: tabular-nums; }
-.cal-ev.cont { display: flex; align-items: center; gap: 6px; padding: 5px 10px; border-style: dashed; font-size: var(--fs-xs); font-weight: 600; color: var(--c-ink); }
+.cal-ev .room { font-size: var(--fs-xs); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.cal-ev.cont { display: flex; align-items: center; gap: 6px; padding: 4px 8px; font-size: var(--fs-xs); font-weight: 600; color: var(--ink-2); }
 .cal-ev.cont span { min-width: 0; }
-.cal-ev.exam { border-style: dashed; }
+.cal-ev.action .code i, .cal-ev.action.cont i { background: var(--acc); }
 
 .cal-month { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; min-width: 480px; }
 .cal-mh { font-size: var(--fs-sm); font-weight: 600; color: var(--ink-3); padding: 2px 6px 4px; }
-.cal-md { min-height: 108px; border-radius: var(--r-sm); background: var(--surface-2); padding: 6px; display: grid; align-content: start; gap: 3px; min-width: 0; }
+.cal-md { min-height: 96px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface-2); padding: 6px; display: grid; align-content: start; gap: 3px; min-width: 0; }
 .cal-md.out { background: transparent; }
 .cal-md .n { justify-self: start; width: 28px; height: 28px; border: 0; border-radius: var(--r-pill); background: none; font: 600 var(--fs-md) var(--display); color: var(--ink); cursor: pointer; font-variant-numeric: tabular-nums; }
-.cal-md .n:hover { background: var(--surface-3); }
 .cal-md.out .n { color: var(--ink-3); }
 .cal-md.today .n { background: var(--acc-bg); color: var(--acc-ink); }
 .cal-chip {
-  display: flex; align-items: center; gap: 5px; min-width: 24px; min-height: 24px; padding: 2px 6px; border: 0; border-radius: var(--r-xs); text-align: left; cursor: pointer; font: 600 var(--fs-xs) var(--font);
-  background: color-mix(in oklab, var(--c, var(--ink-3)) 14%, var(--surface)); color: var(--c-ink, var(--ink-2)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  position: relative;
+  display: flex; align-items: center; gap: 4px; min-width: 24px; min-height: 24px; padding: 2px 6px; border: 1px solid transparent; border-radius: var(--r-xs); text-align: left; cursor: pointer; font: 600 var(--fs-xs) var(--font);
+  background: var(--surface-3); color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.cal-chip.on { box-shadow: 0 0 0 2px color-mix(in oklab, var(--c) 45%, transparent); }
-.cal-chip i { width: 6px; height: 6px; border-radius: 2px; background: var(--c, var(--ink-3)); flex: none; }
+.cal-chip .event-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.cal-chip.action { background: color-mix(in oklab, var(--acc) 12%, var(--surface)); color: var(--ink); }
+.cal-chip i { width: 6px; height: 6px; border-radius: 2px; background: var(--ink-3); flex: none; }
+.cal-chip.action i { background: var(--acc); }
 .cal-md .more { justify-self: start; border: 0; background: none; font-size: var(--fs-xs); color: var(--ink-3); padding: 0 6px; cursor: pointer; }
 
-.cal-up { padding: 18px 16px 10px; }
-.cal-up h2 { font-size: var(--fs-lg); padding: 0 6px 8px; }
-.cal-up-item { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 12px; align-items: center; width: 100%; padding: 10px 6px; border: 0; border-top: 1px solid var(--edge); background: none; text-align: left; cursor: pointer; font: inherit; color: inherit; }
-.cal-up-item:first-child { border-top: 0; }
-.cal-up-item:hover { background: var(--surface-2); }
-.cal-up-item .d { display: grid; justify-items: center; line-height: 1; gap: 3px; color: var(--c-ink); }
+.cal-up { display: grid; gap: 12px; }
+.cal-up-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 8px; }
+.cal-up-list li { display: grid; min-width: 0; }
+.cal-up-item { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface-2); text-align: left; cursor: pointer; font: inherit; color: inherit; }
+.cal-up-item .d { display: grid; justify-items: center; line-height: 1; gap: 4px; }
 .cal-up-item .d b { font: 700 var(--fs-xl) var(--display); font-variant-numeric: tabular-nums; }
 .cal-up-item .d small { font-size: var(--fs-xs); color: var(--ink-3); }
-.cal-up-item .t b { display: block; font-size: var(--fs-md); font-weight: 600; line-height: 1.3; }
+.cal-up-item .t b { display: block; font-size: var(--fs-md); font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
 .cal-up-item .t small { font-size: var(--fs-sm); color: var(--ink-3); font-variant-numeric: tabular-nums; }
-.cal-empty { display: grid; gap: 8px; justify-items: start; padding: 4px 6px 12px; font-size: var(--fs-md); color: var(--ink-2); }
-.cal-empty b { color: var(--ink); }
+.cal-up-item .now { color: var(--info); font-weight: 600; }
 
-.cal-detail { padding: 2px 4px 8px; display: grid; gap: 16px; }
-.cal-detail .hd { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: start; }
-.cal-detail .eyebrow { font-size: var(--fs-sm); font-weight: 700; color: var(--c-ink, var(--ink-3)); }
-.cal-detail h2 { font-size: var(--fs-xl); line-height: 1.25; margin-top: 4px; padding: 0; overflow-wrap: anywhere; }
-.cal-detail .facts { display: grid; gap: 14px; }
+.cal-detail { display: grid; gap: 16px; }
+.cal-detail .hd { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: start; }
+.cal-detail .kind { display: flex; align-items: center; gap: 6px; font-size: var(--fs-sm); font-weight: 600; color: var(--ink-2); }
+.cal-detail h2 { font-size: var(--fs-xl); line-height: 1.25; margin-top: 4px; overflow-wrap: anywhere; }
+.cal-detail h2:focus { outline: none; }
+.cal-detail .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 16px; }
 .cal-detail .fact { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 12px; align-items: start; }
-.cal-detail .fi { width: 40px; height: 40px; border-radius: var(--r-sm); display: grid; place-items: center; background: var(--surface); border: 1px solid var(--edge); color: var(--ink-2); box-shadow: var(--shadow-sm); }
+.cal-detail .fi { width: 40px; height: 40px; border-radius: var(--r-sm); display: grid; place-items: center; background: var(--surface-3); color: var(--ink-2); }
 .cal-detail .fi .icon { width: 18px; height: 18px; }
 .cal-detail .fact > div { display: grid; gap: 1px; min-width: 0; padding-top: 1px; }
 .cal-detail .fl { font-size: var(--fs-sm); font-weight: 600; color: var(--ink-3); }
 .cal-detail .fact b { font-size: var(--fs-body); font-weight: 500; color: var(--ink); line-height: 1.35; overflow-wrap: anywhere; }
 .cal-detail .fact b.notes { white-space: pre-line; }
 .cal-detail .fact small { font-size: var(--fs-sm); color: var(--ink-3); line-height: 1.4; }
-.cal-foot { display: flex; align-items: center; gap: 8px; font-size: var(--fs-sm); color: var(--ink-3); }
-.cal-foot .icon { width: 15px; height: 15px; flex: none; }
+
+@media (hover: hover) {
+  .cal-pick:hover .icon { color: var(--ink); }
+  .cal-picker button:hover { background: var(--surface-2); color: var(--ink); }
+  .cal-ev:hover, .cal-up-item:hover, .cal-chip:hover { border-color: var(--ink-3); }
+  .cal-md .n:hover { background: var(--surface-3); }
+}
 
 @media (forced-colors: active) {
+  .cal-chip .event-title { overflow: visible; }
   .cal-chip, .cal-ev.cont { display: grid; grid-template-columns: auto minmax(0, 1fr); white-space: normal; overflow-wrap: anywhere; }
   :is(.cal-chip, .cal-ev.cont) .forced-colours-label { grid-column: 1 / -1; }
 }
 
 @media (max-width: 1560px) {
-  .cal-wrap { grid-template-columns: 1fr; }
+  .cal-wrap { grid-template-columns: minmax(0, 1fr); }
+  .cal-wrap > * { grid-column: 1; grid-row: auto; }
+  .with-detail .cal-up { visibility: visible; }
+}
+@media (max-width: 620px) and (forced-colors: none) {
+  .cal-month { min-width: 0; gap: 4px; }
+  .cal-md { min-height: 64px; padding: 4px; justify-items: center; }
+  .cal-md .n { justify-self: center; }
+  .cal-mh { padding-inline: 0; text-align: center; }
+  .cal-chip { justify-content: center; padding: 0; background: none; }
+  .cal-chip i { width: 8px; height: 8px; border-radius: var(--r-pill); }
+  .cal-chip .event-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 </style>

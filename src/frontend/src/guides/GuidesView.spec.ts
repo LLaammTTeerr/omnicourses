@@ -58,6 +58,7 @@ describe('GuidesView (UC-10 steps 1–3)', () => {
     expect(entry.text()).toContain('Cổng thử · Tài khoản: Tài khoản thử');
     const link = entry.get('[data-test="portal"]');
     expect(link.attributes('href')).toBe('https://example.com/portal?x=1');
+    expect(link.text()).toBe('Mở cổng: Cổng thử (mở ở tab mới)');
     expect(link.attributes('target')).toBe('_blank');
     expect(link.attributes('rel')).toContain('noopener');
     expect(entry.get('[data-test="title"]').attributes('href')).toBe('/guides/register-courses');
@@ -206,7 +207,7 @@ describe('GuidesView (UC-10 steps 1–3)', () => {
     const w = await render();
     await w.get('input[type="search"]').setValue('xyzzy');
     const regions = statusRegions(w);
-    expect(regions.map((region) => region.textContent)).toEqual(['']);
+    expect(regions.map((region) => region.textContent)).toEqual(['', '']);
 
     answer(LIST);
     await flushPromises();

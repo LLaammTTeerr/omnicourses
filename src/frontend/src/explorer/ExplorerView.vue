@@ -3,9 +3,13 @@ import { computed, nextTick, ref, shallowRef, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { statusOf } from '../api.js';
 import { newestOnly, reportFailure, useAsyncLoad } from '../async-load.js';
+import CourseTile from '../components/CourseTile.vue';
+import EmptyState from '../components/EmptyState.vue';
+import LoadSwap from '../components/LoadSwap.vue';
 import SelectMenu from '../components/SelectMenu.vue';
+import Skeleton from '../components/Skeleton.vue';
 import StatusRegion from '../components/StatusRegion.vue';
-import { runThenFocus } from '../focus.js';
+import { focusOnceRendered, runThenFocus } from '../focus.js';
 import {
   fetchCurriculum,
   fetchCurriculumStanding,
@@ -13,20 +17,23 @@ import {
   type CourseStanding,
   type CurriculumCourse,
   type RequirementGroup,
-  type TranscriptCourseStatus,
 } from '../curriculum/api.js';
 import { courseName as nameIn, groupColour, localGroupName, localGroupNotes, matches, orderGroups } from '../curriculum/present.js';
 import { GROUPS, groupClass, groupGlyph, type GroupId } from '../groups.js';
 import { useLocale, useMessages } from '../locale.js';
 import { useProgramChoices } from '../onboarding/answers.js';
 import { useOnboarding } from '../onboarding/store.js';
+import { prefersReducedMotion } from '../motion.js';
 import { usePageTitle } from '../page-title.js';
 import Icon from '../shell/Icon.vue';
-import type { IconName } from '../shell/icons.js';
 import CourseDrawer from './CourseDrawer.vue';
 import { EXPLORER_MESSAGES } from './messages.js';
 import PrerequisiteGraph from './PrerequisiteGraph.vue';
 import { inStandingOrder, unlockedBy } from './readiness.js';
+import StandingChip from './StandingChip.vue';
+
+const SKELETON_GROUPS = 3;
+const SKELETON_TILES = 8;
 
 const onboarding = useOnboarding();
 const locale = useLocale();
@@ -72,12 +79,14 @@ const heading = ref<HTMLHeadingElement | null>(null);
 const retry = runThenFocus(curriculum.reload, heading);
 
 const standings = shallowRef<ReadonlyMap<string, CourseStanding> | null>(null);
+const standingsSettled = ref(false);
 const latestStanding = newestOnly();
 watch(
   () => (selection.value ? `${selection.value.program}-${selection.value.cohort}` : null),
   async () => {
     const chosen = selection.value;
     standings.value = null;
+    standingsSettled.value = false;
     if (!chosen) {
       latestStanding.drop();
       return;
@@ -87,18 +96,23 @@ watch(
       const { courses } = await fetchCurriculumStanding(chosen.program, chosen.cohort);
       if (!isNewest()) return;
       standings.value = new Map(courses.map((item) => [item.code, item]));
+      standingsSettled.value = true;
     } catch (e) {
       if (!isNewest()) return;
       reportFailure('Loading the curriculum standing for the explorer', e);
+      standingsSettled.value = true;
     }
   },
   { immediate: true },
 );
 
 const standingOf = (course: CurriculumCourse): CourseStanding | null => standings.value?.get(course.code) ?? null;
-const transcriptIcon = (status: TranscriptCourseStatus): IconName => (status === 'passed' ? 'check' : status === 'in_progress' ? 'clock' : 'alert');
+const isPassed = (course: CurriculumCourse) => standingOf(course)?.transcriptStatus === 'passed';
+const status = computed(() => (curriculum.status.value === 'loaded' && curriculum.data.value && !standingsSettled.value ? 'loading' : curriculum.status.value));
+const failedText = computed(() => (statusOf(curriculum.error.value) === 404 ? m.value.noCurriculum : m.value.loadFailed));
 
 const query = ref('');
+const searchField = ref<HTMLInputElement | null>(null);
 const only = ref<GroupId | null>(null);
 const groups = computed(() => orderGroups(curriculum.data.value?.requirementGroups ?? []).map((group) => ({ group, colour: groupColour(group) })));
 const orderedGroups = computed(() => groups.value.map(({ group }) => group));
@@ -110,13 +124,57 @@ const shown = computed(() =>
     .map((entry) => ({ ...entry, courses: inStandingOrder(entry.group.courses.filter((course) => matches(query.value, course.code, course.nameVi, course.nameEn)), standingOf) }))
     .filter((entry) => entry.courses.length > 0),
 );
+const passedIn = (group: RequirementGroup) => group.courses.filter(isPassed).length;
+const saysMoreThanTheCount = (group: RequirementGroup) => {
+  const notes = localGroupNotes(group, locale.lang);
+  return notes !== null && notes.replace(/\.$/, '') !== m.value.count(group.courses.length, 0);
+};
+
+function clearFilters(): void {
+  query.value = '';
+  only.value = null;
+  void focusOnceRendered(searchField);
+}
+
+const closedGroups = ref<ReadonlySet<string>>(new Set());
+const groupsWithOpenRule = ref<ReadonlySet<string>>(new Set());
+const toggled = (set: ReadonlySet<string>, id: string): ReadonlySet<string> => {
+  const next = new Set(set);
+  if (!next.delete(id)) next.add(id);
+  return next;
+};
+watch(
+  status,
+  (now) => {
+    if (now === 'loaded') closedGroups.value = new Set(orderedGroups.value.filter((group) => group.courses.length > 0 && group.courses.every(isPassed)).map((group) => group.id));
+  },
+  { immediate: true, flush: 'sync' },
+);
+watch(query, (now) => {
+  if (now) closedGroups.value = new Set();
+});
+
+const firstEntrance = ref(true);
+const graphDrawn = ref(false);
+
 const courseCount = computed(() => new Set(groups.value.flatMap(({ group }) => group.courses.map((course) => course.code))).size);
 
-const open = shallowRef<{ course: CurriculumCourse; group: { id: GroupId; name: string; nameEn: string | null } } | null>(null);
+const open = shallowRef<{ course: CurriculumCourse; colour: GroupId } | null>(null);
 let openedFrom: HTMLElement | null = null;
-function openCourse(course: CurriculumCourse, group: RequirementGroup, colour: GroupId, tile: HTMLElement): void {
+function openCourse(course: CurriculumCourse, colour: GroupId, tile: HTMLElement): void {
   openedFrom = tile;
-  open.value = { course, group: { id: colour, name: group.name, nameEn: group.nameEn } };
+  open.value = { course, colour };
+}
+const placeOf = (code: string) => {
+  for (const { group, colour } of groups.value) {
+    const course = group.courses.find((item) => item.code === code);
+    if (course) return { course, colour };
+  }
+  return null;
+};
+const courseOf = (code: string) => placeOf(code)?.course ?? null;
+function openLinkedCourse(code: string): void {
+  open.value = placeOf(code) ?? open.value;
 }
 async function closeCourse(): Promise<void> {
   open.value = null;
@@ -138,6 +196,7 @@ function focusTab(graph: boolean): void {
   (graph ? graphTab.value : listTab.value)?.focus({ preventScroll: true });
 }
 
+const switchedByKeyboard = ref(false);
 async function switchView(graph: boolean, { replace = false }: { replace?: boolean } = {}): Promise<void> {
   await router.push({ name: 'explorer', query: route.query, hash: graph ? '#graph' : '', replace });
   if (graphActive.value === graph) focusTab(graph);
@@ -156,7 +215,9 @@ async function moveTab(event: KeyboardEvent): Promise<void> {
   if (key !== 'ArrowLeft' && key !== 'ArrowRight' && key !== 'Home' && key !== 'End') return;
   event.preventDefault();
   const graph = key === 'End' || (key !== 'Home' && !graphActive.value);
+  switchedByKeyboard.value = true;
   await switchView(graph, { replace: true });
+  switchedByKeyboard.value = false;
 }
 
 watch(
@@ -171,17 +232,19 @@ watch(
   },
 );
 watch(
-  () => [route.query.course, curriculum.status.value, graphActive.value] as const,
-  async ([code, status, graph], previous) => {
+  () => [route.query.course, status.value, graphActive.value] as const,
+  async ([code, loadStatus, graph], previous) => {
     if (graph || typeof code !== 'string') return;
     if (previous?.[2] && previous[0] === code) shownCourse = code;
-    if (code === shownCourse || status !== 'loaded') return;
-    if (!groups.value.some(({ group }) => group.courses.some((course) => course.code === code))) return;
+    if (code === shownCourse || loadStatus !== 'loaded') return;
+    const holders = orderedGroups.value.filter((group) => group.courses.some((course) => course.code === code)).map((group) => group.id);
+    if (!holders.length) return;
     shownCourse = code;
+    closedGroups.value = new Set([...closedGroups.value].filter((id) => !holders.includes(id)));
     await nextTick();
-    const el = document.querySelector<HTMLElement>(`[data-test="course-${CSS.escape(code)}"]`);
+    const el = document.querySelector<HTMLElement>(`.ex-groups:not(.swap-leave-active) [data-test="course-${CSS.escape(code)}"]`);
     if (!el) return;
-    const calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const calm = prefersReducedMotion();
     el.scrollIntoView?.({ block: 'center', behavior: calm ? 'auto' : 'smooth' });
     el.focus({ preventScroll: true });
     if (calm) return;
@@ -201,214 +264,237 @@ usePageTitle(() => m.value.title);
     <header class="page-head">
       <div>
         <h1 ref="heading" tabindex="-1">{{ m.title }}</h1>
-        <p v-if="curriculum.data.value" data-test="summary">
-          {{ (locale.lang === 'en' && curriculum.data.value.nameEn) || curriculum.data.value.nameVi }} ·
-          {{ m.summary(courseCount, curriculum.data.value.totalCreditsMin) }}
+        <p class="summary" data-test="summary">
+          <template v-if="curriculum.data.value">{{ m.summary(courseCount, curriculum.data.value.totalCreditsMin) }}</template>
         </p>
       </div>
       <div class="head-actions">
-        <div class="field">
-          <span class="label">{{ m.program }}</span>
-          <SelectMenu
-            class="wrap-value"
-            :model-value="selection?.program"
-            :aria-label="m.program"
-            :options="choices.map((choice) => ({ value: choice.code, label: programName(choice) }))"
-            @update:model-value="pickProgram"
-          />
-        </div>
-        <div class="field">
-          <span class="label">{{ m.cohort }}</span>
-          <SelectMenu
-            class="wrap-value"
-            :model-value="selection?.cohort"
-            :aria-label="m.cohort"
-            :options="cohorts.map((year) => ({ value: year, label: m.cohortOption(year) }))"
-            @update:model-value="pickCohort"
-          />
+        <SelectMenu
+          class="wrap-value pick-program"
+          :model-value="selection?.program"
+          :aria-label="m.program"
+          :options="choices.map((choice) => ({ value: choice.code, label: programName(choice) }))"
+          @update:model-value="pickProgram"
+        />
+        <SelectMenu
+          class="wrap-value pick-cohort"
+          :model-value="selection?.cohort"
+          :aria-label="m.cohort"
+          :options="cohorts.map((year) => ({ value: year, label: m.cohortOption(year) }))"
+          @update:model-value="pickCohort"
+        />
+        <div class="seg ex-tabs" role="tablist" :aria-label="m.view" @keydown="moveTab">
+          <button
+            id="explorer-list-tab"
+            ref="listTab"
+            type="button"
+            role="tab"
+            aria-controls="explorer-list-panel"
+            :aria-selected="!graphActive"
+            :tabindex="graphActive ? -1 : 0"
+            @click="switchView(false)"
+          >{{ m.listTab }}</button>
+          <button
+            id="graph"
+            ref="graphTab"
+            type="button"
+            role="tab"
+            aria-controls="explorer-graph-panel"
+            :aria-selected="graphActive"
+            :tabindex="graphActive ? 0 : -1"
+            @click="switchView(true)"
+          >{{ m.graphTab }}</button>
         </div>
       </div>
     </header>
 
-    <div class="ex-tabs" role="tablist" :aria-label="m.view" @keydown="moveTab">
-      <button
-        id="explorer-list-tab"
-        ref="listTab"
-        type="button"
-        role="tab"
-        aria-controls="explorer-list-panel"
-        :aria-selected="!graphActive"
-        :tabindex="graphActive ? -1 : 0"
-        @click="switchView(false)"
-      >{{ m.listTab }}</button>
-      <button
-        id="graph"
-        ref="graphTab"
-        type="button"
-        role="tab"
-        aria-controls="explorer-graph-panel"
-        :aria-selected="graphActive"
-        :tabindex="graphActive ? 0 : -1"
-        @click="switchView(true)"
-      >{{ m.graphTab }}</button>
-    </div>
-
-    <p v-if="curriculum.status.value === 'loading'" class="t3">{{ m.loading }}</p>
-    <div v-else-if="curriculum.status.value === 'failed'" class="callout bad" role="alert">
-      <Icon name="alert" />
-      <div>
-        <p>{{ statusOf(curriculum.error.value) === 404 ? m.noCurriculum : m.loadFailed }}</p>
-        <button class="btn sm" type="button" @click="retry">{{ m.retry }}</button>
-      </div>
-    </div>
-    <section
-      v-show="!graphActive"
-      id="explorer-list-panel"
-      ref="listPanel"
-      class="ex-panel"
-      role="tabpanel"
-      aria-labelledby="explorer-list-tab"
-    >
-      <div class="ex-tools">
-        <label class="search">
-          <span class="sr-only">{{ m.search }}</span>
-          <Icon name="search" size="sm" />
-          <input v-model="query" class="input" type="search" :placeholder="m.searchPlaceholder" />
-        </label>
-        <div class="chips" role="group" :aria-label="m.filter">
-          <button class="chip" type="button" :aria-pressed="only === null" @click="only = null">{{ m.all }}</button>
-          <button
-            v-for="g in colours"
-            :key="g.id"
-            :class="['chip', 'soft', groupClass(g.id)]"
-            type="button"
-            :aria-pressed="only === g.id"
-            @click="only = only === g.id ? null : g.id"
-          >
-            <span aria-hidden="true">{{ g.glyph }}</span> {{ g.short[locale.lang] }}
-          </button>
-        </div>
-      </div>
-      <template v-if="curriculum.status.value !== 'loading' && curriculum.status.value !== 'failed'">
-        <section
-          v-for="{ group, colour, courses } in shown"
-          :key="group.id"
-          :class="['ex-group', groupClass(colour)]"
-          :aria-labelledby="`group-${group.id}`"
-          data-test="group"
-        >
-          <div class="ex-group-head">
-            <span class="glyph" aria-hidden="true">{{ groupGlyph(colour) }}</span>
-            <div>
-              <h2 :id="`group-${group.id}`">{{ localGroupName(group, locale.lang) }}</h2>
-              <p class="small t3">{{ m.rule(group.kind, group.creditsTotal, group.creditsTotalMin) }} · {{ m.courses(group.courses.length) }}</p>
-              <p v-if="group.officialNotes" class="small t2 notes">{{ localGroupNotes(group, locale.lang) }}</p>
+    <div class="ex-views">
+      <Transition name="swap" :css="!switchedByKeyboard">
+        <section v-show="!graphActive" id="explorer-list-panel" ref="listPanel" class="ex-panel" role="tabpanel" aria-labelledby="explorer-list-tab">
+          <div class="card ex-tools">
+            <label class="search">
+              <span class="sr-only">{{ m.search }}</span>
+              <Icon name="search" size="sm" />
+              <input ref="searchField" v-model="query" class="input" type="search" :placeholder="m.searchPlaceholder" />
+            </label>
+            <div class="chips" role="group" :aria-label="m.filter">
+              <button :class="['chip', { ink: only === null }]" type="button" :aria-pressed="only === null" @click="only = null">{{ m.all }}</button>
+              <button
+                v-for="g in colours"
+                :key="g.id"
+                :class="['chip', { ink: only === g.id }]"
+                type="button"
+                :aria-pressed="only === g.id"
+                @click="only = only === g.id ? null : g.id"
+              >
+                <span :class="['glyph', 'xs', groupClass(g.id)]" aria-hidden="true">{{ g.glyph }}</span> {{ g.short[locale.lang] }}
+              </button>
             </div>
           </div>
-          <ul class="ex-grid">
-            <li v-for="course in courses" :key="course.code">
-              <button class="tile" type="button" :data-test="`course-${course.code}`" @click="openCourse(course, group, colour, $event.currentTarget as HTMLElement)">
-                <span class="top">
-                  <span class="k">{{ course.code }}</span>
-                  <span class="cr">{{ m.credits(course.credits) }}</span>
-                </span>
-                <span class="nm">{{ courseName(course) }}</span>
-                <span v-if="standingOf(course)?.transcriptStatus || standingOf(course)?.readiness" class="marks">
-                  <span
-                    v-if="standingOf(course)?.transcriptStatus"
-                    :class="['mark', `is-${standingOf(course)!.transcriptStatus}`]"
-                    data-test="transcript-status"
-                    :data-status="standingOf(course)!.transcriptStatus!"
-                  >
-                    <Icon :name="transcriptIcon(standingOf(course)!.transcriptStatus!)" size="sm" />{{ m.transcriptStatuses[standingOf(course)!.transcriptStatus!] }}
-                  </span>
-                  <span
-                    v-if="standingOf(course)?.readiness"
-                    :class="['mark', `is-${standingOf(course)!.readiness}`]"
-                    data-test="course-readiness"
-                    :data-readiness="standingOf(course)!.readiness!"
-                  >
-                    <Icon :name="standingOf(course)!.readiness === 'available' ? 'unlock' : 'lock'" size="sm" />{{ m.readinessStatuses[standingOf(course)!.readiness!] }}
-                  </span>
-                </span>
-              </button>
-            </li>
-          </ul>
+          <LoadSwap :status="status" :failed-text="failedText" @retry="retry">
+            <template #skeleton>
+              <div class="ex-groups">
+                <div v-for="card in SKELETON_GROUPS" :key="card" class="card flush">
+                  <div class="card-head ex-head">
+                    <Skeleton shape="block" width="36px" height="36px" />
+                    <div class="ex-heading"><Skeleton shape="text" :lines="2" width="240px" /></div>
+                  </div>
+                  <div class="ex-grid"><Skeleton v-for="tile in SKELETON_TILES" :key="tile" shape="block" height="100px" /></div>
+                </div>
+              </div>
+            </template>
+            <div class="ex-swap">
+              <Transition name="swap">
+                <div :key="only ?? 'all'" class="ex-groups">
+                  <Transition v-for="({ group, colour, courses }, i) in shown" :key="group.id" name="list" appear :css="firstEntrance" @after-enter="firstEntrance = false">
+                    <section :class="['card', 'flush', 'ex-group', groupClass(colour)]" :style="{ '--i': i }" :aria-labelledby="`group-${group.id}`" data-test="group">
+                      <div class="card-head ex-head">
+                        <span class="glyph" aria-hidden="true">{{ groupGlyph(colour) }}</span>
+                        <div class="ex-heading">
+                          <h2 :id="`group-${group.id}`">
+                            <button type="button" class="ex-toggle" :aria-expanded="!closedGroups.has(group.id)" :aria-controls="`courses-${group.id}`" @click="closedGroups = toggled(closedGroups, group.id)">
+                              {{ localGroupName(group, locale.lang) }}
+                            </button>
+                          </h2>
+                          <p class="small t3">{{ m.rule(group.kind, group.creditsTotal, group.creditsTotalMin) }}</p>
+                        </div>
+                        <button
+                          v-if="saysMoreThanTheCount(group)"
+                          class="btn sm ghost ex-rule"
+                          type="button"
+                          :aria-expanded="groupsWithOpenRule.has(group.id)"
+                          :aria-controls="`rule-${group.id}`"
+                          data-test="official-rule"
+                          @click="groupsWithOpenRule = toggled(groupsWithOpenRule, group.id)"
+                        >
+                          <Icon name="info" size="sm" />{{ m.officialRule }}
+                        </button>
+                        <span class="meta">{{ m.count(group.courses.length, passedIn(group)) }}</span>
+                        <Icon name="down" class="ex-chevron" :class="{ turned: !closedGroups.has(group.id) }" />
+                      </div>
+                      <div v-if="saysMoreThanTheCount(group)" :id="`rule-${group.id}`" class="collapse" :class="{ open: groupsWithOpenRule.has(group.id) }">
+                        <div><p class="small t2 notes">{{ localGroupNotes(group, locale.lang) }}</p></div>
+                      </div>
+                      <div :id="`courses-${group.id}`" class="collapse" :class="{ open: !closedGroups.has(group.id) }">
+                        <div>
+                          <ul class="ex-grid">
+                            <li v-for="course in courses" :key="course.code">
+                              <CourseTile
+                                as="button"
+                                :code="course.code"
+                                :name="courseName(course)"
+                                :credits="course.credits"
+                                :group="colour"
+                                :data-test="`course-${course.code}`"
+                                @click="openCourse(course, colour, $event.currentTarget as HTMLElement)"
+                              >
+                                <template v-if="standingOf(course)?.transcriptStatus || standingOf(course)?.readiness" #status>
+                                  <StandingChip
+                                    v-if="standingOf(course)?.transcriptStatus"
+                                    :standing="standingOf(course)!.transcriptStatus!"
+                                    data-test="transcript-status"
+                                    :data-status="standingOf(course)!.transcriptStatus!"
+                                  />
+                                  <StandingChip v-if="standingOf(course)?.readiness === 'locked'" standing="locked" data-test="course-readiness" data-readiness="locked" />
+                                  <span v-else-if="standingOf(course)?.readiness" class="sr-only" data-test="course-readiness" :data-readiness="standingOf(course)!.readiness!">{{ m.standings.available }}</span>
+                                </template>
+                              </CourseTile>
+                            </li>
+                          </ul>
+                        </div>
+                      </div>
+                    </section>
+                  </Transition>
+                </div>
+              </Transition>
+            </div>
+          </LoadSwap>
+          <StatusRegion>
+            <div v-if="status === 'loaded' && curriculum.data.value && shown.length === 0" class="card empty">
+              <EmptyState icon="search" :title="m.noMatch">
+                <button class="btn" type="button" data-test="clear-filters" @click="clearFilters">{{ m.clearFilters }}</button>
+              </EmptyState>
+            </div>
+          </StatusRegion>
         </section>
-      </template>
-      <StatusRegion>
-        <div v-if="curriculum.data.value && shown.length === 0" class="card empty">
-          <b>{{ m.noMatch }}</b>
-          <p class="small t2">{{ m.noMatchHint }}</p>
-        </div>
-      </StatusRegion>
-    </section>
-    <section v-show="graphActive" id="explorer-graph-panel" ref="graphPanel" role="tabpanel" aria-labelledby="graph">
-      <PrerequisiteGraph
-        v-if="graphActive && curriculum.status.value === 'loaded'"
-        :groups="orderedGroups"
-        @open="(course, group, trigger) => openCourse(course, group, groupColour(group), trigger)"
-      />
-    </section>
+      </Transition>
+      <Transition name="swap" :css="!switchedByKeyboard">
+        <section v-show="graphActive" id="explorer-graph-panel" ref="graphPanel" class="ex-panel" role="tabpanel" aria-labelledby="graph">
+          <LoadSwap v-if="graphActive" :status="curriculum.status.value" :failed-text="failedText" @retry="retry">
+            <template #skeleton><Skeleton shape="block" height="320px" /></template>
+            <PrerequisiteGraph
+              :groups="orderedGroups"
+              :draw="!graphDrawn"
+              @drawn="graphDrawn = true"
+              @open="(course, group, trigger) => openCourse(course, groupColour(group), trigger)"
+            />
+          </LoadSwap>
+        </section>
+      </Transition>
+    </div>
 
     <CourseDrawer
       :course="open?.course ?? null"
-      :group="open?.group ?? null"
+      :group="open?.colour ?? null"
+      :curriculum-code="curriculum.data.value?.code ?? null"
       :standing="open ? standingOf(open.course) : null"
       :unlocks="openUnlocks"
+      :course-of="courseOf"
+      @open="openLinkedCourse"
       @close="closeCourse"
     />
   </div>
 </template>
 
 <style scoped>
-.explorer-page { display: grid; gap: 22px; grid-template-columns: minmax(0, 1fr); }
-.explorer-page .head-actions .field { min-width: 160px; }
-.ex-panel { display: grid; gap: 22px; min-width: 0; }
-.ex-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
-.ex-tabs button {
-  min-height: 44px; padding: 7px 14px; border: 1px solid var(--edge); border-radius: var(--r-sm);
-  background: var(--surface); color: var(--ink-2); font: inherit; font-weight: 600; cursor: pointer;
-}
-.ex-tabs button[aria-selected='true'] { border-color: currentColor; background: var(--acc-bg); color: var(--acc-ink); }
+.summary { min-height: 1lh; }
+.explorer-page .head-actions { flex: 1 1 100%; align-items: center; }
+.pick-program { flex: 0 1 auto; min-width: 200px; }
+.pick-cohort { flex: 0 0 150px; }
+.ex-tabs { margin-left: auto; }
+.ex-tabs button[aria-selected='true'] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-sm); outline: 1px solid var(--edge); }
 .ex-tabs button:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; }
-.ex-tools { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
-.ex-tools .search { position: relative; flex: 1 1 260px; max-width: 380px; display: block; }
-.ex-tools .search :deep(.icon) { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--ink-3); }
-.ex-tools .search .input { padding-left: 36px; width: 100%; }
-.ex-tools .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.ex-tools .chip { cursor: pointer; }
-.ex-tools .chip[aria-pressed='true'] { border-color: currentColor; }
-.ex-tools .chip:not(.soft)[aria-pressed='true'] { background: var(--ink); color: var(--surface); }
-.ex-group { display: grid; gap: 12px; }
-.ex-group-head { display: flex; align-items: flex-start; gap: 12px; }
-.ex-group-head > div { min-width: 0; }
-.ex-group-head h2 { font-size: var(--fs-xl); }
-.ex-group-head .notes { margin-top: 4px; max-width: 70ch; }
-.ex-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
-.tile {
-  position: relative; width: 100%; height: 100%; min-height: 84px; text-align: left; display: grid; gap: 6px; align-content: start;
-  padding: 12px 14px 12px 18px; border-radius: var(--r-sm); border: 1px solid var(--edge); background: var(--surface); color: var(--ink);
-  font: inherit; cursor: pointer; box-shadow: var(--shadow-sm);
+.ex-views, .ex-swap { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; }
+.ex-views > *, .ex-swap > * { grid-area: 1 / 1; min-width: 0; }
+.ex-panel, .ex-groups { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; }
+.ex-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; padding: 12px 16px; }
+.search { position: relative; flex: 1 1 220px; max-width: 380px; display: block; }
+.search :deep(.icon) { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--ink-3); }
+.search .input { padding-left: 36px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips .chip { cursor: pointer; }
+.chips .chip:has(.glyph) { padding-left: 4px; }
+.chips .glyph { border-radius: var(--r-pill); }
+.ex-head { position: relative; flex-wrap: nowrap; padding-bottom: 14px; }
+.ex-heading { flex: 1; min-width: 0; }
+.ex-toggle { padding: 0; border: 0; background: none; font: inherit; letter-spacing: inherit; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.ex-toggle::after { content: ''; position: absolute; inset: 0; border-radius: var(--r); }
+.ex-toggle:focus-visible { outline: none; }
+.ex-toggle:focus-visible::after { outline: 2px solid var(--info); outline-offset: -2px; }
+.ex-rule { position: relative; z-index: 1; }
+.ex-head .meta { flex: none; }
+.ex-chevron { color: var(--ink-3); transition: transform var(--dur-medium) var(--ease-move); }
+.ex-chevron.turned { transform: rotate(180deg); }
+.notes { padding: 0 22px 14px; max-width: 80ch; }
+.ex-grid { list-style: none; margin: 0; padding: 0 22px 22px; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+@media (hover: hover) { .ex-head:hover .ex-chevron { color: var(--ink); } }
+@media (forced-colors: active) {
+  .ex-tabs button[aria-selected='true'] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
 }
-.tile::before { content: ''; position: absolute; left: 6px; top: 10px; bottom: 10px; width: 4px; border-radius: var(--r-xs); background: var(--c); }
-.tile:hover { border-color: var(--c); }
-.tile .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.tile .k { font: 700 var(--fs-xs) var(--mono); color: var(--c-ink); }
-.tile .cr { font-size: var(--fs-xs); font-weight: 600; padding: 1px 7px; border-radius: var(--r-pill); background: var(--c); color: var(--on); white-space: nowrap; }
-.tile .nm { font-weight: 600; font-size: var(--fs-md); line-height: 1.3; overflow-wrap: anywhere; }
-.tile .marks { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
-.tile .mark { display: inline-flex; align-items: center; gap: 5px; font-size: var(--fs-xs); font-weight: 600; color: var(--ink-2); }
-.tile .mark.is-passed, .tile .mark.is-available { color: color-mix(in oklab, var(--ok) 75%, var(--ink)); }
-.tile .mark.is-in_progress { color: color-mix(in oklab, var(--info) 78%, var(--ink)); }
-.tile .mark.is-failed { color: color-mix(in oklab, var(--bad) 80%, var(--ink)); }
-.tile .mark.is-locked { color: color-mix(in oklab, var(--warn) 72%, var(--ink)); }
-.tile .mark :deep(.icon) { width: 14px; height: 14px; }
-.explorer-page .empty { text-align: center; display: grid; gap: 4px; }
+@media (min-width: 961px) {
+  .ex-tools { position: sticky; top: 12px; z-index: 5; }
+  .ex-grid :deep(.course-tile), .ex-toggle { scroll-margin-top: 140px; }
+}
 @media (max-width: 620px) {
-  .explorer-page .head-actions { width: 100%; }
-  .explorer-page .head-actions .field { flex: 1 1 140px; min-width: 0; }
-  .ex-tools .search { max-width: none; }
-  .ex-grid { grid-template-columns: 1fr; }
+  .pick-program, .search { flex: 1 1 100%; max-width: none; }
+  .pick-cohort { flex: 1 1 100%; }
+  .ex-tabs { flex: 1 1 100%; margin-left: 0; }
+  .ex-tabs button { flex: 1; justify-content: center; }
+  .ex-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 12px; padding: 16px 16px 12px; }
+  .ex-chevron { grid-column: 3; grid-row: 1; }
+  .ex-head .meta { grid-column: 2; grid-row: 2; margin: 0; }
+  .ex-rule { grid-column: 2 / -1; grid-row: 3; justify-self: start; margin-left: -12px; }
+  .notes { padding: 0 16px 12px; }
+  .ex-grid { grid-template-columns: 1fr; gap: 8px; padding: 0 16px 16px; }
 }
 </style>

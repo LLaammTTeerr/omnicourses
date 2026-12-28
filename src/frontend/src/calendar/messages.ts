@@ -30,8 +30,9 @@ interface CalendarMessages {
   academicYear: (year: number) => string;
   upcoming: string;
   ongoing: string;
+  startsIn: (days: number) => string;
   noDates: string;
-  noDatesText: string;
+  openGuides: string;
   noUpcoming: string;
   noProgram: string;
   finishOnboarding: string;
@@ -44,8 +45,6 @@ interface CalendarMessages {
   source: string;
   sourceLink: string;
   updated: string;
-  foot: (program: string) => string;
-  loading: string;
   loadFailed: string;
 }
 
@@ -113,10 +112,11 @@ export const CALENDAR_MESSAGES: Record<Lang, CalendarMessages> = {
     academicYear: (year) => `Năm học ${year}–${year + 1}`,
     upcoming: 'Sắp tới',
     ongoing: 'Đang diễn ra',
+    startsIn: (days) => (days === 1 ? 'Ngày mai' : `Còn ${days} ngày`),
     noDates: 'Chưa có lịch của trường',
-    noDatesText: 'Ngày học kỳ, đăng ký, thi và nghỉ sẽ hiện ở đây khi quản trị chương trình nhập từ thông báo của trường.',
-    noUpcoming: 'Không còn mốc nào sắp tới.',
-    noProgram: 'Bạn chưa chọn chương trình, nên chưa có lịch của trường để hiện.',
+    openGuides: 'Mở hướng dẫn',
+    noUpcoming: 'Không còn mốc nào sắp tới',
+    noProgram: 'Chọn chương trình để xem lịch của trường',
     finishOnboarding: 'Chọn chương trình',
     more: (n) => `+${n}`,
     moreLabel: (n, iso) => `${n} mốc khác vào ${viSpokenDay(iso)}, mở tuần đó`,
@@ -127,8 +127,6 @@ export const CALENDAR_MESSAGES: Record<Lang, CalendarMessages> = {
     source: 'Nguồn',
     sourceLink: 'Thông báo của trường',
     updated: 'Cập nhật',
-    foot: (program) => `Ngày do quản trị chương trình ${program} nhập từ thông báo của trường. Xem lại nguồn trước khi làm thủ tục.`,
-    loading: 'Đang tải lịch…',
     loadFailed: 'Không tải được lịch.',
   },
   en: {
@@ -158,11 +156,12 @@ export const CALENDAR_MESSAGES: Record<Lang, CalendarMessages> = {
     termShort: (n) => `T${n}`,
     academicYear: (year) => `Academic year ${year}–${year + 1}`,
     upcoming: 'Coming up',
-    ongoing: 'Now on',
+    ongoing: 'On now',
+    startsIn: (days) => (days === 1 ? 'Tomorrow' : `In ${days} days`),
     noDates: 'No school dates yet',
-    noDatesText: "Term, registration, exam and holiday dates show here once your program administrator enters them from the school's announcements.",
-    noUpcoming: 'Nothing else coming up.',
-    noProgram: 'You have not picked a program yet, so there are no school dates to show.',
+    openGuides: 'Open guides',
+    noUpcoming: 'Nothing else coming up',
+    noProgram: 'Pick a program to see its school dates',
     finishOnboarding: 'Pick a program',
     more: (n) => `+${n}`,
     moreLabel: (n, iso) => `${n} more ${n === 1 ? 'date' : 'dates'} on ${enLongDay(iso)}, open that week`,
@@ -173,8 +172,6 @@ export const CALENDAR_MESSAGES: Record<Lang, CalendarMessages> = {
     source: 'Source',
     sourceLink: 'School announcement',
     updated: 'Updated',
-    foot: (program) => `Dates entered by the ${program} program administrator from the school's announcements. Check the source before you act on one.`,
-    loading: 'Loading the calendar…',
-    loadFailed: 'The calendar could not be loaded.',
+    loadFailed: 'Could not load the calendar.',
   },
 };
