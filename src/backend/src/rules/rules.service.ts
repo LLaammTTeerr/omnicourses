@@ -34,9 +34,9 @@ export class RulesService {
     private readonly clock: Clock,
   ) {}
 
-  async auditFor(userId: string, asOf: Term | null = null): Promise<AuditOutcome> {
+  async auditFor(userId: string, asOf: Term | null = null, unsavedTranscript?: TranscriptEntry[]): Promise<AuditOutcome> {
     const outcome = await this.studentRules(userId);
-    return outcome.status === 'ok' ? { status: 'ok', audit: degreeAudit(outcome.rules, outcome.transcript, asOf) } : outcome;
+    return outcome.status === 'ok' ? { status: 'ok', audit: degreeAudit(outcome.rules, unsavedTranscript ?? outcome.transcript, asOf) } : outcome;
   }
 
   async planningFor(userId: string): Promise<PlanningOutcome> {

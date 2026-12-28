@@ -300,6 +300,53 @@ describe('GitHub workflows', () => {
     );
     expect(exposed).toEqual([]);
   });
+
+  describe('manual production deploy', () => {
+    const CI_FILE = 'ci.yml';
+    const DEPLOY_FILE = 'deploy.yml';
+    const JOBS_ONLY_A_PUSH_OR_MANUAL_CI_RUN_HAS = ['e2e', 'browser'];
+    const TRIGGERS_BLOCK = /^on:\n((?: .*\n)+)/m;
+    const TRIGGER = /^ {2}(\w+):/gm;
+    const EVENT_A_JOB_SKIPS = /github\.event_name != '(\w+)'/g;
+    const PRODUCTION_GUARD = /^ {14}if \[ "\$INPUT_ENVIRONMENT" = production \]; then\n([\s\S]*?)^ {14}fi\n\s*environment="\$INPUT_ENVIRONMENT"/m;
+    const ACCEPTED_EVENT = /\.event == "(\w+)"/g;
+    const ACCEPTED_BRANCH = /\.head_branch == "([\w-]+)"/g;
+    const PRODUCTION_BRANCH = /production:refs\/heads\/([\w-]+)/;
+    const JOB_PERMISSIONS = /^ {4}permissions:\n((?: {6}.*\n)+)/m;
+    const captures = (text: string, pattern: RegExp): string[] => [...text.matchAll(pattern)].map((m) => m[1]!);
+    const jobOf = (file: string, key: string): string => jobsOf(file).find((job) => jobName(file, job) === `${file}: ${key}`)!.join('\n');
+    const ciTriggers = (): string[] => captures(TRIGGERS_BLOCK.exec(read(join(WORKFLOW_FOLDER, CI_FILE)))![1]!, TRIGGER);
+    const eventsThatRun = (jobs: string[]): string[] => ciTriggers().filter((event) => jobs.every((job) => !captures(jobOf(CI_FILE, job), EVENT_A_JOB_SKIPS).includes(event)));
+    const deployWorkflow = (): string => read(join(WORKFLOW_FOLDER, DEPLOY_FILE));
+    const productionBranch = (): string => PRODUCTION_BRANCH.exec(deployWorkflow())![1]!;
+    const productionGuard = (): string => PRODUCTION_GUARD.exec(deployWorkflow())?.[1] ?? '';
+
+    it('refuses to deploy unless a CI run passed on the commit, and says how to get one', () => {
+      const guard = productionGuard();
+      expect({
+        looksUpTheCiRunsOfTheCommit: guard.includes(`gh api "repos/$REPO/actions/workflows/${CI_FILE}/runs?head_sha=$SHA`),
+        keepsOnlyRunsThatPassed: guard.includes('.conclusion == "success"'),
+        stopsWithAnErrorWhenNoneIsLeft: /if \[ -z "\$ci_run" \]; then\n\s*echo "::error::.*\n\s*exit 1\n/.test(guard),
+        namesTheCommandThatRunsCi: guard.includes(`gh workflow run ${CI_FILE} --ref ${productionBranch()}`),
+      }).toEqual({ looksUpTheCiRunsOfTheCommit: true, keepsOnlyRunsThatPassed: true, stopsWithAnErrorWhenNoneIsLeft: true, namesTheCommandThatRunsCi: true });
+    });
+
+    it('accepts a CI run only from the events that run the e2e and browser jobs, which a pull request run skips', () => {
+      const running = eventsThatRun(JOBS_ONLY_A_PUSH_OR_MANUAL_CI_RUN_HAS);
+      expect(running).not.toEqual(ciTriggers());
+      expect(captures(productionGuard(), ACCEPTED_EVENT).sort()).toEqual(running.sort());
+    });
+
+    it('accepts a CI run only on the branch production deploys, because a version bump on the release branch passes CI with its test jobs skipped', () => {
+      expect(captures(productionGuard(), ACCEPTED_BRANCH)).toEqual([productionBranch()]);
+    });
+
+    it('lets the job that looks up CI read workflow runs with the workflow token, and nothing else', () => {
+      const target = jobOf(DEPLOY_FILE, 'target');
+      expect(JOB_PERMISSIONS.exec(target)?.[1]!.trim().split(/\n\s*/)).toEqual(['actions: read']);
+      expect(target).toContain('GH_TOKEN: ${{ github.token }}');
+    });
+  });
 });
 
 describe('package.json', () => {

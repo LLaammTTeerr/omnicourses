@@ -177,6 +177,9 @@ export const frontendFeatureEdges = [
   'explorer -> curriculum',
   'explorer -> onboarding',
   'guides -> plans',
+  'landing -> advisor',
+  'landing -> dashboard',
+  'landing -> plans',
   'notifications -> calendar',
   'onboarding -> curriculum',
   'plans -> audit',
@@ -189,4 +192,5 @@ export const frontendFeatureEdges = [
   'sharing -> plans',
   'transcript -> curriculum',
   'transcript -> onboarding',
+  'views -> landing',
 ];

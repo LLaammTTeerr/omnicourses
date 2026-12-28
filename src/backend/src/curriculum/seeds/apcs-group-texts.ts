@@ -1,4 +1,4 @@
-import type { PrintedGroup } from './seed-types.js';
+import type { CurriculumSeed, PrintedGroup } from './seed-types.js';
 
 type GroupText = Pick<PrintedGroup, 'name' | 'name_en' | 'official_notes' | 'official_notes_en'>;
 
@@ -75,6 +75,13 @@ export const APCS_GROUP_TEXTS = {
   },
 } as const satisfies Record<string, GroupText>;
 
-export const APCS_PROGRAM_NAME_EN = 'Bachelor of Computer Science - Advanced Program';
+export const APCS_PROGRAM: CurriculumSeed['program'] = {
+  code: 'APCS',
+  name_vi: 'Cử nhân ngành Khoa học máy tính - Chương trình Tiên tiến',
+  name_en: 'Bachelor of Computer Science - Advanced Program',
+  faculty: null,
+  training_type: 'advanced',
+  page: 1,
+};
 
 export const apcsCurriculumNameEn = (cohortYear: number): string => `Curriculum - Advanced Program in Computer Science - ${cohortYear} cohort`;
