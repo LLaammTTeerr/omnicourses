@@ -77,8 +77,8 @@ If you already pushed unsigned commits: `git rebase --exec 'git commit --amend -
   ```
   Commit the generated `.changeset/*.md` file. See [.changeset/README.md](.changeset/README.md).
 - Fill in the PR template. The **"Why this design"** section is required (see AI policy).
-- CI must be green: the `changeset`, `signed-commits`, `pr-title`, `backend` and `frontend` checks.
-- The `system` check runs the system scenarios in desktop Chromium and on a Chromium phone (`phone-chromium`). It is not required: a red one is for the reviewer to read before approving.
+- CI must be green: the `changeset`, `signed-commits`, `pr-title`, `backend` and `frontend` checks. `backend` and `frontend` each stand for parallel jobs (`backend-build`, `backend-unit (n/2)`, `frontend-build`, `frontend-unit (n/3)`): when one is red, the failure is in the job behind it.
+- A pull request runs the unit tests only. The backend e2e tests, the browser tests (`npm run test:browser`) and the system scenarios run after the merge, on the push to `main`: the e2e and browser tests in the `e2e` and `browser` jobs of CI, which a production deploy waits for, and the scenarios in the `System` workflow (desktop Chromium and a Chromium phone, four parallel jobs), which blocks nothing. So run `npm run test:e2e` yourself before you ask for a review of a backend change. Run them on a branch before the merge with `gh workflow run ci.yml --ref <branch>` and `gh workflow run system.yml --ref <branch>`, or locally.
 - At least **one approval** from another member. Pushing new commits dismisses earlier approvals.
 - **Admin override:** the Project Lead (repo admin) has final authority and may merge a PR without an approval (merge box → *Merge without waiting for requirements to be met*, or `gh pr merge --admin`). CI and signed commits still apply, and it is still a PR. Use it for urgent fixes or tie-breaks, and say why in the PR.
 - Reviewers: Frontend Lead for `src/frontend`, Backend Lead for `src/backend`, Project Lead for the data model and the rule engine.
@@ -91,7 +91,7 @@ Two GitHub rulesets on `main` enforce these rules. `protect-main` (pull request,
 
 1. After approval, **the author** clicks *Squash and merge*.
 2. **Production deploys by itself.** When CI passes on the merge commit, the Deploy workflow deploys `main` to production ([deploy/README.md](deploy/README.md)). Nobody runs it by hand, except in the two cases of item 3. A push to the `staging` branch deploys staging in the same way.
-3. A manual run is only for two cases. To tag a build (`B0`…`B3`), only when the Project Lead asks: `gh workflow run deploy.yml --ref main -f environment=production -f build_tag=B<n>`. To redeploy `main` when the automatic run was dropped: the same command without `build_tag`. A manual run must name `environment=production` on `main`: the default, `staging`, fails on `main`.
+3. A manual run is only for two cases. To tag a build (`B0`…`B3`), only when the Project Lead asks: `gh workflow run deploy.yml --ref main -f environment=production -f build_tag=B<n>`. To redeploy `main` when the automatic run was dropped: the same command without `build_tag`. A manual run must name `environment=production` on `main`: the default, `staging`, fails on `main`. It deploys the head of `main`, and no pull request ran the e2e or browser tests on that code. So the workflow refuses a manual production run unless a CI run on `main` passed on that commit: a push or a manual CI run, not a pull request run. If it refuses, look at CI (`gh run list --workflow ci.yml --branch main --limit 3`): wait for a run in progress, or, if the run was cancelled, run `gh workflow run ci.yml --ref main`, wait for it to pass, then run the deploy again. A manual staging run has no such check.
 4. Move the Discord task to **Done** when the deploy has finished.
 
 ### Releases

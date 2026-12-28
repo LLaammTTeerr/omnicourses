@@ -1,5 +1,7 @@
 import type { PrintedRow } from './seed-types.js';
 
+export const NOT_COUNTED = { counts_toward_total: false, counts_toward_gpa: false };
+
 type Periods = number | null;
 type Extra = Partial<Pick<PrintedRow, 'counts_toward_total' | 'counts_toward_gpa' | 'needs_check' | 'code_printed'>>;
 

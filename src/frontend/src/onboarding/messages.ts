@@ -13,6 +13,8 @@ interface OnboardingMessages {
   otherPrograms: (n: number) => string;
   programNotListed: string;
   notListedNote: string;
+  cohortNotListed: string;
+  cohortNotListedNote: string;
   guides: string;
   settings: string;
   signOut: string;
@@ -61,6 +63,8 @@ export const ONBOARDING_MESSAGES: Record<Lang, OnboardingMessages> = {
     otherPrograms: (n) => `${n} chương trình khác chưa hỗ trợ trong bản này`,
     programNotListed: 'Chương trình của tôi không có trong danh sách',
     notListedNote: 'Bản này chỉ hỗ trợ các chương trình có trong danh sách.',
+    cohortNotListed: 'Khóa của tôi không có trong danh sách',
+    cohortNotListedNote: 'Bản này chỉ hỗ trợ các khóa có trong danh sách.',
     guides: 'Hướng dẫn',
     settings: 'Cài đặt',
     signOut: 'Đăng xuất',
@@ -93,6 +97,8 @@ export const ONBOARDING_MESSAGES: Record<Lang, OnboardingMessages> = {
     otherPrograms: (n) => `${n} other ${n === 1 ? 'program is' : 'programs are'} not in this release yet`,
     programNotListed: 'My program isn’t listed',
     notListedNote: 'Only the listed programs are supported in this release.',
+    cohortNotListed: 'My cohort isn’t listed',
+    cohortNotListedNote: 'Only the listed cohorts are supported in this release.',
     guides: 'Guides',
     settings: 'Settings',
     signOut: 'Sign out',
@@ -125,7 +131,7 @@ export const GOAL_MESSAGES: Record<Lang, GoalMessages> = {
     creditsUnit: 'TC / học kỳ',
     creditsProblems: { whole: 'Nhập một số nguyên từ 1 trở lên.', tooLarge: 'Số này quá lớn.' },
     internship: 'Học kỳ đi thực tập',
-    internshipHint: 'Lộ trình sẽ không xếp môn vào học kỳ này.',
+    internshipHint: 'Lộ trình xếp môn thực tập vào học kỳ này, có thể kèm môn khác.',
     notAnswered: 'Chưa chọn',
     noInternship: 'Không thực tập',
   },
@@ -138,7 +144,7 @@ export const GOAL_MESSAGES: Record<Lang, GoalMessages> = {
     creditsUnit: 'credits / term',
     creditsProblems: { whole: 'Enter a whole number of 1 or more.', tooLarge: 'This number is too large.' },
     internship: 'Internship term',
-    internshipHint: 'Your plan will leave this term free of courses.',
+    internshipHint: 'Your plan puts the internship course in this term, possibly with other courses.',
     notAnswered: 'Not chosen',
     noInternship: 'No internship',
   },

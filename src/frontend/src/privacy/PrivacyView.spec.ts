@@ -35,6 +35,7 @@ describe('PrivacyView (UC-01 step 2, TC-B1-USER-01p)', () => {
     }
     expect(stored[0]).toContain('mã số sinh viên và lớp nếu bạn đã nhập');
     expect(stored[0]).toContain('thời điểm bạn đồng ý');
+    expect(stored.find((item) => item.startsWith('Phiên đăng nhập:'))).toContain('lần dùng gần nhất');
     const text = w.text();
     expect(text).toContain(PRIVACY_MESSAGES.vi.kept);
     expect(text).toContain('Sau 30 ngày');
@@ -46,7 +47,7 @@ describe('PrivacyView (UC-01 step 2, TC-B1-USER-01p)', () => {
     expect(text).toContain('Không bao giờ gửi tên, email hay mã số sinh viên từ tài khoản của bạn.');
     expect(text).toContain(PRIVACY_MESSAGES.vi.notExported);
     expect(text).toContain('không bao giờ hỏi hay lưu mật khẩu cổng thông tin');
-    expect(text).toContain('Cập nhật ngày 25/12/2026.');
+    expect(text).toContain('Cập nhật ngày 26/12/2026.');
   });
 
   it('names the Settings labels the student will see to export or delete', async () => {
@@ -68,9 +69,10 @@ describe('PrivacyView (UC-01 step 2, TC-B1-USER-01p)', () => {
     expect(text).toContain(PRIVACY_MESSAGES.en.kept);
     expect(text).toContain('After 30 days');
     expect(text).toContain('Signing in again before then cancels the deletion.');
+    expect(text).toContain('when it was last used');
     expect(text).toContain('AI usage counts');
     expect(text).toContain('Never what you asked or what the AI answered.');
-    expect(text).toContain('Last updated 25 Dec 2026.');
+    expect(text).toContain('Last updated 26 Dec 2026.');
     expect(w.get('[data-test="export"]').text()).toContain('Settings → Your data → Export data');
     expect(w.get('[data-test="delete"]').text()).toContain('Settings → Your data → Delete account');
   });

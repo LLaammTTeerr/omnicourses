@@ -7,6 +7,9 @@ import { CHECKED_ANSWER, CONSENTED } from './advisor/testing/fixtures.js';
 import App from './App.vue';
 import { AUDIT_MESSAGES } from './audit/messages.js';
 import { degreeAudit } from './audit/testing/fixtures.js';
+import { GUIDE_MESSAGES } from './guides/messages.js';
+import { ONBOARDING_MESSAGES } from './onboarding/messages.js';
+import { SHARING_MESSAGES } from './sharing/messages.js';
 import { NOT_STARTED } from './onboarding/api.js';
 import type { PlanTerm } from './plans/api.js';
 import { PLANNER_MESSAGES } from './plans/messages.js';
@@ -201,5 +204,30 @@ describe('the headings that name what follows them', () => {
   it('heads each advisor answer with the question it answers', async () => {
     await open(ADVISOR_ANSWER, DESKTOP);
     await expect.element(levelTwoHeading(`${ADVISOR_MESSAGES.vi.youAsked}: ${QUESTION}`)).toBeInTheDocument();
+  });
+});
+
+
+describe.each([
+  { path: '/guides/zz-guide', name: GUIDE_MESSAGES.vi.guides, endpoint: 'GET /guides/zz-guide', signedIn: false, ready: '.guide-page' },
+  { path: `/shared/${TOKEN}`, name: SHARING_MESSAGES.vi.sharedPlanTitle, endpoint: `GET /shared-plans/${TOKEN}`, signedIn: false, ready: '.shared-plan-page' },
+  { path: '/onboarding', name: ONBOARDING_MESSAGES.vi.title, endpoint: 'GET /programs', signedIn: true, ready: '.wizard-body' },
+])('$path', ({ path, name, endpoint, signedIn, ready }) => {
+  it('has a level-one heading while loading and after a load failure (#654)', async () => {
+    let fail!: (response: Response) => void;
+    const waiting = new Promise<Response>((resolve) => (fail = resolve));
+    const fetch = mockApi({ ...SHELL, 'GET /users/me/onboarding': NOT_STARTED, [endpoint]: () => waiting });
+    const { pinia, router } = await setup(path, { signedIn, onboarded: null });
+    wrapper = mount(App, { attachTo: document.body, global: { plugins: [pinia, router] } });
+    const heading = page.getByRole('heading', { level: 1, name, exact: true });
+    await shown(ready);
+    await expect.poll(() => fetch.mock.calls.some(([input]) => String(input).endsWith(endpoint.slice('GET '.length)))).toBe(true);
+    try {
+      expect(heading.elements()).toHaveLength(1);
+    } finally {
+      fail(new Response(null, { status: 503 }));
+    }
+    await shown(`${ready} [role="alert"]`);
+    await expect.element(heading).toBeVisible();
   });
 });

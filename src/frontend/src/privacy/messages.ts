@@ -1,7 +1,7 @@
 import { DELETION_GRACE_DAYS } from '../account/api.js';
 import type { Lang } from '../locale.js';
 
-export const PRIVACY_UPDATED_ON = '2026-12-25';
+export const PRIVACY_UPDATED_ON = '2026-12-26';
 
 const DEPLOY_COPIES_KEPT = 14;
 const NIGHTLY_COPIES_KEPT = 14;
@@ -47,7 +47,7 @@ export const PRIVACY_MESSAGES: Record<Lang, PrivacyMessages> = {
       'Câu trả lời khi bắt đầu: chương trình, khóa, học kỳ dự định tốt nghiệp, số tín chỉ mỗi học kỳ, học kỳ thực tập.',
       'Bảng điểm: các dòng bạn lưu (mã môn, tên môn, tín chỉ, kết quả, điểm, học kỳ).',
       'Lộ trình: tên lộ trình và các môn bạn xếp vào từng học kỳ.',
-      'Phiên đăng nhập: trình duyệt và hệ điều hành của mỗi thiết bị, giờ đăng nhập và giờ hết hạn.',
+      'Phiên đăng nhập: trình duyệt và hệ điều hành của mỗi thiết bị, giờ đăng nhập, lần dùng gần nhất và giờ hết hạn.',
       'Số lần dùng AI: mỗi lần gọi AI ghi tính năng, mô hình, số token, thời gian và kết quả thành công hay không. Không bao giờ ghi nội dung bạn hỏi hay câu trả lời.',
       'Liên kết chia sẻ: với mỗi lộ trình bạn chia sẻ, liên kết của lộ trình và lựa chọn của bạn về việc hiện tên và các kiểm tra từ bảng điểm. Khi bạn ngừng chia sẻ, liên kết bị xóa.',
       'Thông báo: mỗi ngày của trường hoặc thay đổi bảng điểm mà ứng dụng đã báo cho bạn, và lúc bạn đọc.',
@@ -87,7 +87,7 @@ export const PRIVACY_MESSAGES: Record<Lang, PrivacyMessages> = {
       'Your onboarding answers: program, cohort, target graduation term, credits per term, internship term.',
       'Your transcript: the rows you save (course code, name, credits, result, grade, term).',
       'Your plans: each plan’s name and the courses you place in each term.',
-      'Your sessions: the browser and operating system of each device, when it signed in and when the session expires.',
+      'Your sessions: the browser and operating system of each device, when it signed in, when it was last used and when the session expires.',
       'AI usage counts: for each AI call, the feature, the model, the number of tokens, how long it took and whether it worked. Never what you asked or what the AI answered.',
       'Share links: for each plan you share, its link and whether it shows your name and the checks that use your transcript. The link is deleted when you stop sharing.',
       'Notifications: each school date or transcript change the app told you about, and when you read it.',

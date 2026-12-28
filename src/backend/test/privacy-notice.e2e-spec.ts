@@ -48,6 +48,7 @@ const COLUMNS_BY_WORDS_OF_THE_NOTICE: Record<string, string[]> = {
     'plan_placements.slot_credits',
   ],
   'Your sessions: the browser and operating system of each device': ['sessions.user_agent'],
+  'when it was last used': ['sessions.last_used_at'],
   'when the session expires': ['sessions.expires_at'],
   'passwords, session keys': ['sessions.token_hash', 'sessions.previous_token_hash'],
   'for each AI call, the feature, the model, the number of tokens, how long it took and whether it worked': [
