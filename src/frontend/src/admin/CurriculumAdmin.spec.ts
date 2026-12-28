@@ -833,7 +833,7 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
       const cell = (code: string) => get(courseRow(w, code), 'registration-rule');
       expect([cell('ZZ101').attributes('data-state'), cell('ZZ101').text()]).toEqual(['none', 'Không có']);
       expect(cell('ZZ103').attributes('data-state')).toBe('recorded');
-      expect(cell('ZZ103').findAll('.chip').map((chip) => chip.text())).toEqual(['Từ năm 4 HK2', '≥ 140 TC']);
+      expect(cell('ZZ103').findAll('.rule-word').map((chip) => chip.text())).toEqual(['Năm 4 HK2', '≥ 140 TC']);
       await get(courseRow(w, 'ZZ103'), 'course-open').trigger('click');
       expect(get(w, 'detail-registration').findAll('.chip').map((chip) => chip.text())).toEqual(['Sớm nhất năm 4 HK2', 'Tối thiểu 140 TC tích lũy, từ HK1 2026–2027']);
     });
@@ -857,7 +857,7 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
       await get(dialog, 'is-internship').setValue(true);
       await submit(w);
       expect(sentBody(calls(fetch, 'PUT')[0]![1])).toEqual({ earliest: { yearOfStudy: 4, number: 2 }, creditMinimum: null, isInternship: true, directlyAfter: null, expected: THESIS });
-      expect(get(courseRow(w, 'ZZ103'), 'registration-rule').findAll('.chip').map((chip) => chip.text())).toEqual(['Từ năm 4 HK2', 'Thực tập']);
+      expect(get(courseRow(w, 'ZZ103'), 'registration-rule').findAll('.rule-word').map((chip) => chip.text())).toEqual(['Năm 4 HK2', 'Thực tập']);
       expect(useToast().message).toBe('Đã lưu điều kiện đăng ký của ZZ103.');
 
       dialog = await openFor(w, 'ZZ103');
@@ -874,7 +874,7 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
       const { w, fetch } = await render({
         [`PUT ${RULE('ZZ103')}`]: (init: RequestInit) => Response.json({ courseCode: 'ZZ103', registrationRule: sentBody(init) }),
       });
-      expect(get(courseRow(w, 'ZZ103'), 'registration-rule').findAll('.chip').map((chip) => chip.text())).toEqual(['Sau ZZ102']);
+      expect(get(courseRow(w, 'ZZ103'), 'registration-rule').findAll('.rule-word').map((chip) => chip.text())).toEqual(['Sau ZZ102']);
       let dialog = await openFor(w, 'ZZ103');
       expect((get(dialog, 'directly-after').element as HTMLInputElement).value).toBe('ZZ102');
       await get(dialog, 'is-internship').setValue(true);

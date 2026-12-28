@@ -163,7 +163,7 @@ const noteExpanded = ref(false);
               <SortHeader class="code-column" :label="text.courseColumns.code" :order="ariaSort('code')" @sort="sortBy('code')" />
               <SortHeader :label="text.courseColumns.name" :order="ariaSort('name')" @sort="sortBy('name')" />
               <SortHeader number class="credits" :label="text.courseColumns.credits" :order="ariaSort('credits')" @sort="sortBy('credits')" />
-              <SortHeader class="prerequisites" :label="text.courseColumns.prerequisites" :order="ariaSort('prerequisites')" @sort="sortBy('prerequisites')" />
+              <SortHeader class="prerequisites" :label="text.shortColumns.prerequisites" :order="ariaSort('prerequisites')" @sort="sortBy('prerequisites')" />
               <SortHeader class="terms" :label="text.shortColumns.terms" :order="ariaSort('terms')" @sort="sortBy('terms')" />
               <th scope="col" class="registration">{{ text.shortColumns.registration }}</th>
               <th scope="col" class="last"><span class="sr-only">{{ text.courseColumns.actions }}</span></th>
@@ -190,7 +190,7 @@ const noteExpanded = ref(false);
               <td data-own-selection class="rule" data-test="registration-rule" :data-state="course.registrationRule === null ? 'none' : 'recorded'" :data-label="text.courseColumns.registration">
                 <div class="rule-value">
                   <span v-if="course.registrationRule === null" class="t3">{{ text.noRegistrationRule }}</span>
-                  <template v-else><span v-for="chip in ruleChips(course.registrationRule, text.shortRule)" :key="chip" class="chip">{{ chip }}</span></template>
+                  <template v-else><span v-for="word in ruleChips(course.registrationRule, text.shortRule)" :key="word" class="rule-word">{{ word }}</span></template>
                 </div>
               </td>
               <td class="r last">
@@ -228,17 +228,17 @@ const noteExpanded = ref(false);
 .table-wrap.long { border-top: 1px solid var(--line); }
 .admin-courses { table-layout: fixed; }
 .admin-courses :is(td, th) { padding-inline: 5px; }
-.admin-courses .code-column { width: 78px; }
-.admin-courses .credits { width: 48px; }
-.admin-courses .prerequisites { width: 114px; }
-.admin-courses .terms { width: 102px; }
-.admin-courses .registration { width: 92px; }
+.admin-courses .code-column { width: 68px; }
+.admin-courses .credits { width: 44px; }
+.admin-courses .prerequisites { width: 112px; }
+.admin-courses .terms { width: 112px; }
+.admin-courses .registration { width: 90px; }
 .admin-courses thead th { white-space: normal; vertical-align: bottom; }
-.admin-courses .chip { white-space: normal; }
-.admin-courses .pick { width: 46px; padding-left: var(--pad); padding-right: 0; }
-.admin-courses .last { width: 48px; padding-right: 10px; }
+.admin-courses .pick { width: 38px; padding-left: var(--pad); padding-right: 0; }
+.admin-courses .last { width: 42px; padding-inline: 0 10px; }
 .admin-courses td.name { overflow-wrap: anywhere; }
 .rule-value { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
+.rule-word { white-space: nowrap; }
 .gap-mark { white-space: nowrap; color: var(--ink-2); text-decoration: underline dotted var(--warn) 2px; text-underline-offset: 4px; }
 .open-course { border: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; cursor: pointer; }
 @media (hover: hover) { .open-course:hover { text-decoration: underline; } }

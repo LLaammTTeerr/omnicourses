@@ -80,7 +80,8 @@ function openRow(to: RouteLocationRaw, event: MouseEvent): void {
                 </tr>
                 <tr class="clickable" data-test="overview-calendar" @click="openRow(calendarRoute(item), $event)">
                   <th scope="row"><RouterLink class="row-link" :to="calendarRoute(item)">{{ m.sectionNames.calendar }}</RouterLink></th>
-                  <td colspan="4" class="wide next">
+                  <td colspan="2" class="blank"></td>
+                  <td colspan="2" class="record next">
                     <template v-if="item.calendar.state === 'read' && item.calendar.next">{{ nextDate(item.calendar.next) }}</template>
                     <span v-else class="chip warn"><Icon name="alert" size="sm" />{{ item.calendar.state === 'failed' ? text.readFailed : text.noNextDate }}</span>
                   </td>
@@ -101,7 +102,7 @@ function openRow(to: RouteLocationRaw, event: MouseEvent): void {
 .overview-table :is(th, td):first-child { padding-left: 22px; }
 .overview-table .figure { width: 88px; }
 .overview-table .record { width: 168px; padding-left: 32px; }
-.overview-table .next { text-align: right; overflow-wrap: anywhere; }
+.overview-table td.next { width: auto; overflow-wrap: anywhere; }
 .overview-table .go { width: 48px; padding-right: 22px; text-align: right; color: var(--ink-3); }
 .row-link { color: inherit; text-decoration: none; }
 @media (max-width: 760px) {
@@ -111,7 +112,10 @@ function openRow(to: RouteLocationRaw, event: MouseEvent): void {
   .overview-table tr > :is(th[scope='row'], td) { width: auto; padding: 0; border: 0; text-align: left; }
   .overview-table th[scope='row'] { grid-column: 1 / 3; grid-row: 1; }
   .overview-table .go { grid-column: 3; grid-row: 1; }
-  .overview-table .wide { grid-column: 1 / -1; }
+  .overview-table :is(.figure, .blank) { display: none; }
+  .overview-table .record { grid-column: 1; grid-row: 2; }
+  .overview-table .record + .record { grid-column: 2 / -1; }
+  .overview-table :is(.wide, td.next) { grid-column: 1 / -1; }
   .overview-table td[data-label]::before { content: attr(data-label); display: block; font-size: var(--fs-xs); font-weight: 600; color: var(--ink-3); }
 }
 </style>

@@ -411,7 +411,7 @@ async function recheckInline(): Promise<void> {
         <h2 id="access-new-program-title">{{ m.programs.programsTitle }}</h2>
         <button id="program-add" class="btn sm" type="button" :disabled="programBusy" data-test="program-add" @click="openProgram"><Icon name="plus" size="sm" />{{ m.programs.addProgram }}</button>
       </div>
-      <div class="admin-tools">
+      <div class="admin-tools program-notice">
         <StatusRegion>
           <p v-if="programNotice" class="callout ok" data-test="program-notice"><Icon name="check" /><span>{{ m.problem.confirmed }}</span></p>
         </StatusRegion>
@@ -450,8 +450,9 @@ async function recheckInline(): Promise<void> {
 .access-table th:nth-child(2) { width: 170px; }
 .access-table th:nth-child(4) { width: 130px; }
 .access-table .btn { min-width: 100px; }
+.program-notice:not(:has(.callout)) { padding-block: 0; }
 .program-list { list-style: none; margin: 0; padding: 0; }
-.program-list li { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 12px; align-items: center; padding: 8px 22px; border-top: 1px solid var(--line); font-size: var(--fs-md); overflow-wrap: anywhere; }
+.program-list li { display: grid; grid-template-columns: 136px minmax(0, 1fr); gap: 12px; align-items: center; padding: 8px 22px; border-top: 1px solid var(--line); font-size: var(--fs-md); overflow-wrap: anywhere; }
 .program-list .code { justify-self: start; }
 .access-table .granter { overflow-wrap: anywhere; }
 @media (max-width: 760px) {
@@ -462,5 +463,6 @@ async function recheckInline(): Promise<void> {
 .grant-program { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 @media (max-width: 620px) {
   .access-user { padding: 16px; }
+  .program-list li { grid-template-columns: minmax(0, 1fr); gap: 4px; padding-inline: 16px; }
 }
 </style>

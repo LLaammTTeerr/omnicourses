@@ -57,6 +57,11 @@ describe('a part of an admin screen has one size in all its states', () => {
     expect(new Set(boxes(at('course-row')).map(([, , , height]) => height)).size).toBe(1);
   });
 
+  it('keeps what is recorded inside its column', async () => {
+    await open('/admin/curriculum', at('course-row'));
+    for (const value of all('.rule-value > *')) expect(value.getBoundingClientRect().right, value.textContent ?? '').toBeLessThanOrEqual(value.closest('td')!.getBoundingClientRect().right);
+  });
+
   it('keeps the columns of the course table in place from one group to the next', async () => {
     await open('/admin/curriculum', at('course-row'));
     const before = columns();
@@ -77,7 +82,7 @@ describe('a part of an admin screen has one size in all its states', () => {
     await open('/admin/calendar', at('event-row'));
     await userEvent.click(document.querySelector(at('add-event'))!);
     await shown(`dialog[open] ${at('dialog-save')}`);
-    await settled();
+    await expect.poll(() => document.querySelector('dialog[open]')!.getBoundingClientRect().right).toBeLessThanOrEqual(window.innerWidth);
     const before = boxes(at('dialog-save'));
     const fields = boxes('dialog[open] .input');
     await userEvent.click(document.querySelector(at('dialog-save'))!);
@@ -94,6 +99,16 @@ describe('a part of an admin screen has one size in all its states', () => {
     await shown(at('event-row'));
     await settled();
     expect(program()).toEqual(before);
+  });
+});
+
+describe('the overview on a phone', () => {
+  it('shows what each cohort lacks whole, inside its card', async () => {
+    await open('/admin/overview', at('overview-cohort'));
+    await page.viewport(360, 780);
+    const card = document.querySelector(at('overview-program'))!.getBoundingClientRect();
+    for (const chip of all(`${at('overview-program')} .chip`)) expect(chip.getBoundingClientRect().right).toBeLessThanOrEqual(card.right);
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(360);
   });
 });
 

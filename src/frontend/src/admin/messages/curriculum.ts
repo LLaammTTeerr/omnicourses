@@ -99,7 +99,7 @@ export interface CurriculumMessages extends RuleWords {
   termsSaved: (course: string) => string;
   termsCleared: (course: string) => string;
   noRegistrationRule: string;
-  shortColumns: { terms: string; registration: string };
+  shortColumns: { prerequisites: string; terms: string; registration: string };
   shortRule: RuleWords;
   editRegistrationLabel: (course: string) => string;
   registrationTitle: (course: string) => string;
@@ -220,9 +220,9 @@ export const CURRICULUM_MESSAGES: Record<Lang, CurriculumMessages> = {
     termsSaved: (course) => `Đã lưu kỳ mở của ${course}.`,
     termsCleared: (course) => `Kỳ mở của ${course} trở về “Chưa ghi nhận”.`,
     noRegistrationRule: 'Không có',
-    shortColumns: { terms: 'Kỳ mở', registration: 'Điều kiện' },
+    shortColumns: { prerequisites: 'Tiên quyết', terms: 'Kỳ mở', registration: 'Điều kiện' },
     shortRule: {
-      earliestChip: (yearOfStudy, term) => `Từ năm ${yearOfStudy} HK${term}`,
+      earliestChip: (yearOfStudy, term) => `Năm ${yearOfStudy} HK${term}`,
       creditMinimumChip: (credits) => `≥ ${credits} TC`,
       internshipChip: 'Thực tập',
       directlyAfterChip: (course) => `Sau ${course}`,
@@ -348,9 +348,9 @@ export const CURRICULUM_MESSAGES: Record<Lang, CurriculumMessages> = {
     termsSaved: (course) => `Saved the offering terms of ${course}.`,
     termsCleared: (course) => `The offering terms of ${course} are back to “Not recorded”.`,
     noRegistrationRule: 'None',
-    shortColumns: { terms: 'Offered', registration: 'Rule' },
+    shortColumns: { prerequisites: 'Prereqs', terms: 'Offered', registration: 'Rule' },
     shortRule: {
-      earliestChip: (yearOfStudy, term) => `From year ${yearOfStudy} term ${term}`,
+      earliestChip: (yearOfStudy, term) => `Year ${yearOfStudy} T${term}`,
       creditMinimumChip: (credits) => `≥ ${credits} cr`,
       internshipChip: 'Internship',
       directlyAfterChip: (course) => `After ${course}`,

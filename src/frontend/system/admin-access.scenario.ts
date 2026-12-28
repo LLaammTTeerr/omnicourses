@@ -87,7 +87,7 @@ test('an access manager creates a program and opens its first cohort editor afte
   await page.goto('/admin/curriculum');
   await page.getByRole('button', { name: 'Add a cohort' }).click();
   await dialog.getByLabel('Year of entry').fill('2026');
-  await dialog.getByLabel("Code of the cohort's curriculum").fill(`${code}-2026`);
+  await dialog.getByLabel('Curriculum code').fill(`${code}-2026`);
   await dialog.getByLabel('Vietnamese name').fill('Synthetic PA5 cohort');
   await dialog.getByTestId('dialog-save').click();
   await expect(page.getByTestId('no-groups')).toBeVisible();

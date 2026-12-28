@@ -84,7 +84,7 @@ function openRow(group: RequirementGroup, event: MouseEvent): void {
 <style scoped>
 .card-head { padding-inline: 16px; }
 .admin-groups, .admin-groups tbody { display: block; }
-.admin-groups tbody tr { display: grid; grid-template-columns: 150px minmax(0, 1fr) auto; gap: 0 12px; align-items: center; padding: 8px 8px 8px 16px; border-top: 1px solid var(--line); }
+.admin-groups tbody tr { display: grid; grid-template-columns: 130px minmax(0, 1fr) auto; gap: 0 12px; align-items: center; padding: 8px 8px 8px 16px; border-top: 1px solid var(--line); }
 .table.admin-groups tbody tr > :is(th, td) { padding: 0; border: 0; background: none; }
 .table.admin-groups tbody tr > th[scope='row'] { grid-column: 1 / 3; padding: 0; border: 0; font-size: var(--fs-md); white-space: normal; }
 .admin-groups .group-name { display: flex; gap: 10px; align-items: flex-start; }

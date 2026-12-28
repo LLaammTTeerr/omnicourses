@@ -122,7 +122,7 @@ describe('the administration screens at a phone width and on a desktop', () => {
       await page.getByRole('button', { name: lang === 'vi' ? `Sửa nhóm ${LONG}` : `Edit the group ${LONG}` }).click();
       const dialog = page.getByRole('dialog', { name: lang === 'vi' ? `Sửa nhóm ${LONG}` : `Edit the group ${LONG}` });
       await expect.element(dialog).toBeVisible();
-      await expect.poll(() => (dialog.element() as HTMLElement).getBoundingClientRect().right, 'the drawer on screen').toBeLessThanOrEqual(window.innerWidth);
+      await expect.poll(() => (dialog.element() as HTMLElement).getBoundingClientRect().right, { message: 'the drawer on screen' }).toBeLessThanOrEqual(window.innerWidth);
       expect((dialog.element() as HTMLElement).getBoundingClientRect().left, 'the drawer on screen').toBeGreaterThanOrEqual(0);
       expect((dialog.element() as HTMLElement).scrollWidth).toBeLessThanOrEqual((dialog.element() as HTMLElement).clientWidth);
       close();
@@ -522,7 +522,7 @@ describe('the CSV import screen and the program and cohort dialogs (UC-11 A1, A2
         const dialog = page.getByRole('dialog');
         await expect.element(dialog).toBeVisible();
         const element = dialog.element() as HTMLElement;
-        await expect.poll(() => element.getBoundingClientRect().right, button).toBeLessThanOrEqual(window.innerWidth);
+        await expect.poll(() => element.getBoundingClientRect().right, { message: button }).toBeLessThanOrEqual(window.innerWidth);
         inside(button, element);
         expect(element.scrollWidth, button).toBeLessThanOrEqual(element.clientWidth);
         await userEvent.keyboard('{Escape}');
@@ -536,7 +536,7 @@ describe('the CSV import screen and the program and cohort dialogs (UC-11 A1, A2
       q('program-add')!.click();
       const dialog = page.getByRole('dialog');
       await expect.element(dialog).toBeVisible();
-      await expect.poll(() => (dialog.element() as HTMLElement).getBoundingClientRect().right, 'the new program drawer').toBeLessThanOrEqual(window.innerWidth);
+      await expect.poll(() => (dialog.element() as HTMLElement).getBoundingClientRect().right, { message: 'the new program drawer' }).toBeLessThanOrEqual(window.innerWidth);
       inside('the new program dialog', dialog.element() as HTMLElement);
       fits('the access screen with the new program dialog');
       close();
