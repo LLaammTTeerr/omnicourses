@@ -5,6 +5,7 @@ import type { MenuEntry } from '../route-meta.js';
 import { bestFirst, type Searchable } from './match.js';
 
 export const RESULTS_PER_GROUP = 5;
+export const RESULTS_WHEN_ALONE = 8;
 
 export interface SearchScreen extends Pick<MenuEntry, 'icon' | 'label'> {
   route: string;
@@ -46,27 +47,25 @@ const screenText = ({ label }: SearchScreen): Searchable => ({ names: Object.val
 const courseText = ({ course }: SearchCourse): Searchable => ({ code: course.code, names: [course.nameVi, course.nameEn] });
 const guideText = ({ texts }: GuideListItem): Searchable => ({ names: Object.values(texts).map((text) => text?.title) });
 
-function limited(id: ResultGroupId, found: Result[], loading = false): ResultGroup {
-  return { id, results: found.slice(0, RESULTS_PER_GROUP), rest: Math.max(0, found.length - RESULTS_PER_GROUP), loading };
-}
-
-const whole = (id: ResultGroupId, results: Result[]): ResultGroup => ({ id, results, rest: 0, loading: false });
+const whole = (id: ResultGroupId, results: Result[], loading = false): ResultGroup => ({ id, results, rest: 0, loading });
+const limited = (group: ResultGroup, limit: number): ResultGroup => ({ ...group, results: group.results.slice(0, limit), rest: Math.max(0, group.results.length - limit) });
 const hasSomethingToShow = (group: ResultGroup): boolean => group.loading || group.results.length > 0;
 
 function beforeTyping({ screens, courses, guides }: SearchLists, recentIds: readonly string[]): ResultGroup[] {
   const known = new Map([...(courses ?? []).map(courseResult), ...(guides ?? []).map(guideResult)].map((result) => [result.id, result]));
   const recent = recentIds.flatMap((id) => known.get(id) ?? []);
-  return [whole('recent', recent), whole('screens', screens.map(screenResult))];
+  return [whole('recent', recent), whole('screens', screens.map(screenResult))].filter(hasSomethingToShow);
 }
 
 function matching(query: string, { screens, courses, guides, coursesLoading, guidesLoading }: SearchLists): ResultGroup[] {
-  return [
-    limited('screens', bestFirst(query, screens, screenText).map(screenResult)),
-    limited('courses', bestFirst(query, courses ?? [], courseText).map(courseResult), coursesLoading),
-    limited('guides', bestFirst(query, guides ?? [], guideText).map(guideResult), guidesLoading),
-  ];
+  const found = [
+    whole('screens', bestFirst(query, screens, screenText).map(screenResult)),
+    whole('courses', bestFirst(query, courses ?? [], courseText).map(courseResult), coursesLoading),
+    whole('guides', bestFirst(query, guides ?? [], guideText).map(guideResult), guidesLoading),
+  ].filter(hasSomethingToShow);
+  return found.map((group) => limited(group, found.length === 1 ? RESULTS_WHEN_ALONE : RESULTS_PER_GROUP));
 }
 
 export function resultGroups(query: string, lists: SearchLists, recentIds: readonly string[]): ResultGroup[] {
-  return (query.trim() ? matching(query, lists) : beforeTyping(lists, recentIds)).filter(hasSomethingToShow);
+  return query.trim() ? matching(query, lists) : beforeTyping(lists, recentIds);
 }

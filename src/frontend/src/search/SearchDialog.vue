@@ -16,7 +16,7 @@ import { isSearchChord } from './shortcut.js';
 import { useSearch } from './store.js';
 
 const RECENT_KEPT = 3;
-const ROW_HEIGHT = '44px';
+const ROW_HEIGHT = '48px';
 
 const props = defineProps<{ screens: readonly SearchScreen[] }>();
 const search = useSearch();

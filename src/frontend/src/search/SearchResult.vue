@@ -48,7 +48,7 @@ const shownStanding = computed(() => {
 
 <style scoped>
 .result {
-  display: grid; align-items: center; column-gap: 12px; height: 44px; padding: 0 12px; border-radius: var(--r-sm);
+  display: grid; align-items: center; column-gap: 12px; height: 48px; padding: 0 12px; border-radius: var(--r-sm);
   font-size: var(--fs-md); cursor: pointer; scroll-margin-block: 36px 8px;
 }
 .result.screen { grid-template-columns: 20px minmax(0, 1fr); }

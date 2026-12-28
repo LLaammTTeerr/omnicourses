@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { RESULTS_PER_GROUP, resultGroups, type SearchCourse, type SearchLists } from './results.js';
+import { RESULTS_PER_GROUP, RESULTS_WHEN_ALONE, resultGroups, type SearchCourse, type SearchLists } from './results.js';
 import { SCREENS, SEARCH_GUIDES } from './testing/fixtures.js';
 
-const COURSE_COUNT = 8;
+const COURSE_COUNT = 10;
 const COURSES: SearchCourse[] = Array.from({ length: COURSE_COUNT }, (_, i) => ({
   course: { code: `ZZ10${i}`, nameVi: `Môn thử ${i}`, nameEn: `Test course ${i}` },
   group: 'core',
@@ -22,10 +22,10 @@ describe('resultGroups', () => {
     expect(resultGroups('', lists({ courses: null }), ['course-ZZ103']).map((group) => group.id)).toEqual(['screens']);
   });
 
-  it('limits a group and counts the rest', () => {
-    const [courses] = resultGroups('zz10', lists(), []);
-    expect(courses).toMatchObject({ id: 'courses', rest: COURSE_COUNT - RESULTS_PER_GROUP });
-    expect(courses!.results).toHaveLength(RESULTS_PER_GROUP);
+  it('limits a group and counts the rest, with room for more when it is the only one', () => {
+    const sizes = (query: string) => resultGroups(query, lists(), []).map(({ id, results, rest }) => [id, results.length, rest]);
+    expect(sizes('zz10')).toEqual([['courses', RESULTS_WHEN_ALONE, COURSE_COUNT - RESULTS_WHEN_ALONE]]);
+    expect(sizes('thu')).toEqual([['courses', RESULTS_PER_GROUP, COURSE_COUNT - RESULTS_PER_GROUP], ['guides', SEARCH_GUIDES.length, 0]]);
   });
 
   it('finds a screen, a course and a guide by its name in the other language', () => {

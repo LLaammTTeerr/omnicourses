@@ -11,17 +11,17 @@ const NOT_FOUND = 404;
 
 type Placed = Omit<SearchCourse, 'standing'>;
 
-function coursesOnce(curriculum: Curriculum): Placed[] {
+function coursesByCode(curriculum: Curriculum): Placed[] {
   const byCode = new Map<string, Placed>();
   for (const group of orderGroups(curriculum.requirementGroups)) {
     for (const course of group.courses) if (!byCode.has(course.code)) byCode.set(course.code, { course, group: groupColour(group) });
   }
-  return [...byCode.values()];
+  return [...byCode.values()].sort((a, b) => a.course.code.localeCompare(b.course.code));
 }
 
 async function fetchPlaced(program: string, cohort: number): Promise<Placed[]> {
   try {
-    return coursesOnce(await fetchCurriculum(program, cohort));
+    return coursesByCode(await fetchCurriculum(program, cohort));
   } catch (e) {
     if (statusOf(e) === NOT_FOUND) return [];
     throw e;

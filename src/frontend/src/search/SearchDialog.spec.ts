@@ -153,10 +153,10 @@ describe('SearchDialog', () => {
   it('says how many more there are than it shows', async () => {
     const w = await render();
     await show();
-    await type(w, 'yy20');
-    expect(rows(w)).toHaveLength(5);
-    expect(w.get('[data-test="search-rest"]').text()).toBe('còn 2');
-    expect(w.findAll('[role="status"]').at(-1)!.text()).toBe('7 kết quả');
+    await type(w, 'thu');
+    expect(rows(w)).toEqual(['course-YY200', 'course-YY201', 'course-YY202', 'course-YY203', 'course-YY204', 'guide-zz-reset', 'guide-zz-fees']);
+    expect(w.get('[data-test="search-rest"]').text()).toBe('còn 4');
+    expect(w.findAll('[role="status"]').at(-1)!.text()).toBe('11 kết quả');
   });
 
   it('says one plain thing when nothing matches', async () => {
