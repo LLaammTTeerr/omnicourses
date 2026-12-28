@@ -12,7 +12,7 @@ See [Browser tests](browser-tests.md) for installing Chromium, Firefox and WebKi
 
 [B3 detailed cases](test-cases-b3.md) hold the B3 checks, the B1 and B2 checks repeated on B3 and the retests of B2 defects. Cases whose feature is not built yet are blocked and name what they wait for.
 
-[Advisor red team](advisor-red-team.md) records the adversarial test of the F8 advisor harness: 81 attacks, how each one ended, the fixes and the residual risks. Its replies run in CI as `src/backend/src/advisor/red-team/red-team.spec.ts`.
+[Advisor red team](advisor-red-team.md) records the adversarial test of the F8 advisor harness: 81 attacks, how each one ended, the fixes and the residual risks. Its replies run in CI as `src/backend/src/advisor/testing/red-team/red-team.spec.ts`.
 
 The test plan and the reports are dated records. What is built today is in the [README feature table](../../README.md#what-is-built).
 

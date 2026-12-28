@@ -1,32 +1,11 @@
 import type { CourseSummary, CurriculumLabels } from '../curriculum/curriculum.service.js';
 import type { PlanDto } from '../plans/plans.dto.js';
-import { type Placement, PLAN_ISSUE_CODES, type PlanIssue, type PlanIssueCode, type PlanIssuesReport } from '../rules/types.js';
+import { type Placement, PLAN_ISSUE_CODES, PLAN_ISSUE_TABLE, type PlanIssue, type PlanIssueCode, type PlanIssuesReport } from '../rules/types.js';
 import { copyTerm, termKey } from '../terms/term.js';
 import type { SharedPlacementDto, SharedPlanCoverageDto, SharedPlanDto, SharedPlanIssueDto } from './sharing.dto.js';
 
-export const SHARED_ISSUE_CODES = [
-  'prerequisites_not_recorded',
-  'not_offered',
-  'offering_terms_not_recorded',
-  'load_below_minimum',
-  'load_above_maximum',
-  'caps_not_checked',
-  'load_not_checked',
-  'placed_twice',
-  'not_in_curriculum',
-  'credits_not_recorded',
-  'before_earliest_term',
-] as const satisfies readonly PlanIssueCode[];
-
-export const TRANSCRIPT_ISSUE_CODES = [
-  'prerequisite_not_met',
-  'already_passed',
-  'already_in_progress',
-  'requirement_not_covered',
-  'past_term_no_attempt',
-  'not_directly_after',
-  'registration_credits_below_minimum',
-] as const satisfies readonly PlanIssueCode[];
+export const SHARED_ISSUE_CODES = PLAN_ISSUE_CODES.filter((code) => !PLAN_ISSUE_TABLE[code].needsTranscript);
+export const TRANSCRIPT_ISSUE_CODES = PLAN_ISSUE_CODES.filter((code) => PLAN_ISSUE_TABLE[code].needsTranscript);
 
 const notAmong = (shown: readonly PlanIssueCode[]): PlanIssueCode[] => PLAN_ISSUE_CODES.filter((code) => !shown.includes(code));
 
@@ -144,6 +123,6 @@ export function sharedPlan({ plan, report, courses, curriculum, ownerName, showT
     }),
     ...(showTranscriptChecks
       ? withTranscriptChecks(report)
-      : { issues: report.issues.filter((i) => (SHARED_ISSUE_CODES as readonly PlanIssueCode[]).includes(i.code)).map(sharedIssue), issueCodesNotShown: [...WITHHELD_ISSUE_CODES] }),
+      : { issues: report.issues.filter((i) => SHARED_ISSUE_CODES.includes(i.code)).map(sharedIssue), issueCodesNotShown: [...WITHHELD_ISSUE_CODES] }),
   };
 }

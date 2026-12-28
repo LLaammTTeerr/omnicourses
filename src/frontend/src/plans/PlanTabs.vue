@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { RouterLink, useRouter } from 'vue-router';
+import { statusOf } from '../api.js';
 import { reportFailure } from '../async-load.js';
 import { focusDialogOpener } from '../focus.js';
 import { useMessages } from '../locale.js';
@@ -13,6 +14,7 @@ import { PLANNER_MESSAGES } from './messages.js';
 import PlanNameDialog from './PlanNameDialog.vue';
 
 const props = defineProps<{ id: string; name: string; curriculum: PlanCurriculum; busy?: boolean }>();
+const emit = defineEmits<{ planMissing: [] }>();
 const router = useRouter();
 const toast = useToast();
 const m = useMessages(PLANNER_MESSAGES);
@@ -39,7 +41,10 @@ async function copy(name: string): Promise<void> {
   if (busy.value) return;
   const { id } = props;
   await attemptOrToast('Copying the plan', async () => {
-    const made = await duplicatePlan(id, fitPlanName(name));
+    const made = await duplicatePlan(id, fitPlanName(name)).catch((e: unknown) => {
+      if (statusOf(e) === 404) emit('planMissing');
+      throw e;
+    });
     toast.show(m.value.copied(made.name));
     await openPlan(made.id);
   });

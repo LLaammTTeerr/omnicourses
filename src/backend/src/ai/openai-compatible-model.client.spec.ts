@@ -57,7 +57,7 @@ describe('OpenAiCompatibleModelClient', () => {
   });
 
   it('forwards AbortSignal to SDK complete and stream calls and maps abort errors to streamEndedEarly', async () => {
-    const client = new OpenAiCompatibleModelClient('test-key', { provider: 'openrouter', baseUrl: 'https://openrouter.ai/api/v1', timeoutMs: 5000, maxOutputTokens: 100 });
+    const client = new OpenAiCompatibleModelClient('test-key', { baseUrl: 'https://openrouter.ai/api/v1', timeoutMs: 5000, maxOutputTokens: 100 });
     const sdk = (client as unknown as { sdk: OpenAI }).sdk;
     const controller = new AbortController();
 
@@ -142,15 +142,13 @@ describe('OpenAiCompatibleModelClient', () => {
     expect(toStreamParams({ model: 'm', messages: [], tools: [] }, 2048).max_tokens).toBe(2048);
   });
 
-  it('points the SDK at the configured provider and sends the OpenRouter header only to OpenRouter', () => {
-    const settings = { timeoutMs: 1000, maxOutputTokens: 100 };
-    expect(sdkOptions('k', { ...settings, provider: 'openrouter', baseUrl: 'https://openrouter.ai/api/v1' })).toMatchObject({
+  it('points the SDK at OpenRouter with the AI_TIMEOUT_MS timeout, one retry and the header that names the app', () => {
+    expect(sdkOptions('k', { timeoutMs: 1000, maxOutputTokens: 100, baseUrl: 'https://openrouter.ai/api/v1' })).toMatchObject({
       baseURL: 'https://openrouter.ai/api/v1',
+      timeout: 1000,
+      maxRetries: 1,
       defaultHeaders: { 'X-Title': 'OmniCourse' },
     });
-    const anthropic = sdkOptions('k', { ...settings, provider: 'anthropic', baseUrl: 'https://api.anthropic.com/v1/' });
-    expect(anthropic).toMatchObject({ baseURL: 'https://api.anthropic.com/v1/', timeout: 1000, maxRetries: 1 });
-    expect(anthropic).not.toHaveProperty('defaultHeaders');
   });
 
   it('converts tool calls and tool results to the OpenAI wire format', () => {
@@ -179,7 +177,7 @@ describe('OpenAiCompatibleModelClient requests and replies', () => {
   const FIRST_CHUNK = { id: 'r', object: 'chat.completion.chunk', created: 1, model: 'test-model', choices: [{ index: 0, delta: { role: 'assistant', content: 'Hel' }, finish_reason: null }] };
 
   function openRouter() {
-    const client = new OpenAiCompatibleModelClient('test-key', { provider: 'openrouter', baseUrl: 'https://openrouter.ai/api/v1', timeoutMs: 5000, maxOutputTokens: 100 });
+    const client = new OpenAiCompatibleModelClient('test-key', { baseUrl: 'https://openrouter.ai/api/v1', timeoutMs: 5000, maxOutputTokens: 100 });
     return { client, sdk: (client as unknown as { sdk: OpenAI }).sdk };
   }
 

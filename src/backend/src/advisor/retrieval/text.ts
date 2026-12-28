@@ -89,7 +89,6 @@ export function contentWords(text: string): string[] {
 export interface Term {
   term: string;
   pair: boolean;
-  weak: boolean;
 }
 
 const accented = (t: Token): boolean => t.raw !== t.folded;
@@ -98,20 +97,20 @@ const key = (ts: Token[], asWritten: boolean): string => (asWritten ? RAW + ts.m
 
 export function termsOf(sequence: Token[], mode: 'index' | 'query'): Term[] {
   const terms: Term[] = [];
-  const add = (ts: Token[], pair: boolean, weak: boolean) => {
+  const add = (ts: Token[], pair: boolean) => {
     const written = ts.some(accented);
     if (mode === 'index') {
-      terms.push({ term: key(ts, false), pair, weak });
-      if (written) terms.push({ term: key(ts, true), pair, weak });
+      terms.push({ term: key(ts, false), pair });
+      if (written) terms.push({ term: key(ts, true), pair });
     } else {
-      terms.push({ term: key(ts, written), pair, weak });
+      terms.push({ term: key(ts, written), pair });
     }
   };
-  for (const t of sequence) if (isContent(t)) add([t], false, false);
+  for (const t of sequence) if (isContent(t)) add([t], false);
   for (const [i, b] of sequence.entries()) {
     const a = sequence[i - 1];
     if (!a || a.group !== b.group) continue;
-    add([a, b], true, !isContent(a) && !isContent(b));
+    add([a, b], true);
   }
   return terms;
 }

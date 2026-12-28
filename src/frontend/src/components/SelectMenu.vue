@@ -229,8 +229,10 @@ onBeforeUnmount(() => {
 .ui-select-list li[aria-selected='true'] { font-weight: 650; color: color-mix(in oklab, var(--info) 80%, var(--ink)); }
 .ui-select-list li[aria-selected='true'] :deep(.icon) { color: var(--info); }
 .ui-select-list li[aria-disabled='true'] { color: var(--ink-3); cursor: not-allowed; }
-:root[data-theme='dark'] .ui-select-list { background: var(--surface-2); border-color: var(--edge-strong); }
-:root[data-theme='dark'] .ui-select-list li.active { background: var(--surface-3); }
+@media screen {
+  :root[data-theme='dark'] .ui-select-list { background: var(--surface-2); border-color: var(--edge-strong); }
+  :root[data-theme='dark'] .ui-select-list li.active { background: var(--surface-3); }
+}
 @keyframes ui-select-in { from { opacity: 0.4; clip-path: inset(0 0 100% 0 round 12px); transform: translateY(-6px); } to { opacity: 1; clip-path: inset(0 0 0 0 round 12px); } }
 @keyframes ui-select-in-up { from { opacity: 0.4; clip-path: inset(100% 0 0 0 round 12px); transform: translateY(calc(-100% + 6px)); } to { opacity: 1; clip-path: inset(0 0 0 0 round 12px); transform: translateY(-100%); } }
 .ui-select-list li { animation: ui-select-item 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) both; }

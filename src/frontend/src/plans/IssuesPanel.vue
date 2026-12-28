@@ -6,7 +6,7 @@ import { useLocale, useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
 import { termName } from '../terms.js';
 import type { PlanIssue, PlanIssueKind } from './api.js';
-import { issueId, type AttachedIssues } from './board.js';
+import { issueId, shortCount, type AttachedIssues } from './board.js';
 import IssueCard from './IssueCard.vue';
 import IssueCounts from './IssueCounts.vue';
 import { KIND_STYLE } from './issue-view.js';
@@ -30,7 +30,7 @@ const issues = computed(() => props.attached?.report.issues ?? []);
 const placed = computed(() => issues.value.filter((issue) => issue.term !== null));
 const ofKind = (kind: PlanIssueKind) => placed.value.filter((issue) => issue.kind === kind);
 const coverage = computed(() => props.attached?.report.coverage ?? null);
-const short = computed(() => [...(coverage.value?.groups ?? []), ...(coverage.value?.combinedMinimums ?? [])].filter((g) => !g.met).length);
+const short = computed(() => (coverage.value ? shortCount(coverage.value) : 0));
 const unknownItems = computed(() =>
   ofKind('unknown').map((issue) => ({ text: m.value.issue[issue.code](issue, props.ctx), place: issue.term ? termName(issue.term, locale.lang) : m.value.wholePlan })),
 );
@@ -216,8 +216,13 @@ const icon = (c: { issue: PlanIssue; state: string }) => (c.state === 'gone' ? '
 .option-choices { display: block; }
 .cov-list .v { white-space: nowrap; font-weight: 600; }
 .cov-list li.short .v { color: color-mix(in oklab, var(--bad) 80%, var(--ink)); }
-@media (max-width: 1180px) {
+@media print, (max-width: 1180px) {
   .rail.mini .rail-head { flex-direction: row; padding: 14px 14px 12px; }
   .rail.mini .rail-head h2 { display: block; }
+}
+@media print {
+  .rail-toggle { display: none; }
+  .rail-body { display: grid !important; }
+  .coverage::details-content { content-visibility: visible; }
 }
 </style>

@@ -4,12 +4,14 @@ import { runThenFocus } from '../focus.js';
 import { RouterLink } from 'vue-router';
 import { statusOf } from '../api.js';
 import { useAsyncLoad } from '../async-load.js';
+import PrintButton from '../components/PrintButton.vue';
 import { groupColour, localGroupName } from '../curriculum/present.js';
 import { groupClass, groupGlyph, groupShort } from '../groups.js';
 import { formatDateTime, useLocale, useMessages } from '../locale.js';
 import { usePageTitle } from '../page-title.js';
 import type { PlanIssueKind } from '../plans/api.js';
 import { PLANNER_MESSAGES } from '../plans/messages.js';
+import { shortCount } from '../plans/board.js';
 import CapMeter from '../plans/CapMeter.vue';
 import IssueCard from '../plans/IssueCard.vue';
 import IssueCounts from '../plans/IssueCounts.vue';
@@ -19,7 +21,7 @@ import Icon from '../shell/Icon.vue';
 import { termName } from '../terms.js';
 import { fetchSharedPlan, type SharedPlanIssue } from './api.js';
 import { SHARING_MESSAGES } from './messages.js';
-import { buildRowViews, curriculumMeta as curriculumMetaOf, issueLists, orderedGroups, shortCount, withheldTitles as withheldTitlesOf, wordIssue } from './view.js';
+import { buildRowViews, curriculumMeta as curriculumMetaOf, issueLists, orderedGroups, withheldTitles as withheldTitlesOf, wordIssue } from './view.js';
 
 const props = defineProps<{ token: string }>();
 
@@ -84,10 +86,6 @@ const violationCount = computed(() => lists.value.violationCount);
 
 const orderedCoverageGroups = computed(() => (shared.value?.coverage ? orderedGroups(shared.value.coverage) : []));
 const shortGroupsCount = computed(() => (shared.value?.coverage ? shortCount(shared.value.coverage) : 0));
-
-function printPlan(): void {
-  window.print();
-}
 </script>
 
 <template>
@@ -125,9 +123,7 @@ function printPlan(): void {
           <p data-test="curriculum-meta">{{ curriculumMeta }}</p>
         </div>
         <div class="head-actions no-print">
-          <button class="btn primary" type="button" data-test="print-pdf" @click="printPlan">
-            <Icon name="download" size="sm" />{{ m.printPdf }}
-          </button>
+          <PrintButton class="primary" />
         </div>
       </header>
 
@@ -236,7 +232,7 @@ function printPlan(): void {
                 <li
                   v-for="(tile, idx) in row.tiles"
                   :key="idx"
-                  :class="['ptile', tile.colour ? groupClass(tile.colour) : 'g-core', { slot: tile.slot }, tile.tone]"
+                  :class="['ptile', tile.colour ? groupClass(tile.colour) : 'g-none', { slot: tile.slot }, tile.tone]"
                   :data-test="`placement-${tile.placement.courseCode ?? 'slot'}`"
                 >
                   <span v-if="tile.bad" class="flag-badge" aria-hidden="true">!</span>
@@ -354,6 +350,7 @@ function printPlan(): void {
   font-weight: 650;
   color: var(--info);
   margin-bottom: 4px;
+  overflow-wrap: anywhere;
 }
 .shared-plan-page .page-head {
   align-items: flex-start;
@@ -558,7 +555,7 @@ function printPlan(): void {
   bottom: 8px;
   width: 3px;
   border-radius: 4px;
-  background: var(--c, var(--core));
+  background: var(--c, var(--edge-strong));
 }
 .ptile.slot {
   background: var(--surface-2);
@@ -702,7 +699,7 @@ function printPlan(): void {
   margin-top: 4px;
 }
 
-@media (max-width: 1080px) {
+@media print, (max-width: 1080px) {
   .shared-layout {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -720,58 +717,6 @@ function printPlan(): void {
   .readonly-banner span {
     margin-left: 0;
     width: 100%;
-  }
-}
-
-@media print {
-  :global(body:has(.shared-plan-page)) {
-    background: #fff !important;
-    color: #000 !important;
-  }
-  :global(:has(> .frame .shared-plan-page) > :not(.frame)),
-  :global(.frame:has(.shared-plan-page) > :not(.column)),
-  :global(.column:has(.shared-plan-page) > :not(#main)) {
-    display: none !important;
-  }
-  :global(.frame-app:has(.shared-plan-page)) {
-    display: block !important;
-    min-height: 0 !important;
-  }
-  :global(#main:has(.shared-plan-page)) {
-    padding: 0 !important;
-  }
-  .no-print {
-    display: none !important;
-  }
-  .shared-plan-page {
-    max-width: none;
-    gap: 12px;
-    color: #000;
-  }
-  .shared-layout {
-    grid-template-columns: minmax(0, 1fr) !important;
-    gap: 14px;
-  }
-  .card,
-  .trow,
-  .ptile,
-  .vitem,
-  .callout,
-  .readonly-banner,
-  .cov-item {
-    box-shadow: none !important;
-    border-color: #999 !important;
-    background: #fff !important;
-    color: #000 !important;
-    print-color-adjust: exact;
-    -webkit-print-color-adjust: exact;
-  }
-  .trow,
-  .vitem,
-  .cov-item,
-  .coverage-card {
-    break-inside: avoid;
-    page-break-inside: avoid;
   }
 }
 </style>

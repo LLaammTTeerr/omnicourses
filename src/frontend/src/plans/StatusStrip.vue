@@ -5,7 +5,7 @@ import { groupClass, groupGlyph } from '../groups.js';
 import { useLocale, useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
 import type { PlanGroupCoverage } from './api.js';
-import type { AttachedIssues } from './board.js';
+import { placedViolations, type AttachedIssues } from './board.js';
 import { PLANNER_MESSAGES } from './messages.js';
 import type { SaveState } from './session.js';
 
@@ -19,7 +19,7 @@ const m = useMessages(PLANNER_MESSAGES);
 const locale = useLocale();
 
 const report = computed(() => props.attached?.report ?? null);
-const placementViolations = computed(() => report.value?.issues.filter((i) => i.kind === 'violation' && i.term !== null).length ?? 0);
+const placementViolations = computed(() => (report.value ? placedViolations(report.value).length : 0));
 const unknowns = computed(() => report.value?.issues.filter((i) => i.kind === 'unknown').length ?? 0);
 const graduation = computed(() => report.value?.coverage.graduation ?? null);
 const glyphOf = (group: Pick<PlanGroupCoverage, 'name' | 'kind'>) => {
@@ -91,5 +91,6 @@ const glyphOf = (group: Pick<PlanGroupCoverage, 'name' | 'kind'>) => {
 .status-strip .est.placeholder small .bar { width: 10em; }
 .status-strip .est.placeholder b .bar { width: 7em; }
 .status-strip .cov.placeholder .bar { width: 4.5ch; }
+@media print { .status-strip > .chip.ok { display: none; } }
 @media (max-width: 900px) { .status-strip { grid-template-columns: 1fr; } .status-strip > .chip { justify-self: start; } }
 </style>

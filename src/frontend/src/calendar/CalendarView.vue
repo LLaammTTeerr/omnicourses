@@ -7,7 +7,9 @@ import ExternalLink from '../components/ExternalLink.vue';
 import LoadFailed from '../components/LoadFailed.vue';
 import { useLocale, useMessages, writeDate } from '../locale.js';
 import { usePageTitle } from '../page-title.js';
+import { saveFile } from '../save-file.js';
 import Icon from '../shell/Icon.vue';
+import { useToast } from '../shell/toast.js';
 import { academicYearOf, termName, vietnamDate } from '../terms.js';
 import { fetchAcademicCalendar, type CalendarEvent } from './api.js';
 import {
@@ -29,6 +31,7 @@ import {
   thursdayOf,
   weekDays as daysOfWeek,
 } from './dates.js';
+import { calendarDownload, CALENDAR_FILE_TYPE, eventsToSave } from './ics.js';
 import { CALENDAR_MESSAGES } from './messages.js';
 import { EVENT_KIND_GROUP, eventTitle, otherEventTitle, spanIn } from './present.js';
 
@@ -37,6 +40,7 @@ const EVENTS_SHOWN_PER_MONTH_DAY = 3;
 
 const locale = useLocale();
 const m = useMessages(CALENDAR_MESSAGES);
+const toast = useToast();
 
 const { status, data, reload } = useAsyncLoad('the academic calendar', fetchAcademicCalendar);
 const events = computed(() => data.value?.events ?? []);
@@ -206,6 +210,15 @@ function pick(key: string): void {
   closePicker(true);
 }
 
+function addToMyCalendar(): void {
+  const now = new Date();
+  const file = calendarDownload(events.value, locale.lang, vietnamDate(now), now);
+  if (!file) return;
+  saveFile(new Blob([file.text], { type: CALENDAR_FILE_TYPE }), file.name);
+  toast.show(m.value.saved(file.name));
+}
+const savable = computed(() => eventsToSave(events.value, vietnamDate(new Date())).length > 0);
+
 const titleOf = (e: CalendarEvent) => eventTitle(e, locale.lang);
 const otherTitle = (e: CalendarEvent) => otherEventTitle(e, locale.lang);
 const spanOf = (e: CalendarEvent) => spanIn(e, m.value.day);
@@ -286,9 +299,12 @@ usePageTitle(() => m.value.title);
   <div class="page cal-page">
     <header class="page-head">
       <h1 ref="heading" tabindex="-1">{{ m.title }}</h1>
-      <div class="seg" role="group" :aria-label="m.view">
-        <button type="button" :aria-pressed="mode === 'week'" data-test="tab-week" @click="setMode('week')">{{ m.week }}</button>
-        <button type="button" :aria-pressed="mode === 'month'" data-test="tab-month" @click="setMode('month')">{{ m.month }}</button>
+      <div class="head-actions">
+        <div class="seg" role="group" :aria-label="m.view">
+          <button type="button" :aria-pressed="mode === 'week'" data-test="tab-week" @click="setMode('week')">{{ m.week }}</button>
+          <button type="button" :aria-pressed="mode === 'month'" data-test="tab-month" @click="setMode('month')">{{ m.month }}</button>
+        </div>
+        <button v-if="savable" class="btn sm" type="button" data-test="save-calendar" @click="addToMyCalendar"><Icon name="download" size="sm" />{{ m.addToMyCalendar }}</button>
       </div>
     </header>
 
@@ -468,6 +484,7 @@ usePageTitle(() => m.value.title);
 .cal-page { max-width: 1440px; }
 .cal-page .page-head { align-items: center; }
 .cal-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; align-items: start; }
+@media print { .cal-wrap { grid-template-columns: 1fr; } }
 .cal-main { min-width: 0; display: grid; gap: 14px; }
 .cal-bar { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .cal-pick-wrap { position: relative; }
@@ -506,7 +523,7 @@ usePageTitle(() => m.value.title);
 .cal-ev:hover { background: color-mix(in oklab, var(--c) 22%, var(--surface)); }
 .cal-ev.on { box-shadow: 0 0 0 3px color-mix(in oklab, var(--c) 35%, transparent); }
 .cal-ev .code { display: flex; align-items: center; gap: 6px; font: 700 11.5px var(--font); color: var(--c-ink); }
-:root[data-theme='dark'] .cal-ev .code { color: color-mix(in oklab, var(--c) 55%, var(--ink)); }
+@media screen { :root[data-theme='dark'] .cal-ev .code { color: color-mix(in oklab, var(--c) 55%, var(--ink)); } }
 .cal-ev .code i, .cal-ev.cont i { width: 8px; height: 8px; border-radius: 2px; background: var(--c); flex: none; }
 .cal-ev .code span { white-space: normal; }
 .cal-ev .code em { margin-left: auto; font: 650 10.5px var(--mono); font-style: normal; padding: 1px 6px; border-radius: 5px; background: color-mix(in oklab, var(--c) 22%, var(--surface)); color: var(--c-ink); white-space: nowrap; }
@@ -561,7 +578,7 @@ usePageTitle(() => m.value.title);
 .cal-foot { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--ink-3); }
 .cal-foot .icon { width: 15px; height: 15px; flex: none; }
 
-@media (forced-colors: active) {
+@media (forced-colors: active), print {
   .cal-chip, .cal-ev.cont { display: grid; grid-template-columns: auto minmax(0, 1fr); white-space: normal; overflow-wrap: anywhere; }
   :is(.cal-chip, .cal-ev.cont) .forced-colours-label { grid-column: 1 / -1; }
 }

@@ -138,7 +138,7 @@ const NO_PLANS = new Map<string, string>();
                 <p><b>{{ Math.round(intro * EARNED) }}</b><span>{{ dm.ofCredits(TOTAL) }}</span></p>
               </div>
               <div class="stats">
-                <p><b>{{ TOTAL - EARNED }}</b><span>{{ dm.leftToGraduate }}</span></p>
+                <p><b>{{ TOTAL - EARNED }}</b><span>{{ dm.leftOfTotal(TOTAL) }}</span></p>
                 <p><b>{{ IN_PROGRESS }}</b><span>{{ dm.inProgress }}</span></p>
                 <p class="wide"><b>{{ termShort(TERMS.at(-1)!, 'main', locale.lang) }}</b><span>{{ dm.targetGraduation }}</span></p>
               </div>

@@ -3,11 +3,13 @@ import { CurriculumService } from '../curriculum/curriculum.service.js';
 import { GuidesService } from '../guides/guides.service.js';
 import { OnboardingService } from '../onboarding/onboarding.service.js';
 import { PlansService } from '../plans/plans.service.js';
+import { degreeAudit } from '../rules/audit.js';
 import { stillNeeded } from '../rules/coverage.js';
+import { termLoadRange } from '../rules/credit-caps.js';
 import { courseCodesOf, placedIssueCounts, requirementsShort } from '../rules/plan-issues.js';
 import { RulesService } from '../rules/rules.service.js';
 import type { CourseCoverage, DegreeAudit, PlanIssue, PlanIssuesReport, PlanUnderCheck } from '../rules/types.js';
-import { compareTerms, type Term } from '../terms/term.js';
+import { compareTerms, nextTerm, type Term } from '../terms/term.js';
 import { TranscriptService } from '../transcript/transcript.service.js';
 import { type AdvisorRecord, AuditSource, CourseSource, type EngineResult, GuideSource, PlanIssuesSource, type PublishedGuide, RecordSource } from './advisor-sources.js';
 import { planIssueReading, type PlannedTerm } from './engine-facts.js';
@@ -106,8 +108,10 @@ export class DegreeAuditSource extends AuditSource {
   }
 
   async auditFor(userId: string): Promise<EngineResult<unknown>> {
-    const [outcome, nextTermLoad] = await Promise.all([this.rules.auditFor(userId), this.rules.nextTermLoadFor(userId)]);
-    return outcome.status === 'ok' ? { engine: 'available', result: { ...auditSummary(outcome.audit), nextTermLoad } } : { engine: 'unavailable', reason: outcome.status };
+    const outcome = await this.rules.planningFor(userId);
+    if (outcome.status !== 'ok') return { engine: 'unavailable', reason: outcome.status };
+    const { rules, transcript, currentTerm } = outcome;
+    return { engine: 'available', result: { ...auditSummary(degreeAudit(rules, transcript)), nextTermLoad: termLoadRange(rules, nextTerm(currentTerm)) } };
   }
 }
 

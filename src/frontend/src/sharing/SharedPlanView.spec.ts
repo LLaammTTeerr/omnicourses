@@ -167,6 +167,9 @@ describe('SharedPlanView (F9, UC-09 & UC-16, ADR 0010)', () => {
     expect(term.get('[data-test="placement-CS161"]').classes()).toContain('has-violation');
     expect(term.get('[data-test="placement-slot"]').text()).toContain('Chỗ cho Tự chọn Computer Science (C)');
 
+    expect(term.get('[data-test="placement-CS161"]').classes()).toContain('g-none');
+    expect(term.get('[data-test="placement-CS161"]').classes()).not.toContain('g-core');
+
     const rail = w.get('[data-test="shared-issues"]');
     expect(rail.get('[data-test="violation-count"]').text()).toBe('1');
     expect(rail.get('[data-test="issue-violation"]').text()).toContain('CS161 không mở ở HK1; chỉ mở HK2.');

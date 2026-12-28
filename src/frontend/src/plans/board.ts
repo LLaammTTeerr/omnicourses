@@ -195,6 +195,11 @@ export function placementOf(board: Board, what: Moving): Placement | null {
   return found ? found.row.tiles[found.index]!.placement : null;
 }
 
+export const placedViolations = (report: PlanIssues) => report.issues.filter((i) => i.kind === 'violation' && i.term !== null);
+
+export const shortCount = (coverage: { groups: readonly { met: boolean }[]; combinedMinimums: readonly { met: boolean }[] }) =>
+  [...coverage.groups, ...coverage.combinedMinimums].filter((g) => !g.met).length;
+
 export const issueId = (i: PlanIssue) => [i.code, i.courseCode ?? '', i.term ? termKey(i.term) : '', i.requirementGroupId ?? ''].join('|');
 
 function loadWorsens(issue: PlanIssue, previous: PlanIssue, from: Term | undefined, to: Term): boolean {
@@ -204,11 +209,16 @@ function loadWorsens(issue: PlanIssue, previous: PlanIssue, from: Term | undefin
   return issue.code === 'load_above_maximum' && isIn(to) && issue.credits > previous.credits;
 }
 
+function carriedAlong(issue: PlanIssue, reportedBefore: ReadonlyMap<string, PlanIssue>, from: Term | undefined, to: Term): boolean {
+  if (issue.kind !== 'unknown' || issue.courseCode === null || issue.term === null || from === undefined) return false;
+  return compareTerms(issue.term, to) === 0 && reportedBefore.has(issueId({ ...issue, term: from }));
+}
+
 export function worsensPlan(before: AttachedIssues | null, after: AttachedIssues, from: Term | undefined, to: Term): boolean {
   const reportedBefore = new Map(before?.report.issues.map((issue) => [issueId(issue), issue]));
   return after.report.issues.some((issue) => {
     const previous = reportedBefore.get(issueId(issue));
-    return !previous || loadWorsens(issue, previous, from, to);
+    return previous ? loadWorsens(issue, previous, from, to) : !carriedAlong(issue, reportedBefore, from, to);
   });
 }
 
