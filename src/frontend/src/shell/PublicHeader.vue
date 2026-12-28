@@ -46,9 +46,12 @@ onBeforeUnmount(() => {
 <template>
   <header ref="head" class="pub-head">
     <BrandLink :to="{ name: 'home' }" />
+    <button ref="menuButton" class="btn sm ghost icon-only menu-button" type="button" :aria-label="m.menu" aria-controls="public-menu" :aria-expanded="menuOpen" @click="menuOpen = !menuOpen">
+      <Icon :name="menuOpen ? 'x' : 'menu'" size="sm" />
+    </button>
     <div id="public-menu" :class="['menu', { open: menuOpen }]">
       <nav class="pub-nav" :aria-label="m.nav">
-        <RouterLink v-for="item in PUBLIC_NAV" :key="item.route" :to="{ name: item.route }"><Icon :name="item.icon" size="sm" class="nav-icon" />{{ item.label[locale.lang] }}</RouterLink>
+        <RouterLink v-for="item in PUBLIC_NAV" :key="item.route" :to="{ name: item.route }" @click="menuOpen = false"><Icon :name="item.icon" size="sm" class="nav-icon" />{{ item.label[locale.lang] }}</RouterLink>
       </nav>
       <ThemeButton icon-only class="btn sm ghost icon-only wide-only" />
       <LangButton short class="btn sm ghost wide-only" />
@@ -61,9 +64,6 @@ onBeforeUnmount(() => {
         <RouterLink class="btn sm ghost sign-in" :to="{ name: 'sign-in' }">{{ m.signIn }}</RouterLink>
         <RouterLink class="btn sm primary sign-up" :to="{ name: 'sign-up' }">{{ m.signUp }}</RouterLink>
       </template>
-      <button ref="menuButton" class="btn sm ghost icon-only menu-button" type="button" :aria-label="m.menu" aria-controls="public-menu" :aria-expanded="menuOpen" @click="menuOpen = !menuOpen">
-        <Icon :name="menuOpen ? 'x' : 'menu'" size="sm" />
-      </button>
     </div>
   </header>
 </template>
@@ -89,7 +89,7 @@ onBeforeUnmount(() => {
   .pub-head .end { margin-left: auto; gap: 2px; }
   .btn.sm.sign-in { padding: 0 8px; }
   .sign-up, .wide-only { display: none; }
-  .btn.sm.menu-button { display: inline-flex; width: 40px; min-height: 40px; }
+  .btn.sm.menu-button { order: 1; display: inline-flex; width: 40px; min-height: 40px; }
   .menu {
     position: absolute; top: calc(100% + 6px); right: 10px; display: grid; gap: 2px; min-width: 210px; padding: 6px;
     background: var(--surface); border: 1px solid var(--edge); border-radius: var(--r); box-shadow: var(--shadow-lg);

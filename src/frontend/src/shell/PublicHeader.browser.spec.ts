@@ -54,6 +54,9 @@ describe('the header of the public pages', () => {
     await expect.element(page.getByRole('button', { name: 'Dark theme' })).toBeVisible();
     await expect.element(page.getByRole('button', { name: 'Tiếng Việt' })).toBeVisible();
 
+    await userEvent.keyboard('{Tab}');
+    await expect.element(guides()).toHaveFocus();
+
     await userEvent.keyboard('{Escape}');
     await expect.element(guides()).not.toBeInTheDocument();
     await expect.element(menu()).toHaveFocus();
@@ -63,7 +66,12 @@ describe('the header of the public pages', () => {
     await expect.element(menu()).toHaveAttribute('aria-expanded', 'false');
 
     await menu().click();
-    await router.push('/guides');
+    await guides().click();
+    await expect.element(menu()).toHaveAttribute('aria-expanded', 'false');
+    await expect.poll(() => router.currentRoute.value.path).toBe('/guides');
+
+    await menu().click();
+    await guides().click();
     await expect.element(menu()).toHaveAttribute('aria-expanded', 'false');
   });
 

@@ -25,15 +25,15 @@ export const LANDING_COPY: Record<Lang, LandingCopy> = {
     ask: 'Hỏi quy chế, nhận lại đúng điều khoản.',
     groups: 'Mở từng nhóm, thấy đúng môn còn thiếu.',
     promises: [
-      { icon: 'shield', title: 'AI không quyết định quy chế nào.', text: 'Môn tiên quyết, giới hạn tín chỉ và điều kiện tốt nghiệp được tính theo quy chế của trường.' },
+      { icon: 'shield', title: 'AI không quyết định thay quy chế.', text: 'Môn tiên quyết, giới hạn tín chỉ và điều kiện tốt nghiệp được tính theo quy chế của trường.' },
       { icon: 'key', title: 'Không bao giờ hỏi mật khẩu cổng trường.' },
-      { icon: 'lock', title: 'Không bao giờ gửi tên và MSSV của bạn cho AI.', text: 'Trợ lý chỉ nhận môn học, điểm, kết quả xét tốt nghiệp và lộ trình, sau khi bạn đồng ý.' },
+      { icon: 'lock', title: 'Hồ sơ gửi cho AI không có tên và MSSV của bạn.', text: 'Trợ lý chỉ nhận môn học, điểm, kết quả xét tốt nghiệp và lộ trình, sau khi bạn đồng ý.' },
     ],
     end: 'Bắt đầu từ bảng điểm của bạn.',
   },
   en: {
     title: 'Know exactly what you still need to graduate.',
-    lead: 'For HCMUS students. Paste your grades and see it at once.',
+    lead: 'For HCMUS students. Paste your transcript and see it at once.',
     start: 'Create account',
     open: 'Open your dashboard',
     guides: 'School task guides',
@@ -43,7 +43,7 @@ export const LANDING_COPY: Record<Lang, LandingCopy> = {
     promises: [
       { icon: 'shield', title: 'AI never decides a rule.', text: 'Prerequisites, credit limits and graduation are worked out from the school’s regulation.' },
       { icon: 'key', title: 'We never ask for your portal password.' },
-      { icon: 'lock', title: 'We never send your name or student ID to an AI.', text: 'The advisor gets your courses, grades, audit and plans, and only after you agree.' },
+      { icon: 'lock', title: 'The record we send to the AI has no name or student ID.', text: 'The advisor gets your courses, grades, audit and plans, and only after you agree.' },
     ],
     end: 'Start with your own transcript.',
   },

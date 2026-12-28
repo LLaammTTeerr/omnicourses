@@ -25,7 +25,7 @@ const m = useMessages(LANDING_COPY);
 <style scoped>
 .hero-copy { display: grid; gap: 18px; justify-items: start; }
 h1 { font-size: clamp(var(--fs-3xl), 4.7vw, var(--fs-display)); line-height: 1.03; letter-spacing: -0.045em; max-width: 21ch; text-wrap: balance; }
-p { font-size: var(--fs-lg); line-height: 1.5; color: var(--ink-2); max-width: 46ch; text-wrap: pretty; }
+p { font-size: var(--fs-lg); line-height: 1.5; color: var(--ink-2); max-width: 56ch; text-wrap: pretty; }
 .cta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
 .cta .btn { min-height: 50px; padding: 0 22px; font-size: var(--fs-lg); border-radius: var(--r); }
 @media (min-width: 721px) { .hero-copy { width: 42vw; max-width: 620px; } }

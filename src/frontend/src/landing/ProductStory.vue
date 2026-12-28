@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useMessages } from '../locale.js';
-import { reducedMotion } from '../plans/flip.js';
 import AppWindow from './AppWindow.vue';
 import { LANDING_COPY } from './copy.js';
 import HeroCopy from './HeroCopy.vue';
-import { clamp, eased, mix, useScrollProgress, useSize } from './scroll.js';
+import { clamp, eased, mix, useCalm, useScrollProgress, useSize } from './scroll.js';
 
 const m = useMessages(LANDING_COPY);
 const story = ref<HTMLElement | null>(null);
@@ -14,7 +13,7 @@ const hero = ref<HTMLElement | null>(null);
 const at = useScrollProgress(story);
 const { height: heroHeight } = useSize(hero);
 const { width, height } = useSize(pin);
-const calm = reducedMotion();
+const calm = useCalm();
 
 const PHONE = 720;
 const FADE = 0.035;
@@ -26,7 +25,7 @@ const BELOW_PX = 24;
 const BELOW_HERO_PX = 48;
 const SPARE_ABOVE = 0.5;
 const CAPTION_REACH_PX = 24;
-const phone = computed(() => width.value > 0 && width.value < PHONE);
+const phone = computed(() => width.value > 0 && width.value <= PHONE);
 const design = computed(() => (phone.value ? { width: 372, lowest: 480, tallest: 680, caption: 92, side: 16 } : { width: 1180, lowest: 680, tallest: 680, caption: 118, side: 48 }));
 const room = computed(() => ({ width: width.value - 2 * design.value.side, height: height.value - design.value.caption - BELOW_PX }));
 const tall = computed(() => clamp(Math.round((room.value.height * design.value.width) / room.value.width), design.value.lowest, design.value.tallest));
@@ -41,10 +40,11 @@ const windowAt = computed(() => {
   const y = mix(phone.value ? heroHeight.value + BELOW_HERO_PX : BELOW_HERO_PX, design.value.caption + spare.value * SPARE_ABOVE, rise.value);
   return { transform: `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(${scale.toFixed(4)})` };
 });
+const openingSize = computed(() => (phone.value ? {} : { minHeight: `${tall.value * fit.value + 2 * BELOW_HERO_PX}px` }));
 const chapters = computed(() => [
-  { id: 'groups', text: m.value.groups, from: 0.1, to: 0.38, rest: 0.3 },
-  { id: 'rule', text: m.value.rule, from: 0.42, to: 0.7, rest: 0.6 },
-  { id: 'ask', text: m.value.ask, from: 0.74, to: 2, rest: 1 },
+  { id: 'groups', text: m.value.groups, from: 0.14, to: 0.38, rest: 0.3 },
+  { id: 'rule', text: m.value.rule, from: 0.42, to: 0.71, rest: 0.59 },
+  { id: 'ask', text: m.value.ask, from: 0.75, to: 2, rest: 1 },
 ]);
 const motion = (from: number, to: number) => {
   const shown = eased(at.value, from, from + FADE);
@@ -66,7 +66,7 @@ const heroMotion = computed(() => {
     </div>
   </section>
   <div v-else ref="pin" class="calm">
-    <section class="opening" aria-labelledby="l-title"><div ref="hero"><HeroCopy /></div><div v-if="width && !phone" class="holder" :style="{ transform: `scale(${fit})`, left: `${HERO_LEFT * 100}%`, top: '48px' }" inert aria-hidden="true"><AppWindow :at="0" :phone="false" :height="tall" /></div></section>
+    <section class="opening" aria-labelledby="l-title" :style="openingSize"><div ref="hero"><HeroCopy /></div><div v-if="width && !phone" class="holder" :style="{ transform: `scale(${fit})`, left: `${HERO_LEFT * 100}%`, top: `${BELOW_HERO_PX}px` }" inert aria-hidden="true"><AppWindow :at="0" :phone="false" :height="tall" /></div></section>
     <section v-for="chapter in chapters" :key="chapter.id">
       <h2 class="caption">{{ chapter.text }}</h2>
       <div v-if="width" class="frame" :style="{ height: `${tall * fit}px` }"><div class="holder" :style="{ transform: `scale(${fit})`, left: `${(width - design.width * fit) / 2}px` }" inert aria-hidden="true"><AppWindow :at="chapter.rest" :phone="phone" :height="tall" /></div></div>
@@ -75,6 +75,7 @@ const heroMotion = computed(() => {
 </template>
 
 <style scoped>
+:global(html:has(.story, .calm)) { overflow-x: clip; }
 .story { height: 560svh; }
 .story, .calm { width: 100vw; margin: -32px calc(50% - 50vw) 0; }
 .pin { position: sticky; top: var(--topbar-height, 63px); height: calc(100svh - var(--topbar-height, 63px)); overflow: clip; }
@@ -86,7 +87,7 @@ const heroMotion = computed(() => {
 .caption { text-align: center; font-size: clamp(var(--fs-2xl), 3.6vw, var(--fs-caption)); font-weight: 700; letter-spacing: -0.04em; line-height: 1.05; text-wrap: balance; pointer-events: none; }
 .calm section { padding: 48px clamp(16px, 4vw, 48px); }
 .calm .opening { position: relative; overflow: clip; }
-@media (min-width: 721px) { .calm .opening { height: 640px; padding-top: 150px; } }
+@media (min-width: 721px) { .calm .opening { display: grid; align-items: center; justify-items: start; } }
 .calm .caption { margin-bottom: 28px; }
 .calm .frame { position: relative; margin: 0 calc(-1 * clamp(16px, 4vw, 48px)); }
 @media (max-width: 720px) {

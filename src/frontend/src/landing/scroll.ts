@@ -1,10 +1,11 @@
-import { onBeforeUnmount, onMounted, ref, type Ref } from 'vue';
+import { onBeforeUnmount, onMounted, ref, watch, type Ref } from 'vue';
 import { reducedMotion } from '../plans/flip.js';
 
 const FOLLOW_MS = 110;
 const FRAME_MS = 1000 / 60;
 const SETTLED = 0.0004;
 const INTRO_MS = 1500;
+const SHORTEST_STAGE_PX = 480;
 
 export const clamp = (value: number, low = 0, high = 1): number => Math.min(high, Math.max(low, value));
 export const mix = (from: number, to: number, t: number): number => from + (to - from) * t;
@@ -54,6 +55,20 @@ export function useScrollProgress(target: Ref<HTMLElement | null>): Ref<number> 
   return progress;
 }
 
+export function useCalm(): Ref<boolean> {
+  const wantsCalm = (): boolean => reducedMotion() || window.innerHeight < SHORTEST_STAGE_PX;
+  const calm = ref(wantsCalm());
+  let width = window.innerWidth;
+  const recheck = (): void => {
+    if (window.innerWidth === width) return;
+    width = window.innerWidth;
+    calm.value = wantsCalm();
+  };
+  onMounted(() => window.addEventListener('resize', recheck));
+  onBeforeUnmount(() => window.removeEventListener('resize', recheck));
+  return calm;
+}
+
 export function useIntro(): Ref<number> {
   const shown = ref(reducedMotion() ? 1 : 0);
   let frame = 0;
@@ -75,8 +90,8 @@ export function useSize(target: Ref<HTMLElement | null>): { width: Ref<number>; 
   const width = ref(0);
   const height = ref(0);
   let watcher: ResizeObserver | undefined;
-  onMounted(() => {
-    const el = target.value;
+  const observe = (el: HTMLElement | null): void => {
+    watcher?.disconnect();
     if (!el || typeof ResizeObserver === 'undefined') return;
     const measure = (): void => {
       width.value = el.clientWidth;
@@ -85,7 +100,8 @@ export function useSize(target: Ref<HTMLElement | null>): { width: Ref<number>; 
     watcher = new ResizeObserver(measure);
     watcher.observe(el);
     measure();
-  });
+  };
+  watch(target, observe, { flush: 'post' });
   onBeforeUnmount(() => watcher?.disconnect());
   return { width, height };
 }

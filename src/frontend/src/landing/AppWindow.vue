@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, useId, watch } from 'vue';
+import { computed, ref, useId } from 'vue';
 import { useRouter } from 'vue-router';
 import AnswerCard from '../advisor/AnswerCard.vue';
 import { ADVISOR_MESSAGES } from '../advisor/messages.js';
@@ -12,7 +12,7 @@ import Icon from '../shell/Icon.vue';
 import LangButton from '../shell/LangButton.vue';
 import ThemeButton from '../shell/ThemeButton.vue';
 import { EXAMPLE_QUESTION, exampleAnswer } from './example-answer.js';
-import { eased, mix, span, useIntro } from './scroll.js';
+import { eased, mix, span, useIntro, useSize } from './scroll.js';
 import { COURSES, EARNED, groupHue, groupSpec, IN_PROGRESS, LANDING_GROUPS, NOW, progressAt, ringAt, RULE_COURSE, RULE_NEEDS, RULE_TERM, TERMS, TOTAL } from './student.js';
 
 const props = defineProps<{ at: number; phone: boolean; height: number }>();
@@ -25,7 +25,7 @@ const pm = useMessages(PLANNER_MESSAGES);
 const am = useMessages(ADVISOR_MESSAGES);
 
 const PLANS_FROM = 0.42;
-const ADVISOR_FROM = 0.735;
+const ADVISOR_FROM = 0.745;
 const SIDEBAR = ['dashboard', 'calendar', 'audit', 'transcript', 'explorer', 'plans', 'advisor', 'guides'] as const;
 type Screen = 'dashboard' | 'plans' | 'advisor';
 const screen = computed<Screen>(() => (props.at < PLANS_FROM ? 'dashboard' : props.at < ADVISOR_FROM ? 'plans' : 'advisor'));
@@ -40,8 +40,8 @@ const title = computed(() => menu.value.find((entry) => entry.name === screen.va
 
 const OPEN_GROUP = 'elec';
 const OPENS_AT = 0.27;
-const GROUP_SCROLL = { from: 0.17, to: 0.27, phone: 330, desktop: 238 };
-const PHONE_SHOWS_GROUP_FROM = 640;
+const GROUP_SCROLL = { from: 0.17, to: 0.27 };
+const BELOW_GROUPS_PX = 20;
 const ring = ringAt(NOW);
 const colours = LANDING_GROUPS.map((group) => group.colour);
 const rows = computed(() =>
@@ -54,11 +54,15 @@ const opened = computed(() => props.at > OPENS_AT);
 const missing = computed(() =>
   COURSES.filter((c) => c.group === OPEN_GROUP && c.term > NOW).map((c) => ({ ...c, label: c.name[locale.lang], when: termShort(TERMS[c.term]!, 'main', locale.lang) })),
 );
-const scrollTo = computed(() => (props.phone ? GROUP_SCROLL.phone + Math.max(0, PHONE_SHOWS_GROUP_FROM - props.height) : GROUP_SCROLL.desktop));
-const pageScroll = computed(() => eased(props.at, GROUP_SCROLL.from, GROUP_SCROLL.to) * scrollTo.value);
+const stage = ref<HTMLElement | null>(null);
+const dashboard = ref<HTMLElement | null>(null);
+const { height: stageHeight } = useSize(stage);
+const { height: dashboardHeight } = useSize(dashboard);
+const hiddenBelow = computed(() => Math.max(0, dashboardHeight.value + BELOW_GROUPS_PX - stageHeight.value));
+const pageScroll = computed(() => eased(props.at, GROUP_SCROLL.from, GROUP_SCROLL.to) * hiddenBelow.value);
 
 const BREAKS_AT = 0.52;
-const MOVE = { from: 0.62, to: 0.69 };
+const MOVE = { from: 0.6, to: 0.66 };
 const LIFT = 0.03;
 const HALFWAY = 0.5;
 const THREE_TERMS_FIT = 600;
@@ -97,19 +101,12 @@ const movedAt = computed(() => {
 const boardSizes = computed(() => ({ '--row': `${board.value.row}px`, '--tile': `${board.value.tile}px`, '--tile-height': `${board.value.tileHeight}px`, '--gap': `${board.value.gap}px` }));
 const issueText = computed(() => pm.value.issue.prerequisite_not_met({ courseCode: RULE_COURSE, missingCourseCodes: [RULE_NEEDS] } as never, {} as never));
 
-const TYPING = { from: 0.75, to: 0.8 };
-const ANSWERS_AT = 0.81;
-const READING = { from: 0.87, to: 0.97 };
+const TYPING = { from: 0.77, to: 0.83 };
+const ANSWERS_AT = 0.85;
 const question = computed(() => EXAMPLE_QUESTION[locale.lang]);
 const typed = computed(() => question.value.slice(0, Math.round(span(props.at, TYPING.from, TYPING.to) * question.value.length)));
 const answered = computed(() => props.at > ANSWERS_AT);
 const answer = computed(() => exampleAnswer(locale.lang));
-const talk = ref<HTMLElement | null>(null);
-const readOn = (): void => {
-  if (talk.value) talk.value.scrollTop = eased(props.at, READING.from, READING.to) * (talk.value.scrollHeight - talk.value.clientHeight);
-};
-watch(() => props.at, readOn, { flush: 'post' });
-onMounted(readOn);
 const NO_PLANS = new Map<string, string>();
 </script>
 
@@ -122,9 +119,9 @@ const NO_PLANS = new Map<string, string>();
     </aside>
     <div class="body">
       <p class="page-title">{{ title }}</p>
-      <div class="screens">
+      <div ref="stage" class="screens">
         <div :class="['screen', { on: screen === 'dashboard' }]">
-          <div class="scroller" :style="{ transform: `translate3d(0, ${-pageScroll}px, 0)` }">
+          <div ref="dashboard" class="scroller" :style="{ transform: `translate3d(0, ${-pageScroll}px, 0)` }">
             <div class="card top">
               <div class="ring">
                 <svg :viewBox="`0 0 ${DONUT.size} ${DONUT.size}`">
@@ -182,11 +179,11 @@ const NO_PLANS = new Map<string, string>();
 
         <div :class="['screen', { on: screen === 'advisor' }]">
           <div class="chat">
-            <div ref="talk" class="talk">
-              <h3 :aria-label="question">{{ typed }}<i v-if="!answered" class="caret" /></h3>
+            <div class="talk">
+              <h3 :class="['reply', { show: answered }]">{{ question }}</h3>
               <div :class="['reply', { show: answered }]"><AnswerCard :answer="answer" :sharing="false" :plan-names="NO_PLANS" /></div>
             </div>
-            <p class="composer"><span class="hint">{{ am.placeholder }}</span><b><Icon name="send" size="sm" /></b></p>
+            <p class="composer"><span v-if="typed && !answered">{{ typed }}<i class="caret" /></span><span v-else class="hint">{{ am.placeholder }}</span><b><Icon name="send" size="sm" /></b></p>
           </div>
         </div>
       </div>
@@ -256,6 +253,7 @@ const NO_PLANS = new Map<string, string>();
 .fold { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--dur-large) var(--ease-move); }
 .open .fold { grid-template-rows: 1fr; }
 .fold > div { overflow: hidden; border-radius: var(--r); background: var(--surface-2); padding: 0 18px; }
+.item span { text-wrap: balance; }
 .item { display: grid; grid-template-columns: 11px minmax(0, 1fr) auto 76px; gap: 12px; align-items: center; padding: 11px 0; }
 .item + .item { border-top: 1px solid var(--edge); }
 .item i { width: 11px; height: 11px; border-radius: 2px; background: color-mix(in oklab, var(--c) 30%, transparent); }
@@ -282,9 +280,10 @@ const NO_PLANS = new Map<string, string>();
 .tile-name { font-weight: 600; font-size: var(--fs-md); line-height: 1.35; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 .moved { position: absolute; left: 0; top: 0; }
 .moved.bad { border-color: var(--bad); box-shadow: 0 0 0 1px var(--bad); }
-.moved.lifted { box-shadow: 0 0 0 1px var(--info), var(--shadow-lg); }
+.moved.lifted { border-color: var(--info); box-shadow: 0 0 0 1px var(--info), var(--shadow-lg); }
 .needs { border-color: var(--ink-2); box-shadow: 0 0 0 1px var(--ink-2); }
 .rail { list-style: none; margin: 0; padding: 0; opacity: 0; transform: translateY(16px); transition: opacity var(--dur-medium) var(--ease-out), transform var(--dur-large) var(--ease-out); }
+.rail :deep(.gone p) { color: var(--ink-3); text-decoration: line-through; }
 .phone .planner { grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .phone .trow { grid-template-columns: minmax(0, 1fr); align-content: start; padding: 9px 14px; gap: 7px; }
 .phone .trow > p { display: flex; justify-content: space-between; align-items: baseline; line-height: 19px; }
@@ -300,8 +299,9 @@ const NO_PLANS = new Map<string, string>();
 .composer { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 9px 9px 9px 18px; border-radius: var(--r-lg); background: var(--surface); border: 1px solid var(--edge-strong); box-shadow: var(--shadow-sm); }
 .composer .hint { color: var(--ink-3); }
 .composer b { width: 38px; height: 38px; border-radius: var(--r-sm); display: grid; place-items: center; background: var(--acc-bg); color: var(--acc-ink); flex: none; }
-.window:not(.phone) .talk { zoom: 1.08; }
-.phone .chat { padding-bottom: 14px; }
+.window:not(.phone) .talk { zoom: 1.2; }
+.phone .chat { gap: 10px; padding-bottom: 14px; }
+.phone .talk { gap: 12px; padding-top: 2px; }
 .phone .talk h3 { font-size: var(--fs-xl); }
 .phone .composer { font-size: var(--fs-md); }
 .caret { display: inline-block; width: 2px; height: 1.1em; margin-left: 2px; vertical-align: -0.18em; background: var(--info); }

@@ -15,6 +15,7 @@ import HomeView from './HomeView.vue';
 
 const DESKTOP_WIDTH = 1280;
 const PHONE_WIDTH = 360;
+const LANDSCAPE_WIDTH = 844;
 const VIEWPORT_HEIGHT = 800;
 const AXE_RULES = ['heading-order', 'aria-allowed-role', 'aria-hidden-focus', 'list', 'listitem', 'link-name', 'duplicate-id-aria'] as const;
 const MOVED_TILE = '.tile.moved';
@@ -25,7 +26,7 @@ const TEXTS = {
     signUp: 'Tạo tài khoản',
     guides: 'Hướng dẫn thủ tục',
     chapters: ['Mở từng nhóm, thấy đúng môn còn thiếu.', 'Lộ trình sai quy chế là báo ngay.', 'Hỏi quy chế, nhận lại đúng điều khoản.'],
-    promises: ['AI không quyết định quy chế nào.', 'Không bao giờ hỏi mật khẩu cổng trường.', 'Không bao giờ gửi tên và MSSV của bạn cho AI.'],
+    promises: ['AI không quyết định thay quy chế.', 'Không bao giờ hỏi mật khẩu cổng trường.', 'Hồ sơ gửi cho AI không có tên và MSSV của bạn.'],
     end: 'Bắt đầu từ bảng điểm của bạn.',
     screens: ['Tổng quan', 'Lộ trình', 'Trợ lý học vụ'],
   },
@@ -34,7 +35,7 @@ const TEXTS = {
     signUp: 'Create account',
     guides: 'School task guides',
     chapters: ['Open a group to see the courses still missing.', 'A plan that breaks a rule says so at once.', 'Ask about a rule and get the exact clause.'],
-    promises: ['AI never decides a rule.', 'We never ask for your portal password.', 'We never send your name or student ID to an AI.'],
+    promises: ['AI never decides a rule.', 'We never ask for your portal password.', 'The record we send to the AI has no name or student ID.'],
     end: 'Start with your own transcript.',
     screens: ['Dashboard', 'Plans', 'Advisor chat'],
   },
@@ -104,8 +105,8 @@ describe('the landing page in a real browser', () => {
 
       scrollTo(1);
       await expect.poll(shownScreen).toBe(text.screens[2]);
-      await expect.poll(() => $('.reply.show')?.textContent).toContain('tối đa là 22 tín chỉ');
-      expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
+      await expect.poll(() => $('.reply.show .answer')?.textContent).toContain('từ 5,0 (năm) trở lên');
+      expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(document.documentElement.clientWidth);
     });
 
     it('shows every scene as a still picture to a reader who asked for less motion', async () => {
@@ -115,9 +116,19 @@ describe('the landing page in a real browser', () => {
       await expect.poll(() => texts('.page-title')).toEqual([...text.screens]);
       expect($('.story')).toBeNull();
       expect($('.waits')).toBeNull();
-      expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
+      expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(document.documentElement.clientWidth);
       expect(await axeFindings(AXE_RULES)).toEqual([]);
     });
+  });
+
+  it('shows still pictures on a screen too short for the moving one, and moves again when there is room', async () => {
+    await open('en');
+    await page.viewport(LANDSCAPE_WIDTH, PHONE_WIDTH);
+    await expect.poll(() => $('.story')).toBeNull();
+    await expect.poll(() => texts('.page-title')).toEqual([TEXTS.en.screens[0], ...TEXTS.en.screens]);
+    await page.viewport(PHONE_WIDTH, VIEWPORT_HEIGHT);
+    await expect.poll(() => $('.story')).not.toBeNull();
+    await expect.poll(() => $('.window.phone')).not.toBeNull();
   });
 
   it('keeps the pictured app out of reach of the keyboard and of screen readers', async () => {

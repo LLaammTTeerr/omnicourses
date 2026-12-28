@@ -2,8 +2,8 @@ import type { AdvisorAnswer } from '../advisor/api.js';
 import type { Lang } from '../locale.js';
 
 export const EXAMPLE_QUESTION: Record<Lang, string> = {
-  vi: 'Một học kỳ được đăng ký tối đa bao nhiêu tín chỉ?',
-  en: 'How many credits can I take in one term?',
+  vi: 'Mấy điểm thì qua môn?',
+  en: 'What score passes a course?',
 };
 
 const BADGE: Record<Lang, string> = {
@@ -12,19 +12,15 @@ const BADGE: Record<Lang, string> = {
 };
 
 const EXPLANATION: Record<Lang, string> = {
-  vi: 'APCS là chương trình Tiên tiến, nên tối đa là 22 tín chỉ trong một học kỳ chính.',
-  en: 'APCS is an advanced program, so the most is 22 credits in a main term.',
+  vi: 'Từ 5,0 điểm trở lên là qua môn, và tín chỉ của môn được cộng vào tín chỉ tích lũy.',
+  en: 'A score of 5.0 or more passes, and the course’s credits count toward your total.',
 };
 
 const CLAUSE = {
-  id: 'qd-1175-2021/d7/k2/b',
-  label: 'Điều 7, khoản 2, điểm b',
-  pages: [6],
-  text: `b) Số tín chỉ đăng ký học tối đa trong học kỳ chính:
-- Đối với chương trình Tiên tiến, Liên kết, Chất lượng cao: tối đa là 22 tín chỉ.
-- Đối với chương trình đại trà: tối đa là 25 tín chỉ.
-- Số tín chỉ đăng ký học tối đa trong học kỳ hè là 12 tín chỉ
-- Trong trường hợp đặc biệt sinh viên muốn đăng ký vượt quá số tín chỉ tối đa hoặc ít hơn số tín chỉ tối thiểu trong một học kỳ thì phải có đơn đề nghị, được Khoa đồng ý và Hiệu trưởng chấp thuận.`,
+  id: 'qd-1175-2021/d11/k4',
+  label: 'Điều 11, khoản 4',
+  pages: [10],
+  text: '4. Học phần có điểm từ 5,0 (năm) trở lên được xem là học phần đạt, số tín chỉ của học phần này được tính là số tín chỉ tích lũy.',
 };
 
 export const exampleAnswer = (lang: Lang): AdvisorAnswer => ({

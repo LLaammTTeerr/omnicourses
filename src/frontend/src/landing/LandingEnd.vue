@@ -33,9 +33,11 @@ onBeforeUnmount(() => watcher?.disconnect());
         <div><h2>{{ promise.title }}</h2><p v-if="promise.text">{{ promise.text }}</p></div>
       </li>
     </ul>
-    <div v-if="!auth.signedIn" class="last" data-reveal>
-      <h2>{{ m.end }}</h2>
-      <RouterLink class="btn primary" :to="{ name: 'sign-up' }">{{ m.start }}<Icon name="right" size="sm" /></RouterLink>
+    <div data-reveal>
+      <div v-if="!auth.signedIn" class="last">
+        <h2>{{ m.end }}</h2>
+        <RouterLink class="btn primary" :to="{ name: 'sign-up' }">{{ m.start }}<Icon name="right" size="sm" /></RouterLink>
+      </div>
     </div>
   </div>
 </template>
