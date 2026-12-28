@@ -75,6 +75,7 @@ test('a student filters to the courses they passed, leaves, and finds the filter
   await page.getByRole('combobox', { name: 'Status' }).click();
   await page.getByRole('option', { name: 'Passed 1', exact: true }).click();
   await expect(page.getByTestId('match-count')).toHaveText('1 course');
+  await expect(page.getByTestId('course-CS160')).toHaveCount(1);
   await page.getByTestId('course-CS160').click();
   await page.getByTestId('open-planner').click();
   await expect(page).toHaveURL(/\/plans/);

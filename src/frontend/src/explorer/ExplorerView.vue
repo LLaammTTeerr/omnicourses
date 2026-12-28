@@ -462,7 +462,7 @@ usePageTitle(() => m.value.title);
 .ex-swap, .ex-grid .course-tile { scroll-margin-top: 90px; }
 @container (max-width: 190px) { .ex-note { display: none; } }
 @media (max-width: 960px) {
-  .ex-bar { --above-last-row: calc(12px + 2 * (var(--control) + 8px)); position: sticky; top: calc(var(--topbar-height, 55px) - var(--above-last-row) + 8px); z-index: 5; }
+  .ex-bar { --above-last-row: calc(12px + 2 * (var(--control) + 8px)); position: sticky; top: calc(var(--topbar-height, 55px) - var(--above-last-row) + 7px); z-index: 5; }
   .ex-swap, .ex-grid .course-tile { scroll-margin-top: 60px; }
 }
 @media (max-width: 760px) { .ex-head { --row-figure: 96px; column-gap: 12px; } }
