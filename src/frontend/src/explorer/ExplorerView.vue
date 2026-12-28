@@ -6,6 +6,7 @@ import { newestOnly, reportFailure, useAsyncLoad } from '../async-load.js';
 import CourseTile from '../components/CourseTile.vue';
 import EmptyState from '../components/EmptyState.vue';
 import GroupGlyph from '../components/GroupGlyph.vue';
+import LoadFailed from '../components/LoadFailed.vue';
 import LoadSwap from '../components/LoadSwap.vue';
 import ProgressBar from '../components/ProgressBar.vue';
 import SelectMenu from '../components/SelectMenu.vue';
@@ -40,53 +41,74 @@ const SKELETON_TILES = 8;
 const onboarding = useOnboarding();
 const locale = useLocale();
 const m = useMessages(EXPLORER_MESSAGES);
+const route = useRoute();
+const router = useRouter();
 
-const { choices: allChoices, cohorts, programName } = useProgramChoices(() => selection.value?.program ?? null);
+const { programs, choices: allChoices, cohorts, programName } = useProgramChoices(() => selection.value?.program ?? null);
 const choices = computed(() => allChoices.value.filter((choice) => choice.offered));
-const picked = ref<{ program: string; cohort: number } | null>(null);
-const selection = computed(() => {
-  if (picked.value) return picked.value;
+const own = computed(() => {
   const answers = onboarding.answers;
   if (answers?.program && answers.cohort) return { program: answers.program, cohort: answers.cohort };
   const first = choices.value[0];
   return first?.cohorts[0] ? { program: first.code, cohort: first.cohorts[0] } : null;
 });
+const selection = computed(() => {
+  const mine = own.value;
+  const { program = mine?.program, cohort = mine?.cohort } = route.query;
+  if (program === mine?.program && cohort === mine?.cohort) return mine;
+  if (programs.status.value !== 'loaded') return null;
+  const asked = choices.value.find((choice) => choice.code === program);
+  const year = Number(cohort);
+  return asked?.cohorts.includes(year) ? { program: asked.code, cohort: year } : mine;
+});
+const selectionKey = computed(() => (selection.value ? `${selection.value.program}-${selection.value.cohort}` : null));
 
-let shownCourse: string | null = null;
-
+function pick(program: string, cohort: number): void {
+  const query = {
+    ...route.query,
+    program: program === own.value?.program ? undefined : program,
+    cohort: cohort === own.value?.cohort ? undefined : String(cohort),
+  };
+  void router.replace({ name: 'explorer', query, hash: route.hash });
+}
 function pickProgram(code: string): void {
   const cohort = choices.value.find((choice) => choice.code === code)?.cohorts[0];
-  if (cohort !== undefined) {
-    shownCourse = null;
-    open.value = null;
-    only.value = null;
-    picked.value = { program: code, cohort };
-  }
+  if (cohort !== undefined) pick(code, cohort);
 }
 function pickCohort(cohort: number): void {
-  if (selection.value) {
-    shownCourse = null;
-    open.value = null;
-    only.value = null;
-    picked.value = { program: selection.value.program, cohort };
-  }
+  if (selection.value) pick(selection.value.program, cohort);
 }
+
+let shownCourse: string | null = null;
+watch(selectionKey, () => {
+  shownCourse = null;
+  open.value = null;
+  only.value = null;
+});
 
 const curriculum = useAsyncLoad(
   'the curriculum',
   async () => (selection.value ? fetchCurriculum(selection.value!.program, selection.value!.cohort) : null),
-  () => (selection.value ? `${selection.value.program}-${selection.value.cohort}` : null),
+  selectionKey,
   { oldData: 'dropped with its key' },
 );
 const heading = ref<HTMLHeadingElement | null>(null);
+const curriculumStatus = computed(() => (selection.value ? curriculum.status.value : programs.status.value));
 
-const retry = runThenFocus(curriculum.reload, heading);
+const failedText = computed(() => {
+  if (curriculum.status.value !== 'failed') return m.value.programsFailed;
+  return statusOf(curriculum.error.value) === 404 ? m.value.noCurriculum : m.value.loadFailed;
+});
+
+const retry = runThenFocus(async () => {
+  await Promise.all([programs, curriculum].filter((load) => load.status.value === 'failed').map((load) => load.reload()));
+}, heading);
 
 const standings = shallowRef<ReadonlyMap<string, CourseStanding> | null>(null);
 const standingsSettled = ref(false);
 const latestStanding = newestOnly();
 watch(
-  () => (selection.value ? `${selection.value.program}-${selection.value.cohort}` : null),
+  selectionKey,
   async () => {
     const chosen = selection.value;
     standings.value = null;
@@ -112,8 +134,7 @@ watch(
 
 const standingOf = (course: CurriculumCourse): CourseStanding | null => standings.value?.get(course.code) ?? null;
 const isPassed = (course: CurriculumCourse) => standingOf(course)?.transcriptStatus === 'passed';
-const status = computed(() => (curriculum.status.value === 'loaded' && curriculum.data.value && !standingsSettled.value ? 'loading' : curriculum.status.value));
-const failedText = computed(() => (statusOf(curriculum.error.value) === 404 ? m.value.noCurriculum : m.value.loadFailed));
+const status = computed(() => (curriculumStatus.value === 'loaded' && curriculum.data.value && !standingsSettled.value ? 'loading' : curriculumStatus.value));
 
 const query = ref('');
 const searchField = ref<HTMLInputElement | null>(null);
@@ -214,8 +235,6 @@ async function closeCourse(): Promise<void> {
 }
 const openUnlocks = computed(() => (open.value ? unlockedBy(orderedGroups.value, open.value.course.code) : []));
 
-const route = useRoute();
-const router = useRouter();
 const graphActive = computed(() => route.hash === '#graph');
 const listTab = ref<HTMLButtonElement>();
 const graphTab = ref<HTMLButtonElement>();
@@ -299,7 +318,9 @@ usePageTitle(() => m.value.title);
         </p>
       </div>
       <div class="head-actions">
+        <LoadFailed v-if="programs.status.value === 'failed' && status !== 'failed'" :text="m.programsFailed" @retry="retry" />
         <SelectMenu
+          v-if="programs.status.value !== 'failed'"
           class="wrap-value pick-program"
           :model-value="selection?.program"
           :aria-label="m.program"
@@ -307,6 +328,7 @@ usePageTitle(() => m.value.title);
           @update:model-value="pickProgram"
         />
         <SelectMenu
+          v-if="programs.status.value !== 'failed'"
           class="wrap-value pick-cohort"
           :model-value="selection?.cohort"
           :aria-label="m.cohort"
@@ -462,9 +484,10 @@ usePageTitle(() => m.value.title);
       </Transition>
       <Transition name="swap" :css="!switchedByKeyboard">
         <section v-show="graphActive" id="explorer-graph-panel" ref="graphPanel" class="ex-panel" role="tabpanel" aria-labelledby="graph">
-          <LoadSwap v-if="graphActive" :status="curriculum.status.value" :failed-text="failedText" @retry="retry">
+          <LoadSwap v-if="graphActive" :status="curriculumStatus" :failed-text="failedText" @retry="retry">
             <template #skeleton><Skeleton shape="block" height="320px" /></template>
             <PrerequisiteGraph
+              v-if="curriculum.data.value"
               :groups="orderedGroups"
               :draw="!graphDrawn"
               @drawn="graphDrawn = true"
@@ -477,6 +500,7 @@ usePageTitle(() => m.value.title);
 
     <CourseDrawer
       :course="open?.course ?? null"
+      :cohort-year="curriculum.data.value?.cohortYear ?? null"
       :group="open?.colour ?? null"
       :curriculum-code="curriculum.data.value?.code ?? null"
       :standing="open ? standingOf(open.course) : null"

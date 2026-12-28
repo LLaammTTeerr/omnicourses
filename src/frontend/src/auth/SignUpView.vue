@@ -13,7 +13,7 @@ import { DISPLAY_NAME_MAX_LENGTH, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } fro
 import AuthField from './AuthField.vue';
 import AuthFrame from './AuthFrame.vue';
 import FieldMessage from './FieldMessage.vue';
-import { AUTH_MESSAGES, looksLikeEmail } from './messages.js';
+import { AUTH_MESSAGES, looksLikeEmail, refusedEmail } from './messages.js';
 import { afterSignIn } from './redirect.js';
 import { useAuth } from './store.js';
 import SubmitButton from './SubmitButton.vue';
@@ -30,6 +30,7 @@ const m = useMessages(AUTH_MESSAGES);
 const answers = reactive({ displayName: '', email: '', password: '', consent: false });
 const refused = ref<Field[]>([]);
 const failure = ref<Failure | null>(null);
+const emailTheApiRefused = ref<string | null>(null);
 const busy = ref(false);
 const form = ref<HTMLFormElement | null>(null);
 
@@ -54,7 +55,7 @@ function passwordProblem(): string | undefined {
 
 const problems = computed<Record<Field, string | undefined>>(() => ({
   displayName: displayNameProblem(),
-  email: looksLikeEmail(answers.email) ? undefined : m.value.emailInvalid,
+  email: looksLikeEmail(answers.email) && answers.email !== emailTheApiRefused.value ? undefined : m.value.emailInvalid,
   password: passwordProblem(),
   consent: answers.consent ? undefined : m.value.consentRequired,
 }));
@@ -96,6 +97,11 @@ async function submit(): Promise<void> {
     await auth.signUp({ displayName: answers.displayName.trim(), email: answers.email.trim(), password: answers.password, acceptedTerms: true });
     await router.replace(afterSignIn(route.query.redirect));
   } catch (e) {
+    if (failureKind(e) === 'invalid' && refusedEmail(e)) {
+      emailTheApiRefused.value = answers.email;
+      refused.value = ['email'];
+      return await refuse('email');
+    }
     failure.value = failureOf(e);
     await refuse(failure.value === 'emailTaken' ? 'email' : null);
   } finally {

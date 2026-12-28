@@ -1,3 +1,4 @@
+import { readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { COURSE_CODE_PATTERN, normalizePrintedCode } from '../../common/course-code.js';
 import { TERM_CALENDAR_TRAINING_TYPES } from '../../terms/term.js';
@@ -41,6 +42,21 @@ function allStrings(value: unknown): string[] {
   if (value && typeof value === 'object') return Object.values(value).flatMap(allStrings);
   return [];
 }
+
+const COHORT_FILE_PATTERN = /^(apcs|clc)-\d{4}\.ts$/;
+
+describe('CURRICULUM_SEEDS', () => {
+  it('registers every curriculum of every cohort file, since an unregistered one is neither tested nor loaded', async () => {
+    const files = readdirSync(__dirname).filter((name) => COHORT_FILE_PATTERN.test(name));
+    expect(files).not.toEqual([]);
+    for (const name of files) {
+      const exports = Object.entries(await import(`./${name}`));
+      expect(exports, name).not.toEqual([]);
+      const unregistered = exports.filter(([, exported]) => ![exported].flat().every((seed) => CURRICULUM_SEEDS.includes(seed as CurriculumSeed)));
+      expect(unregistered.map(([exportName]) => exportName), `${name}: a cohort file exports only curricula, and index.ts lists each one`).toEqual([]);
+    }
+  });
+});
 
 describe.each(CURRICULUM_SEEDS.map((seed) => [seedLabel(seed), seed] as const))('%s curriculum seed', (_, seed) => {
   const rows = seed.groups.flatMap((g) => g.rows);

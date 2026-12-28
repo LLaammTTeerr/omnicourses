@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, useSlots } from 'vue';
 import { groupClass, groupShort, type GroupId } from '../groups.js';
 import { useLocale, useMessages } from '../locale.js';
+import Icon from '../shell/Icon.vue';
+import { shownState, type CourseState } from './course-state.js';
 import { COMPONENT_MESSAGES } from './messages.js';
 
 const props = withDefaults(
@@ -11,20 +13,45 @@ const props = withDefaults(
     credits?: number | null;
     group?: GroupId | null;
     as?: 'button' | 'div' | 'a';
-    density?: 'regular' | 'compact';
+    density?: 'regular' | 'compact' | 'mini';
+    state?: CourseState | null;
+    context?: 'grid' | 'board' | 'tray';
+    drag?: 'lifted' | 'source' | null;
     vacant?: boolean;
     wholeName?: boolean;
   }>(),
-  { name: '', credits: null, group: null, as: 'div', density: 'regular' },
+  { name: '', credits: null, group: null, as: 'div', density: 'regular', state: null, context: 'grid', drag: null },
 );
 defineSlots<{ default?(): unknown; status?(): unknown; trailing?(): unknown }>();
 const locale = useLocale();
 const m = useMessages(COMPONENT_MESSAGES);
+const slots = useSlots();
+const shown = computed(() => (props.state ? shownState(props.state, locale.lang) : null));
+const stated = computed(() => shown.value !== null && props.density === 'regular');
+const creditsText = computed(() => (props.state?.kind === 'creditsUnknown' || props.credits === null ? m.value.creditsUnknown : m.value.creditsShort(props.credits)));
 const badgeClass = computed(() => (props.group && !props.vacant ? ['c', groupClass(props.group)] : []));
 </script>
 
 <template>
-  <component :is="as" :type="as === 'button' ? 'button' : undefined" class="course-tile" :class="[density, { pressable: as !== 'div', vacant, 'whole-name': wholeName }]">
+  <component :is="as" v-if="shown && density === 'mini'" :type="as === 'button' ? 'button' : undefined" class="course-mini" :class="[`tone-${shown.tone}`, { pressable: as !== 'div' }]">
+    <span class="code course-code" :class="badgeClass">{{ code }}</span>
+    <span class="course-say"><Icon v-if="shown.icon" :name="state!.kind === 'retaken' ? 'refresh' : shown.icon" /><span :class="{ 'sr-only': shown.grade }">{{ shown.text }}</span><template v-if="shown.grade">{{ ' ' }}{{ shown.grade }}</template></span>
+  </component>
+  <component :is="as" v-else-if="shown && stated" :type="as === 'button' ? 'button' : undefined" class="course-tile stated" :class="[`in-${context}`, drag, { pressable: as !== 'div', vacant, 'whole-name': wholeName }]">
+    <span class="course-top">
+      <span class="code course-code" :class="badgeClass">{{ code }}</span>
+    <small v-if="group" class="forced-colours-label" aria-hidden="true">{{ groupShort(group, locale.lang) }}</small>
+      <span class="course-credits">{{ creditsText }}</span>
+    </span>
+    <span class="course-name" :title="name">{{ name }}</span>
+    <span class="course-line" :class="`tone-${shown.tone}`" :data-state="state!.kind">
+      <span class="course-say"><Icon v-if="shown.icon" :name="shown.icon" /><span class="course-word">{{ shown.text }}<template v-if="shown.grade && slots.trailing">{{ ' ' }}{{ shown.grade }}</template></span></span>
+      <b v-if="shown.grade && !slots.trailing" class="course-grade">{{ shown.grade }}</b>
+      <span v-if="slots.trailing" class="course-controls"><slot name="trailing" /></span>
+    </span>
+    <slot />
+  </component>
+  <component :is="as" v-else :type="as === 'button' ? 'button' : undefined" class="course-tile" :class="[density, { pressable: as !== 'div', vacant, 'whole-name': wholeName }]">
     <span class="course-top">
       <span class="code course-code" :class="badgeClass">{{ code }}</span>
       <span v-if="credits !== null" class="course-credits">{{ m.credits(credits) }}</span>
@@ -70,6 +97,65 @@ const badgeClass = computed(() => (props.group && !props.vacant ? ['c', groupCla
 .course-trailing { flex: none; display: flex; align-items: center; gap: 4px; }
 @media (hover: hover) {
   .pressable:hover { border-color: var(--edge-strong); box-shadow: var(--shadow); }
+}
+.course-tile.stated {
+  --line-height: var(--tile-line); display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 22px minmax(2lh, 1fr) var(--line-height); gap: 8px; line-height: round(1.35em, 1px);
+  padding: 12px 0 0; overflow: hidden;
+  transition: transform var(--dur-small) var(--ease-out), border-color var(--dur-small) var(--ease-out), box-shadow var(--dur-small) var(--ease-out), background-color var(--dur-small) var(--ease-out), opacity var(--dur-small) var(--ease-out);
+}
+.stated.in-tray { --line-height: 40px; }
+.stated.in-board { --line-height: var(--tile-line-board); }
+.stated .course-top { padding: 0 12px; }
+.stated .course-credits { font-size: var(--fs-xs); color: var(--ink-2); }
+.stated .course-name { margin: 0 12px; line-height: inherit; text-wrap: pretty; }
+.stated.vacant { border-color: var(--field-edge); }
+.course-line {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; padding: 0 4px 0 12px;
+  border-top: 1px solid var(--line); background: var(--surface-2); color: var(--ink-2);
+}
+.course-say { display: inline-flex; align-items: center; gap: 4px; min-width: 0; font-size: var(--fs-xs); font-weight: 600; line-height: var(--label-line); white-space: nowrap; }
+.course-say .icon { width: 14px; height: 14px; }
+.course-word { overflow: hidden; text-overflow: ellipsis; }
+.course-grade { flex: none; padding-right: 8px; font-size: var(--fs-md); font-weight: 600; line-height: var(--label-line); color: var(--ink); }
+.course-line.tone-ok { background: color-mix(in oklab, var(--ok) 10%, var(--surface)); }
+.course-line.tone-info { background: color-mix(in oklab, var(--info) 11%, var(--surface)); }
+.course-line.tone-warn { background: color-mix(in oklab, var(--warn) 14%, var(--surface)); }
+.course-line.tone-bad { background: color-mix(in oklab, var(--bad) 11%, var(--surface)); }
+.tone-ok .course-say { color: color-mix(in oklab, var(--ok) 75%, var(--ink)); }
+.tone-info .course-say { color: color-mix(in oklab, var(--info) 78%, var(--ink)); }
+.tone-warn .course-say { color: color-mix(in oklab, var(--warn) 72%, var(--ink)); }
+.tone-bad .course-say { color: color-mix(in oklab, var(--bad) 80%, var(--ink)); }
+.course-line.tone-failed { background: var(--bad); border-color: var(--bad); color: #fff; }
+.course-line.tone-failed .course-grade { color: #fff; }
+.course-controls { flex: none; display: flex; align-items: center; gap: 4px; margin-left: auto; }
+.course-controls :deep(.tile-control) {
+  display: grid; place-items: center; width: var(--tile-control); height: var(--tile-control); padding: 0; border: 0; border-radius: var(--r-xs);
+  background: var(--surface-3); color: var(--ink); cursor: pointer; transition: background-color var(--dur-small) var(--ease-out), transform var(--dur-small) var(--ease-out);
+}
+.course-controls :deep(.tile-control:active:not(:disabled)) { transform: scale(var(--press-scale)); transition-duration: var(--dur-press); }
+.course-controls :deep(.tile-control:disabled) { opacity: 0.4; cursor: not-allowed; }
+.stated[aria-pressed='true'] { background: color-mix(in oklab, var(--info) 6%, var(--surface)); }
+.stated.lifted { transform: scale(1.03); border-color: var(--edge-strong); box-shadow: var(--shadow-lg); cursor: grabbing; }
+.stated.source { opacity: 0.35; box-shadow: none; }
+
+.course-mini {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; height: var(--control-row); padding: 0 8px 0 4px;
+  border: 1px solid var(--edge); border-radius: var(--r-sm); background: var(--surface); color: var(--ink-2); text-decoration: none;
+  transition: transform var(--dur-small) var(--ease-out), border-color var(--dur-small) var(--ease-out), background-color var(--dur-small) var(--ease-out);
+}
+.course-mini .course-say { font-size: var(--fs-sm); }
+.course-mini.tone-failed { background: color-mix(in oklab, var(--bad) 11%, var(--surface)); border-color: color-mix(in oklab, var(--bad) 40%, var(--edge)); }
+.course-mini.tone-failed .course-say { color: color-mix(in oklab, var(--bad) 80%, var(--ink)); }
+
+@media (hover: hover) {
+  .stated:is(.pressable, .in-board, .in-tray):hover:not(.lifted, .source, [aria-pressed='true']) { border-color: var(--field-edge); background: var(--surface-2); box-shadow: var(--shadow-raised); }
+  .course-mini.pressable:hover { border-color: var(--edge-strong); }
+  .course-mini.pressable:not(.tone-failed):hover { background: var(--surface-2); }
+  .course-controls :deep(.tile-control:hover:not(:disabled)) { background: var(--edge-strong); }
+}
+@media (hover: hover) and (pointer: fine) {
+  .in-board .course-controls { opacity: 0; transition: opacity var(--dur-press) var(--ease-out); }
+  .in-board:is(:hover, :focus-within, .lifted) .course-controls, :focus-visible > .in-board .course-controls { opacity: 1; }
 }
 @media (forced-colors: active) {
   .course-tile[aria-pressed='true'] { outline: 3px double Highlight; outline-offset: -5px; }

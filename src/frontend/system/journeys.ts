@@ -95,14 +95,19 @@ export async function openPlan(page: Page): Promise<void> {
 }
 
 export async function settle(page: Page): Promise<void> {
-  await page.evaluate(() =>
-    Promise.all(
+  await page.evaluate(() => {
+    const ends = (animation: Animation) => animation.effect?.getComputedTiming().endTime !== Infinity;
+    const isRendered = (animation: Animation) => {
+      const target = animation.effect instanceof KeyframeEffect ? animation.effect.target : null;
+      return target === null || target.checkVisibility();
+    };
+    return Promise.all(
       document
         .getAnimations()
-        .filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity)
+        .filter((animation) => ends(animation) && isRendered(animation))
         .map((animation) => animation.finished.catch(() => undefined)),
-    ),
-  );
+    );
+  });
 }
 
 async function openPanel(page: Page, toggle: 'courses-toggle' | 'issues-toggle', panel: 'tray' | 'issues-panel'): Promise<void> {

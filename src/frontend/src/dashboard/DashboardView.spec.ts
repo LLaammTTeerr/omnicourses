@@ -1,4 +1,4 @@
-import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { type DOMWrapper, flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAuth } from '../auth/store.js';
 import { user } from '../auth/testing/fixtures.js';
@@ -174,7 +174,7 @@ describe('DashboardView (F3, UC-03)', () => {
     expect(together.get('[data-test="group-credits"]').text()).toBe('0/12');
     expect(together.element.parentElement).toBe(rows[GROUP_C]!.element.parentElement);
     expect(rows[GROUP_A]!.text()).not.toContain('Chưa đạt');
-    expect(rows[GROUP_A]!.get('.db-sec:has(.chip)').text()).toContain('Học kỳ 1, 2027–28');
+    expect(rows[GROUP_A]!.findAll('[data-test="band"]').find((band: DOMWrapper<Element>) => band.find('.chip').exists())!.text()).toContain('Học kỳ 1, 2027–28');
     expect(rows[GROUP_A]!.get('.chip').text()).toBe('Học lại');
     expect(rows[GROUP_C]!.text()).toContain('Môn tự chọn, chưa chọn');
     expect(rows[GROUP_C]!.text()).toContain('ZZ414');
@@ -337,7 +337,9 @@ describe('DashboardView (F3, UC-03)', () => {
     const { w } = await render(dashboardAudit(), { [`GET /plans/${PLAN_ID}`]: { ...plan, terms: [] } });
     const group = w.get(`[data-group="${GROUP_A}"]`);
     expect(group.get('[data-test="add-to-plan"]').attributes('href')).toBe(`/plans/${PLAN_ID}`);
-    expect(group.text()).toContain('Chưa có trong lộ trình4 tín chỉ');
+    expect(group.findAll('thead th').map((column) => column.text())).toEqual(['Môn học', 'Mã', 'Tín chỉ', 'Điểm']);
+    const missing = group.findAll('[data-test="band"]').find((band) => band.text().startsWith('Chưa có trong lộ trình'))!;
+    expect(missing.get('.band').findAll('th, td').map((cell) => cell.text())).toEqual(['Chưa có trong lộ trình', '4', '']);
   });
 
   it('draws the GPA line only from three terms on', async () => {

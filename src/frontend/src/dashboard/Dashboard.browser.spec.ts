@@ -2,6 +2,7 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { API_URL } from '../api.js';
+import { useAuth } from '../auth/store.js';
 import { useLocale } from '../locale.js';
 import { degreeAudit } from '../audit/testing/fixtures.js';
 import type { Theme } from '../shell/theme.js';
@@ -94,6 +95,15 @@ describe('DashboardView in a real browser', () => {
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(phoneWidth);
   });
 
+  it('breaks a long name without spaces instead of widening the page', async () => {
+    const phoneWidth = 360;
+    await page.viewport(phoneWidth, HEIGHT);
+    await render(CHANGES[0]!);
+    useAuth().user = { ...useAuth().user!, displayName: 'z'.repeat(90) };
+    await flushPromises();
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(phoneWidth);
+  });
+
   it.each(['en', 'vi'] as const)('gives each group one hue on the ring, in its row and in the terms, and no hue to the row that adds groups together (%s)', async (lang) => {
     const w = await render(CHANGES[0]!);
     useLocale().set(lang);
@@ -112,6 +122,30 @@ describe('DashboardView in a real browser', () => {
     expect(w.findAll('a[data-hi]').length).toBeGreaterThan(0);
     expect(w.findAll('.db-term.now').length).toBe(1);
     expect(await axeFindings(['label-content-name-mismatch', 'heading-order'])).toEqual([]);
+  });
+
+  it.each([DESKTOP, 360])('puts every figure, slash and chevron of the groups on one column each, whatever the nesting (%i px)', async (width) => {
+    await page.viewport(width, HEIGHT);
+    const w = await render(CHANGES[0]!);
+    const edges = (selector: string, side: 'left' | 'right') => [...new Set(w.findAll(selector).map((el) => Math.round(el.element.getBoundingClientRect()[side])))];
+    expect(w.findAll('.db-groups .figure').length).toBeGreaterThan(w.findAll('.db-groups .row-chevron').length);
+    expect(edges('.db-groups .figure > b', 'right')).toHaveLength(1);
+    expect(edges('.db-groups .figure > span', 'left')).toHaveLength(1);
+    expect(edges('.db-groups .row-chevron', 'left')).toHaveLength(1);
+    expect(edges('.db-groups .figure > b', 'right')).toEqual(edges('.db-groups .figure > span', 'left'));
+  });
+
+  it.each([DESKTOP, 360])('opens a group as a table whose columns stay on one line from the header down, starting where the card starts (%i px)', async (width) => {
+    await page.viewport(width, HEIGHT);
+    const w = await render(CHANGES[0]!);
+    const title = w.get('#db-g-title').element.getBoundingClientRect().left;
+    expect(w.get('.db-groups .row-lead').element.getBoundingClientRect().left).toBeCloseTo(title, 0);
+    await w.get('.db-g summary').trigger('click');
+    const table = w.get('.db-g[open] .panel-table');
+    const right = (el: Element) => Math.round(el.getBoundingClientRect().right);
+    const [credits, grades] = table.findAll('thead .num').map((column) => right(column.element));
+    for (const row of table.findAll('tbody tr')) expect(row.findAll('.num, td:last-child').slice(-2).map((cell) => right(cell.element))).toEqual([credits, grades]);
+    expect(table.element.scrollWidth).toBeLessThanOrEqual(w.get('.db-g[open] .table-panel').element.clientWidth);
   });
 
   it('leads a student without a transcript to one first task', async () => {
@@ -222,8 +256,8 @@ describe('DashboardView in a real browser', () => {
     const other = groups[1]!;
     await Promise.all(other.element.parentElement!.getAnimations().map((animation) => animation.finished));
 
-    expect(textContrast(other.get('.nm').element)).toBeGreaterThanOrEqual(TEXT_CONTRAST_MIN);
-    expect(textContrast(other.get('.cnt').element)).toBeGreaterThanOrEqual(TEXT_CONTRAST_MIN);
+    expect(textContrast(other.get('.row-name').element)).toBeGreaterThanOrEqual(TEXT_CONTRAST_MIN);
+    expect(textContrast(other.get('.figure > span').element)).toBeGreaterThanOrEqual(TEXT_CONTRAST_MIN);
   });
 
   it.each(THEMES)('keeps the GPA change chip at 4.5:1, up or down (%s, #119)', async (theme) => {

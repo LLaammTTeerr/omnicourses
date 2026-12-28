@@ -2,9 +2,10 @@
 import { computed, nextTick, ref, watch } from 'vue';
 import { focusDialogOpener, runThenFocus } from '../focus.js';
 import { useRouter } from 'vue-router';
-import { codePoints, failureKind, statusOf } from '../api.js';
+import { byField, codePoints, failureKind, statusOf, type HttpError } from '../api.js';
 import { reportFailure, useAsyncLoad, useAttempt } from '../async-load.js';
-import type { Session } from '../auth/api.js';
+import type { UpdateProfileDto } from '../api-contract.generated.js';
+import type { Session, User } from '../auth/api.js';
 import { useAuth } from '../auth/store.js';
 import LoadFailed from '../components/LoadFailed.vue';
 import LoadSwap from '../components/LoadSwap.vue';
@@ -94,18 +95,20 @@ function openDeletionDialog(button: HTMLButtonElement): void {
   deleting.value = true;
 }
 
-const studentId = ref('');
-const className = ref('');
-function fillProfile(): void {
-  studentId.value = auth.user?.studentId ?? '';
-  className.value = auth.user?.className ?? '';
+const storedProfile = (user: User | null) => ({ studentId: user?.studentId ?? '', className: user?.className ?? '' });
+let shownProfile = storedProfile(auth.user);
+const studentId = ref(shownProfile.studentId);
+const className = ref(shownProfile.className);
+function showProfile(user: User | null): void {
+  shownProfile = storedProfile(user);
+  studentId.value = shownProfile.studentId;
+  className.value = shownProfile.className;
 }
-fillProfile();
 const stopFillingProfile = watch(
   () => auth.unconfirmed,
   (unconfirmed) => {
     if (unconfirmed) return;
-    fillProfile();
+    showProfile(auth.user);
     stopFillingProfile();
   },
 );
@@ -113,31 +116,58 @@ const profileChecked = ref(false);
 const profileSaving = ref(false);
 const profileFailed = ref(false);
 const profileForm = ref<HTMLFormElement | null>(null);
-const studentIdInvalid = computed(() => profileChecked.value && studentId.value.trim() !== '' && !STUDENT_ID_PATTERN.test(studentId.value.trim()));
+const PROFILE_FIELD_IDS = { studentId: 'student-id', className: 'class-name' } as const;
+type ProfileField = keyof typeof PROFILE_FIELD_IDS;
+const PROFILE_FIELDS = Object.keys(PROFILE_FIELD_IDS) as ProfileField[];
+const refused = ref<ProfileField[]>([]);
+const studentIdMalformed = computed(() => profileChecked.value && studentId.value.trim() !== '' && !STUDENT_ID_PATTERN.test(studentId.value.trim()));
 const classNameTooLong = computed(() => profileChecked.value && codePoints(className.value.trim()) > CLASS_NAME_MAX_LENGTH);
+const studentIdInvalid = computed(() => studentIdMalformed.value || refused.value.includes('studentId'));
+const classNameError = computed(() => {
+  if (classNameTooLong.value) return m.value.classNameTooLong;
+  return refused.value.includes('className') ? m.value.classNameRefused : null;
+});
+async function showRefused(fields: ProfileField[]): Promise<void> {
+  refused.value = fields;
+  shake(profileForm.value);
+  await nextTick();
+  document.getElementById(PROFILE_FIELD_IDS[fields[0]!])?.focus();
+}
+function editedProfile(): UpdateProfileDto {
+  const edits: UpdateProfileDto = {};
+  const id = studentId.value.trim();
+  const group = className.value.trim();
+  if (id !== shownProfile.studentId) edits.studentId = id || null;
+  if (group !== shownProfile.className) edits.className = group || null;
+  return edits;
+}
 async function saveProfile(): Promise<void> {
   profileChecked.value = !auth.unconfirmed;
   if (profileSaving.value) return;
-  if (studentIdInvalid.value || classNameTooLong.value) {
+  refused.value = [];
+  profileFailed.value = false;
+  if (studentIdMalformed.value || classNameTooLong.value) {
     shake(profileForm.value);
     return;
   }
   profileSaving.value = true;
-  profileFailed.value = false;
   try {
     if (auth.unconfirmed) {
       profileFailed.value = (await auth.renew()) !== null;
       if (profileFailed.value) shake(profileForm.value);
       return;
     }
-    const saved = await updateProfile({ studentId: studentId.value.trim() || null, className: className.value.trim() || null });
+    const saved = await updateProfile(editedProfile());
     auth.setUser(saved);
-    studentId.value = saved.studentId ?? '';
-    className.value = saved.className ?? '';
+    showProfile(saved);
     profileChecked.value = false;
     toast.show(m.value.profileSaved);
   } catch (e) {
-    if (failureKind(e) === 'unauthorized') return;
+    const kind = failureKind(e);
+    if (kind === 'unauthorized') return;
+    const named = kind === 'invalid' ? byField((e as HttpError).details, PROFILE_FIELDS).fields : {};
+    const fields = PROFILE_FIELDS.filter((field) => named[field]);
+    if (fields.length) return await showRefused(fields);
     console.error('Saving the student ID and class failed with status', statusOf(e));
     profileFailed.value = true;
     shake(profileForm.value);
@@ -225,10 +255,10 @@ usePageTitle(() => m.value.title);
                 type="text"
                 autocomplete="off"
                 data-test="class-name"
-                :aria-invalid="classNameTooLong"
-                :aria-describedby="classNameTooLong ? 'class-name-error' : 'profile-note'"
+                :aria-invalid="classNameError !== null"
+                :aria-describedby="classNameError ? 'class-name-error' : 'profile-note'"
               />
-              <p id="class-name-error" class="field-msg" :role="classNameTooLong ? 'alert' : undefined"><template v-if="classNameTooLong"><Icon name="alert" size="sm" />{{ m.classNameTooLong }}</template></p>
+              <p id="class-name-error" class="field-msg" :role="classNameError ? 'alert' : undefined"><template v-if="classNameError"><Icon name="alert" size="sm" />{{ classNameError }}</template></p>
             </div>
             <div class="form-foot profile-foot">
               <div class="form-msg">

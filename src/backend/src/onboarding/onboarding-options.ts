@@ -9,6 +9,14 @@ export function offeredCohortProblem(offered: OfferedCohorts, program: string, c
   return cohorts.includes(cohort) ? null : `cohort must be one of ${cohorts.join(', ')} for ${program}`;
 }
 
+export const NO_INTERNSHIP = 'none';
+
+export const GOAL_TERM_FIELDS = ['targetGraduationTerm', 'internshipTerm'] as const;
+
+export type GoalTermAnswer = Term | typeof NO_INTERNSHIP | null;
+
+export const goalTermOf = (answer: GoalTermAnswer | undefined): Term | null => (answer && answer !== NO_INTERNSHIP ? answer : null);
+
 export const YEARS_AHEAD = 8;
 
 export function goalTermWindow(vietnamDay: string): { first: Term; last: Term } {
