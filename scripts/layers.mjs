@@ -38,6 +38,7 @@ export const backendEdges = [
   'audit -> users',
   'auth -> common',
   'auth -> config',
+  'auth -> onboarding',
   'auth -> users',
   'curriculum -> auth',
   'curriculum -> common',
@@ -104,6 +105,10 @@ export const identifierHomes = [
     identifiers: ['deletion_requested_at', 'deletionRequestedAt'],
     folders: ['src/backend/src/users/', 'src/backend/src/database/migrations/'],
   },
+  {
+    identifiers: ['ValidateNested'],
+    folders: ['src/backend/src/common/field-validators.ts'],
+  },
 ];
 export const codedErrorHomes = ['src/backend/src/common/api-errors.ts', 'src/backend/src/ai/'];
 export const fileCycleExceptions = [
@@ -124,6 +129,7 @@ export const frontendKernel = [
   'focus.ts',
   'groups.ts',
   'locale.ts',
+  'page-code.ts',
   'page-title.ts',
   'route-meta.ts',
   'save-file.ts',
@@ -170,6 +176,9 @@ export const frontendFeatureEdges = [
   'dashboard -> plans',
   'explorer -> curriculum',
   'explorer -> onboarding',
+  'landing -> advisor',
+  'landing -> dashboard',
+  'landing -> plans',
   'notifications -> calendar',
   'onboarding -> curriculum',
   'plans -> audit',
@@ -182,4 +191,5 @@ export const frontendFeatureEdges = [
   'sharing -> plans',
   'transcript -> curriculum',
   'transcript -> onboarding',
+  'views -> landing',
 ];

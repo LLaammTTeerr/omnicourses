@@ -276,11 +276,11 @@ describe('CurriculumAdminService.createGroup and updateGroup', () => {
     await service.updateGroup(CALLER, PROGRAM, COHORT, GROUP, { name: 'Core' } as UpdateRequirementGroupDto);
     expect(query).not.toHaveBeenCalled();
     await service.updateGroup(CALLER, PROGRAM, COHORT, GROUP, { name: 'Renamed' } as UpdateRequirementGroupDto);
-    expect(query).toHaveBeenCalledWith(expect.stringContaining('"name" = $2'), [COHORT, 'Renamed']);
+    expect(query).toHaveBeenCalledWith(expect.stringContaining('normalize("name") = $2'), [COHORT, 'Renamed', GROUP]);
   });
 
   it('answers 409 for a rename onto a name the cohort already has, and 400 for a change of kind the stored total does not fit', async () => {
-    const taken = adminService({ rows: (sql) => (sql.includes('"name" = $2') ? [{}] : undefined) });
+    const taken = adminService({ rows: (sql) => (sql.includes('normalize("name") = $2') ? [{}] : undefined) });
     await expect(taken.service.updateGroup(CALLER, PROGRAM, COHORT, GROUP, { name: 'Other' } as UpdateRequirementGroupDto)).rejects.toMatchObject({ status: 409 });
     const mismatch = adminService();
     await expect(mismatch.service.updateGroup(CALLER, PROGRAM, COHORT, GROUP, { kind: 'elective' } as UpdateRequirementGroupDto)).rejects.toMatchObject({ status: 400 });

@@ -58,7 +58,7 @@ export class RulesService {
     return { status: 'ok', rules, transcript };
   }
 
-  private currentTerm(): Term {
+  currentTerm(): Term {
     return currentTerm(vietnamDate(this.clock.now()));
   }
 

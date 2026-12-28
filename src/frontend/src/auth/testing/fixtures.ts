@@ -1,5 +1,14 @@
 import type { AuthResult, Session, User } from '../api.js';
 
+export const FINISHED_ONBOARDING: AuthResult['onboarding'] = {
+  program: 'APCS',
+  cohort: 2024,
+  targetGraduationTerm: { year: 2027, number: 2 },
+  creditsPerTerm: 18,
+  internshipTerm: 'none',
+  finished: true,
+};
+
 export function user(overrides: Partial<User> = {}): User {
   return {
     id: '00000000-0000-4000-8000-000000000001',
@@ -14,7 +23,7 @@ export function user(overrides: Partial<User> = {}): User {
 }
 
 export function authResult(overrides: Partial<AuthResult> = {}): AuthResult {
-  return { token: 'zz-token', expiresAt: '2026-11-16T08:00:00.000Z', user: user(), accountRestored: false, ...overrides };
+  return { token: 'zz-token', expiresAt: '2026-11-16T08:00:00.000Z', user: user(), accountRestored: false, onboarding: FINISHED_ONBOARDING, ...overrides };
 }
 
 export function session(overrides: Partial<Session> = {}): Session {

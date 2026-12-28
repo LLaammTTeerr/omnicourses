@@ -54,6 +54,7 @@ export interface SharedMessages {
     deletionPending: string;
     notFound: string;
     conflict: Record<ConflictCode, string>;
+    savedNow: (value: string) => string;
     impact: string;
     file: string;
     reviewChanged: string;
@@ -156,7 +157,7 @@ export const SHARED_MESSAGES: Record<Lang, SharedMessages> = {
       permission ? `Lần lưu vừa rồi bị từ chối: thao tác đó cần quyền “${permission}”, mà tài khoản của bạn không có. Chưa lưu gì.` : 'Lần lưu vừa rồi bị từ chối vì tài khoản của bạn không có quyền làm thao tác đó. Chưa lưu gì.',
     refusedKept: 'Trang này được giữ nguyên để bạn chép lại những gì đã nhập.',
     refusedReload: 'Tải lại theo quyền hiện tại',
-    stale: 'Chưa tải lại được dữ liệu đã lưu. Những gì đang hiện có thể đã cũ. Tải lại trước khi sửa tiếp.',
+    stale: 'Những gì đang hiện có thể đã cũ. Tải lại trước khi sửa tiếp.',
     earlier: (where, outcome) => `Về thao tác vừa gửi cho ${where}: ${outcome}`,
     save: 'Lưu',
     saving: 'Đang lưu…',
@@ -221,7 +222,9 @@ export const SHARED_MESSAGES: Record<Lang, SharedMessages> = {
       permission: (permission) => (permission ? `Thao tác này cần quyền “${permission}”. Tài khoản của bạn không có quyền đó. Chưa lưu gì.` : 'Tài khoản của bạn không có quyền làm thao tác này. Chưa lưu gì.'),
       deletionPending: 'Tài khoản của bạn đang chờ xóa nên không quản trị được. Chưa lưu gì.',
       notFound: 'Không tìm thấy mục này. Có thể nó đã bị xóa, hoặc không thuộc chương trình này. Chưa lưu gì.',
+      savedNow: (value) => `Bản đã lưu: ${value}`,
       conflict: {
+        list_changed: 'Người khác vừa sửa mục này. Bấm Lưu lần nữa để ghi đè.',
         duplicate_name: 'Khóa này đã có một nhóm yêu cầu cùng tên. Chưa lưu gì.',
         duplicate_code: 'Danh mục đã có học phần mang mã này. Chưa lưu gì.',
         duplicate_cohort: 'Chương trình này đã có khóa của năm này. Chưa lưu gì.',
@@ -263,7 +266,7 @@ export const SHARED_MESSAGES: Record<Lang, SharedMessages> = {
       permission ? `The last save was refused: it needs the “${permission}” permission, which your account does not hold. Nothing was saved.` : 'The last save was refused, because your account may not do that. Nothing was saved.',
     refusedKept: 'This page is kept as it was, so that you can copy what you entered.',
     refusedReload: 'Reload with my current permissions',
-    stale: 'Could not reload the saved data. What is shown may be out of date. Reload before you edit again.',
+    stale: 'What is shown may be out of date. Reload before you edit again.',
     earlier: (where, outcome) => `About the change just sent for ${where}: ${outcome}`,
     save: 'Save',
     saving: 'Saving…',
@@ -328,7 +331,9 @@ export const SHARED_MESSAGES: Record<Lang, SharedMessages> = {
       permission: (permission) => (permission ? `This needs the “${permission}” permission. Your account does not hold it. Nothing was saved.` : 'Your account may not do this. Nothing was saved.'),
       deletionPending: 'Your account is waiting for deletion, so it cannot administer. Nothing was saved.',
       notFound: 'This item was not found. It may have been deleted, or it is not part of this program. Nothing was saved.',
+      savedNow: (value) => `Saved now: ${value}`,
       conflict: {
+        list_changed: 'Someone else changed this. Save again to replace it.',
         duplicate_name: 'This cohort already has a requirement group with this name. Nothing was saved.',
         duplicate_code: 'The catalog already has a course with this code. Nothing was saved.',
         duplicate_cohort: 'This program has a cohort of this year already. Nothing was saved.',
