@@ -8,6 +8,7 @@ import { LANGUAGES, useLocale, useMessages } from '../locale.js';
 import NotificationPreview from '../notifications/NotificationPreview.vue';
 import SearchEntry from '../search/SearchEntry.vue';
 import BrandLink from './BrandLink.vue';
+import HistoryButtons from './HistoryButtons.vue';
 import Icon from './Icon.vue';
 import LangButton from './LangButton.vue';
 import { SHELL_MESSAGES } from './messages.js';
@@ -55,6 +56,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
         <Icon name="panel" />
       </button>
     </div>
+    <HistoryButtons class="side-history" />
     <nav class="nav" :aria-label="m.nav">
       <RouterLink v-for="item in nav" :key="item.route" :to="{ name: item.route }" active-class="" :aria-current="currentNav === item.route ? 'page' : undefined" :title="tip(item.label[locale.lang])" :data-test="`nav-${item.route}`">
         <span class="ico"><Icon :name="item.icon" /></span><span class="tx">{{ item.label[locale.lang] }}</span>
@@ -86,6 +88,8 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
   background: none; color: var(--ink-3); cursor: pointer;
 }
 .collapse-toggle .icon { width: 18px; height: 18px; }
+.side-history { flex: none; justify-content: flex-start; margin: -6px 0 6px 2px; }
+.side-mini .side-history { justify-content: center; margin-left: 0; }
 .nav { flex: 0 1 auto; min-height: 152px; margin: -4px; padding: 4px; overflow-y: auto; scrollbar-width: none; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 3px; }
 .nav a, .side :deep(.side-toggle) {
   display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 7px 10px; border-radius: var(--r-sm); text-decoration: none;
