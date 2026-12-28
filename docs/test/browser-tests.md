@@ -38,7 +38,7 @@ These are browser tests with mocked HTTP. The HTML entry is checked as source; t
 
 Place browser tests next to the feature as `*.browser.spec.ts`. `vite.config.ts` excludes that suffix from jsdom; `vitest.browser.config.ts` includes only that suffix. Use `page` from `vitest/browser` and awaited `expect.element(...)` assertions for asynchronous visible output. Keep network fixtures synthetic and clean up mounted DOM and spies after each test.
 
-The frontend CI job installs Chromium's headless shell, Firefox, WebKit and their Linux libraries, then runs `npm run test:browser`. Failed assertions fail that required job. Vitest captures failure screenshots under `src/frontend/test-artifacts/browser`; CI uploads available screenshots as `browser-failures`. Startup failures may have no screenshot, so check the command log as well. Generated screenshots are ignored by Git.
+On a push to `main`, and on a run started by hand, the `browser` job of CI installs Chromium's headless shell, Firefox, WebKit and their Linux libraries, then runs `npm run test:browser`; a pull request does not run that job (ADR 0008, note of 2026-12-28). Failed assertions fail the job, and a production deploy waits for it. Vitest captures failure screenshots under `src/frontend/test-artifacts/browser`; CI uploads available screenshots as `browser-failures`. Startup failures may have no screenshot, so check the command log as well. Generated screenshots are ignored by Git.
 
 The provider choice and alternatives are recorded in [ADR 0008](../analysis-and-design/adr/0008-browser-testing.md).
 

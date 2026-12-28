@@ -61,7 +61,7 @@ C4Context
 
 - **HCMUS portals.** OmniCourse only links to them. It never stores a portal password and never automates a registration (AGENTS.md hard rule 2). A [guide](../requirements/guides-plan.md) gives the link, the steps and the account the portal needs; the student does the task on the portal.
 - **OpenRouter** is the language-model provider, reached only through the AI gateway and only by F6's goal box and F8's advisor chat ([ADR 0003](adr/0003-language-model-scope.md)). Training opt-out and a monthly credit limit are set on the OpenRouter account. The model receives no name, email or student ID.
-- **GitHub Actions** runs CI on every pull request (typecheck, lint via `npm run lint`, unit and e2e tests against PostgreSQL 18.6, browser tests, build, the OpenAPI export, and the signed-commit, Conventional Commits and changeset checks). The deploy workflow deploys `main` to production once CI passes and the `staging` branch to staging, and can tag builds B0–B3. It is not drawn in the context diagram because it builds and deploys OmniCourse rather than running with it ([§7](#7-deployment-view)).
+- **GitHub Actions** runs CI on every pull request (typecheck, lint via `npm run lint`, unit tests, build, the OpenAPI export, and the signed-commit, Conventional Commits and changeset checks), and adds the e2e tests against PostgreSQL 18.6 and the browser tests on every push to `main`. The deploy workflow deploys `main` to production once CI passes and the `staging` branch to staging, and can tag builds B0–B3. It is not drawn in the context diagram because it builds and deploys OmniCourse rather than running with it ([§7](#7-deployment-view)).
 
 ## 3. L2 Containers
 
@@ -333,7 +333,7 @@ Each ADR file states its own status; this table does not copy it. Number 0016 is
 | [0005 Curriculum cohorting and course catalog](adr/0005-curriculum-cohort-and-course-catalog.md) | `database` curriculum schema and seeds; `curriculum`, `curriculum-admin`, `rules` read it |
 | [0006 How the plan generator builds a plan](adr/0006-plan-generator.md) | `plan-generator`; the planner's interface to `RulesService` |
 | [0007 Storing the transcript](adr/0007-transcript.md) | `transcript`; its `rowsFor()` contract to `audit` and `advisor` |
-| [0008 Real-browser test provider](adr/0008-browser-testing.md) | SPA browser tests (Vitest browser mode, Playwright Chromium, Firefox and WebKit); CI frontend job |
+| [0008 Real-browser test provider](adr/0008-browser-testing.md) | SPA browser tests (Vitest browser mode, Playwright Chromium, Firefox and WebKit); CI `browser` job |
 | [0009 Term encoding](adr/0009-term-encoding.md) | `terms/`; `transcript`, `plans`, offering terms, `plan-generator` |
 | [0010 Public pages and guide content](adr/0010-public-pages-and-guide-content.md) | `guides`, `sharing`; the public routes allow-list and its e2e test; guides as content files plus seed |
 | [0011 Curriculum administration and program-scoped permissions](adr/0011-curriculum-administration.md) | `curriculum-admin`; grant tables; `admin:bootstrap` CLI; administration screens |
