@@ -10,6 +10,16 @@ import '../styles.css';
 import { axeFindings } from '../testing/axe.js';
 import { askForReducedMotion } from '../testing/motion.js';
 import { signedInPinia } from '../testing/signed-in.js';
+import CreditRing from '../dashboard/CreditRing.vue';
+import DashboardView from '../dashboard/DashboardView.vue';
+import FigureTile from '../dashboard/FigureTile.vue';
+import GroupTable from '../dashboard/GroupTable.vue';
+import ProgressSummary from '../dashboard/ProgressSummary.vue';
+import RequirementGroups from '../dashboard/RequirementGroups.vue';
+import TermStrip from '../dashboard/TermStrip.vue';
+import { degreeAudit } from '../audit/testing/fixtures.js';
+import { mockApi } from '../testing/fetch.js';
+import { setup } from '../testing/signed-in.js';
 import HomeView from './HomeView.vue';
 
 const DESKTOP_WIDTH = 1280;
@@ -64,10 +74,10 @@ describe('the landing page in a real browser', () => {
     const router = createAppRouter(createMemoryHistory());
     await router.push('/');
     await nextTick();
-    mount(HomeView, { attachTo: host, global: { plugins: [pinia, router] } });
+    return mount(HomeView, { attachTo: host, global: { plugins: [pinia, router] } });
   }
   const $ = <E extends HTMLElement>(selector: string) => host.querySelector<E>(selector);
-  const texts = (selector: string) => [...host.querySelectorAll(selector)].map((element) => plain(element.textContent));
+  const texts = (selector: string) => [...host.querySelectorAll(selector)].filter((element) => selector !== 'h2' || !element.closest('[inert]')).map((element) => plain(element.textContent));
   function scrollTo(progress: number): void {
     const story = $('.story')!;
     window.scrollTo(0, story.getBoundingClientRect().top + window.scrollY + (story.offsetHeight - window.innerHeight) * progress);
@@ -95,7 +105,7 @@ describe('the landing page in a real browser', () => {
       scrollTo(0.6);
       await expect.poll(shownScreen).toBe(text.screens[1]);
       await expect.poll(() => plain(issue()?.textContent)).toContain('CS470');
-      await expect.poll(() => $(MOVED_TILE)?.classList.contains('bad')).toBe(true);
+      await expect.poll(() => $(MOVED_TILE)?.querySelector('.course-line')?.getAttribute('data-state')).toBe('needs');
       const before = top(MOVED_TILE) - top('.trow');
 
       scrollTo(0.72);
@@ -147,6 +157,20 @@ describe('the landing page in a real browser', () => {
     await expect.poll(() => signUp.checkVisibility({ visibilityProperty: true })).toBe(false);
     scrollTo(0);
     await expect.poll(() => signUp.checkVisibility({ visibilityProperty: true })).toBe(true);
+  });
+
+  it('draws the parts of the dashboard itself, not pictures of them', async () => {
+    const parts = { CreditRing, ProgressSummary, FigureTile, RequirementGroups, GroupTable, TermStrip };
+    const home = await open('en');
+    await expect.poll(() => $('.window')).not.toBeNull();
+    mockApi({ 'GET /users/me/audit': degreeAudit(), 'GET /plans': { plans: [] }, 'GET /notifications': { notifications: [], nextBefore: null }, 'GET /academic-calendar': { events: [] } });
+    const app = await setup('/dashboard');
+    const dashboard = mount(DashboardView, { attachTo: host, global: { plugins: [app.pinia, app.router] } });
+    await expect.poll(() => dashboard.findComponent(TermStrip).exists()).toBe(true);
+    for (const [name, part] of Object.entries(parts)) {
+      expect({ name, home: home.findComponent(part).exists(), dashboard: dashboard.findComponent(part).exists() }).toEqual({ name, home: true, dashboard: true });
+    }
+    dashboard.unmount();
   });
 
   it('asks the server for nothing', async () => {

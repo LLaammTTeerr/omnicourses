@@ -104,7 +104,6 @@ describe.skipIf(!browserForcesColours)('forced-colours states and indicators', (
   beforeEach(async () => {
     localStorage.clear();
     sessionStorage.clear();
-    sessionStorage.setItem('oc-dashboard-intro', '1');
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(IN_VIETNAM);
     await page.viewport(DESKTOP, HEIGHT);

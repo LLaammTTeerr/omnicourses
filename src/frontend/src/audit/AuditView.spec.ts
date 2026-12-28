@@ -75,7 +75,7 @@ describe('AuditView (F3, ADR 0013)', () => {
 
   it('gives a failed course its icon as well as its colour', async () => {
     const { w } = await render();
-    expect(w.find('[data-test="course-ZZ202"] .chip.bad .icon').exists()).toBe(true);
+    expect(w.find('[data-test="course-ZZ202"] .outcome.failed .icon').exists()).toBe(true);
   });
 
   it('opens a group that still needs work and folds a finished one, until the student says otherwise', async () => {

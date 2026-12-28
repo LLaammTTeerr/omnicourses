@@ -12,7 +12,6 @@ interface DashboardMessages {
   nextTerm: string;
   chooseTerm: string;
   now: string;
-  preview: string;
   current: string;
   progress: string;
   donutLabel: (passed: number, total: number | null, parts: string) => string;
@@ -51,14 +50,10 @@ interface DashboardMessages {
   failed: string;
   termSection: (term: Term, kind: TermKind | null) => string;
   notInPlan: string;
-  grade: (grade: string) => string;
   retake: string;
   slot: string;
-  termMeta: (average: string, credits: number) => string;
   attention: string;
-  termSummary: string;
   noLanguageCertificate: string;
-  yearLevel: string;
   yearNumber: (year: number) => string;
   byTerm: string;
   graduation: string;
@@ -75,7 +70,6 @@ export const DASHBOARD_MESSAGES: Record<Lang, DashboardMessages> = {
     nextTerm: 'Học kỳ sau',
     chooseTerm: 'Chọn học kỳ',
     now: ' · nay',
-    preview: 'xem trước',
     current: 'Hiện tại',
     progress: 'Tiến độ chương trình',
     donutLabel: (passed, total, parts) => `${passed} trên ${total ?? '—'} tín chỉ đã tích lũy. ${parts}`,
@@ -114,14 +108,10 @@ export const DASHBOARD_MESSAGES: Record<Lang, DashboardMessages> = {
     failed: 'Chưa đạt',
     termSection: (term, kind) => (kind === 'summer' ? `Học kỳ hè, ${years(term)}` : `Học kỳ ${term.number}, ${years(term)}`),
     notInPlan: 'Chưa có trong lộ trình',
-    grade: (grade) => `Điểm ${grade}`,
     retake: 'Học lại',
     slot: 'Môn tự chọn, chưa chọn',
-    termMeta: (average, credits) => `ĐTB ${average} · ${credits} tín chỉ`,
     attention: 'Cần chú ý',
-    termSummary: 'Tổng kết học kỳ',
     noLanguageCertificate: 'Chưa có chứng chỉ ngoại ngữ',
-    yearLevel: 'Trình độ',
     yearNumber: (year) => `Năm thứ ${year}`,
     byTerm: 'Theo học kỳ',
     graduation: 'Tốt nghiệp',
@@ -136,7 +126,6 @@ export const DASHBOARD_MESSAGES: Record<Lang, DashboardMessages> = {
     nextTerm: 'Next term',
     chooseTerm: 'Choose a term',
     now: ' · now',
-    preview: 'preview',
     current: 'Current',
     progress: 'Program progress',
     donutLabel: (passed, total, parts) => `${passed} of ${total ?? '—'} credits earned. ${parts}`,
@@ -175,14 +164,10 @@ export const DASHBOARD_MESSAGES: Record<Lang, DashboardMessages> = {
     failed: 'Failed',
     termSection: (term, kind) => (kind === 'summer' ? `Summer term, ${years(term)}` : `Term ${term.number}, ${years(term)}`),
     notInPlan: 'Not in your plan',
-    grade: (grade) => `Grade ${grade}`,
     retake: 'Retake',
     slot: 'Elective, not chosen',
-    termMeta: (average, credits) => `GPA ${average} · ${plural(credits, 'credit')}`,
     attention: 'Needs attention',
-    termSummary: 'Term summary',
     noLanguageCertificate: 'No language certificate yet',
-    yearLevel: 'Year level',
     yearNumber: (year) => `Year ${year}`,
     byTerm: 'By term',
     graduation: 'Graduation',

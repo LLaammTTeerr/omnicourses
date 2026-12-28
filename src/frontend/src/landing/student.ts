@@ -1,4 +1,4 @@
-import { segments, type GroupRow, type RowState, type Segment } from '../dashboard/dashboard.js';
+import type { Colour, CourseLine, GroupRow, RowState, StripTerm, TodoTerm } from '../dashboard/dashboard.js';
 import type { GroupId } from '../groups.js';
 import type { Lang } from '../locale.js';
 import type { PlanIssue } from '../plans/api.js';
@@ -114,7 +114,16 @@ export const creditsAt = (term: number): number => Math.min(TOTAL, COURSES.filte
 export const EARNED = creditsAt(NOW);
 export const IN_PROGRESS = creditsAt(NOW + 1) - EARNED;
 
-const NO_LINES = { cur: [], fail: [], todo: [], done: [], missing: [], unplaced: null };
+export const GRADES: Readonly<Record<string, number>> = {
+  CS160: 8.5, MTH251: 7.5, CM102: 8, BAA00004: 8,
+  CS163: 9, MTH252: 7.5, PH211: 8, WR227: 8.5, BAA00101: 7,
+  CS201: 8.5, CS250: 9, MTH261: 8, CS251: 8.5,
+};
+export const AVERAGES: readonly { term: number; cumulative: number }[] = [
+  { term: 8, cumulative: 8 },
+  { term: 8.05, cumulative: 8.03 },
+  { term: 8.5, cumulative: 8.18 },
+];
 
 const rowOf = ({ id, colour, required, name }: GroupSpec): GroupRow => ({
   kind: 'group',
@@ -130,19 +139,52 @@ const rowOf = ({ id, colour, required, name }: GroupSpec): GroupRow => ({
   codes: [],
 });
 
-export function progressAt(term: number): RowState[] {
+const creditsOf = (courses: readonly { credits: number }[]): number => courses.reduce((sum, { credits }) => sum + credits, 0);
+
+const lineOf = ({ code, credits, name }: LandingCourse, lang: Lang): CourseLine => ({ code, credits, name: name[lang], grade: GRADES[code] ?? null, retaken: false });
+
+function plannedTerms(courses: readonly LandingCourse[], lang: Lang): TodoTerm[] {
+  return TERMS.flatMap((term, index) => {
+    const placed = courses.filter((c) => c.term === index);
+    return index > NOW && placed.length ? [{ term, credits: creditsOf(placed), lines: placed.map((c) => lineOf(c, lang)) }] : [];
+  });
+}
+
+export function progressNow(lang: Lang): RowState[] {
   return LANDING_GROUPS.map((group) => {
-    const of = (when: (c: LandingCourse) => boolean) => COURSES.filter((c) => c.group === group.id && when(c)).reduce((sum, c) => sum + c.credits, 0);
-    const d = Math.min(group.required, of((c) => c.term < term));
-    const c = term > NOW ? 0 : of((x) => x.term === term);
+    const courses = COURSES.filter((c) => c.group === group.id);
+    const done = courses.filter((c) => c.term < NOW);
+    const cur = courses.filter((c) => c.term === NOW);
+    const d = creditsOf(done);
+    const c = creditsOf(cur);
     return {
       row: rowOf(group),
       d,
       c,
       left: group.required - d - c,
-      ...NO_LINES,
+      cur: cur.map((x) => lineOf(x, lang)),
+      fail: [],
+      todo: plannedTerms(courses, lang),
+      unplaced: null,
+      missing: [],
+      done: done.map((x) => lineOf(x, lang)),
     };
   });
 }
 
-export const ringAt = (term: number): Segment[] => segments(progressAt(term), TOTAL);
+export const groupNames = (lang: Lang): Map<Colour, string> => new Map([...LANDING_GROUPS].reverse().map(({ colour, name }) => [colour, name[lang]]));
+
+export function termStrip(lang: Lang): StripTerm[] {
+  return TERMS.map((term, index) => {
+    const courses = COURSES.filter((c) => c.term === index);
+    const state = index < NOW ? 'done' : index === NOW ? 'cur' : 'todo';
+    return {
+      term,
+      index: index > NOW ? null : index,
+      now: index === NOW,
+      cells: courses.map(({ code, name, credits, group }) => ({ code, name: name[lang], credits, colour: groupSpec(group).colour, state })),
+      credits: creditsOf(courses),
+      average: AVERAGES[index]?.term ?? null,
+    };
+  });
+}

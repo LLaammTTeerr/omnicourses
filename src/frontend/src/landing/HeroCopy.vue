@@ -27,16 +27,14 @@ const m = useMessages(LANDING_COPY);
 h1 { font-size: clamp(var(--fs-3xl), 4.7vw, var(--fs-display)); line-height: 1.03; letter-spacing: -0.045em; max-width: 21ch; text-wrap: balance; }
 p { font-size: var(--fs-lg); line-height: 1.5; color: var(--ink-2); max-width: 56ch; text-wrap: pretty; }
 .cta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
-.cta .btn { min-height: 50px; padding: 0 22px; font-size: var(--fs-lg); border-radius: var(--r); }
 @media (min-width: 721px) { .hero-copy { width: 42vw; max-width: 620px; } }
 @media (max-width: 720px) {
   .hero-copy { gap: 14px; }
   h1 { font-size: clamp(var(--fs-3xl), 8.8vw, var(--fs-hero)); }
-  .cta { flex-wrap: nowrap; width: 100%; gap: 8px; }
-  .cta .btn { flex: 1 1 auto; padding: 0 12px; font-size: var(--fs-body); min-height: 48px; }
+  .cta { width: 100%; gap: 8px; }
+  .cta .btn { flex: 1 1 auto; }
 }
 @media (max-width: 400px) {
   .cta .icon { display: none; }
-  .cta .btn { padding: 0 8px; }
 }
 </style>

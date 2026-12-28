@@ -41,7 +41,8 @@ test('a student views past-term results and returns to current progress', async 
   await page.getByRole('option', { name: /T1 24/ }).first().click();
   await expect(page.getByTestId('term-gpa')).toContainText('8.7');
   await page.getByTestId('back-to-now').click();
-  await expect(page.getByTestId('back-to-now')).toHaveCount(0);
+  await expect(page.getByTestId('back-to-now')).toBeDisabled();
+  await expect(page.getByTestId('term-gpa')).toHaveCount(0);
 });
 
 test('a student sees the accumulated GPA and classification in the audit', async ({ page }) => {

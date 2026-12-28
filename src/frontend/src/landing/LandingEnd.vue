@@ -52,7 +52,6 @@ h2 { font-size: clamp(var(--fs-xl), 2.6vw, var(--fs-3xl)); font-weight: 600; let
 .promises p { font-size: var(--fs-lg); color: var(--ink-2); text-wrap: pretty; }
 .last { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px; padding: clamp(36px, 5vw, 64px) 0 clamp(16px, 3vw, 40px); border-top: 1px solid var(--edge); }
 .last h2 { font-size: clamp(var(--fs-3xl), 4vw, var(--fs-caption)); font-weight: 700; letter-spacing: -0.04em; }
-.last .btn { min-height: 52px; padding: 0 24px; font-size: var(--fs-lg); border-radius: var(--r); }
 .waits [data-reveal] { opacity: 0; transform: translateY(36px); transition: opacity var(--dur-scene) var(--ease-out), transform var(--dur-scene) var(--ease-out); }
 .waits [data-reveal].seen { opacity: 1; transform: none; }
 @media (max-width: 760px) {
