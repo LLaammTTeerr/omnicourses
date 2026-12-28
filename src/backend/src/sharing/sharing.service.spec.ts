@@ -115,7 +115,7 @@ describe('SharingService.read', () => {
 });
 
 describe('SharingService, the owner’s side', () => {
-  const row = { share_token: newShareToken(), show_name: false, show_transcript_checks: false, created_at: new Date('2030-01-03T00:00:00Z') };
+  const row = { token: newShareToken(), showName: false, showTranscriptChecks: false, createdAt: new Date('2030-01-03T00:00:00Z') };
 
   it('checks that the plan is the student’s before anything else, on every route', async () => {
     const { svc, db, plans } = service();
@@ -132,7 +132,7 @@ describe('SharingService, the owner’s side', () => {
   it('shares with a new 32-byte token, scoped to the student, with both choices off unless asked', async () => {
     const { svc, tx } = service();
     tx.query.mockResolvedValueOnce([{}]).mockResolvedValueOnce([row]);
-    await expect(svc.share('u1', 'p1')).resolves.toEqual({ token: row.share_token, showName: false, showTranscriptChecks: false, createdAt: row.created_at });
+    await expect(svc.share('u1', 'p1')).resolves.toEqual({ token: row.token, showName: false, showTranscriptChecks: false, createdAt: row.createdAt });
     const [sql, params] = tx.query.mock.calls[1]!;
     expect(sql).toContain('WHERE "plan_shares"."user_id" = EXCLUDED."user_id"');
     expect(params).toEqual(['p1', 'u1', expect.stringMatching(/^[A-Za-z0-9_-]{43}$/), null, null]);
@@ -154,8 +154,8 @@ describe('SharingService, the owner’s side', () => {
 
   it('tells the owner both choices of the live link', async () => {
     const { svc, db } = service();
-    db.query.mockResolvedValueOnce([{ ...row, show_name: true, show_transcript_checks: true }]);
-    await expect(svc.shareOf('u1', 'p1')).resolves.toEqual({ token: row.share_token, showName: true, showTranscriptChecks: true, createdAt: row.created_at });
+    db.query.mockResolvedValueOnce([{ ...row, showName: true, showTranscriptChecks: true }]);
+    await expect(svc.shareOf('u1', 'p1')).resolves.toEqual({ token: row.token, showName: true, showTranscriptChecks: true, createdAt: row.createdAt });
   });
 
   it('reads the live link only among the student’s own links, not by the plan alone', async () => {
