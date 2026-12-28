@@ -29,6 +29,7 @@ const leaving = shallowRef<Node[] | null>(null);
 function sync(open: boolean): void {
   const el = dialog.value;
   if (!el || open === el.open) return;
+  if (!open) delete el.dataset.reopened;
   if (open) (typeof el.showModal === 'function' ? el.showModal() : el.setAttribute('open', ''));
   else if (typeof el.close === 'function') el.close();
   else el.removeAttribute('open');
@@ -66,16 +67,22 @@ function cancel(event: Event): void {
   if (event.cancelable && !props.busy) emit('close');
 }
 
+function reopen(): void {
+  const el = dialog.value;
+  if (el && props.open && !el.open) el.dataset.reopened = '';
+  sync(props.open);
+}
+
 function closed(): void {
   const el = dialog.value;
   if (!props.open || !el || el.open) return;
   if (!props.busy) {
     emit('close');
-    void nextTick(() => sync(props.open));
+    void nextTick(reopen);
     return;
   }
   try {
-    sync(true);
+    reopen();
   } catch (e) {
     emit('close');
     throw e;
@@ -143,6 +150,7 @@ function release(event: MouseEvent): void {
 }
 .modal:focus { outline: none; }
 .modal:not([open]) { pointer-events: none; }
+.modal[data-reopened], .modal[data-reopened]::backdrop { transition: none; }
 .modal.titled { padding: 0; gap: 0; }
 .dialog-plain, .leaving-picture { display: contents; }
 
@@ -165,7 +173,7 @@ function release(event: MouseEvent): void {
 .modal {
   opacity: 0; transform: scale(0.96);
   transition:
-    opacity var(--dur-small) var(--ease-out), transform var(--dur-small) var(--ease-out),
+    opacity var(--dur-small) var(--ease-out), transform var(--dur-small) var(--ease-spring),
     display var(--dur-small) allow-discrete, overlay var(--dur-small) allow-discrete;
 }
 .modal[open] { opacity: 1; transform: none; transition-duration: var(--dur-medium); }

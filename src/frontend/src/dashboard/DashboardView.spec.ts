@@ -1,4 +1,4 @@
-import { type DOMWrapper, flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 import { useAuth } from '../auth/store.js';
 import { user } from '../auth/testing/fixtures.js';
@@ -14,7 +14,7 @@ import { setup } from '../testing/signed-in.js';
 import type { DegreeAudit, TermAttempt } from '../audit/api.js';
 import DashboardView from './DashboardView.vue';
 import type { Notification } from '../notifications/api.js';
-import { COMBINED, course, coverageToDate, degreeAudit, group, GROUP_A, GROUP_C, GROUP_MATH } from '../audit/testing/fixtures.js';
+import { COMBINED, degreeAudit, GROUP_A, GROUP_C, GROUP_MATH } from '../audit/testing/fixtures.js';
 import { AUDIT_MESSAGES } from '../audit/messages.js';
 import { NOTIFICATION_MESSAGES } from '../notifications/messages.js';
 import { PLANNER_MESSAGES } from '../plans/messages.js';
@@ -180,11 +180,8 @@ describe('DashboardView (F3, UC-03)', () => {
     expect(together.attributes('data-group')).toBe(COMBINED);
     expect(together.get('[data-test="group-credits"]').text()).toBe('0/12');
     expect(together.element.parentElement).toBe(rows[GROUP_C]!.element.parentElement);
-    expect(rows[GROUP_A]!.text()).not.toContain('Chưa đạt');
-    expect(rows[GROUP_A]!.findAll('[data-test="band"]').find((band: DOMWrapper<Element>) => band.find('.retake').exists())!.text()).toContain('Học kỳ 1, 2027–28');
     expect(rows[GROUP_A]!.get('.retake').text()).toBe('Học lại');
-    expect(rows[GROUP_C]!.text()).toContain('Môn tự chọn, chưa chọn');
-    expect(rows[GROUP_C]!.text()).toContain('ZZ414');
+    expect(rows[GROUP_C]!.find('[data-test="band"]').text()).toContain('ZZ414');
   });
 
   it('opens a group spoiler and keeps it open', async () => {
@@ -209,6 +206,38 @@ describe('DashboardView (F3, UC-03)', () => {
     await w.get('[data-test="donut"]').trigger('pointerleave');
     await vi.waitFor(() => expect(w.get('[data-test="donut"]').classes()).not.toContain('focus'));
     expect(document.querySelector('.db-tip')).toBeNull();
+  });
+
+  it('names the credits of a group and lights its arc when its bar is pointed at or its row takes the focus', async () => {
+    const { w } = await render();
+    const row = w.get(`.db-g[data-g="${GROUP_A}"]`);
+    await row.trigger('mouseenter');
+    await row.get('.row-bar').trigger('pointermove');
+    expect(w.get(`.arc[data-g="${GROUP_A}"]`).classes()).toContain('on');
+    expect(w.get('.db-groups').classes()).toContain('focus');
+    expect(document.querySelector('.db-tip')?.textContent).toContain('Đã đạt4 TC');
+    await w.get('.db-groups').trigger('mouseleave');
+    expect(document.querySelector('.db-tip')).toBeNull();
+    expect(w.get('.db-groups').classes()).not.toContain('focus');
+    await row.get('summary').trigger('focusin');
+    expect(w.get(`.arc[data-g="${GROUP_A}"]`).classes()).toContain('on');
+    await row.get('summary').trigger('focusout');
+    expect(w.get('[data-test="donut"]').classes()).not.toContain('focus');
+  });
+
+  it('marks the elective groups with their rule', async () => {
+    const { w } = await render();
+    expect(w.findAll('[data-test="group-rule"]').map((rule) => rule.text())).toEqual(['Tự chọn']);
+  });
+
+  it('chooses the term now by a click like any other term, and any term under the mouse', async () => {
+    const { w } = await render();
+    const chosen = () => w.findAll('[data-test="terms"] .db-term').map((term) => term.classes('sel'));
+    const now = w.get('[data-test="terms"] .db-term.now');
+    await w.get('[data-test="terms"] .db-term:not(.now)').trigger('pointerenter', { pointerType: 'mouse' });
+    expect([chosen().indexOf(true), now.classes('sel')]).toEqual([0, false]);
+    await now.trigger('click');
+    expect([now.attributes('href'), now.classes('sel')]).toEqual([undefined, true]);
   });
 
   it('names each term link with the label it shows, the current term marker included, so a speech user can say it', async () => {
@@ -349,16 +378,16 @@ describe('DashboardView (F3, UC-03)', () => {
     expect(text(w, 'course-detail')).toContain('Tín chỉ');
   });
 
-  it('makes a past term a button, pressed when shown, and leaves the current term and a term ahead links to the planner', async () => {
+  it('makes a past term and the current term buttons, pressed when shown, and leaves a term ahead a link to the planner', async () => {
     const { w } = await render();
     const tiles = () => w.findAll('[data-test="terms"] .db-term:not(.grad)');
     expect(tiles().map((tile) => [tile.element.tagName, tile.attributes('aria-pressed'), tile.attributes('href')])).toEqual([
       ['BUTTON', 'false', undefined],
-      ['A', undefined, `/plans/${PLAN_ID}`],
+      ['BUTTON', 'true', undefined],
       ['A', undefined, `/plans/${PLAN_ID}`],
     ]);
     await tiles()[0]!.trigger('click');
-    expect(tiles().map((tile) => tile.attributes('aria-pressed'))).toEqual(['true', undefined, undefined]);
+    expect(tiles().map((tile) => tile.attributes('aria-pressed'))).toEqual(['true', 'false', undefined]);
   });
 
   it('labels the credit shortfall with the total it leads to, not as what is left to graduate', async () => {
@@ -469,8 +498,9 @@ describe('DashboardView (F3, UC-03)', () => {
 
   it('links the needs-attention card to the inbox, in every term, because the card stays', async () => {
     const { w } = await render();
-    const link = () => w.find('[data-test="attention"] .card-head a');
+    const link = () => w.find('[data-test="attention"] .attn-head a');
     expect([link().text(), link().attributes('href')]).toEqual([NOTIFICATION_MESSAGES.vi.title, '/notifications']);
+    expect([w.find('[data-test="stats"] [data-test="attention"]').exists(), w.find('[data-test="term-credits"]').exists()]).toEqual([true, false]);
     await w.get('[data-test="previous-term"]').trigger('click');
     expect(link().exists()).toBe(true);
   });
@@ -488,14 +518,14 @@ describe('DashboardView (F3, UC-03)', () => {
     expect(w.find('[data-test="group"]').exists()).toBe(false);
   });
 
-  it('lists the compulsory courses missing from the plan, with one button to add them', async () => {
+  it('lists in a group only the courses studied or being studied, none that is planned or not yet in a plan', async () => {
     const { w } = await render(dashboardAudit(), { [`GET /plans/${PLAN_ID}`]: { ...plan, terms: [] } });
     const group = w.get(`[data-group="${GROUP_A}"]`);
-    expect(group.get('[data-test="add-to-plan"]').attributes('href')).toBe(`/plans/${PLAN_ID}`);
     expect(group.findAll('thead th').map((column) => column.text())).toEqual(['Môn học', 'Mã', 'Tín chỉ', 'Điểm']);
-    const missing = group.findAll('[data-test="band"]').find((band) => band.text().startsWith('Chưa có trong lộ trình'))!;
-    expect(missing.get('.band').findAll('th, td').map((cell) => cell.text())).toEqual(['Chưa có trong lộ trìnhXếp vào lộ trình', '4', '']);
-    expect(missing.find('.band [data-test="add-to-plan"]').exists()).toBe(true);
+    expect(group.findAll('[data-test="band"]').map((band) => [band.get('.band th').text(), band.findAll('.code').map((code) => code.text())])).toEqual([
+      ['Chưa đạt', ['ZZ202']],
+      ['Đã đạt', ['ZZ201']],
+    ]);
   });
 
   it('draws the GPA line only from three terms on', async () => {
@@ -567,6 +597,7 @@ describe('DashboardView (F3, UC-03)', () => {
 
   it('hides the graduation target when onboarding has no target even if a plan exists', async () => {
     const { w } = await render(dashboardAudit(), {}, onboarding({ targetGraduationTerm: null }));
+    expect(text(w, 'term-gpa-pending')).toBe('ĐTB học kỳ–');
     expect(w.find('[data-test="target-graduation"]').exists()).toBe(false);
     expect(text(w, 'gpa-accumulated-average')).toBe('8,00/10');
   });
@@ -586,6 +617,7 @@ describe('DashboardView (F3, UC-03)', () => {
     expect(w.get('[data-test="term-card"] .meta').text()).toBe(text(w, 'credits-in-progress'));
     expect(text(w, 'credits-in-progress')).toBe('2 TC đang học');
     expect(text(w, 'term-card')).toMatch(/ZZ420.*9,0/);
+    expect(w.get('[data-test="term-card"] a.row').attributes('href')).toMatch(/^\/explorer\?course=ZZ\d+$/);
     expect(w.get('[data-test="terms"] .now').findAll('[data-code="ZZ420"]')).toHaveLength(graded.credits);
   });
 
@@ -699,31 +731,5 @@ describe('DashboardView (F3, UC-03)', () => {
     expect(useAuth().signedIn).toBe(false);
     expect(w.find('[role="alert"]').exists()).toBe(false);
     expect(w.find('[data-test="group"]').exists()).toBe(false);
-  });
-
-  describe('a group that one of several options completes', () => {
-    function capstoneAudit(): DegreeAudit {
-      const base = dashboardAudit();
-      const courses = [course('ZZT1'), course('ZZT2', { status: 'passed', result: 'graded', grade: 8 }), course('ZZT3')];
-      const options = [
-        { courseCodes: ['ZZT1'], started: false, passed: false },
-        { courseCodes: ['ZZT2', 'ZZT3'], started: true, passed: false },
-      ];
-      const groups = [group(GROUP_A, 'Kiến thức tốt nghiệp', { kind: 'elective', requiredCredits: 10, remainingCredits: 10, options, courses })];
-      return { ...base, groups, combinedMinimums: [], terms: base.terms.map((t) => ({ ...t, ...coverageToDate({ groups, combinedMinimums: [] }) })) };
-    }
-    const line = (w: VueWrapper) => w.get(`[data-group="${GROUP_A}"] [data-test="options"]`).text();
-
-    it('says what is left of the started option instead of asking for more courses', async () => {
-      useLocale().set('en');
-      const { w } = await render(capstoneAudit());
-      expect(line(w)).toBe('Pass ZZT3 to finish ZZT2 + ZZT3, or pass ZZT1.');
-    });
-
-    it('lists the options alone in a past term, which records none of them as started', async () => {
-      const { w } = await render(capstoneAudit());
-      await w.get('[data-test="previous-term"]').trigger('click');
-      expect(line(w)).toBe('Hoàn thành một phương án: ZZT1 hoặc ZZT2 + ZZT3.');
-    });
   });
 });

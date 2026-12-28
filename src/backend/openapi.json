@@ -5509,6 +5509,144 @@
         ]
       }
     },
+    "/api/transcript/components": {
+      "get": {
+        "operationId": "TranscriptComponentsController_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The student's own component scores, oldest term first, then by course code and position. They change no grade, average or degree check.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedComponentScoresDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "users"
+        ]
+      }
+    },
+    "/api/transcript/components/{courseCode}/{termYear}/{termNumber}": {
+      "put": {
+        "operationId": "TranscriptComponentsController_replace",
+        "parameters": [
+          {
+            "name": "courseCode",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "CSC10001",
+              "type": "string"
+            }
+          },
+          {
+            "name": "termYear",
+            "required": true,
+            "in": "path",
+            "description": "First calendar year of the academic year: 2026 means 2026–2027.",
+            "schema": {
+              "minimum": 2000,
+              "maximum": 2100,
+              "example": 2026,
+              "type": "number"
+            }
+          },
+          {
+            "name": "termNumber",
+            "required": true,
+            "in": "path",
+            "description": "Term of the academic year: 1, 2 or 3.",
+            "schema": {
+              "type": "number",
+              "enum": [
+                1,
+                2,
+                3
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveComponentScoresDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The list replaces every component score of this course attempt.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedComponentScoresDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A component is invalid, two share a name or the weights do not add up; nothing is saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: the saved transcript has no row for this course in this term",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "users"
+        ]
+      }
+    },
     "/api/users/me": {
       "get": {
         "operationId": "UsersController_me",
@@ -7114,6 +7252,39 @@
           "inProgressCredits",
           "remainingCredits",
           "met"
+        ]
+      },
+      "ComponentScoreDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 40,
+            "example": "Midterm",
+            "description": "Unique within the course attempt, ignoring case."
+          },
+          "weight": {
+            "type": "integer",
+            "example": 30,
+            "minimum": 1,
+            "maximum": 100,
+            "description": "Percent of the course."
+          },
+          "score": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "example": 8.25,
+            "minimum": 0,
+            "maximum": 10,
+            "description": "10-point scale, at most two decimals; null when there is no score yet."
+          }
+        },
+        "required": [
+          "name",
+          "weight",
+          "score"
         ]
       },
       "CourseCoverageDto": {
@@ -11703,6 +11874,22 @@
           "courses"
         ]
       },
+      "SaveComponentScoresDto": {
+        "type": "object",
+        "properties": {
+          "components": {
+            "maxItems": 8,
+            "description": "Every component of the course attempt, in order; the weights add up to 100. An empty list removes them.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ComponentScoreDto"
+            }
+          }
+        },
+        "required": [
+          "components"
+        ]
+      },
       "SavePlanBoardDto": {
         "type": "object",
         "properties": {
@@ -11746,6 +11933,79 @@
         },
         "required": [
           "rows"
+        ]
+      },
+      "SavedComponentScoreDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 40,
+            "example": "Midterm",
+            "description": "Unique within the course attempt, ignoring case."
+          },
+          "weight": {
+            "type": "integer",
+            "example": 30,
+            "minimum": 1,
+            "maximum": 100,
+            "description": "Percent of the course."
+          },
+          "score": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "example": 8.25,
+            "minimum": 0,
+            "maximum": 10,
+            "description": "10-point scale, at most two decimals; null when there is no score yet."
+          },
+          "courseCode": {
+            "type": "string",
+            "example": "CSC10001"
+          },
+          "termYear": {
+            "type": "integer",
+            "example": 2026
+          },
+          "termNumber": {
+            "type": "number",
+            "enum": [
+              1,
+              2,
+              3
+            ]
+          },
+          "position": {
+            "type": "integer",
+            "example": 0,
+            "minimum": 0,
+            "description": "Place in the list of the course attempt, from 0."
+          }
+        },
+        "required": [
+          "name",
+          "weight",
+          "score",
+          "courseCode",
+          "termYear",
+          "termNumber",
+          "position"
+        ]
+      },
+      "SavedComponentScoresDto": {
+        "type": "object",
+        "properties": {
+          "components": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SavedComponentScoreDto"
+            }
+          }
+        },
+        "required": [
+          "components"
         ]
       },
       "SavedPlanDto": {

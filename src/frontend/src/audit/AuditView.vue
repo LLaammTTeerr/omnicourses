@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, shallowRef, watch } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
+import CountUp from '../components/CountUp.vue';
 import PrintButton from '../components/PrintButton.vue';
 import ProgressBar, { type BarSegment } from '../components/ProgressBar.vue';
 import Skeleton from '../components/Skeleton.vue';
@@ -9,16 +10,16 @@ import type { GroupId } from '../groups.js';
 import { useLocale, useMessages } from '../locale.js';
 import { usePageTitle } from '../page-title.js';
 import Icon from '../shell/Icon.vue';
-import { termKey, termName } from '../terms.js';
-import type { CapRule, CombinedMinimumCoverage, CourseCoverage, GroupCoverage } from './api.js';
+import type { CombinedMinimumCoverage, CourseCoverage, DegreeAudit, GroupCoverage } from './api.js';
 import AuditBasis from './AuditBasis.vue';
 import AuditCourseDrawer from './AuditCourseDrawer.vue';
 import AuditCoverage from './AuditCoverage.vue';
 import AuditGate from './AuditGate.vue';
 import AuditGroup from './AuditGroup.vue';
+import AuditTerms from './AuditTerms.vue';
 import CourseOutcome from './CourseOutcome.vue';
 import { AUDIT_MESSAGES } from './messages.js';
-import { conditionLabel, coursesOf, formatAverage, groupBlocks, hasCreditsLeftOutOfLoad, hasPassedCreditsLeftOut, passedByGroup, pendingNote, unfinishedOptions, useAudit, withoutOwnRow } from './present.js';
+import { conditionLabel, coursesOf, formatAverage, groupBlocks, groupName, passedByGroup, pendingNote, unfinishedOptions, useAudit, withoutOwnRow } from './present.js';
 
 const locale = useLocale();
 const m = useMessages(AUDIT_MESSAGES);
@@ -55,12 +56,17 @@ const conditions = computed(() => {
   const { unmet, met } = a.graduation;
   return { unmet: withoutOwnRow(a, unmet), met: withoutOwnRow(a, met) };
 });
+const IN_PROGRESS_PART = 'in-progress';
+const hoveredPart = ref<string | null>(null);
+const litGroup = computed(() => (hoveredPart.value === IN_PROGRESS_PART ? null : hoveredPart.value));
+const creditParts = (audit: DegreeAudit): BarSegment[] => [
+  ...passedByGroup(audit).map((part) => ({ ...part, text: `${groupName(audit, part.key, locale.lang) ?? m.value.creditsTitle} · ${m.value.creditsShort(part.value)}` })),
+  { key: IN_PROGRESS_PART, value: audit.credits.inProgressTowardTotal, tone: 'planned', text: m.value.inProgress(audit.credits.inProgressTowardTotal) },
+];
 const togetherBar = (combined: CombinedMinimumCoverage): BarSegment[] => [
   { key: 'passed', value: combined.credits, tone: 'neutral' },
   { key: 'in-progress', value: combined.inProgressCredits, tone: 'planned' },
 ];
-const brokenRules = computed(() => [...new Set((audit.value?.terms ?? []).flatMap((term) => term.capViolations.map((violation) => violation.rule)))] as CapRule[]);
-const violations = computed(() => (audit.value?.terms ?? []).flatMap(({ term, capViolations }) => capViolations.map((violation) => ({ key: `${termKey(term)}-${violation.rule}`, term, violation }))));
 const warnings = computed(() => {
   const listed = new Set(audit.value?.unmatchedCourses.map((course) => course.code));
   return (audit.value?.warnings ?? []).filter((warning) => warning.code !== 'not_in_curriculum' || !listed.has(warning.courseCode));
@@ -98,8 +104,8 @@ const warnings = computed(() => {
           <div :class="['au-figures', { alone: a.gpa.accumulatedAverage === null }]">
             <div class="au-credits" data-test="credits">
               <div class="au-line">
-                <b class="hero" data-test="credits-toward-total">{{ m.creditsOf(a.credits.towardTotal, a.credits.totalRequired) }}</b>
-                <span v-if="a.credits.remaining !== null" class="t2" data-test="credits-remaining">{{ m.remaining(a.credits.remaining) }}</span>
+                <b class="hero" data-test="credits-toward-total"><CountUp :value="a.credits.towardTotal" :format="(value: number) => m.creditsOf(Math.round(value), a.credits.totalRequired)" /></b>
+                <span v-if="a.credits.remaining !== null" class="t2" data-test="credits-remaining"><CountUp :value="a.credits.remaining" :format="(value: number) => m.remaining(Math.round(value))" /></span>
               </div>
               <ProgressBar
                 v-if="a.credits.totalRequired !== null"
@@ -107,14 +113,15 @@ const warnings = computed(() => {
                 :label="m.creditsTitle"
                 :max="a.credits.totalRequired"
                 :value="a.credits.towardTotal"
-                :segments="[...passedByGroup(a), { key: 'in-progress', value: a.credits.inProgressTowardTotal, tone: 'planned' }]"
+                :segments="creditParts(a)"
                 amount="none"
+                @part="hoveredPart = $event"
               />
-              <span v-if="a.credits.inProgressTowardTotal" class="small t2" data-test="credits-in-progress">{{ m.inProgress(a.credits.inProgressTowardTotal) }}</span>
+              <span v-if="a.credits.inProgressTowardTotal" class="small t2" data-test="credits-in-progress"><CountUp :value="a.credits.inProgressTowardTotal" :format="(value: number) => m.inProgress(Math.round(value))" /></span>
             </div>
             <div v-if="a.gpa.accumulatedAverage !== null" class="au-gpa" data-test="gpa">
               <span class="small t2">{{ m.cumulativeGpa }}</span>
-              <span class="au-line"><b class="hero" data-test="gpa-accumulated-average">{{ average(a.gpa.accumulatedAverage) }}</b><span class="t3">{{ m.outOfTen }}</span></span>
+              <span class="au-line"><b class="hero" data-test="gpa-accumulated-average"><CountUp :value="a.gpa.accumulatedAverage" :format="average" /></b><span class="t3">{{ m.outOfTen }}</span></span>
               <span v-if="a.gpa.classification" class="small" data-test="gpa-classification">{{ m.classifications[a.gpa.classification] }}</span>
             </div>
           </div>
@@ -136,58 +143,20 @@ const warnings = computed(() => {
           <div class="card-head"><h2 id="au-groups-title">{{ m.groupsTitle }}</h2></div>
           <div class="card-rows au-groups">
             <div v-for="block in blocks" :key="block.key" :class="{ 'au-block': block.combined.length }">
-              <AuditGroup v-for="shown in block.groups" :key="shown.group.id" :audit="a" :shown="shown" :open="isOpen(shown.group)" @toggle="toggle(shown.group)" @course="drawer = { course: $event, colour: shown.colour }" />
+              <AuditGroup v-for="shown in block.groups" :key="shown.group.id" :audit="a" :shown="shown" :class="{ lit: litGroup === shown.group.id, dim: litGroup !== null && litGroup !== shown.group.id }" :open="isOpen(shown.group)" @toggle="toggle(shown.group)" @course="drawer = { course: $event, colour: shown.colour }" />
               <div v-for="combined in block.combined" :id="`combined-${combined.id}`" :key="combined.id" class="figure-row au-together" data-test="combined">
                 <span class="row-name">{{ m.together }}</span>
                 <div class="row-bar au-progress">
                   <ProgressBar :label="m.together" :max="combined.creditsMin" :value="combined.credits" :segments="togetherBar(combined)" amount="none" />
                   <span class="state"><template v-if="combined.met"><Icon name="check" size="sm" class="tick" />{{ m.met }}</template><template v-else>{{ pendingNote(combined, m) }}</template></span>
                 </div>
-                <span class="figure"><b>{{ combined.credits }}</b><span>/{{ combined.creditsMin }}</span></span>
+                <span class="figure"><b><CountUp :value="combined.credits" /></b><span>/{{ combined.creditsMin }}</span></span>
               </div>
             </div>
           </div>
         </section>
 
-        <section v-if="a.terms.length" class="card flush" aria-labelledby="au-terms-title">
-          <div class="card-head"><h2 id="au-terms-title">{{ m.termsTitle }}</h2></div>
-          <div class="table-wrap">
-            <table class="table au-terms" data-test="terms">
-              <thead>
-                <tr>
-                  <th scope="col">{{ m.term }}</th>
-                  <th scope="col" class="r">{{ m.load }}</th>
-                  <th scope="col" class="r" :title="m.passedHint" data-test="term-passed-header">{{ m.passed }}</th>
-                  <th scope="col" class="r">{{ m.termAverage }}</th>
-                  <th scope="col" class="r">{{ m.cumulative }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="t in a.terms" :key="termKey(t.term)" :data-test="`term-${termKey(t.term)}`">
-                  <td class="au-term-name">
-                    <b>{{ termName(t.term, locale.lang) }}</b>
-                    <span v-if="t.kind === 'summer'" class="small t2"> · {{ m.termKinds.summer }}</span>
-                  </td>
-                  <td class="r" :data-label="m.load">
-                    <span v-for="v in t.capViolations" :key="v.rule" class="mark warn" :title="m.capRules[v.rule](v.credits, v.limit)"><Icon name="alert" size="sm" /><span class="sr-only" data-test="cap-violation">{{ m.capRules[v.rule](v.credits, v.limit) }}</span></span>
-                    <span v-if="hasCreditsLeftOutOfLoad(t)" class="mark" :title="m.exemptNotCounted"><Icon name="info" size="sm" /><span class="sr-only" data-test="term-exempt-note">{{ m.exemptNotCounted }}</span></span>
-                    <span data-test="term-credits">{{ t.loadCredits }}</span>
-                  </td>
-                  <td class="r" :data-label="m.passed">
-                    <span v-if="hasPassedCreditsLeftOut(t)" class="mark" :title="m.passedHint"><Icon name="info" size="sm" /><span class="sr-only" data-test="term-passed-note">{{ m.passedHint }}</span></span>
-                    <span data-test="term-passed">{{ t.passedCredits }}</span>
-                  </td>
-                  <td class="r" :data-label="m.termAverage" data-test="term-average">{{ average(t.average) }}</td>
-                  <td class="r" :data-label="m.cumulative" data-test="term-cumulative">{{ average(t.cumulativeAccumulatedAverage) }}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <ul v-if="violations.length" class="au-violations" data-test="cap-violations">
-            <li v-for="{ key, term, violation } in violations" :key="key"><Icon name="alert" size="sm" /><span><b>{{ termName(term, locale.lang) }}</b> · {{ m.capRules[violation.rule](violation.credits, violation.limit) }}</span></li>
-          </ul>
-          <p v-for="rule in brokenRules" :key="rule" class="au-route small t2" data-test="cap-route">{{ m.capRoutes[rule] }}</p>
-        </section>
+        <AuditTerms v-if="a.terms.length" :terms="a.terms" />
 
         <section v-if="a.unmatchedCourses.length" class="card" aria-labelledby="au-unmatched-title" data-test="unmatched">
           <h2 id="au-unmatched-title">{{ m.unmatchedTitle }}</h2>
@@ -227,41 +196,25 @@ const warnings = computed(() => {
 .au-conditions li { display: flex; gap: 8px; align-items: baseline; overflow-wrap: anywhere; }
 .au-printed { display: grid; gap: 16px; padding-top: 10px; border-top: 1px solid var(--line); }
 .tick { color: var(--ok); flex: none; }
-.au-groups { gap: 4px; }
+.au-groups { gap: 4px; --row-lead: 14px; }
 .au-block { border-radius: var(--r-sm); box-shadow: inset 0 0 0 1px var(--line); }
 .au-together { scroll-margin-top: 16px; }
 .au-together .row-name { font-size: var(--fs-md); font-weight: 400; color: var(--ink-2); }
 .au-progress { display: grid; grid-template-columns: minmax(0, 1fr) 128px; align-items: center; gap: 12px; }
 .state { display: flex; align-items: center; gap: 8px; font-size: var(--fs-sm); line-height: 1.3; color: var(--ink-2); }
-.au-terms td { font-variant-numeric: tabular-nums; }
-.mark { display: inline-flex; margin-right: 8px; vertical-align: middle; color: var(--ink-3); }
-.mark.warn, .au-violations .icon { color: color-mix(in oklab, var(--warn) 72%, var(--ink)); }
-.au-violations { list-style: none; margin: 0; padding: 12px var(--inset) 0; display: grid; gap: 8px; font-size: var(--fs-md); }
-.au-violations li { display: grid; grid-template-columns: 18px minmax(0, 1fr); align-items: center; gap: 8px; }
-@media (min-width: 681px) {
-  .au-terms :is(th, td):first-child { padding-left: 22px; }
-  .au-terms :is(th, td):last-child { padding-right: 22px; }
-}
-.au-route { padding: 8px var(--inset) 0; }
-.au-route:last-child { padding-bottom: 16px; }
 .au-list { list-style: none; margin: 8px 0 0; padding: 0; font-size: var(--fs-md); }
 .au-list > li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; overflow-wrap: anywhere; }
 .outside > li { display: grid; grid-template-columns: minmax(0, 1fr) 92px 88px; }
 .au-list > li + li { border-top: 1px solid var(--line); }
 @media (max-width: 680px) {
   .au-figures { grid-template-columns: minmax(0, 1fr); }
-  .au-terms thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .au-terms, .au-terms tbody { display: block; }
-  .au-terms tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; padding: 12px 16px; border-top: 1px solid var(--line); }
-  .au-terms tbody tr:first-child { border-top: 0; }
-  .au-terms td { display: block; padding: 0; border: 0; text-align: left; min-width: 0; }
-  .au-terms td[data-label]::before { content: attr(data-label) ' '; color: var(--ink-2); font-size: var(--fs-sm); }
-  .au-terms td.au-term-name { grid-column: 1 / -1; }
 }
 .audit-page .page-head > div:first-child { flex: 1 1 360px; }
 @media print {
   .au-conditions { gap: 10px; padding-top: 10px; }
   .au-conditions ul { gap: 0; }
-  .au-term-name b { white-space: nowrap; }
 }
+.lit, .dim { transition: opacity var(--dur-small) var(--ease-out), box-shadow var(--dur-small) var(--ease-out); }
+.lit { box-shadow: 0 0 0 2px var(--info); }
+.dim { opacity: 0.45; }
 </style>

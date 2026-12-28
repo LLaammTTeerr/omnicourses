@@ -3,8 +3,9 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { askForReducedMotion } from '../testing/motion.js';
 import CountUp from './CountUp.vue';
 
-const LONG_ENOUGH_MS = 1000;
-const HALFWAY_MS = 100;
+const SETTLING_MS = 80;
+const LONG_ENOUGH_MS = 1300;
+const HALFWAY_MS = 300;
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance'] });
@@ -19,6 +20,8 @@ const shown = (w: ReturnType<typeof render>) => w.get('.counting').attributes('d
 it('counts from 0 to the value once, with the value there for a screen reader from the start', async () => {
   const w = render();
   expect([shown(w), w.get('.sr-only').text()]).toEqual(['0', '48']);
+  await vi.advanceTimersByTimeAsync(SETTLING_MS);
+  expect(shown(w)).toBe('0');
   await vi.advanceTimersByTimeAsync(HALFWAY_MS);
   expect(Number(shown(w))).toBeGreaterThan(0);
   expect(Number(shown(w))).toBeLessThan(48);

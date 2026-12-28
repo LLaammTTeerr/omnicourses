@@ -10,28 +10,31 @@ const state: RowState = {
   d: 4,
   c: 4,
   left: 12,
-  unplaced: 4,
   fail: [line('ZZ301')],
   cur: [line('ZZ302')],
-  todo: [{ term: { year: 2027, number: 1 }, credits: 4, lines: [line('ZZ303')] }],
-  missing: [line('ZZ304')],
   done: [line('ZZ305')],
-  options: null,
 };
 
-it('gives a course code and the head of its band one look for each state, in the colour of the group', async () => {
+const render = async (shown: RowState) => {
   const { pinia, router } = await setup('/dashboard');
-  const w = mount(GroupTable, { props: { state, kindOf: () => 'main', plannerTo: { name: 'plans' } }, global: { plugins: [pinia, router] } });
+  return mount(GroupTable, { props: { state: shown }, global: { plugins: [pinia, router] } });
+};
+
+it('lists only the failed, in-progress and passed courses, each marked by its state in the colour of the group', async () => {
+  const w = await render(state);
   const looks = w.findAll('[data-test="band"]').map((band) => [
-    band.get('.code').text(),
+    band.findAll('.code').map((code) => code.text()),
     band.get('.code').classes().filter((name) => name !== 'code' && name !== 'c'),
-    band.find('.band-mark').exists() ? band.get('.band-mark').classes().slice(1) : 'icon',
+    band.get('.band-mark').classes().slice(1),
   ]);
   expect(looks).toEqual([
-    ['ZZ301', ['g-core', 'hollow', 'failed'], 'icon'],
-    ['ZZ302', ['g-core', 'tinted'], ['tinted']],
-    ['ZZ303', ['g-core', 'hollow'], ['hollow']],
-    ['ZZ304', ['g-core', 'hollow'], ['hollow']],
-    ['ZZ305', ['g-core', 'solid'], ['solid']],
+    [['ZZ301'], ['g-core', 'hollow', 'failed'], ['hollow', 'failed']],
+    [['ZZ302'], ['g-core', 'tinted'], ['tinted']],
+    [['ZZ305'], ['g-core', 'solid'], ['solid']],
   ]);
+});
+
+it('shows only the way to the audit for a group with nothing studied', async () => {
+  const w = await render({ ...state, fail: [], cur: [], done: [] });
+  expect([w.find('table').exists(), w.get('.panel-foot a').attributes('href')]).toEqual([false, '/audit#group-zz']);
 });

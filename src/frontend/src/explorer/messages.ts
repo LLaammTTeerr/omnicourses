@@ -47,6 +47,7 @@ interface ExplorerMessages {
   unlocks: string;
   offeredIn: string;
   terms: (terms: number[]) => string;
+  termLabel: (term: number) => string;
   periods: string;
   periodKinds: { theory: string; lab: string; exercise: string; project: string };
   memberships: string;
@@ -58,6 +59,9 @@ interface ExplorerMessages {
   programsFailed: string;
   noCurriculum: string;
 }
+
+const viTerm = (term: number) => `Học kỳ ${term}`;
+const enTerm = (term: number) => `Term ${term}`;
 
 export const EXPLORER_MESSAGES: Record<Lang, ExplorerMessages> = {
   vi: {
@@ -107,7 +111,8 @@ export const EXPLORER_MESSAGES: Record<Lang, ExplorerMessages> = {
     directlyAfter: (code) => `Học ngay sau học kỳ học ${code}.`,
     unlocks: 'Học được sau đó',
     offeredIn: 'Mở vào',
-    terms: (terms) => terms.map((n) => `Học kỳ ${n}`).join(', '),
+    terms: (terms) => terms.map(viTerm).join(', '),
+    termLabel: viTerm,
     periods: 'Số tiết',
     periodKinds: { theory: 'Lý thuyết', lab: 'Thực hành', exercise: 'Bài tập', project: 'Đồ án' },
     memberships: 'Thuộc nhóm',
@@ -166,7 +171,8 @@ export const EXPLORER_MESSAGES: Record<Lang, ExplorerMessages> = {
     directlyAfter: (code) => `Take it in the term right after ${code}.`,
     unlocks: 'Opens up',
     offeredIn: 'Offered in',
-    terms: (terms) => terms.map((n) => `Term ${n}`).join(', '),
+    terms: (terms) => terms.map(enTerm).join(', '),
+    termLabel: enTerm,
     periods: 'Class hours',
     periodKinds: { theory: 'Lecture', lab: 'Lab', exercise: 'Exercise', project: 'Project' },
     memberships: 'Group',

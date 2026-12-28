@@ -133,15 +133,13 @@ describe('DashboardView in a real browser', () => {
     expect(await axeFindings(['label-content-name-mismatch', 'heading-order'])).toEqual([]);
   });
 
-  it.each([DESKTOP, 360])('puts every figure, slash and chevron of the groups on one column each, whatever the nesting (%i px)', async (width) => {
+  it.each([DESKTOP, 360])('ends every figure of the groups on one line and puts every chevron on one column, whatever the nesting (%i px)', async (width) => {
     await page.viewport(width, HEIGHT);
     const w = await render(CHANGES[0]!);
     const edges = (selector: string, side: 'left' | 'right') => [...new Set(w.findAll(selector).map((el) => Math.round(el.element.getBoundingClientRect()[side])))];
     expect(w.findAll('.db-groups .figure').length).toBeGreaterThan(w.findAll('.db-groups .row-chevron').length);
-    expect(edges('.db-groups .figure > b', 'right')).toHaveLength(1);
-    expect(edges('.db-groups .figure > span', 'left')).toHaveLength(1);
+    expect(edges('.db-groups .figure', 'right')).toHaveLength(1);
     expect(edges('.db-groups .row-chevron', 'left')).toHaveLength(1);
-    expect(edges('.db-groups .figure > b', 'right')).toEqual(edges('.db-groups .figure > span', 'left'));
   });
 
   it.each([DESKTOP, 360])('opens a group as a table whose columns stay on one line from the header down, starting where the card starts (%i px)', async (width) => {
@@ -165,7 +163,7 @@ describe('DashboardView in a real browser', () => {
   it.each([DESKTOP, 360])('moves nothing under the pointer (%i px)', async (width) => {
     await page.viewport(width, HEIGHT);
     const w = await render(CHANGES[0]!, termsOfUnequalLength());
-    const targets = ['.db-spark g', '.arc .hit', '.db-term', '.db-terms-key span', '.db-g > summary', '.db-cur .row', '.db-attn a', '.db-scrub > button'];
+    const targets = ['.db-spark g', '.arc .hit', '.db-term.sel', '.db-terms-key span', '.db-g > summary', '.db-cur .row', '.db-attn a', '.db-scrub > button'];
     await expectStillUnderThePointer(w.element, targets.flatMap((selector) => w.findAll(selector).slice(0, 2).map((found) => found.element)));
   });
 

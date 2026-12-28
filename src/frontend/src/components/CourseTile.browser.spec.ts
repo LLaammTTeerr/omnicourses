@@ -74,7 +74,9 @@ describe.each(WIDTHS)('a course tile at %i px', (width) => {
     for (const lang of LANGS) {
       useLocale().set(lang);
       for (const state of STATES) {
-        const word = show({ state }).querySelector<HTMLElement>('.course-word')!;
+        const tile = show({ state });
+        const gradeSaysIt = tile.matches('.is-done') ? tile.querySelector<HTMLElement>('.course-grade') : null;
+        const word = gradeSaysIt ?? tile.querySelector<HTMLElement>('.course-word')!;
         expect(word.scrollWidth, word.textContent!).toBeLessThanOrEqual(word.clientWidth);
       }
     }

@@ -25,7 +25,10 @@ function figuresOf(term: StripTerm): string {
   return [figures, ...term.cells.map((cell) => (cell.code ? m.value.cellTitle(cell.code, cell.name, cell.credits) : `${m.value.slot} · ${m.value.cr(cell.credits)}`))].join('\n');
 }
 
-const opensPlanner = ({ index, now }: StripTerm): boolean => index === null || now;
+const opensPlanner = ({ index }: StripTerm): boolean => index === null;
+const pickByMouse = (event: PointerEvent, term: StripTerm): void => {
+  if (event.pointerType === 'mouse' && term.index !== null && term.index !== props.selected) emit('pick', term.index);
+};
 
 const box = ref<HTMLElement | null>(null);
 watch([box, () => props.terms.length], async ([strip]) => {
@@ -48,6 +51,7 @@ watch([box, () => props.terms.length], async ([strip]) => {
           v-bind="opensPlanner(term) ? { to: plannerTo } : { type: 'button', 'aria-pressed': term.index === selected, 'data-term': term.index }"
           :title="figuresOf(term)"
           @click="!opensPlanner(term) && emit('pick', term.index!)"
+          @pointerenter="pickByMouse($event, term)"
         >
           <span class="cells">
             <template v-for="(cell, n) in term.cells" :key="n"><i v-for="unit in cell.credits" :key="unit" :class="[`g-${cell.colour}`, cell.state]" :data-code="cell.code || undefined"></i></template>
@@ -77,7 +81,7 @@ watch([box, () => props.terms.length], async ([strip]) => {
 .cells { display: grid; grid-template-columns: repeat(5, 11px); grid-auto-rows: 11px; gap: 4px; align-content: start; min-height: 72px; }
 .cells i { border-radius: 2px; background: var(--c); }
 .cells i.g-none { background: transparent; box-shadow: inset 0 0 0 1px var(--ink-3); }
-.cells i.cur { background: repeating-linear-gradient(135deg, var(--c) 0 2px, color-mix(in oklab, var(--c) 24%, var(--surface)) 2px 4.5px); }
+.cells i.cur { background: repeating-linear-gradient(135deg, var(--c) 0 2.2px, transparent 2.2px 4px); box-shadow: inset 0 0 0 1px var(--c); }
 .cells i.todo { background: color-mix(in oklab, var(--c) 24%, var(--surface)); }
 .cells i.fail { background: transparent; box-shadow: inset 0 0 0 2px var(--bad); }
 .lb { font-size: var(--fs-sm); font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -87,7 +91,7 @@ watch([box, () => props.terms.length], async ([strip]) => {
 .db-terms-key span { display: inline-flex; align-items: center; gap: 8px; line-height: var(--label-line); }
 .db-terms-key i { flex: none; width: 12px; height: 12px; border-radius: 2px; }
 .db-terms-key i.done { background: var(--ink-3); }
-.db-terms-key i.cur { background: repeating-linear-gradient(135deg, var(--ink-3) 0 2px, var(--surface-3) 2px 4.5px); }
+.db-terms-key i.cur { background: repeating-linear-gradient(135deg, var(--ink-3) 0 2.2px, transparent 2.2px 4px); box-shadow: inset 0 0 0 1px var(--ink-3); }
 .db-terms-key i.todo { background: color-mix(in oklab, var(--ink-3) 24%, var(--surface)); }
 .db-terms-key i.fail { box-shadow: inset 0 0 0 2px var(--bad); }
 .db-terms-key i.outside { box-shadow: inset 0 0 0 1px var(--ink-3); }

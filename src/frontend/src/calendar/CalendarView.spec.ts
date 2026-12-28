@@ -497,13 +497,23 @@ describe('CalendarView (F10 school dates)', () => {
     expect(actions.find('[data-test="save-calendar"]').exists()).toBe(true);
   });
 
-  it('says there are no school dates yet, with no made-up ones', async () => {
+  it('keeps the calendar and says in one line that there are no school dates yet, with no made-up ones', async () => {
     const { w } = await render(calendar([]));
     expect(text(w, 'no-dates')).toContain('Chưa có lịch của trường');
     expect(w.findAll('[data-test="event"]')).toHaveLength(0);
-    for (const part of ['week', 'tab-week', 'range']) expect(w.find(`[data-test="${part}"]`).exists()).toBe(false);
+    for (const part of ['tab-week', 'tab-month', 'range', 'today', 'prev', 'next']) expect(w.find(`[data-test="${part}"]`).exists()).toBe(true);
     expect(w.get('[data-test="no-dates"] a').attributes('href')).toBe('/guides');
     expect(w.find('[data-test="save-calendar"]').exists()).toBe(false);
+    expect(w.find('[data-test="upcoming"]').exists()).toBe(false);
+  });
+
+  it('draws the grid of the current month when there are no school dates', async () => {
+    const { w } = await render(calendar([]));
+    expect(w.get('[data-test="tab-month"]').attributes('aria-pressed')).toBe('true');
+    expect(w.find('[data-test="month"]').exists()).toBe(true);
+    expect(cell(w, '2026-11-12').classes()).toContain('today');
+    await w.get('[data-test="tab-week"]').trigger('click');
+    expect(w.find('[data-test="week"]').exists()).toBe(true);
   });
 
   it('says loading failed on a 404, not that there are no school dates (the route exists since #108)', async () => {

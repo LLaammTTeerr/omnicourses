@@ -107,7 +107,7 @@ describe('the new screens at a phone width and on a desktop', () => {
     ['/', false, 'Biết chính xác còn thiếu gì để tốt nghiệp.'],
     ['/sign-in', false, 'Đăng nhập'],
     ['/sign-up', false, 'Tạo tài khoản'],
-    ['/guides', true, 'Hướng dẫn thủ tục'],
+    ['/guides', true, 'Hướng dẫn'],
     ['/settings', true, 'Cài đặt'],
     ['/transcript', true, 'Bảng điểm'],
     ['/explorer', true, 'Chương trình đào tạo'],
@@ -130,6 +130,7 @@ describe('the new screens at a phone width and on a desktop', () => {
         }
         if (path === '/calendar') await expect.poll(() => document.querySelector('[data-test="week"]')).toBeTruthy();
         if (path === '/transcript') {
+          await page.getByRole('button', { name: 'Cập nhật bảng điểm' }).click();
           await page.getByRole('button', { name: 'Thêm dòng' }).click();
           await expect.poll(() => document.querySelector('[data-test="rows"]')?.textContent).toContain('Cần sửa:');
           expect([...document.querySelectorAll('input')].some((input) => input.value === LONG)).toBe(true);
@@ -237,7 +238,7 @@ describe('the new screens at a phone width and on a desktop', () => {
 
     await button.click();
     await sheet.getByRole('link', { name: 'Hướng dẫn' }).click();
-    await expect.element(page.getByRole('heading', { level: 1, name: 'Hướng dẫn thủ tục' })).toBeVisible();
+    await expect.element(page.getByRole('heading', { level: 1, name: 'Hướng dẫn' })).toBeVisible();
     await expect.poll(() => dialog.open).toBe(false);
     await expect.element(button).toHaveAttribute('aria-current', 'page');
   });
@@ -245,6 +246,7 @@ describe('the new screens at a phone width and on a desktop', () => {
   it.each([360, 1280, 1440])('keeps the transcript counts clear of its actions at %i px', async (width) => {
     await page.viewport(width, 800);
     await open('/transcript');
+    await page.getByRole('button', { name: 'Cập nhật bảng điểm' }).click();
     await page.getByRole('button', { name: 'Thêm dòng' }).click();
     await expect.element(page.getByRole('button', { name: 'Hủy thay đổi' })).toBeVisible();
     const strip = document.querySelector('.status-strip')!.getBoundingClientRect();

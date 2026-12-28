@@ -6,7 +6,7 @@ import { createOmniCourseApp } from '../app.js';
 import { LANG_STORAGE_KEY } from '../locale.js';
 import { nameOf, onTopAtItsCentre, rendered, shiftTabBackThrough, TEXT_FIELD_CARET_INSET, topReserve, withMinimumFontSize } from '../testing/focus-in-view.js';
 import { createAppRouter } from '../router.js';
-import type { Guide, GuideListItem } from './api.js';
+import { GUIDE_GROUPS, type Guide, type GuideListItem } from './api.js';
 import { guideText, listText } from './testing/guide-fixtures.js';
 import { browserForcesColours, drawsRing, forceColours, outlineOf } from '../testing/forced-colours.js';
 
@@ -95,7 +95,7 @@ describe('guide pages in a real browser', () => {
     expect(outer.bottom - inner.bottom).toBeGreaterThanOrEqual(OPEN_PORTAL_MIN_INSET);
   });
 
-  it('keeps the search field at the same height when the portal directory loads', async () => {
+  it('keeps the search field at the same height when the guides load', async () => {
     await page.viewport(NARROWEST_SUPPORTED_WIDTH, VIEWPORT_HEIGHT);
     let answer: (response: Response) => void = () => {};
     const pending = new Promise<Response>((resolve) => { answer = resolve; });
@@ -108,8 +108,7 @@ describe('guide pages in a real browser', () => {
     const top = search.element().getBoundingClientRect().top;
     answer(Response.json({ guides: LIST }));
 
-    const directory = page.getByRole('region', { name: /School portals|cổng của trường/iu });
-    await expect.element(directory).toBeVisible();
+    await expect.poll(() => document.querySelector('[data-test="title"]')).not.toBeNull();
     expect(search.element().getBoundingClientRect().top).toBe(top);
   });
 
@@ -134,7 +133,6 @@ describe('guide pages in a real browser', () => {
     await expect.element(match).toBeVisible();
     const gap = match.element().getBoundingClientRect().top - search.element().getBoundingClientRect().bottom;
     expect(gap).toBeLessThanOrEqual(MAX_SEARCH_TO_MATCH_GAP);
-    await expect.element(page.getByRole('region', { name: /School portals|cổng của trường/iu })).toBeVisible();
   });
 
   it('lets guests find and focus a portal directly from the Guides list', async () => {
@@ -143,14 +141,11 @@ describe('guide pages in a real browser', () => {
     await mountAt('/guides');
 
     await expect.poll(() => document.querySelector('.pub-head')).not.toBeNull();
-    const directory = page.getByRole('region', { name: /School portals|cổng của trường/iu });
-    const links = directory.getByRole('link');
-    await expect.element(links.first()).toBeVisible();
-    expect(links.elements()).toHaveLength(2);
-    const portal = directory.getByRole('link', { name: new RegExp(LONG) });
-    await expect.element(portal).toHaveAttribute('href', URL_LONG);
-    (portal.element() as HTMLElement).focus();
-    await expect.element(portal).toHaveFocus();
+    await expect.poll(() => document.querySelector('.featured')).not.toBeNull();
+    const portal = document.querySelector<HTMLElement>(`.featured a[href="${URL_LONG}"]`)!;
+    portal.focus();
+    expect(document.activeElement).toBe(portal);
+    expect(onTopAtItsCentre(portal)).toBe(true);
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
   });
 
@@ -178,6 +173,29 @@ describe('guide pages in a real browser', () => {
     if (width === DESKTOP_WIDTH) expect(onTopAtItsCentre(portal as HTMLElement)).toBe(true);
   });
 
+  it('fades the task row only on a side that has more to scroll', async () => {
+    await page.viewport(NARROWEST_SUPPORTED_WIDTH, VIEWPORT_HEIGHT);
+    const guides = GUIDE_GROUPS.map((group) => ({ ...SHELF[0]!, id: `zz-${group}`, group }));
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json({ guides }));
+    await mountAt('/guides');
+    await expect.poll(() => document.querySelector('[data-test="tasks"]')).not.toBeNull();
+    const row = document.querySelector('[data-test="tasks"]')!;
+    const faded = () => ['more-left', 'more-right'].filter((side) => row.classList.contains(side));
+    await expect.poll(faded).toEqual(['more-right']);
+    row.scrollLeft = 100;
+    await expect.poll(faded).toEqual(['more-left', 'more-right']);
+    row.scrollLeft = row.scrollWidth;
+    await expect.poll(faded).toEqual(['more-left']);
+    unmountApp();
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json({ guides: SHELF }));
+    await page.viewport(DESKTOP_WIDTH, VIEWPORT_HEIGHT);
+    await mountAt('/guides');
+    await expect.poll(() => document.querySelector('[data-test="tasks"]')).not.toBeNull();
+    await rendered();
+    expect(getComputedStyle(document.querySelector('[data-test="tasks"]')!).maskImage).toBe('none');
+  });
+
   it('moves nothing when a guide or a portal is hovered', async () => {
     await page.viewport(DESKTOP_WIDTH, VIEWPORT_HEIGHT);
     vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json({ guides: SHELF.slice(0, 3) }));
@@ -187,7 +205,7 @@ describe('guide pages in a real browser', () => {
     const boxes = () => [...document.querySelectorAll('.guides *')].map((element) => JSON.stringify(element.getBoundingClientRect()));
     await expect.poll(() => document.querySelector('.swap-enter-active, .swap-leave-active')).toBeNull();
     const before = boxes();
-    for (const target of document.querySelectorAll('.entry, .directory a')) {
+    for (const target of document.querySelectorAll('.featured, .tile, .open')) {
       await userEvent.hover(target);
       expect(boxes()).toEqual(before);
     }
@@ -267,14 +285,13 @@ describe('keyboard focus below the visitor header', () => {
     expect(search.getBoundingClientRect().top).toBeGreaterThanOrEqual(bar.getBoundingClientRect().bottom);
   });
 
-  it('keeps a directory portal link clear of the visitor header when moving focus back from the footer at 360 px in en', async () => {
+  it('keeps the last portal link clear of the visitor header when moving focus back from the footer at 360 px in en', async () => {
     await page.viewport(NARROWEST_SUPPORTED_WIDTH, VIEWPORT_HEIGHT);
     localStorage.setItem(LANG_STORAGE_KEY, 'en');
     vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json({ guides: SHELF }));
     await openShelf();
     const bar = document.querySelector('.pub-head')!;
-    const directory = document.querySelector('#school-portal-directory')!;
-    const link = directory.querySelector<HTMLElement>('a')!;
+    const link = [...document.querySelectorAll<HTMLElement>('.open')].at(-1)!;
     const footerLink = document.querySelector<HTMLElement>('.pub-foot a')!;
     host!.style.paddingBottom = `${VIEWPORT_HEIGHT}px`;
     const search = document.getElementById('guide-search');

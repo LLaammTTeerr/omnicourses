@@ -290,6 +290,34 @@ describe('AuditView (F3, ADR 0013)', () => {
     expect(w.get('[data-test="cap-route"]').text()).toBe(AUDIT_MESSAGES.en.capRoutes.below_minimum);
   });
 
+  it('draws each term as a credit bar and marks a term below the minimum, with the rule sentence on the mark', async () => {
+    const first = degreeAudit().terms[0]!;
+    const next = { ...first, term: { year: 2024, number: 2 as const }, loadCredits: 20, passedCredits: 15, average: 7.25, cumulativeAccumulatedAverageChange: -0.25, capViolations: [] };
+    const { w } = await render(degreeAudit({ terms: [first, next] }));
+    const [short, full] = [w.get('[data-test="term-2024-1"]'), w.get('[data-test="term-2024-2"]')];
+    expect(short.classes()).toContain('short');
+    expect(short.get('[data-test="minimum-tick"]').attributes('style')).toBe('left: 50%;');
+    expect(short.get('[data-test="cap-description"]').text()).toBe(AUDIT_MESSAGES.vi.capRoutes.below_minimum);
+    expect(full.classes()).not.toContain('short');
+    expect(full.find('[data-test="minimum-tick"]').exists()).toBe(false);
+    expect([full.get('.done').attributes('style'), full.get('.rest').attributes('style')]).toEqual(['width: 75%;', 'width: 25%;']);
+    expect(full.get('[data-test="term-average-change"]').text()).toBe('−0,50');
+    expect(full.get('[data-test="term-cumulative-change"]').text()).toBe('−0,25');
+    expect(short.find('[data-test="term-average-change"]').exists()).toBe(false);
+    await full.trigger('focus');
+    expect(words(document.querySelector('.au-tip')!.textContent!)).toBe('HK2 2024–2025TC đăng ký20TC đạt15ĐTB học kỳ7,25GPA tích lũy8,00');
+    await full.trigger('blur');
+    expect(document.querySelector('.au-tip')).toBeNull();
+  });
+
+  it('counts the headline figures up, with the final value there for a screen reader', async () => {
+    const { w } = await render();
+    const settled = (selector: string) => w.get(`${selector} .count-up .sr-only`).text();
+    expect(settled('[data-test="credits-toward-total"]')).toBe('8 / 20 TC');
+    expect(settled('[data-test="gpa-accumulated-average"]')).toBe('8,00');
+    expect(settled(`#group-${GROUP_A} [data-test="group-amount"]`)).toBe('4');
+  });
+
   it('shows the load without exempt courses, with a note only on a term that has some (Điều 7.1.b; decision R2)', async () => {
     const base = degreeAudit();
     const first = base.terms[0]!;
@@ -485,8 +513,7 @@ describe('AuditView (F3, ADR 0013)', () => {
     const { w } = await render();
     const termCells = w.get('[data-test="terms"] tbody tr').findAll('td[data-label]');
     expect(termCells.map((td) => td.attributes('data-label'))).toEqual([
-      AUDIT_MESSAGES.vi.load,
-      AUDIT_MESSAGES.vi.passed,
+      `${AUDIT_MESSAGES.vi.passed} / ${AUDIT_MESSAGES.vi.load}`,
       AUDIT_MESSAGES.vi.termAverage,
       AUDIT_MESSAGES.vi.cumulative,
     ]);

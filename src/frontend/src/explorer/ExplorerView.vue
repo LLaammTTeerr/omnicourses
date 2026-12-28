@@ -283,10 +283,10 @@ usePageTitle(() => m.value.title);
         <LoadFailed v-if="programs.status.value === 'failed' && status !== 'failed'" :text="m.programsFailed" @retry="retry" />
         <SelectMenu
           v-if="programs.status.value !== 'failed'"
-          class="pick-program"
+          class="wrap-value pick-program"
           :model-value="selection?.program"
           :aria-label="m.program"
-          :options="choices.map((choice) => ({ value: choice.code, label: programName(choice), short: choice.code }))"
+          :options="choices.map((choice) => ({ value: choice.code, label: programName(choice) }))"
           @update:model-value="pickProgram"
         />
         <SelectMenu
@@ -424,6 +424,7 @@ usePageTitle(() => m.value.title);
       :course="open?.course ?? null"
       :cohort-year="curriculum.data.value?.cohortYear ?? null"
       :group="open?.colour ?? null"
+      :group-of="(code: string) => placeOf(code)?.colour ?? null"
       :curriculum-code="curriculum.data.value?.code ?? null"
       :standing="open ? standingOf(open.course) : null"
       :unlocks="openUnlocks"

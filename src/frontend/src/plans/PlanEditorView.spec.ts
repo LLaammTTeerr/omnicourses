@@ -205,17 +205,22 @@ describe('PlanEditorView (F5, UC-05)', () => {
     expect(term.get('[data-test="row-issue-flag"]').text()).toContain('8 tín chỉ, dưới mức tối thiểu 10 tín chỉ. Đăng ký dưới mức tối thiểu cần có văn bản chấp thuận của trường. QĐ 1175/QĐ-KHTN Điều 7.2.a');
 
     const panel = w.get('[data-test="issues-panel"]');
-    expect(panel.get('[data-test="issue-counts"]').text()).toBe('1 cần sửa1 nên xem lại');
+    expect(panel.find('[data-test="issue-counts"]').exists()).toBe(false);
+    const [violations, flags] = panel.findAll('[data-test="issue-block"]');
+    expect(flags!.get('h3').text()).toBe('Nên xem lại: Dưới mức tín chỉ tối thiểu');
+    expect(flags!.get('[data-test="issue-fact"]').text()).toBe('8 / 10');
+    expect(flags!.get('.line').attributes('title')).toContain('cần có văn bản chấp thuận của trường');
     const card = panel.get('[data-test="issue-violation"]');
     expect(panel.findAll('[data-test="issue-violation"]')).toHaveLength(1);
-    expect(card.get('b').text()).toBe('Cần sửa: Thiếu môn tiên quyết');
+    expect(violations!.get('h3').text()).toBe('Cần sửa: Thiếu môn tiên quyết');
     expect(card.get('[data-test="issue-text"]').text()).toBe('ZZ102 cần học xong ZZ101 ở một học kỳ trước.');
-    expect(card.get('.vfoot span').text()).toBe('HK1 2026–2027');
-    const source = card.get('[data-test="citation"]');
+    expect(card.get('.where').text()).toBe('ZZ102HK1 2026–2027');
+    expect(card.get('[data-test="issue-fact"]').text()).toBe('ZZ101');
+    const source = violations!.get('[data-test="citation"]');
     expect(source.attributes('href')).toContain('Quy-che-dao-tao');
     expect(source.attributes('title')).toBe('Mở quy chế: QĐ 1175/QĐ-KHTN Điều 3.1.c');
-    expect(source.text()).toBe('Xem quy định: QĐ 1175/QĐ-KHTN Điều 3.1.c');
-    expect(card.get('[data-test="go-to"]').text()).toBe('Đến môn');
+    expect(source.attributes('aria-label')).toBe('Xem quy định: QĐ 1175/QĐ-KHTN Điều 3.1.c');
+    expect(card.get('[data-test="go-to"]').text()).toContain('Đến môn');
     expect(panel.get('[data-test="groups-short"]').text()).toBe('1 nhóm còn thiếu');
     const strip = w.get('[data-test="status-strip"]');
     expect(strip.get('[data-test="estimate"]').text()).toBe('Chưa đủ để tốt nghiệp');
@@ -223,7 +228,7 @@ describe('PlanEditorView (F5, UC-05)', () => {
     expect(w.get('[data-test="issues-mini-count"]').text()).toBe('1');
     expect(panel.get('[data-test="unknowns"] summary').text()).toBe('Chưa có dữ liệu (1)');
     expect(panel.get('[data-test="unknowns"]').text()).toContain('Bạn hỏi lại trường trước khi đăng ký');
-    expect(panel.get('[data-test="coverage"] h3').text()).toBe('Tiến độ theo nhóm1 nhóm còn thiếu');
+    expect(panel.get('[data-test="coverage"] h3').text()).toBe('Tiến độ theo nhóm1 nhóm còn thiếutín chỉ');
     expect(panel.get('[data-test="coverage-group"]').text()).toContain('0/4 tín chỉ');
   });
 
@@ -306,16 +311,19 @@ describe('PlanEditorView (F5, UC-05)', () => {
       expect(w.get('[data-test="strip-credits"] ul').text()).toBe(legend);
       const [row, free] = w.findAll('[data-test="coverage-group"]');
       expect(row!.text()).toContain('14/16');
-      expect(row!.get('.note').text()).toBe(planned);
+      expect(row!.find('.note').exists()).toBe(false);
+      expect(row!.get('.v').attributes('title')).toContain(planned);
+      expect(row!.get('[role="progressbar"]').attributes('aria-valuetext')).toContain(planned);
       expect(row!.findAll('.progress-part').map((part) => part.attributes('style'))).toEqual(['width: 62.5%;', 'width: 25%;']);
-      expect(free!.get('.note').text()).toBe(noMinimum);
+      expect(free!.get('.v').attributes('title')).toContain(noMinimum);
+      expect(free!.find('[role="progressbar"]').exists()).toBe(false);
       expect(free!.find('.icon.sm').exists()).toBe(false);
     });
 
     it('does not call credits earned when the audit is of another curriculum', async () => {
       const { w } = await render({ reports: [checked], routes: { 'GET /users/me/audit': audit('ZZ-OTHER') } });
       expect(w.get('[data-test="strip-credits"] ul').text()).toBe('26 đã đạt hoặc đã xếp14 còn thiếu');
-      expect(w.get('[data-test="coverage-group"]').find('.note').exists()).toBe(false);
+      expect(w.get('[data-test="coverage-group"] .v').attributes('title')).toBe('14/16 tín chỉ');
     });
   });
 

@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures.ts';
-import { importTranscript, saveTranscript, signUpAndOnboard } from './journeys.ts';
+import { editSavedTranscript, importTranscript, saveTranscript, signUpAndOnboard } from './journeys.ts';
 
 test.beforeEach(async ({ page }) => {
   await signUpAndOnboard(page);
@@ -47,8 +47,7 @@ test('a student follows a transcript notification to the degree audit', async ({
 
 async function triggerNotification(page: Page): Promise<void> {
   await importTranscript(page);
-  const openRow = page.getByTestId('edit-0');
-  if (await openRow.isVisible()) await openRow.click();
+  await editSavedTranscript(page);
   await page.getByLabel(/^Grade \(out of 10\), row 1/).fill('9.1');
   await saveTranscript(page);
 }

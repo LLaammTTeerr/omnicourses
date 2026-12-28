@@ -14,16 +14,12 @@ const state = (key: string, required: number, d: number, c: number, left: number
   left,
   cur: [],
   fail: [],
-  todo: [],
-  unplaced: null,
-  options: null,
-  missing: [],
   done: [],
 });
 
 describe('the donut', () => {
   it('draws a sector clockwise from the top, between the outer and inner rings', () => {
-    expect(sector(0, QUARTER)).toBe('M100 -4A104 104 0 0 1 204 100L174 100A74 74 0 0 0 100 26Z');
+    expect(sector(0, QUARTER)).toBe('M100 -4A104 104 0 0 1 204 100L184 100A84 84 0 0 0 100 16Z');
   });
 
   it('takes the long way round only for a sector of more than half a turn, wherever it starts', () => {

@@ -224,7 +224,7 @@ usePageTitle(() => m.value.title);
 .plan-card { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 16px; cursor: pointer; transition: border-color var(--dur-small) var(--ease-out), box-shadow var(--dur-small) var(--ease-out); }
 .plan-card:has(.plan-name:focus-visible) { outline: 2px solid var(--info); outline-offset: 2px; }
 .plan-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-.plan-card-head .icon { flex: none; margin-top: 4px; color: var(--ink-3); transition: transform var(--dur-small) var(--ease-out); }
+.plan-card-head .icon { flex: none; margin-top: 4px; color: var(--ink-3); transition: transform var(--dur-small) var(--ease-spring); }
 .plan-name { min-width: 0; font-size: var(--fs-lg); font-weight: 600; line-height: 1.4; color: var(--ink); text-decoration: none; overflow-wrap: anywhere; outline: none; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 .plan-card > .chip { align-self: flex-start; }
 .plan-span { margin: 0; font-size: var(--fs-md); font-weight: 500; }

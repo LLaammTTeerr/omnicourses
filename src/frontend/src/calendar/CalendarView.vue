@@ -58,7 +58,8 @@ const homeMonth = computed(() => monthStart(today.value));
 function readToday(): void {
   today.value = vietnamDate(new Date());
 }
-const mode = ref<'week' | 'month'>('week');
+const chosenMode = ref<'week' | 'month' | null>(null);
+const mode = computed(() => chosenMode.value ?? (data.value && events.value.length === 0 ? 'month' : 'week'));
 const week = ref(homeWeek.value);
 const month = ref(homeMonth.value);
 let weekOpenedFromMonth: string | null = null;
@@ -116,7 +117,7 @@ function showWeekOfMonth(monday: string): void {
 function setMode(next: 'week' | 'month'): void {
   if (next === 'month' && mode.value === 'week' && week.value !== weekOpenedFromMonth) month.value = monthStart(thursdayOf(week.value));
   if (next === 'week' && mode.value === 'month') showWeekOfMonth(weekTouches(homeWeek.value, month.value) ? homeWeek.value : monthWeeks(month.value)[0]!);
-  mode.value = next;
+  chosenMode.value = next;
   void nextTick(showToday);
 }
 
@@ -138,7 +139,7 @@ watch(scroller, showToday, { flush: 'post' });
 
 function openWeek(day: string): void {
   showWeekOfMonth(mondayOf(day));
-  mode.value = 'week';
+  chosenMode.value = 'week';
   void focusOnceRendered(pickTrigger);
 }
 
@@ -300,7 +301,7 @@ usePageTitle(() => m.value.title);
   <div class="page cal-page">
     <header class="page-head">
       <h1 ref="heading" tabindex="-1">{{ m.title }}</h1>
-      <div v-if="events.length > 0" class="head-actions">
+      <div v-if="program" class="head-actions">
         <div class="seg" role="group" :aria-label="m.view">
           <button type="button" :aria-pressed="mode === 'week'" data-test="tab-week" @click="setMode('week')">{{ m.week }}</button>
           <button type="button" :aria-pressed="mode === 'month'" data-test="tab-month" @click="setMode('month')">{{ m.month }}</button>
@@ -319,10 +320,7 @@ usePageTitle(() => m.value.title);
       <div v-if="!program" class="card" data-test="no-program">
         <EmptyState icon="cap" as="h2" :title="m.noProgram"><RouterLink class="btn primary" data-main-action :to="{ name: 'onboarding' }">{{ m.finishOnboarding }}</RouterLink></EmptyState>
       </div>
-      <div v-else-if="events.length === 0" class="card" data-test="no-dates">
-        <EmptyState icon="calendar" as="h2" :title="m.noDates"><RouterLink class="btn action" :to="{ name: 'guides' }">{{ m.openGuides }}</RouterLink></EmptyState>
-      </div>
-      <div v-else class="cal-wrap" :data-mode="mode">
+      <div v-else class="cal-wrap" :class="{ alone: events.length === 0 }" :data-mode="mode">
         <section class="card cal-main" :aria-label="m.title">
           <div class="cal-bar">
             <div ref="pickWrap" class="cal-pick-wrap" @focusout="onPickerFocusOut">
@@ -357,6 +355,7 @@ usePageTitle(() => m.value.title);
               </Transition>
             </div>
             <p class="cal-subt" data-test="subtitle">{{ subtitle }}</p>
+            <p v-if="events.length === 0" class="small t2" data-test="no-dates">{{ m.noDates }} · <RouterLink class="link" :to="{ name: 'guides' }">{{ m.openGuides }}</RouterLink></p>
             <div class="cal-nav">
               <button class="btn sm ghost" type="button" :disabled="atHome" data-test="today" @click="goHome">{{ m.today }}</button>
               <button class="btn sm ghost icon-only" type="button" :aria-label="m.previous" data-test="prev" @click="go(-1)"><Icon name="left" /></button>
@@ -427,7 +426,7 @@ usePageTitle(() => m.value.title);
           </ul>
         </section>
 
-        <section class="card cal-up" aria-labelledby="cal-upcoming">
+        <section v-if="events.length > 0" class="card cal-up" aria-labelledby="cal-upcoming">
           <h2 id="cal-upcoming">{{ m.upcoming }}</h2>
           <p v-if="upcoming.length === 0" class="small t2">{{ m.noUpcoming }}</p>
           <ul v-else class="cal-up-list" data-test="upcoming">
@@ -470,6 +469,7 @@ usePageTitle(() => m.value.title);
 
 <style scoped>
 .cal-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; align-items: start; }
+.cal-wrap.alone { grid-template-columns: minmax(0, 1fr); }
 @media print { .cal-wrap { grid-template-columns: minmax(0, 1fr); } }
 .cal-main { min-width: 0; display: grid; gap: 14px; }
 .cal-bar { display: flex; align-items: center; gap: 4px 12px; flex-wrap: wrap; }
@@ -526,14 +526,17 @@ usePageTitle(() => m.value.title);
   .cal-dh { flex-direction: column; gap: 2px; padding-inline: 0; }
   .cal-dh b { margin-left: 0; }
   .cal-cell:not(.today) { background: none; }
-  .cal-ev, .cal-ev:is(.cont, .runs-on) { grid-column: 1 / -1; grid-row: calc(var(--order) + 2); margin: 0; padding: 8px 0; border-color: transparent; background: none; color: var(--ink); }
-  .cal-ev .icon { color: var(--ink-2); }
-  .cal-ev { --day: calc((100% + var(--week-gap)) / 7); }
-  .cal-ev .copy { display: flex; margin-left: calc(var(--day) * (var(--column) - 1)); }
-  .cal-ev.late .copy { width: fit-content; margin: 0 calc(100% - var(--day) * (var(--column) + var(--span) - 1) + var(--week-gap)) 0 auto; }
-  .cal-ev .stretch {
-    display: block; height: 12px; margin: 6px 0 0 calc(var(--day) * (var(--column) - 1)); width: calc(var(--day) * var(--span) - var(--week-gap));
+  .cal-ev, .cal-ev:is(.cont, .runs-on) {
+    --day: calc((100cqi + var(--week-gap)) / 7); --days: calc(var(--day) * var(--span) - var(--week-gap));
+    grid-column: 1 / -1; grid-row: calc(var(--order) + 2); justify-self: start; width: fit-content; min-width: var(--days);
+    margin: 0 0 0 calc(var(--day) * (var(--column) - 1)); padding: 8px 0; border-color: transparent; border-inline-width: 0; background: none; color: var(--ink);
   }
+  .cal-ev.late, .cal-ev.late:is(.cont, .runs-on) { justify-self: end; margin: 0 calc(100cqi + var(--week-gap) - var(--day) * (var(--column) + var(--span) - 1)) 0 0; }
+  .cal-ev .icon { color: var(--ink-2); }
+  .cal-ev .copy { display: flex; }
+  .cal-ev.late .copy { width: fit-content; margin-left: auto; }
+  .cal-ev .stretch { display: block; width: var(--days); height: 12px; margin-top: 6px; }
+  .cal-ev.late .stretch { margin-left: auto; }
 }
 
 .cal-month { display: grid; gap: 6px; min-width: 480px; }

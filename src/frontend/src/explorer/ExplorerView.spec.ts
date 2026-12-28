@@ -362,7 +362,7 @@ describe('ExplorerView (F4)', () => {
     }
     const [core, math, elective] = w.findAll('[data-test="group"]');
     expect(core!.get('.glyph').classes()).toContain('g-core');
-    expect(core!.get('.glyph svg').element.innerHTML).toContain(' d=');
+    expect(core!.find('.glyph svg').exists()).toBe(false);
     expect(math!.text()).toContain('Bắt buộc · 8 tín chỉ');
     expect(math!.get('[data-test="group-figure"]').text()).toBe('0/2 đã đạt');
     expect(core!.get('.credit-rule').text()).toBe('8 tín chỉ');
@@ -709,6 +709,7 @@ describe('ExplorerView (F4)', () => {
     useLocale().set('en');
     await flushPromises();
     expect([drawerNote(w), drawerTerms(w)]).toEqual([en, 'Term 1, Term 3']);
+    expect(w.findAll('dialog[open] [data-offered]').map((chip) => [chip.text(), chip.attributes('data-offered')])).toEqual([['Term 1', 'true'], ['Term 2', 'false'], ['Term 3', 'true']]);
   });
 
   it('lists the recorded prerequisites of a course, as the seed records CS469 for CS470, in both languages', async () => {
@@ -835,6 +836,9 @@ describe('ExplorerView (F4)', () => {
     await w.get('[data-test="course-ZZ102"]').trigger('click');
     await flushPromises();
     expect(rules()).toEqual(['Ghi chú thử của nhóm.']);
+    const disclosure = w.get('dialog[open] [data-test="memberships"] details');
+    expect(disclosure.attributes('open')).toBeUndefined();
+    expect(disclosure.get('summary').text()).toBe('Tự chọn Computer Science (C)');
     await w.get('dialog[open] button[aria-label="Đóng"]').trigger('click');
     await flushPromises();
     await w.get('[data-test="course-ZZ414"]').trigger('click');

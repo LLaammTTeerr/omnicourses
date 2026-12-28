@@ -101,7 +101,8 @@ describe('a part of an admin screen has one size in all its states', () => {
     await open('/admin/calendar', at('event-row'));
     await userEvent.click(document.querySelector(at('add-event'))!);
     await shown(`dialog[open] ${at('dialog-save')}`);
-    await expect.poll(() => document.querySelector('dialog[open]')!.getBoundingClientRect().right).toBeLessThanOrEqual(window.innerWidth);
+    await expect.poll(() => document.querySelector('dialog[open]')!.getAnimations().length).toBe(0);
+    expect(document.querySelector('dialog[open]')!.getBoundingClientRect().right).toBeLessThanOrEqual(window.innerWidth);
     const before = boxes(at('dialog-save'));
     const fields = boxes('dialog[open] .input');
     await userEvent.click(document.querySelector(at('dialog-save'))!);

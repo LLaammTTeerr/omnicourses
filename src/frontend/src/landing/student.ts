@@ -1,4 +1,4 @@
-import type { Colour, CourseLine, GroupRow, RowState, StripTerm, TodoTerm } from '../dashboard/dashboard.js';
+import type { Colour, CourseLine, GroupRow, RowState, StripTerm } from '../dashboard/dashboard.js';
 import type { GroupId } from '../groups.js';
 import type { Lang } from '../locale.js';
 import type { PlanIssue } from '../plans/api.js';
@@ -143,13 +143,6 @@ const creditsOf = (courses: readonly { credits: number }[]): number => courses.r
 
 const lineOf = ({ code, credits, name }: LandingCourse, lang: Lang): CourseLine => ({ code, credits, name: name[lang], grade: GRADES[code] ?? null, retaken: false });
 
-function plannedTerms(courses: readonly LandingCourse[], lang: Lang): TodoTerm[] {
-  return TERMS.flatMap((term, index) => {
-    const placed = courses.filter((c) => c.term === index);
-    return index > NOW && placed.length ? [{ term, credits: creditsOf(placed), lines: placed.map((c) => lineOf(c, lang)) }] : [];
-  });
-}
-
 export function progressNow(lang: Lang): RowState[] {
   return LANDING_GROUPS.map((group) => {
     const courses = COURSES.filter((c) => c.group === group.id);
@@ -164,10 +157,6 @@ export function progressNow(lang: Lang): RowState[] {
       left: group.required - d - c,
       cur: cur.map((x) => lineOf(x, lang)),
       fail: [],
-      todo: plannedTerms(courses, lang),
-      unplaced: null,
-      options: null,
-      missing: [],
       done: done.map((x) => lineOf(x, lang)),
     };
   });

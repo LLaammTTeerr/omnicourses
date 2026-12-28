@@ -98,9 +98,7 @@ describe('colour contrast (WCAG 1.4.3, 1.4.11)', () => {
   it.each(THEMES)('keeps a course code at 4.5:1 in a table, in progress, not taken and failed, also under the pointer (%s)', (theme) => {
     for (const group of GROUP_IDS) {
       const vars = cascade(styles, [...THEME_RULES[theme], ...GROUP_RULES[theme](groupClass(group))]);
-      const tinted = cascade(styles, ['.code.c.tinted']);
-      expect(contrast(tinted.color!, tinted.background!, vars), `${group} in progress`).toBeGreaterThanOrEqual(TEXT_CONTRAST_MIN);
-      for (const look of ['.code.c.hollow', '.code.c.hollow.failed'])
+      for (const look of ['.code.c.tinted', '.code.c.hollow', '.code.c.hollow.failed'])
         for (const row of [TABLE_ROW, HOVERED_TABLE_ROW]) expect(contrast(cascade(styles, [look]).color!, row, vars), `${group} ${look} on ${row}`).toBeGreaterThanOrEqual(TEXT_CONTRAST_MIN);
     }
   });

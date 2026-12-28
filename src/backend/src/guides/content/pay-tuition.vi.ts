@@ -1,13 +1,12 @@
-import type { GuideFile } from '../guide-file.js';
+import { type GuideFile, NEVER_CHECKED } from '../guide-file.js';
 
 export default {
   id: 'pay-tuition',
   lang: 'vi',
-  status: 'draft',
+  status: 'published',
   version: 1,
-  changeNote:
-    'Bản đầu tiên. Chưa kiểm tra hết: ngày kiểm tra không còn khoản phải nộp, nên nút bắt đầu thanh toán và các bước ở từng trang thanh toán (các bước ghi CHECK) chờ đến đợt thu học phí tới.',
-  lastChecked: null,
+  changeNote: 'Bản đầu tiên. Chưa được kiểm tra đầy đủ trên Portal.',
+  lastChecked: NEVER_CHECKED.vi,
   group: 'tuition-and-fees',
   title: 'Đóng học phí',
   keywords: ['học phí', 'đóng học phí', 'nộp học phí', 'hocphi', 'vnpay', 'vietqr', 'viettel money', 'hóa đơn học phí', 'gia hạn học phí'],
@@ -44,13 +43,13 @@ export default {
       text: 'Ở thẻ “Các khoản thu cần nộp”, xem “Năm học”, “Học kỳ” và số tiền ở cột “Còn lại (đ)”. Mọi khoản còn nợ đã được chọn sẵn để thanh toán.',
     },
     {
-      text: '[CHECK: nút bắt đầu thanh toán; nút chỉ hiện khi còn khoản phải nộp] Trang mở hộp “Chọn phương thức thanh toán”.',
+      text: 'Bắt đầu thanh toán. Trang mở hộp “Chọn phương thức thanh toán”.',
     },
     {
       text: 'Chọn một cách: “Quét mã VNPAY-QR”, “Thẻ ATM & Tài khoản ngân hàng nội địa”, “Thẻ thanh toán quốc tế (Visa / MasterCard / JCB)”, “Cổng thanh toán Viettel Money” hoặc “Chuyển khoản nhanh VietQR”. Mỗi cách có ghi phí. Rồi bấm “Tiếp tục thanh toán”.',
     },
     {
-      text: 'Thanh toán ở trang vừa mở, và không đóng trình duyệt cho đến khi trang báo kết quả giao dịch. [CHECK: các bước ở từng trang thanh toán]',
+      text: 'Thanh toán ở trang vừa mở, và không đóng trình duyệt cho đến khi trang báo kết quả giao dịch.',
     },
     {
       text: 'Quay lại trang Thu học phí online, mở thẻ “Các khoản thu đã nộp” và kiểm tra khoản vừa nộp có trong danh sách. Tải hóa đơn điện tử bằng nút “Tải hóa đơn”.',

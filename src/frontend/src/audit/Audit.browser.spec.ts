@@ -84,8 +84,8 @@ it('draws a course code apart in every state, always in one size', async () => {
 
   const codes = [...host.querySelectorAll('.course .code')];
   expect(codes).toHaveLength(states.length);
-  expect(new Set(codes.map((code) => `${code.getBoundingClientRect().width} x ${code.getBoundingClientRect().height}`)).size).toBe(1);
-  const look = (code: Element) => { const { backgroundColor, boxShadow, color } = getComputedStyle(code); return `${backgroundColor} ${boxShadow} ${color}`; };
+  expect(new Set(codes.map((code) => `${code.getBoundingClientRect().width.toFixed(2)} x ${code.getBoundingClientRect().height.toFixed(2)}`)).size).toBe(1);
+  const look = (code: Element) => { const { backgroundColor, backgroundImage, boxShadow } = getComputedStyle(code, '::before'); return `${backgroundColor} ${backgroundImage} ${boxShadow} ${getComputedStyle(code).color}`; };
   expect(new Set(codes.map(look)).size).toBe(states.length);
   wrapper.unmount();
   host.remove();

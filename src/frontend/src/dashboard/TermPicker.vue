@@ -111,7 +111,7 @@ onBeforeUnmount(() => document.removeEventListener('click', onOutside));
 .past > .lb { color: var(--info); }
 .db-tpick {
   position: absolute; z-index: 40; top: calc(100% + 8px); right: 0; width: min(290px, calc(100vw - 32px)); max-height: 380px; overflow-y: auto; padding: 4px; display: none;
-  background: var(--surface); border: 1px solid var(--edge); border-radius: var(--r); box-shadow: var(--shadow-lg); transform-origin: top right; transition: opacity var(--dur-small) var(--ease-out), transform var(--dur-small) var(--ease-out);
+  background: var(--surface); border: 1px solid var(--edge); border-radius: var(--r); box-shadow: var(--shadow-lg); transform-origin: top right; transition: opacity var(--dur-small) var(--ease-out), transform var(--dur-small) var(--ease-spring);
 }
 .db-tpick.open { display: grid; gap: 4px; }
 @starting-style { .db-tpick.open { opacity: 0; transform: scale(0.96); } }

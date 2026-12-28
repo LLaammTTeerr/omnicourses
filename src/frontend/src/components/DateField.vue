@@ -215,7 +215,7 @@ function closeWhenFocusLeaves(event: FocusEvent): void {
 .date-field .input { padding-right: 48px; font-variant-numeric: tabular-nums; }
 .date-open {
   position: absolute; inset: 1px 1px 1px auto; width: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: var(--r-sm);
-  background: none; color: var(--ink-3); cursor: pointer; transition: color var(--dur-small) var(--ease-out), transform var(--dur-small) var(--ease-out);
+  background: none; color: var(--ink-3); cursor: pointer; transition: color var(--dur-small) var(--ease-out), transform var(--dur-small) var(--ease-spring);
 }
 .date-open:active:not(:disabled) { transform: scale(var(--press-scale)); transition-duration: var(--dur-press); }
 .date-open:disabled { cursor: not-allowed; opacity: 0.55; }
@@ -233,7 +233,7 @@ function closeWhenFocusLeaves(event: FocusEvent): void {
 .date-weekday { display: grid; place-items: center; height: 28px; font-size: var(--fs-xs); font-weight: 600; color: var(--ink-3); }
 .date-day {
   display: grid; place-items: center; width: 38px; height: 38px; margin: 1px 0; padding: 0; border: 0; border-radius: var(--r-sm); background: none; cursor: pointer;
-  font-size: var(--fs-md); font-variant-numeric: tabular-nums; transition: background-color var(--dur-small) var(--ease-out), transform var(--dur-small) var(--ease-out);
+  font-size: var(--fs-md); font-variant-numeric: tabular-nums; transition: background-color var(--dur-small) var(--ease-out), transform var(--dur-small) var(--ease-spring);
 }
 .date-day.today { font-weight: 700; box-shadow: inset 0 0 0 1px var(--edge-strong); }
 .date-day.chosen { background: var(--acc-bg); color: var(--acc-ink); font-weight: 600; box-shadow: none; }

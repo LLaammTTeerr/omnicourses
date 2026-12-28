@@ -62,10 +62,9 @@ describe('the example student on the landing page', () => {
   });
 
   it('fills each group from the courses the opened group lists', () => {
-    for (const { d, c, left, done, cur, todo, row } of progressNow('vi')) {
+    for (const { d, c, left, done, cur, row } of progressNow('vi')) {
       expect({ d, c }).toEqual({ d: creditsOf(done), c: creditsOf(cur) });
       expect(d + c + left!).toBe(row.required);
-      expect(creditsOf(todo)).toBeGreaterThanOrEqual(left!);
     }
   });
 

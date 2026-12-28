@@ -49,6 +49,12 @@ export interface GuideFile {
   portals?: GuideBoardPortalDto[];
 }
 
+export const NEVER_CHECKED_ON = '1970-01-01';
+export const NEVER_CHECKED: Readonly<Record<GuideLang, NonNullable<GuideFile['lastChecked']>>> = {
+  vi: { on: NEVER_CHECKED_ON, by: 'chưa có ai' },
+  en: { on: NEVER_CHECKED_ON, by: 'nobody yet' },
+};
+
 export const textKey = (text: { id: string; lang: string }): string => `${text.id}.${text.lang}`;
 
 const COLUMN_FIELDS = ['id', 'lang', 'status', 'version', 'changeNote', 'lastChecked', 'group', 'title', 'keywords'] as const;

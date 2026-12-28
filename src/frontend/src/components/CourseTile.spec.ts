@@ -77,4 +77,14 @@ describe('CourseTile', () => {
     expect(w.get('.sr-only').text()).toBe('Chưa đạt');
     expect(render({ density: 'mini', state: { kind: 'exempt' } }).find('.sr-only').exists()).toBe(false);
   });
+
+  it('draws each kind of state in its own look, with the group colour set for the stripes', () => {
+    const looks = { passed: 'is-done', inProgress: 'is-now', planned: 'is-quiet', locked: 'is-locked', needs: 'is-bad', failed: 'is-bad' };
+    for (const [kind, look] of Object.entries(looks)) {
+      const w = render({ state: { kind } });
+      expect(w.classes(), kind).toContain(look);
+      expect(w.attributes('style')).toContain('--c: var(--math)');
+    }
+    expect(render({ density: 'mini', state: { kind: 'passed' } }).classes()).toContain('is-done');
+  });
 });

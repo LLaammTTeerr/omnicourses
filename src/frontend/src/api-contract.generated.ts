@@ -210,6 +210,12 @@ export interface CombinedMinimumCoverageDto {
   met: boolean;
 }
 
+export interface ComponentScoreDto {
+  name: string;
+  weight: number;
+  score: number | null;
+}
+
 export interface CourseCoverageDto {
   code: string;
   nameVi: string;
@@ -1044,6 +1050,10 @@ export interface RequirementGroupDto {
   courses: CurriculumCourseDto[];
 }
 
+export interface SaveComponentScoresDto {
+  components: ComponentScoreDto[];
+}
+
 export interface SavePlanBoardDto {
   terms: PlanTermDto[];
   expectedUpdatedAt?: string;
@@ -1052,6 +1062,20 @@ export interface SavePlanBoardDto {
 export interface SaveTranscriptDto {
   rows: TranscriptRowDto[];
   expectedUpdatedAt?: string | null;
+}
+
+export interface SavedComponentScoreDto {
+  name: string;
+  weight: number;
+  score: number | null;
+  courseCode: string;
+  termYear: number;
+  termNumber: 1 | 2 | 3;
+  position: number;
+}
+
+export interface SavedComponentScoresDto {
+  components: SavedComponentScoreDto[];
 }
 
 export interface SavedPlanDto {

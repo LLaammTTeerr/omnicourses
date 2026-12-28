@@ -5,7 +5,7 @@ import { useMessages } from '../locale.js';
 import type { CapState, Meter } from './issue-view.js';
 import { PLANNER_MESSAGES } from './messages.js';
 
-const CAP_TONE: Record<CapState, BarTone> = { ok: 'neutral', under: 'warn', over: 'bad', '': 'neutral' };
+const CAP_TONE: Record<CapState, BarTone> = { ok: 'info', under: 'warn', over: 'bad', '': 'info' };
 
 const props = defineProps<{ meter: Meter; cap: CapState; label: string }>();
 const m = useMessages(PLANNER_MESSAGES);
@@ -27,3 +27,11 @@ const segments = computed<BarSegment[]>(() => [
     amount="none"
   />
 </template>
+
+<style scoped src="./progress-hues.css"></style>
+<style scoped>
+.under { --row-colour: var(--warn); }
+@media (forced-colors: none) {
+  .cap :deep(.progress-target) { background: var(--ink-3); }
+}
+</style>

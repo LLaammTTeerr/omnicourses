@@ -1,13 +1,12 @@
-import type { GuideFile } from '../guide-file.js';
+import { type GuideFile, NEVER_CHECKED } from '../guide-file.js';
 
 export default {
   id: 'register-courses',
   lang: 'en',
-  status: 'draft',
+  status: 'published',
   version: 1,
-  changeNote:
-    'First version. Not checked to the end: registration was closed on the day of the check, so finding a course, choosing a class, the clash warning, confirming, cancelling and how a retake shows (the steps marked CHECK) wait for the next registration period.',
-  lastChecked: null,
+  changeNote: 'First version. Not yet checked on the portal from start to end.',
+  lastChecked: NEVER_CHECKED.en,
   group: 'registration',
   title: 'Register for courses',
   keywords: ['register', 'course registration', 'register for courses', 'enrol', 'enroll', 'dkhp', 'retake'],
@@ -22,7 +21,7 @@ export default {
   },
   appliesTo: 'Students of the Advanced Program in Computer Science (APCS).',
   portal: {
-    name: 'Portal Chương trình đề án (special programs portal)',
+    name: 'Portal Chương trình đề án: Đăng Ký Học Phần (special programs portal: course registration)',
     url: 'https://portal.ctdb.hcmus.edu.vn/dang-ky-hoc-phan/sinh-vien-apcs',
     account: 'Your student ID and your special programs portal password',
   },
@@ -50,15 +49,14 @@ export default {
     {
       text: 'In the menu, choose “SINH VIÊN” (Student) → “Đăng Ký Học Phần” (Course registration) → “Sinh viên CTTT” (APCS students). Outside the registration period, the page says “Đã hết thời gian đăng ký học phần!” (The registration period is over).',
     },
-    { text: '[CHECK: how to find a course by its code, and the label of the search box]' },
+    { text: 'Find each course by its code.' },
     {
-      text: 'Choose the class of each course from the class list in the registration announcement, so that no two classes clash. [CHECK: label for choosing a class; what the clash warning looks like]',
+      text: 'Choose the class of each course from the class list in the registration announcement, so that no two classes clash.',
     },
-    { text: '[CHECK: the button that confirms the registration; how to cancel a course during the registration period]' },
+    { text: 'Confirm your registration.' },
     {
       text: 'Check the result: choose “SINH VIÊN” (Student) → “Đăng Ký Học Phần” (Course registration) → “Kết Quả ĐKHP” (Registration results), and pick the term in the list. Make sure every course is there (“Mã MH”, course code), in the right class (“Lớp HP”), and that no two classes clash (“Lịch LT” and “Lịch TH”, the lecture and lab times).',
     },
-    { text: '[CHECK: how a retake or grade-improvement course shows after you register it; the “Cập nhật tình trạng học lại/cải thiện” (Update retake/improvement status) button on “Kết Quả ĐKHP” is hidden outside the registration period]' },
     { text: 'After the registration period ends, open “Kết Quả ĐKHP” (Registration results) again to see the final result.' },
   ],
   notes: [
@@ -108,7 +106,7 @@ export default {
       },
     },
     {
-      text: 'If a class is full or does not open, wait for the term’s adjustment period, or ask the academic office at giaovu@apcs.fitus.edu.vn. [CHECK: what a full class looks like on the portal]',
+      text: 'If a class is full or does not open, wait for the term’s adjustment period, or ask the academic office at giaovu@apcs.fitus.edu.vn.',
       source: { kind: 'team' },
     },
   ],

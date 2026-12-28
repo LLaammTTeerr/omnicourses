@@ -21,7 +21,6 @@ interface DashboardMessages {
   code: string;
   creditsColumn: string;
   gradeColumn: string;
-  addToPlan: string;
   creditsLeft: (n: number) => string;
   problems: (n: number) => string;
   openInAudit: string;
@@ -53,7 +52,7 @@ interface DashboardMessages {
   barLabel: (d: number, c: number, left: number | null, required: number) => string;
   failed: string;
   termSection: (term: Term, kind: TermKind | null) => string;
-  notInPlan: string;
+  elective: string;
   retake: string;
   slot: string;
   attention: string;
@@ -83,7 +82,6 @@ export const DASHBOARD_MESSAGES: Record<Lang, DashboardMessages> = {
     code: 'Mã',
     creditsColumn: 'Tín chỉ',
     gradeColumn: 'Điểm',
-    addToPlan: 'Xếp vào lộ trình',
     creditsLeft: (n) => `còn ${n}`,
     problems: (n) => `${n} lỗi`,
     openInAudit: 'Mở trong Xét tốt nghiệp',
@@ -115,7 +113,7 @@ export const DASHBOARD_MESSAGES: Record<Lang, DashboardMessages> = {
     barLabel: (d, c, left, required) => `Đã đạt ${d}, đang học ${c}, còn lại ${left ?? '—'} trên ${required} tín chỉ`,
     failed: 'Chưa đạt',
     termSection: (term, kind) => (kind === 'summer' ? `Học kỳ hè, ${years(term)}` : `Học kỳ ${term.number}, ${years(term)}`),
-    notInPlan: 'Chưa có trong lộ trình',
+    elective: 'Tự chọn',
     retake: 'Học lại',
     slot: 'Môn tự chọn, chưa chọn',
     attention: 'Cần chú ý',
@@ -143,7 +141,6 @@ export const DASHBOARD_MESSAGES: Record<Lang, DashboardMessages> = {
     code: 'Code',
     creditsColumn: 'Credits',
     gradeColumn: 'Grade',
-    addToPlan: 'Add to plan',
     creditsLeft: (n) => `${n} left`,
     problems: (n) => plural(n, 'problem'),
     openInAudit: 'Open in degree audit',
@@ -175,7 +172,7 @@ export const DASHBOARD_MESSAGES: Record<Lang, DashboardMessages> = {
     barLabel: (d, c, left, required) => `Passed ${d}, in progress ${c}, remaining ${left ?? '—'} of ${required} credits`,
     failed: 'Failed',
     termSection: (term, kind) => (kind === 'summer' ? `Summer term, ${years(term)}` : `Term ${term.number}, ${years(term)}`),
-    notInPlan: 'Not in your plan',
+    elective: 'Elective',
     retake: 'Retake',
     slot: 'Elective, not chosen',
     attention: 'Needs attention',

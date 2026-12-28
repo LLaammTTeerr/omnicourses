@@ -50,8 +50,10 @@ export function useOptimistic<T>(serverValue: () => T): Optimistic<T> {
   return { value, pending, run };
 }
 
-const COUNT_UP_MS = 800;
-const easeOut = (progress: number): number => 1 - (1 - progress) ** 5;
+const COUNT_UP_MS = 1100;
+const COUNT_UP_DELAY_MS = 100;
+const EXPONENT = 10;
+const easeOut = (progress: number): number => 1 - 2 ** (-EXPONENT * progress);
 
 export interface CountUpOptions {
   duration?: number | undefined;
@@ -67,7 +69,7 @@ export function useCountUp(target: MaybeRefOrGetter<number | null>, { duration =
     started = true;
     const from = performance.now();
     const step = (now: number): void => {
-      const progress = Math.min(1, Math.max(0, now - from) / duration);
+      const progress = Math.min(1, Math.max(0, now - from - COUNT_UP_DELAY_MS) / duration);
       shown.value = progress === 1 ? to : to * easeOut(progress);
       if (progress < 1) frame = requestAnimationFrame(step);
     };

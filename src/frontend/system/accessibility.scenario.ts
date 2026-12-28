@@ -3,7 +3,7 @@ import type { Locator, Page, ViewportSize } from '@playwright/test';
 import { createAccessRecipient, makeAdmin, withFixtureDatabase } from './admin-journeys.ts';
 import { API_URL } from './environment.mjs';
 import { expect, test } from './fixtures.ts';
-import { addCourse, csvHeader, importTranscript, openPlan, saveTranscript, settle, sharePlan, signUp, signUpAndOnboard, syntheticAccount } from './journeys.ts';
+import { addCourse, csvHeader, editSavedTranscript, importTranscript, openPlan, saveTranscript, settle, sharePlan, signUp, signUpAndOnboard, syntheticAccount } from './journeys.ts';
 
 const WCAG_21_AA_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 const BEST_PRACTICE_RULES = [
@@ -358,7 +358,9 @@ test('student screens', async ({ page }) => {
     gradesWithOpenAttempts,
     { ...gradesWithOpenAttempts, name: 'grades with open retake attempts, Vietnamese', lang: 'vi' },
     { name: 'transcript', url: '/transcript', ready: byTestId('summary') },
+    { name: 'transcript editing table', url: '/transcript', ready: byTestId('summary'), open: async (p) => { await editSavedTranscript(p); await shows(p.getByTestId('rows')); } },
     { name: 'transcript paste dialog', url: '/transcript', ready: byTestId('summary'), open: async (p) => {
+      await editSavedTranscript(p);
       await p.getByRole('button', { name: 'Paste grades table' }).click();
       await p.getByLabel('Grades table text').fill('2024-1\tCS252\tSynthetic course\t4\t7.5');
     } },
@@ -391,8 +393,7 @@ test('student calendar, notifications and dashboard with data', async ({ page })
   await signUpAndOnboard(page);
   const userId = await userIdOf(page);
   await importTranscript(page);
-  const openRow = page.getByTestId('edit-0');
-  if (await openRow.isVisible()) await openRow.click();
+  await editSavedTranscript(page);
   await page.getByLabel(/^Grade \(out of 10\), row 1/).fill('9.1');
   await saveTranscript(page);
   await seedNotifications(userId);

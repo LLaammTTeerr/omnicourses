@@ -65,6 +65,8 @@ const REPORT: PlanIssues = report({
   },
 });
 
+const FOCUS_RING_PX = 3;
+
 describe('long plan names on a phone', () => {
   const HELD_LINES = 3;
   let wrapper: VueWrapper | undefined;
@@ -170,6 +172,24 @@ describe('PlanEditorView and StatusStrip in a real browser', () => {
       }
     } finally {
       answer(Response.json({ ...plan(SAVED), check: REPORT }));
+      delete document.documentElement.dataset.theme;
+    }
+  });
+
+  it.each(['light', 'dark'])('fills progress in the accent or the group hue, and stripes what is only planned (%s)', async (theme) => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      const w = await render(DESKTOP);
+      await openPanel(w, 'issues');
+      await expect.poll(() => w.find('[data-test="coverage-group"] .progress-part').exists()).toBe(true);
+      const hue = (selector: string) => getComputedStyle(w.get(selector).element).getPropertyValue('--c');
+      const token = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name);
+      expect(hue('.cap .progress-part')).toBe(token('--acc'));
+      expect(hue('[data-test="strip-credits"] .tone-planned')).toBe(token('--acc'));
+      expect(hue('[data-test="coverage-group"] .tone-planned')).toBe(token('--core'));
+      for (const part of w.findAll('.tone-planned')) expect(getComputedStyle(part.element).backgroundImage).toContain('repeating-linear-gradient');
+      expect(getComputedStyle(w.get('.legend .planned').element, '::before').backgroundImage).toContain('repeating-linear-gradient');
+    } finally {
       delete document.documentElement.dataset.theme;
     }
   });
@@ -299,9 +319,9 @@ describe('PlanEditorView and StatusStrip in a real browser', () => {
     await openPanel(w, 'issues');
     await vi.waitFor(() => expect(w.find('[data-test="citation"]').exists()).toBe(true));
     const source = w.get('[data-test="citation"]').element;
-    expect(source.textContent).toContain(LONG_CITATION);
+    expect(source.getAttribute('aria-label') ?? source.textContent).toContain(LONG_CITATION);
     expect(source.scrollWidth).toBeLessThanOrEqual(source.clientWidth);
-    expect(box(source).right).toBeLessThanOrEqual(box(source.closest('.vfoot')!).right + PIXEL_TOLERANCE);
+    expect(box(source).right).toBeLessThanOrEqual(box(source.closest('[data-test="issue-block"]')!).right + PIXEL_TOLERANCE);
   });
 
   it.each([PHONE, DESKTOP])('shows the whole problem of a course at %i px, clear of the move buttons a phone always shows', async (width) => {
@@ -397,6 +417,14 @@ describe('PlanEditorView and StatusStrip in a real browser', () => {
     const w = await render(DESKTOP);
     const levels = w.findAll('h1, h2, h3').map((heading) => Number(heading.element.tagName[1]));
     expect(levels.every((level, i) => i === 0 || level - levels[i - 1]! <= 1)).toBe(true);
+  });
+
+  it('leaves room above the course search for its focus ring, so the scrolling panel does not cut it', async () => {
+    const w = await render(DESKTOP);
+    if (!w.find('#course-search').exists()) await w.get('[data-test="courses-toggle"]').trigger('click');
+    const field = w.get('#course-search').element;
+    const room = field.getBoundingClientRect().top - field.closest('.side-scroll')!.getBoundingClientRect().top;
+    expect(room).toBeGreaterThanOrEqual(FOCUS_RING_PX);
   });
 
   it.each([PHONE, DESKTOP])('keeps the board where it is at %i px when the plan check arrives', async (width) => {

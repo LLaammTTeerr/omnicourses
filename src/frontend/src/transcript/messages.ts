@@ -7,21 +7,54 @@ import type { Problem } from './rows.js';
 interface TranscriptMessages {
   title: string;
   guides: string;
+  updateTranscript: string;
+  doneEditing: string;
+  gpa: string;
+  creditsPassed: string;
+  bestTerm: string;
+  gpaByTerm: string;
+  component: string;
+  componentNames: readonly string[];
+  componentsOf: (code: string) => string;
+  weight: string;
+  score: string;
+  scoreBar: string;
+  points: string;
+  finalGrade: string;
+  addComponentScores: string;
+  editComponentScores: string;
+  addComponent: string;
+  saveComponents: string;
+  componentsRefused: string;
+  componentsGone: string;
+  componentsFailed: string;
+  group: string;
+  creditsLeft: string;
+  openInCurriculum: string;
   replaceText: string;
-  edit: string;
   undo: string;
   leaveTitle: string;
   leaveStay: string;
   leaveDiscard: string;
   loadFailed: string;
-  rowsCount: (rows: number) => string;
-  credits: (credits: string) => string;
-  toFix: (rows: number) => string;
+  courses: (count: number) => string;
+  creditUnit: string;
+  order: string;
+  byTerm: string;
+  byGroup: string;
+  noGroup: string;
+  groupSum: (rows: number, credits: number) => string;
+  toFix: string;
   ready: string;
   unchanged: string;
-  diffSummary: (added: number, changed: number, removed: number) => string;
+  added: string;
+  changed: string;
+  removedCount: string;
+  addedRow: string;
+  changedRow: (before: string) => string;
   openPaste: string;
   cancelChanges: string;
+  cancel: string;
   addRow: string;
   save: string;
   saving: string;
@@ -30,7 +63,7 @@ interface TranscriptMessages {
   saveTooLarge: string;
   saveFailed: string;
   changedElsewhere: string;
-  review: string;
+  gradeHead: string;
   empty: string;
   full: string;
   columns: { term: string; courseCode: string; courseName: string; credits: string; result: string; grade: string; remove: string };
@@ -42,7 +75,6 @@ interface TranscriptMessages {
   removeRow: (row: string) => string;
   needsFix: string;
   notInCurriculum: string;
-  outside: string;
   otherAttempt: (term: string) => string;
   termAverage: string;
   problems: Record<Problem, string>;
@@ -52,7 +84,7 @@ interface TranscriptMessages {
   pasteLabel: string;
   pastePlaceholder: string;
   pasteHint: string;
-  pasteParsedCount: (rows: number) => string;
+  pasteFound: string;
   pasteErrorCount: (errors: number) => string;
   pasteFixFirst: string;
   pastePreviewLabel: string;
@@ -68,21 +100,54 @@ export const TRANSCRIPT_MESSAGES: Record<Lang, TranscriptMessages> = {
   vi: {
     title: 'Bảng điểm',
     guides: 'Hướng dẫn thủ tục',
+    updateTranscript: 'Cập nhật bảng điểm',
+    doneEditing: 'Xong',
+    gpa: 'GPA',
+    creditsPassed: 'Tín chỉ đã đạt',
+    bestTerm: 'Học kỳ cao nhất',
+    gpaByTerm: 'GPA theo học kỳ',
+    component: 'Thành phần',
+    componentNames: ['Giữa kỳ', 'Cuối kỳ', 'Thực hành', 'Đồ án', 'Bài tập', 'Kiểm tra nhanh'],
+    componentsOf: (code) => `Điểm thành phần ${code}`,
+    weight: 'Tỷ lệ',
+    score: 'Điểm',
+    scoreBar: 'Mức điểm',
+    points: 'Quy đổi',
+    finalGrade: 'Tổng kết',
+    addComponentScores: 'Thêm điểm thành phần',
+    editComponentScores: 'Sửa điểm thành phần',
+    addComponent: 'Thêm thành phần',
+    saveComponents: 'Lưu',
+    componentsRefused: 'Chưa lưu được: có điểm thành phần chưa hợp lệ.',
+    componentsGone: 'Chưa lưu được: môn này không còn trong bảng điểm.',
+    componentsFailed: 'Chưa lưu được. Điểm vẫn còn ở đây; hãy thử lại.',
+    group: 'Nhóm môn',
+    creditsLeft: 'Còn lại',
+    openInCurriculum: 'Mở trong chương trình',
     replaceText: 'Lưu sẽ thay toàn bộ bảng điểm cũ.',
-    edit: 'Sửa',
     undo: 'Hoàn tác',
     leaveTitle: 'Bỏ các thay đổi chưa lưu?',
     leaveStay: 'Ở lại',
     leaveDiscard: 'Bỏ và rời trang',
     loadFailed: 'Chưa tải được bảng điểm.',
-    rowsCount: (rows) => `${rows} môn`,
-    credits: (credits) => `${credits} TC`,
-    toFix: (rows) => `${rows} môn cần sửa`,
+    courses: () => 'môn',
+    creditUnit: 'TC',
+    order: 'Cách xếp',
+    byTerm: 'Theo học kỳ',
+    byGroup: 'Theo nhóm môn',
+    noGroup: 'Môn khác',
+    groupSum: (rows, credits) => `${rows} môn · ${credits} TC`,
+    toFix: 'môn cần sửa',
     ready: 'chưa lưu',
     unchanged: 'chưa có thay đổi',
-    diffSummary: (added, changed, removed) => `+${added} thêm / ~${changed} sửa / -${removed} xóa`,
+    added: 'thêm',
+    changed: 'sửa',
+    removedCount: 'xóa',
+    addedRow: 'Mới',
+    changedRow: (before) => `Đã đổi: trước là ${before}`,
     openPaste: 'Dán bảng điểm',
     cancelChanges: 'Hủy thay đổi',
+    cancel: 'Hủy',
     addRow: 'Thêm dòng',
     save: 'Lưu bảng điểm',
     saving: 'Đang lưu…',
@@ -91,7 +156,7 @@ export const TRANSCRIPT_MESSAGES: Record<Lang, TranscriptMessages> = {
     saveTooLarge: 'Bảng điểm quá lớn nên chưa lưu được. Hãy rút ngắn tên môn rồi lưu lại.',
     saveFailed: 'Chưa lưu được. Các dòng vẫn còn ở đây; hãy thử lại.',
     changedElsewhere: 'Chưa lưu gì: bảng điểm đã được thay đổi ở nơi khác. Lưu lại để thay bản đó, hoặc hủy thay đổi để xem bản đó.',
-    review: 'Môn học',
+    gradeHead: 'Điểm',
     empty: 'Chưa có môn nào',
     full: 'Bảng điểm có tối đa 300 dòng.',
     columns: { term: 'Học kỳ', courseCode: 'Mã môn', courseName: 'Tên môn', credits: 'TC', result: 'Kết quả', grade: 'Điểm (thang 10)', remove: 'Xóa' },
@@ -103,7 +168,6 @@ export const TRANSCRIPT_MESSAGES: Record<Lang, TranscriptMessages> = {
     removeRow: (row) => `Xóa ${row}`,
     needsFix: 'Cần sửa:',
     notInCurriculum: 'Không tính: ngoài chương trình',
-    outside: 'Ngoài chương trình',
     otherAttempt: (term) => `Lần học khác: ${term}`,
     termAverage: 'ĐTB',
     problems: { term: 'học kỳ', courseCode: 'mã môn (2–20 chữ hoặc số)', courseName: 'tên môn (tối đa 255 ký tự)', credits: 'số TC (0–30)', result: 'kết quả', grade: 'điểm (0–10, tối đa một chữ số thập phân)' },
@@ -113,7 +177,7 @@ export const TRANSCRIPT_MESSAGES: Record<Lang, TranscriptMessages> = {
     pasteLabel: 'Bảng điểm từ cổng sinh viên hoặc Excel',
     pastePlaceholder: 'HK1 2024-2025\tCSC10001\tNhập môn lập trình\t4\t8,5',
     pasteHint: 'Chưa đọc được file PDF.',
-    pasteParsedCount: (rows) => `Đọc được ${rows} môn`,
+    pasteFound: 'Đọc được',
     pasteErrorCount: (errors) => `${errors} dòng lỗi`,
     pasteFixFirst: 'Sửa hoặc xóa các dòng này',
     pastePreviewLabel: 'Các môn đọc được',
@@ -135,21 +199,54 @@ export const TRANSCRIPT_MESSAGES: Record<Lang, TranscriptMessages> = {
   en: {
     title: 'Transcript',
     guides: 'School task guides',
+    updateTranscript: 'Update transcript',
+    doneEditing: 'Done',
+    gpa: 'GPA',
+    creditsPassed: 'Credits passed',
+    bestTerm: 'Best term',
+    gpaByTerm: 'GPA by term',
+    component: 'Component',
+    componentNames: ['Midterm', 'Final', 'Lab', 'Project', 'Assignment', 'Quiz'],
+    componentsOf: (code) => `Component scores of ${code}`,
+    weight: 'Weight',
+    score: 'Score',
+    scoreBar: 'Score bar',
+    points: 'Points',
+    finalGrade: 'Final grade',
+    addComponentScores: 'Add component scores',
+    editComponentScores: 'Edit component scores',
+    addComponent: 'Add component',
+    saveComponents: 'Save',
+    componentsRefused: 'Nothing was saved: one of the component scores is not valid.',
+    componentsGone: 'Nothing was saved: this course is no longer in your transcript.',
+    componentsFailed: 'Could not save. Your scores are still here; try again.',
+    group: 'Group',
+    creditsLeft: 'Left',
+    openInCurriculum: 'Open in curriculum',
     replaceText: 'Saving replaces everything you saved before.',
-    edit: 'Edit',
     undo: 'Undo',
     leaveTitle: 'Discard your unsaved changes?',
     leaveStay: 'Stay',
     leaveDiscard: 'Discard and leave',
     loadFailed: 'Could not load your transcript.',
-    rowsCount: (rows) => `${rows} course${rows === 1 ? '' : 's'}`,
-    credits: (credits) => `${credits} cr`,
-    toFix: (rows) => `${rows} to fix`,
+    courses: (count) => (count === 1 ? 'course' : 'courses'),
+    creditUnit: 'cr',
+    order: 'Order',
+    byTerm: 'By term',
+    byGroup: 'By group',
+    noGroup: 'Other courses',
+    groupSum: (rows, credits) => `${rows} course${rows === 1 ? '' : 's'} · ${credits} cr`,
+    toFix: 'to fix',
     ready: 'not saved yet',
     unchanged: 'no changes',
-    diffSummary: (added, changed, removed) => `+${added} added / ~${changed} changed / -${removed} removed`,
+    added: 'added',
+    changed: 'changed',
+    removedCount: 'removed',
+    addedRow: 'Added',
+    changedRow: (before) => `Changed: was ${before}`,
     openPaste: 'Paste grades table',
     cancelChanges: 'Cancel changes',
+    cancel: 'Cancel',
     addRow: 'Add row',
     save: 'Save transcript',
     saving: 'Saving…',
@@ -158,7 +255,7 @@ export const TRANSCRIPT_MESSAGES: Record<Lang, TranscriptMessages> = {
     saveTooLarge: 'Your transcript is too large to save. Shorten the course names, then save again.',
     saveFailed: 'Could not save. Your rows are still here; try again.',
     changedElsewhere: 'Nothing was saved: your transcript was changed somewhere else. Save again to replace that version, or cancel your changes to see it.',
-    review: 'Courses',
+    gradeHead: 'Grade',
     empty: 'No courses yet',
     full: 'A transcript has at most 300 rows.',
     columns: { term: 'Term', courseCode: 'Code', courseName: 'Course', credits: 'Credits', result: 'Result', grade: 'Grade (out of 10)', remove: 'Remove' },
@@ -170,7 +267,6 @@ export const TRANSCRIPT_MESSAGES: Record<Lang, TranscriptMessages> = {
     removeRow: (row) => `Remove ${row}`,
     needsFix: 'Fix:',
     notInCurriculum: 'Will not count: outside your curriculum',
-    outside: 'Outside curriculum',
     otherAttempt: (term) => `Other attempt: ${term}`,
     termAverage: 'Average',
     problems: { term: 'term', courseCode: 'code (2–20 letters or digits)', courseName: 'course name (at most 255 characters)', credits: 'credits (0–30)', result: 'result', grade: 'grade (0–10, at most one decimal)' },
@@ -180,7 +276,7 @@ export const TRANSCRIPT_MESSAGES: Record<Lang, TranscriptMessages> = {
     pasteLabel: 'Grades table text',
     pastePlaceholder: '2024-1\tCSC10001\tIntroduction to Programming\t4\t8.5',
     pasteHint: 'PDF files cannot be read yet.',
-    pasteParsedCount: (rows) => `Found ${rows} course${rows === 1 ? '' : 's'}`,
+    pasteFound: 'Found',
     pasteErrorCount: (errors) => `${errors} line${errors === 1 ? '' : 's'} with errors`,
     pasteFixFirst: 'Fix or remove these lines',
     pastePreviewLabel: 'Courses found',

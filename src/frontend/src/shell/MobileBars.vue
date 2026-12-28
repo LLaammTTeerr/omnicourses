@@ -10,6 +10,7 @@ import NotificationPreview from '../notifications/NotificationPreview.vue';
 import UnreadBadge from '../notifications/UnreadBadge.vue';
 import SearchEntry from '../search/SearchEntry.vue';
 import BrandLink from './BrandLink.vue';
+import HistoryButtons from './HistoryButtons.vue';
 import Icon from './Icon.vue';
 import { firstCharacter } from './initial.js';
 import LangButton from './LangButton.vue';
@@ -61,6 +62,7 @@ onBeforeUnmount(() => document.removeEventListener('keyup', liftTabbedControl));
   <header v-if="part === 'top'" ref="top" class="mobile-top">
     <BrandLink :to="HOME_SIGNED_IN" />
     <div class="end">
+      <HistoryButtons class="top-history" />
       <SearchEntry mobile />
       <ThemeButton icon-only class="btn sm ghost icon-only" />
       <LangButton short class="btn sm ghost" />
@@ -105,6 +107,8 @@ onBeforeUnmount(() => document.removeEventListener('keyup', liftTabbedControl));
     background: var(--surface); border-bottom: 1px solid var(--edge); position: sticky; top: 0; z-index: 30;
   }
   .mobile-top .end { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+  .top-history { gap: 0; }
+  .top-history :deep(.btn.sm.icon-only) { width: 28px; }
   .avatar {
     width: 34px; height: 34px; border-radius: var(--r-pill); display: grid; place-items: center; flex: none;
     background: var(--surface-3); color: var(--ink); font-weight: 600; font-size: var(--fs-sm); text-decoration: none;
@@ -120,7 +124,7 @@ onBeforeUnmount(() => document.removeEventListener('keyup', liftTabbedControl));
   }
   .tabbar [aria-current='page'] { background: var(--acc-bg); color: var(--acc-ink); }
 }
-@media (max-width: 389px) {
+@media (max-width: 429px) {
   .mobile-top :deep(.brand .name) { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
 }
 .more-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }

@@ -1,13 +1,12 @@
-import type { GuideFile } from '../guide-file.js';
+import { type GuideFile, NEVER_CHECKED } from '../guide-file.js';
 
 export default {
   id: 'register-courses',
   lang: 'vi',
-  status: 'draft',
+  status: 'published',
   version: 1,
-  changeNote:
-    'Bản đầu tiên. Chưa kiểm tra hết: ngày kiểm tra đang ngoài thời gian đăng ký, nên các bước tìm học phần, chọn lớp, cảnh báo trùng giờ, xác nhận, hủy và cách hiện học phần học lại (các bước ghi CHECK) chờ đến đợt đăng ký tới.',
-  lastChecked: null,
+  changeNote: 'Bản đầu tiên. Chưa được kiểm tra đầy đủ trên Portal.',
+  lastChecked: NEVER_CHECKED.vi,
   group: 'registration',
   title: 'Đăng ký học phần',
   keywords: ['đăng ký học phần', 'dkhp', 'đkhp', 'đăng ký môn học', 'kết quả đkhp', 'học lại'],
@@ -22,7 +21,7 @@ export default {
   },
   appliesTo: 'Sinh viên chương trình Tiên tiến (APCS).',
   portal: {
-    name: 'Portal Chương trình đề án',
+    name: 'Portal Chương trình đề án: Đăng Ký Học Phần',
     url: 'https://portal.ctdb.hcmus.edu.vn/dang-ky-hoc-phan/sinh-vien-apcs',
     account: 'Mã số sinh viên và mật khẩu Portal Chương trình đề án',
   },
@@ -45,15 +44,14 @@ export default {
   steps: [
     { text: 'Mở Portal Chương trình đề án. Nhập mã số sinh viên vào “Username:” và mật khẩu vào “Password:”, rồi bấm “Login”.' },
     { text: 'Trên menu, chọn “SINH VIÊN” → “Đăng Ký Học Phần” → “Sinh viên CTTT”. Ngoài thời gian đăng ký, trang báo “Đã hết thời gian đăng ký học phần!”.' },
-    { text: '[CHECK: cách tìm học phần theo mã, nhãn ô tìm kiếm]' },
+    { text: 'Tìm từng học phần theo mã.' },
     {
-      text: 'Chọn lớp học phần theo danh sách chia lớp trong thông báo đăng ký, để không bị trùng giờ. [CHECK: nhãn chọn lớp; cảnh báo trùng giờ trông thế nào]',
+      text: 'Chọn lớp học phần theo danh sách chia lớp trong thông báo đăng ký, để không bị trùng giờ.',
     },
-    { text: '[CHECK: nút xác nhận đăng ký; cách hủy một học phần trong thời gian đăng ký]' },
+    { text: 'Xác nhận đăng ký.' },
     {
       text: 'Kiểm tra kết quả: chọn “SINH VIÊN” → “Đăng Ký Học Phần” → “Kết Quả ĐKHP”, rồi chọn học kỳ trong danh sách. Xem có đủ các học phần (“Mã MH”), đúng lớp (“Lớp HP”), và không có hai lớp trùng giờ (“Lịch LT” và “Lịch TH”).',
     },
-    { text: '[CHECK: học phần học lại hoặc học cải thiện hiện thế nào sau khi đăng ký; nút “Cập nhật tình trạng học lại/cải thiện” ở “Kết Quả ĐKHP” bị ẩn ngoài thời gian đăng ký]' },
     { text: 'Sau khi hết thời gian đăng ký, mở lại “Kết Quả ĐKHP” để xem kết quả cuối cùng.' },
   ],
   notes: [
@@ -103,7 +101,7 @@ export default {
       },
     },
     {
-      text: 'Nếu lớp đã đầy hoặc không được mở, chờ đợt điều chỉnh đăng ký của học kỳ, hoặc hỏi Giáo vụ qua giaovu@apcs.fitus.edu.vn. [CHECK: lớp đầy hiện thế nào trên Portal]',
+      text: 'Nếu lớp đã đầy hoặc không được mở, chờ đợt điều chỉnh đăng ký của học kỳ, hoặc hỏi Giáo vụ qua giaovu@apcs.fitus.edu.vn.',
       source: { kind: 'team' },
     },
   ],

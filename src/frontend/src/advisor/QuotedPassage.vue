@@ -26,8 +26,9 @@ const blocks = computed(() => passageBlocks(props.text));
 </template>
 
 <style scoped>
-blockquote { margin: 0; display: grid; gap: 8px; font-size: var(--fs-body); line-height: 1.7; }
+blockquote { margin: 0; padding: 14px; border-radius: var(--r-sm); background: var(--surface); display: grid; gap: 8px; font-size: var(--fs-body); line-height: 1.7; }
 blockquote > * { min-width: 0; }
+@media (max-width: 620px) { blockquote { padding: 12px 6px; } }
 p { white-space: pre-line; overflow-wrap: anywhere; }
 math { font-size: 1.3em; }
 .table { width: auto; font-size: clamp(var(--fs-sm), 3.6vw, var(--fs-md)); font-variant-numeric: tabular-nums; }

@@ -69,6 +69,27 @@ export function groupUnknowns(issues: readonly Pick<PlanIssue, 'code' | 'term' |
   return [...groups.values()];
 }
 
+export interface IssueBlock<T> {
+  id: string;
+  code: PlanIssueCode;
+  kind: PlanIssueKind;
+  citations: string[];
+  rows: T[];
+}
+
+export function groupByCode<T extends { issue: Pick<PlanIssue, 'code' | 'kind' | 'citation'> }>(entries: readonly T[]): IssueBlock<T>[] {
+  const blocks = new Map<string, IssueBlock<T>>();
+  for (const entry of entries) {
+    const { code, kind, citation } = entry.issue;
+    const id = `${kind}|${code}`;
+    const block = blocks.get(id) ?? { id, code, kind, citations: [], rows: [] };
+    blocks.set(id, block);
+    block.rows.push(entry);
+    if (!block.citations.includes(citation)) block.citations.push(citation);
+  }
+  return [...blocks.values()].sort((a, b) => ISSUE_KINDS_SHOWN.indexOf(a.kind) - ISSUE_KINDS_SHOWN.indexOf(b.kind));
+}
+
 export const placedIssues = (attached: AttachedIssues | null | undefined): PlanIssue[] => attached?.report.issues.filter((issue) => issue.term !== null) ?? [];
 
 export const violationsIn = (attached: AttachedIssues | null | undefined): PlanIssue[] => (attached ? placedViolations(attached.report) : []);
