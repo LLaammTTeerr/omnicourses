@@ -103,7 +103,7 @@ const overflow = computed(() =>
 
 <style scoped>
 .au-group { scroll-margin-top: 16px; }
-.au-head { position: relative; border-radius: var(--r-sm); transition: background-color var(--dur-small) var(--ease-out); }
+.au-head { position: relative; min-height: 44px; padding-block: 4px; border-radius: var(--r-sm); transition: background-color var(--dur-small) var(--ease-out); }
 h3 { font-size: var(--fs-body); }
 h3 button { font: inherit; color: inherit; text-align: left; background: none; border: 0; padding: 0; cursor: pointer; overflow-wrap: anywhere; }
 h3 button::after { content: ''; position: absolute; inset: 0; border-radius: var(--r-sm); }
@@ -115,7 +115,7 @@ h3 button:focus-visible::after { outline: 2px solid var(--info); outline-offset:
 .tick { color: var(--ok); }
 .up { transform: rotate(180deg); }
 .au-options { margin: 4px var(--row-pad) 8px; font-size: var(--fs-md); color: var(--ink-2); overflow-wrap: anywhere; }
-.au-panel { margin: 4px var(--row-pad) 12px; }
+.au-panel { margin: 0 var(--row-pad) 4px; }
 .bad { color: color-mix(in oklab, var(--bad) 80%, var(--ink)); }
 .result-cell { width: 112px; }
 .course { cursor: pointer; }
