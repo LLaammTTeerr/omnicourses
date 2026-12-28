@@ -9,6 +9,7 @@ import { mockApi, sentBody, status } from '../testing/fetch.js';
 import { setup } from '../testing/signed-in.js';
 import { statusRegionOf, statusRegions } from '../testing/status-region.js';
 import { NOT_STARTED, type Onboarding } from './api.js';
+import { useOnboarding } from './store.js';
 import { onboarding } from './testing/fixtures.js';
 import { chooseOption } from '../testing/select.js';
 import { GOAL_MESSAGES, ONBOARDING_MESSAGES } from './messages.js';
@@ -23,9 +24,11 @@ let wrapper: VueWrapper | undefined;
 let router: Router;
 
 async function render(saved: Onboarding = NOT_STARTED, routes: Record<string, unknown> = {}) {
+  let stored = saved;
   const fetch = mockApi({
     'GET /programs': { programs: PROGRAMS },
-    'PUT /users/me/onboarding': (init: RequestInit) => Response.json(sentBody(init)),
+    'PUT /users/me/onboarding': (init: RequestInit) => Response.json((stored = sentBody(init) as Onboarding)),
+    'GET /users/me/onboarding': () => Response.json(stored),
     'GET /users/me/transcript': { rows: [] },
     ...routes,
   });
@@ -108,9 +111,16 @@ describe('OnboardingView (UC-01 steps 6–9)', () => {
     expect(eyebrow(w)).toContain('2');
     const other = w.get('[role="radiogroup"] [data-test="year-not-listed-choice"]');
     expect(other.text()).toBe(choice);
+    await w.get('[data-test="cohort-2024"]').trigger('click');
     await other.trigger('click');
     expect(picked(w, 'year-not-listed-choice')).toBe(true);
-    expect(w.get('[data-test="not-listed"]').text()).toBe(reason);
+    expect(picked(w, 'cohort-2024')).toBe(false);
+    const wayOut = w.get('[data-test="not-listed"]');
+    expect(statusRegions(w)).toContain(statusRegionOf(wayOut));
+    expect(wayOut.get('[data-test="program-note"]').text()).toBe(reason);
+    expect(wayOut.get('[data-test="sign-out"]').text()).toBe(ONBOARDING_MESSAGES[lang].signOut);
+    expect(w.get('[data-test="way-out"]').attributes('href')).toBe('/guides');
+    expect(w.find('button[type="submit"]').exists()).toBe(false);
     expect(w.findAll('.wizard-nav > *').map((action) => action.text())).toEqual([ONBOARDING_MESSAGES[lang].back, ONBOARDING_MESSAGES[lang].guides]);
     await next(w);
     expect(puts(fetch)).toEqual([]);
@@ -171,6 +181,19 @@ describe('OnboardingView (UC-01 steps 6–9)', () => {
     expect((w.get('#onboarding-credits').element as HTMLInputElement).value).toBe('18');
   });
 
+  it('forgets "another year" when the student goes back to the program', async () => {
+    const { w } = await render(onboarding({ cohort: null, finished: false }));
+    await w.get('[data-test="year-not-listed-choice"]').trigger('click');
+    await w.get('[data-test="back"]').trigger('click');
+    await flushPromises();
+    expect(picked(w, 'not-listed-choice')).toBe(false);
+    expect(picked(w, 'program-APCS')).toBe(true);
+    expect(w.find('button[type="submit"]').exists()).toBe(true);
+    await next(w);
+    expect(picked(w, 'year-not-listed-choice')).toBe(false);
+    expect(w.find('[data-test="not-listed"]').exists()).toBe(false);
+  });
+
   it('drops the error of a step when the student goes back', async () => {
     const { w } = await render(onboarding({ cohort: null, finished: false }));
     const errors = () => w.findAll('#missing').map((error) => error.text());
@@ -214,6 +237,76 @@ describe('OnboardingView (UC-01 steps 6–9)', () => {
     });
     expect(router.currentRoute.value.fullPath).toBe('/transcript');
     expect(useToast().message).toBe(ONBOARDING_MESSAGES.vi.finished);
+  });
+
+  it('leaves for the page asked for and saves nothing when setup was finished elsewhere', async () => {
+    const { w, fetch } = await render(onboarding({ finished: false }), { 'GET /users/me/onboarding': onboarding() });
+    await next(w);
+    expect(puts(fetch)).toEqual([]);
+    expect(router.currentRoute.value.fullPath).toBe('/transcript');
+    expect(useOnboarding().answers).toEqual(onboarding());
+  });
+
+  it('saves nothing and keeps the step when it cannot check that setup is still unfinished', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { w, fetch } = await render(onboarding({ finished: false }), { 'GET /users/me/onboarding': status(503) });
+    await next(w);
+    expect(puts(fetch)).toEqual([]);
+    expect(eyebrow(w)).toBe('Bước 3 / 4');
+    expect(w.get('[data-test="save-failed"]').text()).toBe(ONBOARDING_MESSAGES.vi.saveFailed);
+  });
+
+  it.each([
+    [400, 'credits-error'],
+    [503, 'save-failed'],
+  ])('stays and says so when Finish is answered %i after setup was finished elsewhere', async (code, shownAs) => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    let elsewhere = onboarding({ finished: false });
+    const refused = () => Response.json({ message: ['creditsPerTerm is too large to store'] }, { status: code });
+    const { w } = await render(elsewhere, {
+      'GET /users/me/onboarding': () => Response.json(elsewhere),
+      'PUT /users/me/onboarding': (init: RequestInit) => ((sentBody(init) as Onboarding).finished ? refused() : Response.json(sentBody(init))),
+    });
+    await next(w);
+    elsewhere = onboarding();
+    await next(w);
+    expect(router.currentRoute.value.path).toBe('/onboarding');
+    expect(eyebrow(w)).toBe('Bước 4 / 4');
+    expect(w.find(`[data-test="${shownAs}"]`).exists()).toBe(true);
+  });
+
+  it('stays on a later Next that cannot reach the server after a Finish that failed', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    let elsewhere = onboarding({ finished: false });
+    let offline = false;
+    const { w } = await render(elsewhere, {
+      'GET /users/me/onboarding': () => (offline ? status(503) : Response.json(elsewhere)),
+      'PUT /users/me/onboarding': (init: RequestInit) => ((sentBody(init) as Onboarding).finished ? status(503) : Response.json(sentBody(init))),
+    });
+    await next(w);
+    elsewhere = onboarding();
+    await next(w);
+    offline = true;
+    await w.get('.wizard-nav button[type="button"]').trigger('click');
+    await next(w);
+    expect(router.currentRoute.value.path).toBe('/onboarding');
+    expect(w.find('[data-test="save-failed"]').exists()).toBe(true);
+  });
+
+  it('holds Next while the check is slow, then saves what was on screen when it was pressed', async () => {
+    let answer!: (response: Response) => void;
+    const saved = onboarding({ finished: false });
+    const { w, fetch } = await render(saved, { 'GET /users/me/onboarding': () => new Promise<Response>((resolve) => (answer = resolve)) });
+    await next(w);
+    expect(w.get('button[type="submit"]').attributes('aria-disabled')).toBe('true');
+    await next(w);
+    expect(fetch.mock.calls.filter(([url, init]) => String(url).endsWith('/users/me/onboarding') && (init?.method ?? 'GET') === 'GET')).toHaveLength(1);
+    expect(puts(fetch)).toEqual([]);
+    await chooseOption(w.get('#onboarding-graduation'), 'HK1 2028–2029');
+    answer(Response.json(saved));
+    await flushPromises();
+    expect(puts(fetch)).toEqual([saved]);
+    expect(eyebrow(w)).toBe('Bước 4 / 4');
   });
 
   it('resumes at the first unanswered step (A8)', async () => {
@@ -283,6 +376,15 @@ describe('OnboardingView (UC-01 steps 6–9)', () => {
     expect(w.get('#onboarding-graduation').text()).toBe('HK1 2028–2029');
   });
 
+  it('says the plan puts the internship course in the internship term, in both languages', async () => {
+    const { w } = await render(onboarding({ finished: false }));
+    const hint = () => w.get('#onboarding-internship-hint').text();
+    expect(hint()).toBe('Lộ trình xếp môn thực tập vào học kỳ này, có thể kèm môn khác.');
+    useLocale().set('en');
+    await nextTick();
+    expect(hint()).toBe('Your plan puts the internship course in this term, possibly with other courses.');
+  });
+
   it('lets the student leave and come back later (A7, A8)', async () => {
     const { w } = await render();
     expect(w.get('[data-test="later"]').attributes('href')).toBe('/');
@@ -339,7 +441,7 @@ describe('OnboardingView (UC-01 steps 6–9)', () => {
     const internship = w.get('#onboarding-internship');
     expect(internship.attributes('aria-label')).toBe(GOAL_MESSAGES.vi.internship);
     expect(internship.element.closest('label')).toBeNull();
-    expect(internship.attributes('aria-describedby')).toBeUndefined();
+    expect(internship.attributes('aria-describedby')).toBe('onboarding-internship-hint');
 
     await next(w);
     const credits = w.get('#onboarding-credits');

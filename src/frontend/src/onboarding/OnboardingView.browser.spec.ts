@@ -48,7 +48,7 @@ describe('OnboardingView in a real browser: the steps', () => {
 
   it.each([DESKTOP_WIDTH, PHONE_WIDTH])('keeps the buttons at one height through all four steps and their errors at %i px', async (width) => {
     await page.viewport(width, HEIGHT);
-    mockApi({ 'GET /programs': PROGRAMS, 'PUT /users/me/onboarding': (init: RequestInit) => Response.json(sentBody(init)) });
+    mockApi({ 'GET /programs': PROGRAMS, 'GET /users/me/onboarding': NOT_STARTED, 'PUT /users/me/onboarding': (init: RequestInit) => Response.json(sentBody(init)) });
     const app = await setup('/onboarding', { onboarded: NOT_STARTED });
     mount(RouterView, { attachTo: document.body, global: { plugins: [app.pinia, app.router], stubs: { transition: false } } });
     const next = page.getByRole('button', { name: ONBOARDING_MESSAGES.vi.next });

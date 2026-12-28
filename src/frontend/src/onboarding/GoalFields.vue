@@ -27,6 +27,7 @@ const shows = (field: Field) => props.fields.includes(field);
 const id = (field: Field) => `${props.idPrefix}-${field}`;
 const errorsOf = (field: Field) => props.errors[field] ?? [];
 const creditsErrors = computed(() => (creditsCheck.value ? [m.value.creditsProblems[creditsCheck.value]] : errorsOf('credits')));
+const internshipHint = computed(() => `${id('internship')}-hint`);
 const describedBy = (field: Field, errors: string[]) => (errors.length ? `${id(field)}-error` : undefined);
 </script>
 
@@ -71,15 +72,16 @@ const describedBy = (field: Field, errors: string[]) => (errors.length ? `${id(f
         :aria-label="m.internship"
         :options="[{ value: '', label: m.notSure }, { value: NO_INTERNSHIP, label: m.noInternship }, ...termOptions]"
         :aria-invalid="errorsOf('internship').length > 0 || undefined"
-        :aria-describedby="describedBy('internship', errorsOf('internship'))"
+        :aria-describedby="describedBy('internship', errorsOf('internship')) ?? internshipHint"
       />
-      <p class="field-msg"><span v-if="errorsOf('internship').length" :id="`${id('internship')}-error`" role="alert" :lang="errorsLang"><Icon name="alert" size="sm" />{{ errorsOf('internship').join(' ') }}</span></p>
+      <p class="field-msg"><span v-if="errorsOf('internship').length" :id="`${id('internship')}-error`" role="alert" :lang="errorsLang"><Icon name="alert" size="sm" />{{ errorsOf('internship').join(' ') }}</span><span v-else :id="internshipHint" class="hint">{{ m.internshipHint }}</span></p>
     </div>
   </div>
 </template>
 
 <style scoped>
-.goal-fields { display: grid; gap: 8px; }
+.goal-fields { display: grid; align-items: start; gap: 8px; }
+.field-msg .hint { font-weight: 400; }
 .field-msg .icon { margin-right: 6px; vertical-align: text-bottom; }
 .credits-row { display: flex; align-items: center; gap: 12px; }
 .credits-row .input { width: 140px; }

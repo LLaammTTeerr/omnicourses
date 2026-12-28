@@ -39,6 +39,7 @@ async function open(path: string, routes: Record<string, unknown> = {}, options:
     'GET /academic-calendar': calendar([]),
     'GET /auth/sessions': [],
     'GET /plans': { plans: [] },
+    'GET /users/me/onboarding': NOT_STARTED,
     'PUT /users/me/onboarding': (init: RequestInit) => Response.json(sentBody(init)),
     ...routes,
   });

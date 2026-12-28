@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { RulesService } from '../rules/rules.service.js';
+import type { TranscriptRowsDto } from '../transcript/transcript.dto.js';
 import { User } from '../users/user.entity.js';
 import { AuditController } from './audit.controller.js';
 import type { AuditQueryDto } from './audit.dto.js';
@@ -30,6 +31,13 @@ describe('AuditController', () => {
     await controller.get(user, { asOfYear: 2025 } as AuditQueryDto);
     await controller.get(user, { asOfNumber: 2 } as AuditQueryDto);
     expect(rules.auditFor.mock.calls.map((call) => call[1])).toEqual([null, null]);
+  });
+
+  it('previews the audit of the rows it is sent, for the signed-in student', async () => {
+    const { rules, controller } = setup();
+    const rows = [{ courseCode: 'ZZ101' }] as unknown as TranscriptRowsDto['rows'];
+    await expect(controller.preview(user, { rows })).resolves.toBe(audit);
+    expect(rules.auditFor).toHaveBeenCalledExactlyOnceWith(user.id, null, rows);
   });
 
   it('answers 409 onboarding_required while onboarding is not finished', async () => {
