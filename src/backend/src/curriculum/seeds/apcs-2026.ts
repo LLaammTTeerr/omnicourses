@@ -1,21 +1,13 @@
-import { APCS_PROGRAM_NAME_EN } from './apcs-group-texts.js';
-import { bb, tc } from './rows.js';
+import { APCS_PROGRAM } from './apcs-group-texts.js';
+import { bb, NOT_COUNTED, tc } from './rows.js';
 import type { CurriculumSeed } from './seed-types.js';
 
 const FREE_ELECTIVES = 'Khoa học máy tính - Kiến thức tự chọn tự do';
 const OVERFLOW_TO_FREE_ELECTIVES = 'Số tín chỉ dư so với yêu cầu tối thiểu tại bảng trên được tính vào khối kiến thức tự chọn tự do tại điểm c mục 7.2';
-const NOT_COUNTED = { counts_toward_total: false, counts_toward_gpa: false };
 
 export const apcs2026: CurriculumSeed = {
   source: { file: 'CTDT_APCS_2026.pdf', pages: 18 },
-  program: {
-    code: 'APCS',
-    name_vi: 'Cử nhân ngành Khoa học máy tính - Chương trình Tiên tiến',
-    name_en: APCS_PROGRAM_NAME_EN,
-    faculty: null,
-    training_type: 'advanced',
-    page: 1,
-  },
+  program: APCS_PROGRAM,
   curriculum: {
     cohort_year: 2026,
     code: 'APCS2026',

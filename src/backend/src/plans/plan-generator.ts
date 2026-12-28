@@ -1,6 +1,6 @@
 import { byText, groupBy } from '../common/collections.js';
 import type { CurriculumRules } from '../curriculum/curriculum-rules.js';
-import { NO_INTERNSHIP } from '../onboarding/onboarding.dto.js';
+import { type GoalTermAnswer, goalTermOf } from '../onboarding/onboarding-options.js';
 import { courseRecords, type CourseRecord, takenOrTaking } from '../rules/attempts.js';
 import { creditCaps, mainTermMaximum, minimumCitation, termKind } from '../rules/credit-caps.js';
 import { type CountedLink, placements } from '../rules/coverage.js';
@@ -11,14 +11,13 @@ import { checkDirectlyAfter, checkEarliestTerm, earliestTermOf, internshipCourse
 import { type BoardTerm, CITATIONS, type Placement, type PlanIssue, type PlanIssuesReport, type RequirementCoverage } from '../rules/types.js';
 import { compareTerms, copyTerm, nextTerm, type Term, termKey } from '../terms/term.js';
 import type { TranscriptEntry } from '../transcript/transcript-entry.js';
-import { MAX_BOARD_TERMS, MAX_TERM_PLACEMENTS } from './plan-board.js';
+import { MAX_BOARD_TERMS, MAX_SLOT_CREDITS, MAX_TERM_PLACEMENTS } from './plan-board.js';
 import type { GeneratedPlanDto, GeneratedPlanTermDto, GoalNotMetDto, LeftOutDto, LeftOutReasonCode, PlacementReasonCode } from './plan-generator.dto.js';
-import { MAX_SLOT_CREDITS } from './plans.dto.js';
 
 export interface PlanningGoal {
   targetGraduationTerm: Term | null;
   creditsPerTerm: number | null;
-  internshipTerm?: Term | typeof NO_INTERNSHIP | null;
+  internshipTerm?: GoalTermAnswer;
   coursesToTake: readonly string[];
   coursesToAvoid: readonly string[];
 }
@@ -111,7 +110,7 @@ export function selectCourses(input: PlannerInput, excluded: ReadonlySet<string>
   return { items: withPrerequisites(ctx, [...chosen.values(), ...slots]), leftOut };
 }
 
-const internshipTermOf = ({ goal }: PlannerInput): Term | null => (goal.internshipTerm && goal.internshipTerm !== NO_INTERNSHIP ? goal.internshipTerm : null);
+const internshipTermOf = ({ goal }: PlannerInput): Term | null => goalTermOf(goal.internshipTerm);
 
 function internshipDecidedApart(input: PlannerInput): string[] {
   const code = internshipCourseOf(input.rules);

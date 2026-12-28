@@ -64,6 +64,13 @@ describe('formatDate', () => {
   });
 });
 
+describe('September in English', () => {
+  it('is written Sep, as the calendar writes it, not Sept', () => {
+    expect(formatDate('2026-09-14', 'en')).toBe('14 Sep 2026');
+    expect(formatDateTime('2026-09-14T05:00:00.000Z', 'en')).toBe('13 Sep 2026, 19:00');
+  });
+});
+
 describe('formatDateTime', () => {
   it('writes an instant the way each language does, in the browser time zone', () => {
     vi.stubEnv('TZ', 'Asia/Ho_Chi_Minh');

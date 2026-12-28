@@ -219,8 +219,9 @@ export const CITATIONS = {
   foreignLanguage: `${REGULATION} Điều 17.3.d`,
   itStandard: `${REGULATION} Điều 17.3.e`,
   studyTimeLimit: `${REGULATION} Điều 2.7`,
-  planModel: 'ADR 0014',
-  curriculumTerms: 'ADR 0022',
+  planModel: 'Quy tắc lập kế hoạch của OmniCourse',
+  curriculumTermsEarliestTerm: 'Chương trình đào tạo: Kế hoạch giảng dạy',
+  curriculumTermsRightAfter: 'Chương trình đào tạo: Kiến thức tốt nghiệp; thông báo của Bộ phận Giáo vụ',
   graduationProjectCredits: 'Thông báo CTĐA 19/11/2026',
 } as const;
 
@@ -279,8 +280,8 @@ export const PLAN_ISSUE_TABLE = {
   credits_not_recorded: { kind: 'unknown', needsTranscript: false, usualCitation: CITATIONS.termLoad, explanation: 'the course is not in the catalog, so the load leaves its credits out' },
   requirement_not_covered: { kind: 'violation', needsTranscript: true, usualCitation: CITATIONS.graduation, explanation: 'with the plan completed, a requirement group, a combined minimum or the cohort total is short' },
   past_term_no_attempt: { kind: 'flag', needsTranscript: true, usualCitation: CITATIONS.passingGrade, explanation: 'placed in a term before the current one with no transcript attempt in that term or later, so not counted as passed, Điều 11.4' },
-  before_earliest_term: { kind: 'violation', needsTranscript: false, usualCitation: CITATIONS.curriculumTerms, explanation: 'placed before the earliest term of the course for the cohort, ADR 0022' },
-  not_directly_after: { kind: 'violation', needsTranscript: true, usualCitation: CITATIONS.curriculumTerms, explanation: 'not in the term right after the course it must follow, ADR 0022' },
+  before_earliest_term: { kind: 'violation', needsTranscript: false, usualCitation: CITATIONS.curriculumTermsEarliestTerm, explanation: 'placed before the earliest term of the course for the cohort, ADR 0022' },
+  not_directly_after: { kind: 'violation', needsTranscript: true, usualCitation: CITATIONS.curriculumTermsRightAfter, explanation: 'not in the term right after the course it must follow, ADR 0022' },
   registration_credits_below_minimum: { kind: 'violation', needsTranscript: true, usualCitation: CITATIONS.graduationProjectCredits, explanation: 'registered, in the term before the placement, with fewer accumulated credits finished than the curriculum asks, from the term the minimum applies to; `credits` against `limit`, ADR 0022' },
 } as const satisfies Record<string, PlanIssueFacts>;
 

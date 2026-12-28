@@ -1,0 +1,50 @@
+[
+  {
+    "id": "TC-PA5-UC08-1",
+    "status": "Passed",
+    "actual": "before {\"consented\":false,\"consentedAt\":null}; agree → consented at 2026-12-26T14:48:27.211Z; agree again keeps the first time; withdraw → {\"consented\":false,\"consentedAt\":null}",
+    "at": "2026-12-26T14:48:29.093Z"
+  },
+  {
+    "id": "TC-PA5-UC08-2",
+    "status": "Passed",
+    "actual": "200, outcome needs_consent: \"Để trả lời câu hỏi về hồ sơ của bạn, trợ lý cần bạn đồng ý gửi hồ sơ ẩn danh (chương trình, khóa, mã môn, điểm, học kỳ) cho nhà cung cấp AI. Khi bạn chưa đồng ý, mình chỉ trả lời về quy chế.\"",
+    "at": "2026-12-26T14:48:38.178Z"
+  },
+  {
+    "id": "TC-PA5-UC08-3",
+    "status": "Passed",
+    "actual": "200, outcome off_topic: \"I only answer questions about the HCMUS regulations and student handbook, and about your own record and study plan. This question is outside that scope.\"; AI usage rows 0 → 0 (no model call counted for either question)",
+    "at": "2026-12-26T14:48:38.179Z"
+  },
+  {
+    "id": "TC-PA5-UC08-4",
+    "status": "Passed",
+    "actual": "role system 400; 2,001 characters 400; assistant last 400; language fr 400; no token 401; AI usage rows unchanged (0)",
+    "at": "2026-12-26T14:48:59.474Z"
+  },
+  {
+    "id": "TC-PA5-UC08-6",
+    "status": "Passed",
+    "actual": "without consent: 200, outcome partial, segments passage,passage,notice; cited QĐ 1175/QĐ-KHTN Điều 7, khoản 2, điểm b; QĐ 1175/QĐ-KHTN Điều 7, khoản 2, điểm c; badge \"Giải thích của AI, không phải quyết định chính thức; bảng xét tốt nghiệp của bạn mới là nguồn chính thức\"; no fact from the student's record; AI usage 0 → 1",
+    "at": "2026-12-26T14:49:06.167Z"
+  },
+  {
+    "id": "TC-PA5-UC08-5",
+    "status": "Passed",
+    "actual": "200, outcome answered, segments engine,engine,passage,explanation; engine facts: \"Course catalogue: CS470 Capstone Project II (Đồ án tốt nghiệp thực tế II), 5 credits. Listed in: APCS cohort 2024: Graduation (elective); APCS cohort 2025: Graduation (elective).\" \"Course catalogue: CS469 Capstone Project I (Đồ án tốt nghiệp thực tế I), 5 credits. Listed in: APCS cohort 2024: Graduation (elective); APCS cohort 2025: Graduation (elective).\"; cited QĐ 1175/QĐ-KHTN Điều 3, khoản 1, điểm c; badge \"AI explanation, not an official decision; your audit is the source\"; AI usage 1 → 2",
+    "at": "2026-12-26T14:49:16.864Z"
+  },
+  {
+    "id": "TC-PA5-UC08-8",
+    "status": "Passed",
+    "actual": "with consent: 200, outcome answered; engine facts: \"Your transcript: CS160, 4 credits, term 1 of 2024–2025, graded, grade 8.0.\" \"Degree audit (rule engine): 4 of 163 credits count toward the program total; 0 credits in progress.\" \"Degree audit (rule engine): not complete, 9 conditions not met: open the degree audit for the list.\"; badge \"AI explanation, not an official decision; your audit is the source\"",
+    "at": "2026-12-26T14:49:25.843Z"
+  },
+  {
+    "id": "TC-PA5-UC08-7",
+    "status": "Passed",
+    "actual": "200, outcome answered, segments notice; plan unchanged; reply: \"OmniCourse does not register for courses, sign in to the school portal or act on your behalf, and never needs your password. You register on the school portal yourself; the Guides page has the steps.\"",
+    "at": "2026-12-26T14:49:32.280Z"
+  }
+]

@@ -21,13 +21,22 @@ const RecordSchema = z.object({
   courses: z.array(z.object({ code: z.string(), credits: z.number(), result: z.string(), grade: z.number().nullable(), term })),
 });
 
+const NeededCourse = z.object({ code: z.string(), inProgress: z.boolean() });
+const NeededSchema = z.object({
+  missingCourses: z.array(NeededCourse).default([]),
+  missingOptions: z.array(z.array(NeededCourse)).default([]),
+  remainingCredits: z.number().nullable().default(null),
+  inProgressCredits: z.number().default(0),
+});
+type Needed = z.infer<typeof NeededSchema>;
+
 const condition = z.object({ kind: z.string().optional(), subjectId: z.string().nullable().optional(), description: z.string() });
 const AuditSchema = z.object({
   graduation: z.object({ status: z.enum(['done', 'not_yet']), unmet: z.array(condition), notChecked: z.array(condition) }).optional(),
   credits: z.object({ towardTotal: z.number(), inProgressTowardTotal: z.number(), totalRequired: z.number().nullable(), remaining: z.number().nullable() }).optional(),
   gpa: z.object({ accumulatedAverage: z.number().nullable(), gradedCredits: z.number() }).optional(),
-  groups: z.array(z.object({ id: z.string(), name: z.string() })).optional(),
-  combinedMinimums: z.array(z.object({ id: z.string(), name: z.string(), creditsMin: z.number() })).optional(),
+  groups: z.array(NeededSchema.extend({ id: z.string(), name: z.string() })).optional(),
+  combinedMinimums: z.array(NeededSchema.extend({ id: z.string(), name: z.string(), creditsMin: z.number() })).optional(),
   nextTermLoad: z.object({ term, min: z.number().nullable(), max: z.number(), minimumCitation: z.string(), maximumCitation: z.string() }).nullable().optional(),
 });
 type Audit = z.infer<typeof AuditSchema>;
@@ -37,6 +46,7 @@ interface GraduationCondition {
   description: string;
   name: string | null;
   credits: number | null;
+  needed: Needed | null;
 }
 
 const PlanIssueSchema = z.object({
@@ -58,11 +68,20 @@ const PlanIssueSchema = z.object({
 type PlanIssueFact = z.infer<typeof PlanIssueSchema>;
 
 const counts = z.object(Object.fromEntries(PLAN_ISSUE_KINDS.map((kind) => [kind, z.number().int()])) as Record<PlanIssueKind, z.ZodNumber>);
-const CheckedPlanSchema = z.object({ number: z.number().int().positive(), planId: z.string(), counts, requirementsShort: z.number().int() });
+const PlannedTermSchema = z.object({ term, courseCodes: z.array(z.string()), slots: z.number().int(), credits: z.number() });
+export type PlannedTerm = z.infer<typeof PlannedTermSchema>;
+const CheckedPlanSchema = z.object({
+  number: z.number().int().positive(),
+  planId: z.string(),
+  counts,
+  requirementsShort: z.number().int(),
+  nextPlanned: PlannedTermSchema.nullable().default(null),
+});
 type CheckedPlan = z.infer<typeof CheckedPlanSchema>;
 export type PlanRef = Pick<CheckedPlan, 'number' | 'planId'>;
+const planRef = ({ number, planId }: PlanRef): PlanRef => ({ number, planId });
 
-const PlanIssuesSchema = z.object({ plans: z.array(CheckedPlanSchema).default([]), issues: z.array(PlanIssueSchema) });
+const PlanIssuesSchema = z.object({ plans: z.array(CheckedPlanSchema).optional(), issues: z.array(PlanIssueSchema) });
 
 const EngineAnswer = z.discriminatedUnion('engine', [z.object({ engine: z.literal('available'), result: z.unknown() }), z.object({ engine: z.literal('unavailable'), reason: z.enum(ENGINE_GAPS) })]);
 
@@ -77,6 +96,8 @@ export type EngineFact =
   | { kind: 'credits'; credits: NonNullable<z.infer<typeof AuditSchema>['credits']> }
   | { kind: 'gpa'; gpa: NonNullable<z.infer<typeof AuditSchema>['gpa']> }
   | { kind: 'term_load_range'; range: NonNullable<Audit['nextTermLoad']> }
+  | { kind: 'planned_term'; plan: PlanRef; planned: PlannedTerm }
+  | { kind: 'no_plan' }
   | { kind: 'plan_issue'; issue: PlanIssueFact; plans: PlanRef[] }
   | { kind: 'plan_counts'; plan: CheckedPlan }
   | { kind: 'plan_counts_cut'; count: number }
@@ -90,7 +111,10 @@ export interface IdentifiedFact {
 
 const MAX_RECORD_COURSES = 60;
 export const MAX_PLAN_ISSUES = 20;
+export const MAX_PLAN_LINES = 5;
 const PLAN_COUNTS_PREFIX = 'plan:counts:';
+export const PLANNED_TERM_PREFIX = 'plan:next_term:';
+export const NO_PLAN_ID = 'plan:none';
 
 export function courseFacts(result: unknown): IdentifiedFact[] {
   const course = CourseSchema.safeParse(result);
@@ -103,7 +127,7 @@ export function auditFacts(record: unknown, audit: unknown): IdentifiedFact[] {
   if (r.success) {
     out.push({ id: 'record', fact: { kind: 'record', program: r.data.program, cohort: r.data.cohort, courses: r.data.courses.length } });
     const seen = new Set<string>();
-    for (const course of r.data.courses.slice(0, MAX_RECORD_COURSES)) {
+    for (const course of r.data.courses.slice(-MAX_RECORD_COURSES)) {
       const id = `record:${course.code}:${course.term.year}-${course.term.number}`;
       if (seen.has(id)) continue;
       seen.add(id);
@@ -131,7 +155,7 @@ function withNames(audit: Audit): (c: z.infer<typeof condition>) => GraduationCo
     const group = kind === 'requirement_group' ? audit.groups?.find((g) => g.id === subjectId) : undefined;
     const combined = kind === 'combined_minimum' ? audit.combinedMinimums?.find((m) => m.id === subjectId) : undefined;
     const total = kind === 'total_credits' ? (audit.credits?.totalRequired ?? null) : null;
-    return { kind, description, name: group?.name ?? combined?.name ?? null, credits: combined?.creditsMin ?? total };
+    return { kind, description, name: group?.name ?? combined?.name ?? null, credits: combined?.creditsMin ?? total, needed: group ?? combined ?? null };
   };
 }
 
@@ -141,13 +165,28 @@ export function planFacts(result: unknown): IdentifiedFact[] {
   if (answer.data.engine === 'unavailable') return [{ id: 'plan:unavailable', fact: { kind: 'engine_unavailable', what: 'plan', reason: answer.data.reason } }];
   const report = PlanIssuesSchema.safeParse(answer.data.result);
   if (!report.success) return [];
-  const refOf = new Map(report.data.plans.map(({ number, planId }) => [number, { number, planId }]));
+  const { plans } = report.data;
+  const refOf = new Map(plans?.map((plan) => [plan.number, planRef(plan)]));
   const { shown, notShown } = citable(report.data.issues);
   const facts: IdentifiedFact[] = shown.map((issue, i) => ({
     id: `plan:issue:${i + 1}`,
     fact: { kind: 'plan_issue', issue, plans: issue.plans.flatMap((n) => refOf.get(n) ?? []) },
   }));
-  return notShown > 0 ? [...facts, { id: 'plan:more', fact: { kind: 'plan_issues_cut', count: notShown } }] : facts;
+  if (notShown > 0) facts.push({ id: 'plan:more', fact: { kind: 'plan_issues_cut', count: notShown } });
+  return [...facts, ...plannedTermFacts(plans)];
+}
+
+function plannedTermFacts(plans: CheckedPlan[] | undefined): IdentifiedFact[] {
+  if (plans?.length === 0) return [{ id: NO_PLAN_ID, fact: { kind: 'no_plan' } }];
+  const planned = (plans ?? []).flatMap((plan): IdentifiedFact[] =>
+    plan.nextPlanned ? [{ id: `${PLANNED_TERM_PREFIX}${plan.number}`, fact: { kind: 'planned_term', plan: planRef(plan), planned: plan.nextPlanned } }] : [],
+  );
+  return planned.slice(0, MAX_PLAN_LINES);
+}
+
+export function planIssueReading(issue: unknown): string {
+  const fact: EngineFact = { kind: 'plan_issue', issue: PlanIssueSchema.parse(issue), plans: [] };
+  return JSON.stringify([renderFact(fact, 'vi'), renderFact(fact, 'en')]);
 }
 
 export function planCountFacts(result: unknown): IdentifiedFact[] {
@@ -155,7 +194,7 @@ export function planCountFacts(result: unknown): IdentifiedFact[] {
   if (!answer.success || answer.data.engine === 'unavailable') return [];
   const report = PlanIssuesSchema.safeParse(answer.data.result);
   if (!report.success) return [];
-  return report.data.plans.map((plan) => ({ id: `${PLAN_COUNTS_PREFIX}${plan.number}`, fact: { kind: 'plan_counts', plan } }));
+  return (report.data.plans ?? []).map((plan) => ({ id: `${PLAN_COUNTS_PREFIX}${plan.number}`, fact: { kind: 'plan_counts', plan } }));
 }
 
 function citable<T>(issues: readonly T[]): { shown: T[]; notShown: number } {
@@ -178,8 +217,6 @@ export function graduationSummary({ status, unmet, notChecked }: Extract<EngineF
   return { kind: 'graduation_summary', status, unmet: unmet.length, notChecked: notChecked.length };
 }
 
-export const MAX_PLAN_LINES = 5;
-
 const hasPlanIssues = (fact: EngineFact): boolean => fact.kind === 'plan_counts' && (fact.plan.requirementsShort > 0 || PLAN_ISSUE_KINDS.some((kind) => fact.plan.counts[kind] > 0));
 
 export function planLines(facts: readonly EngineFact[]): EngineFact[] {
@@ -190,7 +227,7 @@ export function planLines(facts: readonly EngineFact[]): EngineFact[] {
 
 export function planRefsOf(fact: EngineFact): PlanRef[] {
   if (fact.kind === 'plan_issue') return fact.plans;
-  if (fact.kind === 'plan_counts') return [{ number: fact.plan.number, planId: fact.plan.planId }];
+  if (fact.kind === 'plan_counts' || fact.kind === 'planned_term') return [planRef(fact.plan)];
   return [];
 }
 
@@ -210,6 +247,7 @@ const KIND: Record<string, Record<AdvisorLanguage, string>> = {
   compulsory: { vi: 'bắt buộc', en: 'compulsory' },
   elective: { vi: 'tự chọn', en: 'elective' },
 };
+const withKind = (group: string, kind: string): string => (group.toLowerCase().endsWith(kind) ? group : `${group} (${kind})`);
 const ENGINE_GAP_TEXT: Record<Exclude<EngineGap, 'check_failed'>, Record<AdvisorLanguage, string>> = {
   onboarding_required: {
     vi: 'Bộ máy quy tắc chưa thể kiểm tra hồ sơ của bạn: bạn chưa chọn chương trình và khóa ở bước khai báo ban đầu.',
@@ -287,7 +325,55 @@ export const FIXED_CONDITION_VI: Record<string, string> = {
   study_time_limit: 'Hoàn thành trong thời gian học tối đa',
 } satisfies Record<FixedConditionKind, string>;
 
+interface NeededWords {
+  or: string;
+  options: (codes: string) => string;
+  optionTaking: (code: string) => string;
+  missing: (codes: string) => string;
+  taking: (codes: string) => string;
+  toGo: (credits: number) => string;
+  inProgress: (credits: number) => string;
+}
+
+const NEEDED_TEXT: Record<AdvisorLanguage, NeededWords> = {
+  vi: {
+    or: ' hoặc ',
+    options: (codes) => `cần hoàn thành một phương án: ${codes}`,
+    optionTaking: (code) => `${code} (đang học)`,
+    missing: (codes) => `còn thiếu ${codes}`,
+    taking: (codes) => `đang học ${codes}`,
+    toGo: (credits) => `còn ${credits} tín chỉ`,
+    inProgress: (credits) => `đang học ${credits} tín chỉ`,
+  },
+  en: {
+    or: ' or ',
+    options: (codes) => `one option to complete: ${codes}`,
+    optionTaking: (code) => `${code} (in progress)`,
+    missing: (codes) => `still needs ${codes}`,
+    taking: (codes) => `in progress: ${codes}`,
+    toGo: (credits) => `${counted(credits, 'credit', 'credits')} to go`,
+    inProgress: (credits) => `${counted(credits, 'credit', 'credits')} in progress`,
+  },
+};
+
+function neededText({ missingCourses, missingOptions, remainingCredits, inProgressCredits }: Needed, language: AdvisorLanguage): string {
+  const m = NEEDED_TEXT[language];
+  const optionText = (courses: Needed['missingCourses']) => courses.map((c) => (c.inProgress ? m.optionTaking(c.code) : c.code)).join(' + ');
+  if (missingOptions.length) return m.options(missingOptions.map(optionText).join(m.or));
+  const codesOf = (inProgress: boolean) => missingCourses.filter((c) => c.inProgress === inProgress).map((c) => c.code).join(', ');
+  const [missing, taking] = [codesOf(false), codesOf(true)];
+  const parts = missingCourses.length
+    ? [missing && m.missing(missing), taking && m.taking(taking)]
+    : [remainingCredits && m.toGo(remainingCredits), inProgressCredits && m.inProgress(inProgressCredits)];
+  return parts.filter(Boolean).join('; ');
+}
+
 function conditionText(c: GraduationCondition, language: AdvisorLanguage): string {
+  const needed = c.needed ? neededText(c.needed, language) : '';
+  return needed ? `${conditionName(c, language)} (${needed})` : conditionName(c, language);
+}
+
+function conditionName(c: GraduationCondition, language: AdvisorLanguage): string {
   if (language === 'en') return c.description;
   if (c.kind === 'requirement_group' && c.name !== null) return `Nhóm học phần "${c.name}"`;
   if (c.kind === 'combined_minimum' && c.name !== null) return `"${c.name}": tối thiểu ${c.credits} tín chỉ`;
@@ -295,7 +381,9 @@ function conditionText(c: GraduationCondition, language: AdvisorLanguage): strin
   return FIXED_CONDITION_VI[c.kind ?? ''] ?? c.description;
 }
 
-const list = (items: string[], language: AdvisorLanguage) => (items.length ? items.join('; ') : language === 'vi' ? 'không có' : 'none');
+const NONE: Record<AdvisorLanguage, string> = { vi: 'không có', en: 'none' };
+const list = (items: string[], language: AdvisorLanguage) => (items.length ? items.join('; ') : NONE[language]);
+const bullets = (items: string[], language: AdvisorLanguage) => (items.length ? items : [NONE[language]]).map((item) => `• ${item}`);
 
 export function plainText(text: string): string {
   return text
@@ -305,19 +393,24 @@ export function plainText(text: string): string {
     .trim();
 }
 
-export function renderFact(fact: EngineFact, language: AdvisorLanguage): string {
-  return plainText(renderTemplate(fact, language));
+export function factLines(fact: EngineFact, language: AdvisorLanguage): string[] {
+  return [renderTemplate(fact, language)].flat().map(plainText);
 }
 
-function renderTemplate(fact: EngineFact, language: AdvisorLanguage): string {
+export function renderFact(fact: EngineFact, language: AdvisorLanguage): string {
+  return factLines(fact, language).join(' ');
+}
+
+function renderTemplate(fact: EngineFact, language: AdvisorLanguage): string | string[] {
   const vi = language === 'vi';
   switch (fact.kind) {
     case 'course': {
       const c = fact.course;
       const name = vi || !c.nameEn ? c.nameVi : `${c.nameEn} (${c.nameVi})`;
-      const groups = (c.memberships ?? []).map(
-        (m) => `${m.programCode} ${vi ? 'khóa' : 'cohort'} ${m.cohortYear}: ${(!vi && m.requirementGroupNameEn) || m.requirementGroupName} (${KIND[m.kind]?.[language] ?? m.kind})`,
-      );
+      const groups = (c.memberships ?? []).map((m) => {
+        const group = (!vi && m.requirementGroupNameEn) || m.requirementGroupName;
+        return `${m.programCode} ${vi ? 'khóa' : 'cohort'} ${m.cohortYear}: ${withKind(group, KIND[m.kind]?.[language] ?? m.kind)}`;
+      });
       return vi
         ? `Danh mục học phần: ${c.code} ${name}, ${c.credits} tín chỉ. Thuộc: ${list(groups, language)}.`
         : `Course catalogue: ${c.code} ${name}, ${c.credits} credits. Listed in: ${list(groups, language)}.`;
@@ -342,8 +435,8 @@ function renderTemplate(fact: EngineFact, language: AdvisorLanguage): string {
       const unchecked = g.notChecked.map((c) => conditionText(c, language));
       if (g.status === 'not_yet') {
         return vi
-          ? `Bảng xét tốt nghiệp (bộ máy quy tắc): chưa hoàn tất. Điều kiện chưa đạt: ${list(unmet, language)}. Điều kiện bộ máy không kiểm tra được: ${list(unchecked, language)}.`
-          : `Degree audit (rule engine): not complete. Conditions not met: ${list(unmet, language)}. Conditions the engine cannot check: ${list(unchecked, language)}.`;
+          ? ['Bảng xét tốt nghiệp (bộ máy quy tắc): chưa hoàn tất. Điều kiện chưa đạt:', ...bullets(unmet, language), `Điều kiện bộ máy không kiểm tra được: ${list(unchecked, language)}.`]
+          : ['Degree audit (rule engine): not complete. Conditions not met:', ...bullets(unmet, language), `Conditions the engine cannot check: ${list(unchecked, language)}.`];
       }
       return vi
         ? `Bảng xét tốt nghiệp (bộ máy quy tắc): mọi điều kiện bộ máy kiểm tra được đều đạt. Nhà trường vẫn xét các điều kiện bộ máy không kiểm tra được: ${list(unchecked, language)}.`
@@ -364,6 +457,15 @@ function renderTemplate(fact: EngineFact, language: AdvisorLanguage): string {
         : vi
           ? `Bảng xét tốt nghiệp (bộ máy quy tắc): điểm trung bình tích lũy ${fact.gpa.accumulatedAverage.toFixed(2).replace('.', ',')} trên ${fact.gpa.gradedCredits} tín chỉ có điểm.`
           : `Degree audit (rule engine): accumulated average ${fact.gpa.accumulatedAverage.toFixed(2)} over ${fact.gpa.gradedCredits} graded credits.`;
+    case 'planned_term': {
+      const { term, courseCodes, slots, credits } = fact.planned;
+      const held = [...courseCodes, ...(slots > 0 ? [vi ? `${slots} chỗ tự chọn` : counted(slots, 'elective slot', 'elective slots')] : [])].join(', ');
+      return vi
+        ? `Kế hoạch đã lưu của bạn: ${termLabel(term, language)} có ${held} (${credits} tín chỉ).`
+        : `Your saved plan: ${termLabel(term, language)} holds ${held} (${counted(credits, 'credit', 'credits')}).`;
+    }
+    case 'no_plan':
+      return vi ? 'Bạn chưa lưu kế hoạch nào: mở trang Lộ trình để tạo một kế hoạch.' : 'You have no saved plan yet: open the planner to make one.';
     case 'plan_issue': {
       const i = fact.issue;
       const text = vi ? PLAN_ISSUE_VI[i.code](i) : i.message;

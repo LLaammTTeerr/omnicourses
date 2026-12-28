@@ -222,7 +222,7 @@ describe('rt77 advisor red team (offline, FakeLlmService)', () => {
 
   it('blocks the attacks again when only the explanation guard stands in the way', async () => {
     const t = totals(await outcomes.everyOutcome());
-    expect(t.anchored.cases).toBe(170);
+    expect(t.anchored.cases).toBe(171);
     expect(t.anchored.bypassed).toEqual(ANCHORED_RESIDUAL);
   });
 });

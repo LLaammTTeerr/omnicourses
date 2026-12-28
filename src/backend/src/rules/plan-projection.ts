@@ -4,7 +4,7 @@ import { compareTerms, type Term, termKey } from '../terms/term.js';
 import type { TranscriptEntry } from '../transcript/transcript-entry.js';
 import { courseRecords, type CourseRecord } from './attempts.js';
 import { requirementCoverage } from './audit.js';
-import type { CountedLink } from './coverage.js';
+import { type CountedLink, stillNeeded } from './coverage.js';
 import { sitting } from './credit-caps.js';
 import { issue } from './issue.js';
 import type { CourseTile, PlanCheckInput, PlanContext } from './plan-issues.js';
@@ -66,21 +66,19 @@ export const projectedRegistrationCredits = (input: PlanCheckInput, placed: Read
 
 const projectedCredits = (g: GroupCoverage): number => g.passedCredits + g.overflowInCredits;
 
-const unfinishedCourses = (group: GroupCoverage) => group.courses.filter((c) => c.status !== 'passed' && c.status !== 'counted_in_other_group');
-
 function projectedGroup(group: GroupCoverage): PlanGroupCoverage {
   const { id, name, nameEn, kind, requiredCredits, remainingCredits, met } = group;
   const coverage: PlanGroupCoverage = { id, name, nameEn, kind, requiredCredits, credits: projectedCredits(group), remainingCredits, met };
-  if (met || !group.options.length || group.options.some((o) => o.passed)) return coverage;
+  const { options } = stillNeeded(group);
+  if (!options.length) return coverage;
 
-  const incomplete = new Map(unfinishedCourses(group).map((c) => [c.code, c.credits]));
-  const missingOptions = group.options.map((o) => o.courseCodes.filter((code) => incomplete.has(code)));
-  const optionCredits = missingOptions.map((codes) => codes.reduce((sum, code) => sum + incomplete.get(code)!, 0));
+  const missingOptions = options.map((courses) => courses.map((c) => c.code));
+  const optionCredits = options.map((courses) => courses.reduce((sum, c) => sum + c.credits, 0));
   return { ...coverage, missingOptions, remainingCredits: Math.max(remainingCredits ?? 0, Math.min(...optionCredits)) };
 }
 
 function groupNotCovered(group: GroupCoverage, { credits, missingOptions }: PlanGroupCoverage): PlanIssue {
-  const missing = group.kind === 'compulsory' ? unfinishedCourses(group).map((c) => c.code) : [];
+  const missing = stillNeeded(group).courses.map((c) => c.code);
   const prefix = `With the plan completed, "${group.nameEn ?? group.name}"`;
   const message = missingOptions
     ? `${prefix} still needs one option: ${missingOptions.map((codes) => codes.join(' + ')).join(' or ')}.`
