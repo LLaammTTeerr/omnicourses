@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import { makeAdmin } from './admin-journeys.ts';
+import { makeAdmin, openGroupOnPhone } from './admin-journeys.ts';
 import { expect, test } from './fixtures.ts';
-import { csvHeader, signUpAndOnboard } from './journeys.ts';
+import { closeSheet, csvHeader, signUpAndOnboard } from './journeys.ts';
 
 const CURRICULUM = '/admin/curriculum';
 
@@ -21,10 +21,14 @@ test('a program administrator adds and renames a synthetic requirement group', a
   await page.getByRole('radio', { name: 'Elective' }).check();
   await page.getByTestId('dialog-save').click();
   await expect(page.getByRole('rowheader', { name: group, exact: true })).toBeVisible();
+  await openGroupOnPhone(page, group);
   await page.getByRole('button', { name: `Edit the group ${group}` }).click();
   await page.getByLabel('Group name').fill(`${group} edited`);
   await page.getByTestId('dialog-save').click();
+  await expect(page.getByTestId('dialog-save')).toHaveCount(0);
+  await closeSheet(page);
   await expect(page.getByRole('rowheader', { name: `${group} edited`, exact: true })).toBeVisible();
+  await openGroupOnPhone(page, `${group} edited`);
   await page.getByRole('button', { name: `Delete the group ${group} edited` }).click();
   await page.getByTestId('confirm-yes').click();
   await expect(page.getByRole('rowheader', { name: `${group} edited`, exact: true })).toHaveCount(0);
@@ -114,7 +118,7 @@ test('a program administrator can inspect the recorded prerequisites of a course
   await expect(course.getByTestId('prerequisites')).toContainText('None');
 });
 
-test('a program administrator previews a CSV course link and removes it after confirming', async ({ page }) => {
+test('a program administrator previews a CSV course link and removes it after confirming', async ({ page, isMobile }) => {
   await makeAdmin(page, 'program_admin');
   await page.goto(CURRICULUM);
   const group = `PA5 CSV group ${randomUUID()}`;
@@ -122,7 +126,7 @@ test('a program administrator previews a CSV course link and removes it after co
   await page.getByLabel('Group name').fill(group);
   await page.getByRole('radio', { name: 'Elective' }).check();
   await page.getByTestId('dialog-save').click();
-  await expect(page.getByRole('button', { name: `Open now: the group ${group}` })).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.getByRole('button', { name: `${isMobile ? 'Open' : 'Open now:'} the group ${group}` })).toHaveAttribute('aria-expanded', String(!isMobile));
   await page.getByRole('link', { name: 'Import from CSV' }).click();
   const header = await csvHeader(page);
   await page.getByTestId('import-file').setInputFiles({

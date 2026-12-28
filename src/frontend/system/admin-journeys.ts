@@ -51,6 +51,10 @@ async function takeAccessManagerTurn(page: Page): Promise<void> {
   contextsHoldingTurn.add(context);
 }
 
+export async function openGroupOnPhone(page: Page, group: string): Promise<void> {
+  if (test.info().project.use.isMobile) await page.getByRole('button', { name: `Open the group ${group}`, exact: true }).click();
+}
+
 export async function makeAdmin(page: Page, permission: 'program_admin' | 'catalog_maintainer' | 'access_manager'): Promise<string> {
   const account = syntheticAccount();
   if (permission === 'access_manager') account.email = account.email.replace(/^system-/, BOOTSTRAP_EMAIL_PREFIX);

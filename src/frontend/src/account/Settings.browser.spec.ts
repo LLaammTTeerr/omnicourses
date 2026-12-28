@@ -127,7 +127,7 @@ describe('the size and place of what Settings shows', () => {
   it.each([DESKTOP, [PHONE_WIDTH, PHONE_HEIGHT]] as const)('gives every device one row of one height, with or without a button, at %i px', async (width, height) => {
     const { w } = await mountSettings([CURRENT_SESSION, session(), session({ id: '00000000-0000-4000-8000-0000000000b9', userAgent: null })]);
     await page.viewport(width, height);
-    const rowHeights = w.findAll('[data-test="sessions"] tbody tr').map((row) => box(row.element).height);
+    const rowHeights = w.findAll('[data-test="sessions"] tbody tr').map((row) => (row.element as HTMLElement).offsetHeight);
     expect(rowHeights).toHaveLength(3);
     expect(Math.max(...rowHeights) - Math.min(...rowHeights)).toBeLessThanOrEqual(1);
     const actions = w.findAll('[data-test="sessions"] button').map((button) => box(button.element));

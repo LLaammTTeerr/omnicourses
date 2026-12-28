@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { addFixtureCourse, makeAdmin } from './admin-journeys.ts';
+import { addFixtureCourse, makeAdmin, openGroupOnPhone } from './admin-journeys.ts';
 import { expect, test } from './fixtures.ts';
 
 test('a program administrator validates options and saves then clears a registration rule for a synthetic course', async ({ page }) => {
@@ -13,6 +13,7 @@ test('a program administrator validates options and saves then clears a registra
   await page.getByLabel('Group name').fill(name);
   await page.getByRole('radio', { name: 'Elective' }).check();
   await page.getByTestId('dialog-save').click();
+  await openGroupOnPhone(page, name);
   const panel = page.getByTestId('group-panel');
   await expect(panel.getByRole('heading', { name: `${name} · 0 courses` })).toBeVisible();
   await panel.getByLabel('Course code').fill(code);
