@@ -45,7 +45,7 @@ watch(
 .g-none { --c: var(--ink-3); }
 .db-tip { position: fixed; left: 0; top: 0; z-index: 80; pointer-events: none; min-width: 190px; max-width: min(320px, calc(100vw - 16px)); padding: 12px; border-radius: var(--r-sm); background: var(--ink); color: var(--on-ink); font-size: var(--fs-sm); box-shadow: var(--shadow-lg); }
 .db-tip b { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
-.db-tip i { flex: none; width: 10px; height: 10px; border-radius: var(--r-xs); background: var(--c); }
+.db-tip i { flex: none; width: 10px; height: 10px; border-radius: var(--r-pill); background: var(--c); }
 .db-tip p { display: flex; justify-content: space-between; gap: 16px; }
 .db-tip p span:last-child { font-weight: 600; font-variant-numeric: tabular-nums; }
 </style>

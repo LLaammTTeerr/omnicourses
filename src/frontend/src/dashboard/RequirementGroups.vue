@@ -91,7 +91,7 @@ function leave(): void {
 .g-none { --c: var(--ink-3); --c-soft: var(--surface-2); }
 .db-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: var(--fs-sm); color: var(--ink-2); }
 .db-legend span { display: inline-flex; align-items: center; gap: 8px; line-height: var(--label-line); }
-.db-legend i { width: 14px; height: 14px; border-radius: var(--r-xs); background: var(--ink-2); }
+.db-legend i { width: 14px; height: 14px; border-radius: var(--r-pill); background: var(--ink-2); }
 .db-legend i.cur { background: repeating-linear-gradient(135deg, var(--ink-2) 0 4px, transparent 4px 8px); box-shadow: inset 0 0 0 1px var(--ink-2); }
 .db-legend i.left { background: var(--surface-3); }
 .db-no-totals { padding: 0 var(--inset) 8px; color: var(--ink-2); }
