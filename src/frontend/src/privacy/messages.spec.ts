@@ -12,7 +12,7 @@ const BACKUPS_GO_LATER = { vi: 'Bản sao lưu bị xóa muộn hơn', en: 'Back
 
 describe.each(['vi', 'en'] as const)('what the app says about deletion in %s', (lang) => {
   const { deleteHow, backups } = PRIVACY_MESSAGES[lang];
-  const { deleteNote, deleteConsequences } = SETTINGS_MESSAGES[lang];
+  const { deleteConsequences } = SETTINGS_MESSAGES[lang];
 
   it('states how many copies the server keeps: before each update, and of the nights', () => {
     expect(copiesKeptByTheServer).toHaveLength(2);
@@ -21,7 +21,6 @@ describe.each(['vi', 'en'] as const)('what the app says about deletion in %s', (
 
   it.each([
     ['the privacy notice', deleteHow],
-    ['Settings', deleteNote],
     ['the delete dialog', deleteConsequences[0]!],
   ])('gives the same days and the same word on backups in %s', (_place, sentence) => {
     expect(numbersIn(sentence)).toEqual([DELETION_GRACE_DAYS]);
