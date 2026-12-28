@@ -62,6 +62,6 @@ onBeforeUnmount(() => clearTimeout(timer));
 .copy-faces { display: grid; align-items: center; justify-items: center; }
 .copy-faces > * { grid-area: 1 / 1; }
 .copy-face { display: inline-flex; align-items: center; gap: 8px; }
-.copy-size { visibility: hidden; height: 0; padding-left: 24px; }
-.copy-size::before { content: attr(data-label) / ''; }
+.copy-size { visibility: hidden; padding-left: 24px; }
+.copy-size::before { display: block; content: attr(data-label) / ''; }
 </style>

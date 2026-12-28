@@ -110,6 +110,7 @@ const showsProgress = computed(() => entries.value.some((entry) => entry.earned 
 .filter-amount b { font-weight: 600; color: var(--ink); }
 .group-filter :deep(.ui-select-list) { max-width: min(560px, calc(100vw - 16px)); max-height: min(480px, 70vh, var(--room, 100vh)); }
 .group-filter:not(.narrow) :deep(.ui-select-list) { width: 560px; }
+.group-filter.narrow :deep(.ui-select-list) { width: 0; }
 .group-filter.plain:not(.narrow) :deep(.ui-select-list) { width: 420px; }
 .group-filter :deep(.ui-select-list li) { position: relative; min-height: 40px; padding: 6px 34px 6px 6px; }
 .group-filter :deep(.ui-select-list li > .icon) { position: absolute; right: 10px; }

@@ -57,4 +57,5 @@ it.each([
   const box = list.getBoundingClientRect();
   expect(box.left).toBeGreaterThanOrEqual(0);
   expect(box.right).toBeLessThanOrEqual(width);
+  if (narrow) expect(box.width).toBeCloseTo(TRAY_WIDTH_PX, 0);
 });
