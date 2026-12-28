@@ -43,6 +43,8 @@ function ruleContrast(selector: string, theme: Theme): number {
 
 const DIVIDER_CONTRAST_MIN = 1.2;
 
+const BACKDROP_CONTRAST_MAX = 1.4;
+
 const HUE_APART_MIN_DEGREES = 20;
 const GREY_CHROMA_MAX = 40;
 const STATUS_TOKENS = ['--ok', '--warn', '--bad'];
@@ -66,6 +68,14 @@ describe('dividers', () => {
 
   it('are one colour, the same as the edge of a card', () => {
     expect(cascade(styles, [':root'])['--edge']).toBe('var(--line)');
+  });
+});
+
+describe('the backdrop', () => {
+  it.each(THEMES)('stays fainter than anything a student reads (%s)', (theme) => {
+    const vars = cascade(styles, THEME_RULES[theme]);
+    const buildingOnARuledLine = `color-mix(in srgb, var(--info) ${vars['--skyline-ink']}, var(--paper-bold))`;
+    for (const mark of ['var(--paper-fine)', 'var(--paper-bold)', buildingOnARuledLine]) expect(contrast(mark, 'var(--bg)', vars), mark).toBeLessThanOrEqual(BACKDROP_CONTRAST_MAX);
   });
 });
 

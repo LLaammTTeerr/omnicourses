@@ -18,6 +18,7 @@ declare module 'vue-router' {
     layout?: 'public' | 'app' | 'bare' | 'auto';
     auth?: 'required' | 'guest';
     onboarding?: 'optional';
+    backdrop?: 'skyline' | 'none';
     menu?: MenuEntry;
     menuParent?: string;
   }

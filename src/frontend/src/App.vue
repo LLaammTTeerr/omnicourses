@@ -18,6 +18,7 @@ import PublicHeader from './shell/PublicHeader.vue';
 import RouteSkeleton from './shell/RouteSkeleton.vue';
 import { useSidebar } from './shell/sidebar.js';
 import { CONTENT_ID, MAIN_ID } from './shell/skip.js';
+import SkylineEnd from './shell/SkylineEnd.vue';
 import { useTheme } from './shell/theme.js';
 import { useToast } from './shell/toast.js';
 import ToastHost from './shell/ToastHost.vue';
@@ -64,7 +65,7 @@ useSearchShortcut(() => auth.signedIn && layout.value !== 'bare');
   <div :class="['frame', `frame-${layout}`, { 'side-mini': layout === 'app' && sidebar.mini }]">
     <PublicHeader v-if="layout === 'public'" />
     <AppSidebar v-if="layout === 'app'" />
-    <div class="column">
+    <div :class="['column', { paper: !route.meta.backdrop }]">
       <MobileBars v-if="layout === 'app'" part="top" />
       <main :id="MAIN_ID" tabindex="-1">
         <StatusRegion class="sr-only">{{ routeOnItsWay ? m.pageLoading : '' }}</StatusRegion>
@@ -75,6 +76,7 @@ useSearchShortcut(() => auth.signedIn && layout.value !== 'bare');
           <component :is="Component" v-if="!shown.meta.keepAlive" />
         </RouterView>
       </main>
+      <SkylineEnd v-if="routeResolved && route.meta.backdrop !== 'none'" />
     </div>
     <PublicFooter v-if="layout === 'public' && routeResolved" />
   </div>
@@ -89,18 +91,32 @@ useSearchShortcut(() => auth.signedIn && layout.value !== 'bare');
 @media screen {
   .frame-public { display: flex; flex-direction: column; min-height: 100vh; }
   .frame-public .column { flex: 1; }
+  .column { display: flex; flex-direction: column; }
+  .column > #main { flex: 1 0 auto; }
   .frame-public #main { padding: 32px clamp(16px, 4vw, 48px) 80px; }
   .frame-app {
     display: grid; grid-template-columns: var(--side) minmax(0, 1fr); min-height: 100vh;
     transition: grid-template-columns var(--dur-large) var(--ease-sheet);
   }
-  .frame-app .column { min-width: 0; }
+  .frame-app .column { min-width: 0; min-height: 100vh; }
   .frame-app #main { padding: 28px clamp(16px, 3.2vw, 44px) 80px; }
+  .frame #main:has(+ .skyline) { padding-bottom: 0; }
 }
+.paper {
+  --head-clear: 156px;
+  background:
+    linear-gradient(var(--bg) var(--head-clear), transparent) 0 0 / 100% calc(var(--head-clear) + 48px) no-repeat,
+    linear-gradient(90deg, var(--paper-bold) 1px, transparent 1px) 0 0 / 56px 56px,
+    linear-gradient(var(--paper-bold) 1px, transparent 1px) 0 0 / 56px 56px,
+    linear-gradient(90deg, var(--paper-fine) 1px, transparent 1px) 0 0 / 14px 14px,
+    linear-gradient(var(--paper-fine) 1px, transparent 1px) 0 0 / 14px 14px;
+}
+@media print, (forced-colors: active) { .paper { background: none; } }
 @media screen and (max-width: 960px) {
   .frame-app { display: block; }
   .frame-app .side { display: none; }
   .frame-app #main { padding-top: 20px; padding-bottom: max(110px, var(--tabbar-reserve)); }
+  .frame-app .paper { --head-clear: calc(var(--topbar-height, 55px) + 120px); }
 }
 @media print {
   body > :not(#app), .skip, .frame ~ *, .frame > :not(.column), .column > :not(#main) { display: none !important; }

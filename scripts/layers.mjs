@@ -138,6 +138,7 @@ export const frontendKernel = [
   'shell/BrandLink.vue',
   'shell/Icon.vue',
   'shell/LangButton.vue',
+  'shell/SkylineEnd.vue',
   'shell/ThemeButton.vue',
   'shell/icons.ts',
   'shell/messages.ts',

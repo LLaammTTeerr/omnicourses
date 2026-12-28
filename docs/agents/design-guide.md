@@ -125,6 +125,8 @@ Every value below is a token in `src/frontend/src/styles.css`. `design-scale.spe
 11. **Tables.** Sortable headers with `aria-sort`. Numbers right-aligned. The whole row opens its detail in a side drawer. Actions in the last column.
 12. **Dangerous actions** have a confirm dialog that names the thing and the result. Buttons name outcomes ("Delete plan", "Keep plan").
 
+13. **One backdrop.** The frame draws the ruled paper and, once at the end of the page, `shell/SkylineEnd.vue`. A screen never draws its own. Text sits on a solid surface or in the plain band under the page title. A route whose text lies on the page sets `meta.backdrop`.
+
 ## 7. Motion
 
 Motion has a job: it explains an action, joins two states, softens a sudden change or signals an error.
