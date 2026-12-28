@@ -67,7 +67,7 @@ useSearchShortcut(() => auth.signedIn && layout.value !== 'bare');
   <div :class="['frame', `frame-${layout}`, { 'side-mini': layout === 'app' && sidebar.mini }]">
     <PublicHeader v-if="layout === 'public'" />
     <AppSidebar v-if="layout === 'app'" />
-    <div :class="['column', { paper: !route.meta.backdrop }]">
+    <div :class="['column', { paper: !route.meta.backdrop || route.meta.backdrop === 'paper' }]">
       <MobileBars v-if="layout === 'app'" part="top" />
       <main :id="MAIN_ID" tabindex="-1">
         <StatusRegion class="sr-only">{{ routeOnItsWay ? m.pageLoading : '' }}</StatusRegion>
@@ -78,7 +78,7 @@ useSearchShortcut(() => auth.signedIn && layout.value !== 'bare');
           <component :is="Component" v-if="!shown.meta.keepAlive" />
         </RouterView>
       </main>
-      <SkylineEnd v-if="routeResolved && route.meta.backdrop !== 'none'" />
+      <SkylineEnd v-if="routeResolved && route.meta.backdrop !== 'none' && route.meta.backdrop !== 'paper'" />
     </div>
     <PublicFooter v-if="layout === 'public' && routeResolved" />
   </div>

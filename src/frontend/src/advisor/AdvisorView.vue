@@ -531,7 +531,7 @@ const courseAskedAbout = (question: string): string | undefined => COURSE_CODE.e
 
 .composer {
   position: sticky; bottom: 0; z-index: 2; display: grid; gap: 7px; margin-top: auto;
-  padding: 8px 0 calc(14px + var(--tabbar-reserve, 0px)); background: var(--bg);
+  padding: 24px 0 calc(14px + var(--tabbar-reserve, 0px)); background: linear-gradient(to bottom, transparent, var(--bg) 24px);
 }
 .entry {
   display: flex; gap: 8px; align-items: flex-end; padding: 7px 7px 7px 6px; border: 1px solid var(--field-edge); border-radius: var(--r-lg); background: var(--surface); box-shadow: var(--shadow);
