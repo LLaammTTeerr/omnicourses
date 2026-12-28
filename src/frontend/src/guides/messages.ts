@@ -11,6 +11,7 @@ interface GuideMessages {
   noGuides: string;
   noMatch: string;
   account: string;
+  accountFact: string;
   openPortal: (portal: string) => string;
   outOfDateChip: string;
   checkedOn: (date: string) => string;
@@ -58,6 +59,7 @@ export const GUIDE_MESSAGES: Record<Lang, GuideMessages> = {
     noGuides: 'Chưa có hướng dẫn nào',
     noMatch: 'Chưa có hướng dẫn cho việc này',
     account: 'Tài khoản:',
+    accountFact: 'Tài khoản',
     openPortal: (portal) => `Mở ${portal}`,
     outOfDateChip: 'Có thể đã cũ',
     checkedOn: (date) => `Kiểm tra ngày ${date}`,
@@ -104,6 +106,7 @@ export const GUIDE_MESSAGES: Record<Lang, GuideMessages> = {
     noGuides: 'No guides yet',
     noMatch: 'No guide covers this yet',
     account: 'Account:',
+    accountFact: 'Account',
     openPortal: (portal) => `Open ${portal}`,
     outOfDateChip: 'May be out of date',
     checkedOn: (date) => `Checked on ${date}`,

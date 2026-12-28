@@ -57,8 +57,8 @@ usePageTitle(() => t.value?.title ?? (missing.value ? m.value.notFoundTitle : m.
       <LoadSwap :status="status" :failed-text="m.loadFailed" @retry="retry">
         <template #skeleton>
           <div class="layout">
-            <div class="card where"><Skeleton shape="text" :lines="3" /></div>
-            <div class="card steps-column"><Skeleton shape="row" :count="4" /></div>
+            <div class="card facts"><Skeleton shape="block" height="40px" /><Skeleton shape="text" :lines="6" /></div>
+            <div class="card column"><Skeleton shape="row" :count="4" :columns="1" height="64px" /></div>
           </div>
         </template>
       </LoadSwap>
@@ -79,14 +79,46 @@ usePageTitle(() => t.value?.title ?? (missing.value ? m.value.notFoundTitle : m.
       </header>
 
       <div class="layout">
-        <section class="card where">
-          <h2>{{ m.where }}</h2>
-          <p>{{ m.account }} <span :lang="textLang">{{ t.portal.account }}</span></p>
-          <ExternalLink class="btn primary open-portal" :href="t.portal.url" data-test="open-portal">{{ m.openPortal(t.portal.name) }}</ExternalLink>
-          <p class="host">{{ host(t.portal.url) }}</p>
-        </section>
+        <aside class="card facts" :aria-label="m.where">
+          <div class="portal">
+            <ExternalLink class="btn primary wrap open-portal" :href="t.portal.url" data-test="open-portal">{{ m.openPortal(t.portal.name) }}<Icon name="external" size="sm" /></ExternalLink>
+            <p class="host">{{ host(t.portal.url) }}</p>
+          </div>
+          <dl class="kv">
+            <div data-test="account">
+              <dt class="icon-label"><Icon name="key" size="sm" />{{ m.accountFact }}</dt>
+              <dd :lang="textLang">{{ t.portal.account }}</dd>
+            </div>
+            <div>
+              <dt class="icon-label"><Icon name="clock" size="sm" />{{ m.when }}</dt>
+              <dd :lang="textLang">{{ t.when.text }}</dd>
+              <dd v-if="t.when.announcement"><ContentLink :link="t.when.announcement" /></dd>
+            </div>
+            <div v-if="t.prepare.length">
+              <dt class="icon-label"><Icon name="checklist" size="sm" />{{ m.prepare }}</dt>
+              <dd v-for="(item, i) in t.prepare" :key="i" :lang="textLang">
+                {{ item.text }}
+                <ContentLink v-if="item.link" :link="item.link" />
+              </dd>
+            </div>
+            <div>
+              <dt class="icon-label"><Icon name="cap" size="sm" />{{ m.appliesTo }}</dt>
+              <dd :lang="textLang">{{ t.appliesTo }}</dd>
+            </div>
+          </dl>
+          <div class="checked" data-test="version">
+            <p>{{ m.checkedOn(date(t.lastCheckedOn)) }}</p>
+            <button class="btn sm" type="button" :aria-expanded="historyOpen" aria-controls="guide-history" @click="historyOpen = !historyOpen">{{ m.history }}</button>
+            <div id="guide-history" class="collapse" :class="{ open: historyOpen }">
+              <div>
+                <p>{{ m.version(t.version, t.lastCheckedBy) }}</p>
+                <p :lang="textLang">{{ t.changeNote }}</p>
+              </div>
+            </div>
+          </div>
+        </aside>
 
-        <div class="column steps-column">
+        <div class="column">
           <section class="card">
             <h2>{{ m.steps }}</h2>
             <ol class="steps" :lang="textLang" data-test="steps">
@@ -101,32 +133,39 @@ usePageTitle(() => t.value?.title ?? (missing.value ? m.value.notFoundTitle : m.
 
           <section v-if="t.portals.length" class="card">
             <h2>{{ m.board }}</h2>
-            <ul class="board" :lang="textLang" data-test="board">
+            <ul class="lined board" :lang="textLang" data-test="board">
               <li v-for="portal in t.portals" :key="portal.url">
-                <ExternalLink class="link" :href="portal.url">{{ portal.name }}</ExternalLink>
-                <span class="host">{{ host(portal.url) }}</span>
-                <span>{{ portal.purpose }}</span>
-                <span class="small t2">{{ m.account }} {{ portal.account }}</span>
+                <div class="board-name">
+                  <ExternalLink class="link" :href="portal.url">{{ portal.name }}</ExternalLink>
+                  <span class="host">{{ host(portal.url) }}</span>
+                </div>
+                <div class="board-use">
+                  <span>{{ portal.purpose }}</span>
+                  <span class="quiet">{{ m.account }} {{ portal.account }}</span>
+                </div>
               </li>
             </ul>
           </section>
 
-          <section v-if="t.notes.length || t.ifPortalDown" class="card">
+          <section v-if="t.ifPortalDown" class="card">
+            <h2>{{ m.ifPortalDown }}</h2>
+            <p class="reading" :lang="textLang">{{ t.ifPortalDown }}</p>
+          </section>
+
+          <section v-if="t.notes.length" class="card">
             <h2>{{ m.notes }}</h2>
-            <div v-for="(note, i) in t.notes" :key="i" class="note">
-              <p :lang="textLang">{{ note.text }}</p>
-              <p class="source">
-                {{ m.source }}
-                <ExternalLink v-if="note.source.kind === 'regulation'" class="link" :href="note.source.url" :lang="textLang"
-                  >{{ note.source.document }}, {{ note.source.clause }}</ExternalLink
-                >
-                <template v-else>{{ m.teamExperience }}</template>
-              </p>
-            </div>
-            <div v-if="t.ifPortalDown" class="note">
-              <h3>{{ m.ifPortalDown }}</h3>
-              <p :lang="textLang">{{ t.ifPortalDown }}</p>
-            </div>
+            <ul class="lined">
+              <li v-for="(note, i) in t.notes" :key="i">
+                <p class="reading" :lang="textLang">{{ note.text }}</p>
+                <p class="quiet">
+                  {{ m.source }}
+                  <ExternalLink v-if="note.source.kind === 'regulation'" class="link" :href="note.source.url" :lang="textLang"
+                    >{{ note.source.document }}, {{ note.source.clause }}</ExternalLink
+                  >
+                  <template v-else>{{ m.teamExperience }}</template>
+                </p>
+              </li>
+            </ul>
           </section>
 
           <section v-if="t.citations.length" class="card">
@@ -137,90 +176,67 @@ usePageTitle(() => t.value?.title ?? (missing.value ? m.value.notFoundTitle : m.
               </li>
             </ul>
           </section>
-        </div>
 
-        <aside class="column facts-column">
-          <section class="card facts">
-            <div>
-              <h2>{{ m.when }}</h2>
-              <p :lang="textLang">{{ t.when.text }}</p>
-              <p v-if="t.when.announcement"><ContentLink :link="t.when.announcement" /></p>
-            </div>
-            <div>
-              <h2>{{ m.appliesTo }}</h2>
-              <p :lang="textLang">{{ t.appliesTo }}</p>
-            </div>
-            <div v-if="t.prepare.length">
-              <h2>{{ m.prepare }}</h2>
-              <ul class="plain" :lang="textLang">
-                <li v-for="(item, i) in t.prepare" :key="i">
-                  {{ item.text }}
-                  <ContentLink v-if="item.link" :link="item.link" />
-                </li>
-              </ul>
-            </div>
-            <div v-if="t.related.length">
-              <h2>{{ m.related }}</h2>
-              <ul class="plain" :lang="textLang">
-                <li v-for="link in t.related" :key="link.url"><ContentLink :link="link" /></li>
-              </ul>
-            </div>
-            <div class="checked" data-test="version">
-              <p>{{ m.checkedOn(date(t.lastCheckedOn)) }}</p>
-              <button class="btn sm" type="button" :aria-expanded="historyOpen" aria-controls="guide-history" @click="historyOpen = !historyOpen">{{ m.history }}</button>
-              <div id="guide-history" class="collapse" :class="{ open: historyOpen }">
-                <div>
-                  <p>{{ m.version(t.version, t.lastCheckedBy) }}</p>
-                  <p :lang="textLang">{{ t.changeNote }}</p>
-                </div>
-              </div>
-            </div>
+          <section v-if="t.related.length" class="card">
+            <h2>{{ m.related }}</h2>
+            <ul class="plain" :lang="textLang">
+              <li v-for="link in t.related" :key="link.url"><ContentLink :link="link" /></li>
+            </ul>
           </section>
-        </aside>
+        </div>
       </div>
     </article>
   </section>
 </template>
 
 <style scoped>
-.guide-page { gap: 12px; }
+.guide-page { --measure: 68ch; gap: 12px; }
 .guide-page:focus { outline: none; }
 .not-found, .guide { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; }
 .head { display: grid; gap: 12px; }
-.head > p:not(.callout) { margin: 0; color: var(--ink-2); max-width: 70ch; }
+.head > p:not(.callout) { margin: 0; color: var(--ink-2); max-width: var(--measure); }
 .head .callout { margin: 0; }
 .head .callout p { margin: 4px 0 0; }
-h2 { font-size: var(--fs-lg); margin: 0 0 12px; }
-h3 { font-size: var(--fs-body); margin: 0 0 4px; }
+h2 { font-size: var(--fs-lg); margin: 0 0 16px; }
 .layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .column { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; min-width: 0; }
-.where { display: grid; gap: 12px; align-content: start; }
-.where h2, .where p { margin: 0; }
-.host { font-size: var(--fs-sm); color: var(--ink-3); }
-.open-portal { white-space: normal; text-align: center; min-height: 44px; padding-block: 8px; }
-.facts { display: grid; gap: 22px; }
-.facts h2 { font-size: var(--fs-body); margin-bottom: 4px; }
-.facts p { margin: 0; }
-.plain { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.steps { counter-reset: step; margin: 0; padding: 0; list-style: none; display: grid; gap: 16px; max-width: 70ch; }
-.steps li { counter-increment: step; display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 12px; align-items: start; }
+.reading { max-width: var(--measure); margin: 0; }
+.host, .quiet { margin: 0; font-size: var(--fs-sm); color: var(--ink-2); }
+.facts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; align-content: start; }
+.portal { display: grid; gap: 8px; }
+.portal .host { text-align: center; }
+.open-portal { text-align: center; }
+.open-portal > .icon { flex: none; }
+.kv { margin: 0; display: grid; gap: 16px; }
+.kv > div { display: grid; gap: 4px; }
+.kv dt { justify-self: start; font-size: var(--fs-sm); font-weight: 600; color: var(--ink-2); }
+.kv dd { margin: 0; font-size: var(--fs-md); }
+.kv dd + dd { margin-top: 4px; }
+.plain, .lined, .steps { list-style: none; margin: 0; padding: 0; }
+.plain { display: grid; gap: 8px; }
+.lined > li { display: grid; gap: 8px; padding-block: 16px; }
+.lined > li:first-child { padding-top: 0; }
+.lined > li:last-child { padding-bottom: 0; }
+.lined > li + li { border-top: 1px solid var(--line); }
+.board-name, .board-use { display: grid; gap: 4px; align-content: start; justify-items: start; min-width: 0; font-size: var(--fs-md); }
+.steps { counter-reset: step; }
+.steps li { counter-increment: step; display: grid; grid-template-columns: 32px minmax(0, var(--measure)); gap: 16px; align-items: start; padding-bottom: 22px; }
+.steps li:last-child { padding-bottom: 0; }
 .steps li > div { padding-top: 4px; }
 .steps li::before {
   content: counter(step); width: 32px; height: 32px; border-radius: var(--r-pill); display: grid; place-items: center;
-  background: var(--surface-3); color: var(--ink); font-size: var(--fs-md); font-weight: 600; font-variant-numeric: tabular-nums;
+  background: var(--surface-3); color: var(--ink); font-size: var(--fs-md); font-weight: 600; line-height: var(--label-line); font-variant-numeric: tabular-nums;
 }
-.board { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); }
-.board li { display: grid; gap: 4px; align-content: start; justify-items: start; padding: 12px 16px; border-radius: var(--r-sm); background: var(--surface-2); font-size: var(--fs-md); }
-.note p { margin: 0 0 8px; max-width: 70ch; }
-.note + .note { border-top: 1px solid var(--line); padding-top: 12px; }
-.source, .checked { font-size: var(--fs-sm); color: var(--ink-3); }
-.checked { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 8px; padding-top: 16px; border-top: 1px solid var(--line); }
+.checked { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 8px; padding-top: 16px; border-top: 1px solid var(--line); font-size: var(--fs-sm); color: var(--ink-2); }
 .checked p { margin: 0; }
 .checked .collapse { grid-column: 1 / -1; }
-a, p, li, h1 { overflow-wrap: anywhere; }
+a, p, li, dd, h1 { overflow-wrap: anywhere; }
+@media (min-width: 621px) {
+  .board > li { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 22px; }
+}
 @media (min-width: 900px) {
-  .layout { grid-template-columns: minmax(0, 1fr) 320px; grid-template-rows: auto 1fr; align-items: start; }
-  .steps-column { grid-column: 1; grid-row: 1 / span 2; }
-  .where, .facts-column { grid-column: 2; }
+  .layout { grid-template-columns: minmax(0, 1fr) 320px; align-items: start; }
+  .layout > .facts { grid-column: 2; grid-row: 1; position: sticky; top: calc(var(--topbar-height, 0px) + 16px); }
+  .layout > .column { grid-column: 1; grid-row: 1; }
 }
 </style>

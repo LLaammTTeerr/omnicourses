@@ -86,7 +86,7 @@ describe('GuideView (UC-10 steps 4–6)', () => {
     expect(open.attributes('href')).toBe('https://example.com/portal/register');
     expect(open.attributes('target')).toBe('_blank');
     expect(open.attributes('rel')).toContain('noopener');
-    expect(w.text()).toContain('Account: Test account');
+    expect([w.get('[data-test="account"] dt').text(), w.get('[data-test="account"] dd').text()]).toEqual(['Account', 'Test account']);
   });
 
   it('keeps OmniCourse links in the app', async () => {
