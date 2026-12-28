@@ -47,6 +47,8 @@ interface CalendarMessages {
   foot: (program: string) => string;
   loading: string;
   loadFailed: string;
+  addToMyCalendar: string;
+  saved: (file: string) => string;
 }
 
 const pad = (n: string) => n.padStart(2, '0');
@@ -130,6 +132,8 @@ export const CALENDAR_MESSAGES: Record<Lang, CalendarMessages> = {
     foot: (program) => `Ngày do quản trị chương trình ${program} nhập từ thông báo của trường. Xem lại nguồn trước khi làm thủ tục.`,
     loading: 'Đang tải lịch…',
     loadFailed: 'Không tải được lịch.',
+    addToMyCalendar: 'Thêm vào lịch của tôi',
+    saved: (file) => `Đã tải về ${file}. Mở tệp để thêm các mốc vào lịch.`,
   },
   en: {
     title: 'Calendar',
@@ -176,5 +180,7 @@ export const CALENDAR_MESSAGES: Record<Lang, CalendarMessages> = {
     foot: (program) => `Dates entered by the ${program} program administrator from the school's announcements. Check the source before you act on one.`,
     loading: 'Loading the calendar…',
     loadFailed: 'The calendar could not be loaded.',
+    addToMyCalendar: 'Add to my calendar',
+    saved: (file) => `Downloaded ${file}. Open it to add the dates.`,
   },
 };
