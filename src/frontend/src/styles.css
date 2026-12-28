@@ -456,12 +456,12 @@ label:is(.check, .radio, .switch):has(:disabled) { cursor: not-allowed; }
   background: color-mix(in oklab, var(--info) 7%, var(--surface)); font-size: var(--fs-xs); color: var(--ink-2);
 }
 
-.table-panel { overflow: hidden; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-sm); }
+.table-panel { overflow: hidden; background: var(--surface-2); border-radius: var(--r); }
 .panel-table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: var(--fs-md); --cell-pad: 12px; }
 .panel-table :is(th, td) { padding: 8px var(--cell-pad); text-align: left; font-weight: 400; vertical-align: middle; overflow-wrap: anywhere; }
 .panel-table :is(tbody, tfoot) :is(th, td) { height: 40px; border-top: 1px solid var(--line); }
 .panel-table thead th { font-size: var(--fs-xs); font-weight: 600; color: var(--ink-2); white-space: nowrap; }
-.panel-table .band :is(th, td) { background: var(--surface-3); font-weight: 600; }
+.panel-table .band :is(th, td) { border-top: 0; padding-top: 12px; font-size: var(--fs-sm); font-weight: 600; color: var(--ink-2); }
 .panel-table .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .panel-table .code-cell { width: 104px; font: 500 var(--fs-sm)/1.4 var(--mono); color: var(--ink-2); }
 .panel-table thead .code-cell { font: 600 var(--fs-xs)/1.55 var(--font); }
