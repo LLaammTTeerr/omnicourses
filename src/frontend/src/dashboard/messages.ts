@@ -18,6 +18,10 @@ interface DashboardMessages {
   donutLabel: (passed: number, total: number | null, parts: string) => string;
   donutPart: (name: string, passed: number, required: number | null) => string;
   together: string;
+  course: string;
+  code: string;
+  creditsColumn: string;
+  gradeColumn: string;
   addToPlan: string;
   creditsLeft: (n: number) => string;
   problems: (n: number) => string;
@@ -77,6 +81,10 @@ export const DASHBOARD_MESSAGES: Record<Lang, DashboardMessages> = {
     donutLabel: (passed, total, parts) => `${passed} trên ${total ?? '—'} tín chỉ đã tích lũy. ${parts}`,
     donutPart: (name, passed, required) => (required === null ? `${name} ${passed}` : `${name} ${passed} trên ${required}`),
     together: 'Cộng chung',
+    course: 'Môn học',
+    code: 'Mã',
+    creditsColumn: 'Tín chỉ',
+    gradeColumn: 'Điểm',
     addToPlan: 'Xếp vào lộ trình',
     creditsLeft: (n) => `còn ${n}`,
     problems: (n) => `${n} lỗi`,
@@ -134,6 +142,10 @@ export const DASHBOARD_MESSAGES: Record<Lang, DashboardMessages> = {
     donutLabel: (passed, total, parts) => `${passed} of ${total ?? '—'} credits earned. ${parts}`,
     donutPart: (name, passed, required) => (required === null ? `${name} ${passed}` : `${name} ${passed} of ${required}`),
     together: 'Together',
+    course: 'Course',
+    code: 'Code',
+    creditsColumn: 'Credits',
+    gradeColumn: 'Grade',
     addToPlan: 'Add to plan',
     creditsLeft: (n) => `${n} left`,
     problems: (n) => plural(n, 'problem'),

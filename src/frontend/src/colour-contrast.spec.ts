@@ -41,6 +41,8 @@ function ruleContrast(selector: string, theme: Theme): number {
   return contrast(rule.color!, rule.background!, cascade(styles, THEME_RULES[theme]));
 }
 
+const DIVIDER_CONTRAST_MIN = 1.2;
+
 const HUE_APART_MIN_DEGREES = 20;
 const GREY_CHROMA_MAX = 40;
 const STATUS_TOKENS = ['--ok', '--warn', '--bad'];
@@ -55,6 +57,17 @@ function hueOf(token: string, vars: Declarations): number | null {
 }
 
 const degreesApart = (a: number, b: number): number => Math.min(Math.abs(a - b), 360 - Math.abs(a - b));
+
+describe('dividers', () => {
+  it.each(THEMES.flatMap((theme) => ['--surface', '--surface-2'].map((on) => [theme, on] as const)))('are seen, not guessed: %s theme on %s', (theme, on) => {
+    const vars = cascade(styles, THEME_RULES[theme]);
+    expect(contrast('var(--line)', `var(${on})`, vars)).toBeGreaterThanOrEqual(DIVIDER_CONTRAST_MIN);
+  });
+
+  it('are one colour, the same as the edge of a card', () => {
+    expect(cascade(styles, [':root'])['--edge']).toBe('var(--line)');
+  });
+});
 
 describe('colour contrast (WCAG 1.4.3, 1.4.11)', () => {
   it('mixes colours in oklab as CSS Color 5 defines', () => {
