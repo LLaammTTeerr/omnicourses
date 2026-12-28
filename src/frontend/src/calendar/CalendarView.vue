@@ -307,10 +307,10 @@ usePageTitle(() => m.value.title);
         </div>
       </template>
       <div v-if="!program" class="card" data-test="no-program">
-        <EmptyState icon="cap" as="h2" :title="m.noProgram"><RouterLink class="btn" :to="{ name: 'onboarding' }">{{ m.finishOnboarding }}</RouterLink></EmptyState>
+        <EmptyState icon="cap" as="h2" :title="m.noProgram"><RouterLink class="btn primary" :to="{ name: 'onboarding' }">{{ m.finishOnboarding }}</RouterLink></EmptyState>
       </div>
       <div v-else-if="events.length === 0" class="card" data-test="no-dates">
-        <EmptyState icon="calendar" as="h2" :title="m.noDates"><RouterLink class="btn" :to="{ name: 'guides' }">{{ m.openGuides }}</RouterLink></EmptyState>
+        <EmptyState icon="calendar" as="h2" :title="m.noDates"><RouterLink class="btn action" :to="{ name: 'guides' }">{{ m.openGuides }}</RouterLink></EmptyState>
       </div>
       <div v-else class="cal-wrap" :data-mode="mode">
         <section class="card cal-main" :aria-label="m.title">
@@ -413,7 +413,7 @@ usePageTitle(() => m.value.title);
             </div>
           </div>
           <ul class="cal-key" aria-hidden="true" data-test="key">
-            <li v-for="kind in shownKinds" :key="kind"><span :class="['swatch', EVENT_KIND_PAINTS[kind]]"><Icon :name="EVENT_KIND_ICONS[kind]" size="sm" /></span>{{ m.kinds[kind] }}</li>
+            <li v-for="kind in shownKinds" :key="kind" class="icon-label"><span :class="['swatch', EVENT_KIND_PAINTS[kind]]"><Icon :name="EVENT_KIND_ICONS[kind]" size="sm" /></span><span>{{ m.kinds[kind] }}</span></li>
           </ul>
         </section>
 
@@ -503,7 +503,7 @@ usePageTitle(() => m.value.title);
 .cal-ev, .cal-chip { cursor: pointer; font: inherit; text-align: left; transition: border-color var(--dur-small) var(--ease-out); }
 .cal-ev { grid-column: var(--column) / span var(--span); grid-row: calc(var(--lane) + 2); margin: 4px 4px 0; min-width: 0; padding: 8px 6px; }
 .cal-ev .stretch { display: none; }
-.cal-ev .copy { display: block; font-size: var(--fs-md); line-height: 1.3; }
+.cal-ev .copy { display: block; font-size: var(--fs-md); line-height: var(--label-line); }
 .cal-ev .icon { float: left; height: 1lh; margin-right: 6px; }
 .cal-ev b { display: block; font-weight: 600; overflow-wrap: anywhere; }
 :is(.cal-ev, .cal-chip).on { outline: 2px solid var(--info); outline-offset: 1px; }
@@ -538,7 +538,7 @@ usePageTitle(() => m.value.title);
 .cal-md.today .n { background: var(--acc-bg); color: var(--acc-ink); }
 .cal-chip {
   position: relative; grid-column: var(--column) / span var(--span); grid-row: calc(var(--lane) + 2); margin-inline: 4px;
-  display: flex; align-items: center; gap: 4px; min-width: 24px; min-height: 24px; padding: 2px 6px; font: 600 var(--fs-xs) var(--font);
+  display: flex; align-items: center; gap: 4px; min-width: 24px; min-height: 24px; padding: 2px 6px; font: 600 var(--fs-xs)/var(--label-line) var(--font);
 }
 .cal-chip .icon { flex: none; }
 .cal-chip .event-title { min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
@@ -546,7 +546,6 @@ usePageTitle(() => m.value.title);
 .cal-md .more { min-height: 20px; border: 0; background: none; font-size: var(--fs-xs); color: var(--ink-2); padding: 0 6px; cursor: pointer; }
 
 .cal-key { list-style: none; margin: 0; padding: 0; min-height: 24px; display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: var(--fs-sm); color: var(--ink-2); }
-.cal-key li { display: flex; align-items: center; gap: 8px; }
 
 .cal-up { display: grid; gap: 8px; }
 .cal-up-list { list-style: none; margin: 0 -8px; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 0 16px; }
@@ -558,7 +557,7 @@ usePageTitle(() => m.value.title);
 .cal-up-item .d { display: grid; justify-items: center; line-height: 1; gap: 4px; }
 .cal-up-item .d b { font: 700 var(--fs-xl) var(--display); font-variant-numeric: tabular-nums; }
 .cal-up-item .d small { font-size: var(--fs-xs); color: var(--ink-3); }
-.cal-up-item .t { font-size: var(--fs-md); font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.cal-up-item .t { font-size: var(--fs-md); font-weight: 600; line-height: var(--label-line); overflow-wrap: anywhere; }
 
 .lead { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--r-sm); background: var(--surface-3); color: var(--ink-2); }
 .cal-detail { display: grid; gap: 22px; }

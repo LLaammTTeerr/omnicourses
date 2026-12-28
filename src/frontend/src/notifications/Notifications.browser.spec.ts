@@ -1,7 +1,9 @@
 import { mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
+import '../fonts.css';
 import '../styles.css';
+import { capitalsCentre, centre, loadLabelFont } from '../testing/alignment.js';
 import { setup } from '../testing/signed-in.js';
 import NotificationsView from './NotificationsView.vue';
 import { list, REGISTRATION_EVENT, SOON, TERM, TRANSCRIPT } from './testing/fixtures.js';
@@ -9,6 +11,7 @@ import { mockApi } from '../testing/fetch.js';
 import { focused, pressEnterOn } from '../testing/focus.js';
 
 const PHONE = 360;
+const OFF_AXIS_MAX_PX = 0.5;
 const DESKTOP = 1280;
 const HEIGHT = 800;
 
@@ -90,6 +93,15 @@ describe('NotificationsView layout in a real browser', () => {
     await marks[0]!.trigger('click');
     await vi.waitFor(() => expect(w.findAll('[data-test="mark-read"]')).toHaveLength(marks.length - 1));
     expect(boxes()).toEqual(still);
+  });
+
+  it('puts the icon, the title, the due day and the time of a row on one axis on a desktop', async () => {
+    await loadLabelFont();
+    const row = (await render(DESKTOP)).findAll('[data-test="notification"]')[1]!;
+    const axis = centre(row.get('.note-icon .icon').element);
+    for (const part of ['.note-title a', '.note-due', '.note-time']) {
+      expect(Math.abs(capitalsCentre(row.get<HTMLElement>(part).element) - axis), part).toBeLessThanOrEqual(OFF_AXIS_MAX_PX);
+    }
   });
 
   it('opens the calendar from anywhere on the row of a school date', async () => {

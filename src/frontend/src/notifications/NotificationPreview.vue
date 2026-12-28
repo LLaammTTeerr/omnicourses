@@ -132,7 +132,7 @@ async function follow(event: MouseEvent, item: Notification, navigate: () => Pro
       <h2 :id="`${id}-title`" ref="heading" tabindex="-1" autofocus>{{ m.recent }}</h2>
       <button
         v-if="status === 'loaded' && (unread.count > 0 || items.some(unread.isUnread))"
-        class="btn sm"
+        class="btn action sm"
         type="button"
         :disabled="unread.markingAll"
         @click="readAll"
@@ -189,15 +189,15 @@ async function follow(event: MouseEvent, item: Notification, navigate: () => Pro
 }
 @media (max-width: 960px) { .notification-preview:not(.preview-mobile) { display: none; } }
 @media (min-width: 961px) { .preview-mobile { display: none; } }
-.preview-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; justify-content: space-between; min-height: 56px; padding: 12px 14px; }
+.preview-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; justify-content: space-between; min-height: 56px; padding: 12px 16px; }
 .preview-head h2 { margin: 0; font-size: var(--fs-lg); }
 .preview-head h2:focus { outline: none; }
-.preview-content:has(> .load-failed) { padding: 0 14px 12px; }
-.preview-skeleton { padding: 0 14px 12px; }
+.preview-content:has(> .load-failed) { padding: 0 16px 12px; }
+.preview-skeleton { padding: 0 16px 12px; }
 .preview-icon { position: relative; display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--r-xs); background: var(--surface-3); color: var(--ink-2); }
 .preview-list { list-style: none; margin: 0; padding: 0; }
 .preview-list a {
-  display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; min-height: 64px; padding: 10px 14px;
+  display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; min-height: 64px; padding: 10px 16px;
   color: var(--ink); text-decoration: none; border-top: 1px solid var(--line);
 }
 .preview-list a.unread { background: color-mix(in oklab, var(--acc) 6%, var(--surface)); }
@@ -205,11 +205,11 @@ async function follow(event: MouseEvent, item: Notification, navigate: () => Pro
   content: ''; position: absolute; top: -4px; right: -4px; width: 10px; height: 10px; border: 2px solid var(--surface); border-radius: var(--r-pill); background: var(--info);
 }
 .preview-detail { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; font-size: var(--fs-sm); overflow-wrap: anywhere; }
-.preview-detail strong { grid-column: 1 / -1; font-weight: 600; font-size: var(--fs-md); line-height: 1.35; }
+.preview-detail strong { grid-column: 1 / -1; font-weight: 600; font-size: var(--fs-md); line-height: var(--label-line); }
 .preview-due { color: var(--ink-2); }
 .preview-detail time { color: var(--ink-3); }
 .preview-all {
-  display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 14px;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 16px;
   color: var(--ink); font-weight: 600; text-decoration: none; border-top: 1px solid var(--line);
 }
 @media (hover: hover) { .preview-list a:hover, .preview-all:hover { background: var(--surface-2); } }

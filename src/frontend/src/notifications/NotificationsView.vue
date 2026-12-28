@@ -162,7 +162,7 @@ async function loadOlder(): Promise<void> {
   <div class="page inbox-page">
     <header class="page-head">
       <h1 ref="heading" tabindex="-1">{{ m.title }}</h1>
-      <button v-if="status === 'loaded' && !inboxEmpty" class="btn" type="button" :disabled="unread.markingAll || !anyUnread" data-test="read-all" @click="readAll">
+      <button v-if="status === 'loaded' && !inboxEmpty" class="btn action" type="button" :disabled="unread.markingAll || !anyUnread" data-test="read-all" @click="readAll">
         <Icon name="check" />{{ m.markAllRead }}
       </button>
     </header>
@@ -202,7 +202,7 @@ async function loadOlder(): Promise<void> {
                 <time class="note-time" :datetime="item.createdAt" :title="formatDateTime(item.createdAt, locale.lang)">{{ age(item.createdAt, locale.lang) }}</time>
                 <div class="note-actions">
                   <RouterLink v-for="link in item.links.slice(1)" :key="link" v-slot="{ href, navigate }" :to="LINK_ROUTES[link]" custom>
-                    <a :href="href" class="btn sm" :data-test="`link-${link}`" @click="follow($event, item, navigate)"><Icon :name="LINK_ICONS[link]" size="sm" /><span class="link-label">{{ m.links[link] }}</span></a>
+                    <a :href="href" class="btn action sm" :data-test="`link-${link}`" @click="follow($event, item, navigate)"><Icon :name="LINK_ICONS[link]" size="sm" /><span class="link-label">{{ m.links[link] }}</span></a>
                   </RouterLink>
                   <button
                     v-if="unread.isUnread(item)"
@@ -231,24 +231,25 @@ async function loadOlder(): Promise<void> {
 .inbox-content { display: grid; grid-template-columns: minmax(0, 1fr); }
 .inbox-content .inbox-content { gap: 16px; }
 .inbox-filters { justify-self: start; }
-.inbox-list { list-style: none; margin: 0; overflow: hidden; display: grid; grid-template-columns: 58px minmax(0, 1fr) auto auto auto; column-gap: 16px; }
+.inbox-list { list-style: none; margin: 0; overflow: hidden; display: grid; grid-template-columns: calc(36px + var(--inset)) minmax(0, 1fr) auto auto auto; column-gap: 16px; }
 .inbox-list .note, .inbox-list article { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
 .inbox-list .note { transition: background-color var(--dur-small) var(--ease-out); }
 .inbox-list .note + .note { border-top: 1px solid var(--line); }
 .inbox-list article {
-  position: relative; row-gap: 2px; align-items: center; min-height: 64px; padding: 12px 22px;
+  position: relative; row-gap: 2px; align-items: center; min-height: 64px; padding: 12px var(--inset);
 }
 .inbox-list .note.unread { background: color-mix(in oklab, var(--acc) 5%, var(--surface)); }
 .note-icon { position: relative; display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--r-sm); background: var(--surface-3); color: var(--ink-2); }
 .note.unread .note-icon::after {
   content: ''; position: absolute; top: -4px; right: -4px; width: 12px; height: 12px; border: 2px solid var(--surface); border-radius: var(--r-pill); background: var(--info);
 }
-.note-title { font-size: var(--fs-body); font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.note-title { font-size: var(--fs-body); font-weight: 600; line-height: var(--label-line); overflow-wrap: anywhere; }
 .note:not(.unread) .note-title { color: var(--ink-2); }
 .note-title a { text-decoration: none; }
 .note-title a::after { content: ''; position: absolute; inset: 0; }
 .note-title a:focus-visible { outline: none; }
 .note-title a:focus-visible::after { outline: 2px solid var(--info); outline-offset: -3px; border-radius: var(--r-xs); }
+.note-due, .note-time { line-height: var(--label-line); }
 .note-due { font-size: var(--fs-md); color: var(--ink); }
 .note-time { position: relative; font-size: var(--fs-sm); color: var(--ink-3); white-space: nowrap; }
 .note-actions { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 32px; gap: 8px; pointer-events: none; }
@@ -262,8 +263,8 @@ async function loadOlder(): Promise<void> {
 }
 @media (hover: hover) { .inbox-list .note:has(.note-title a):hover { background: var(--surface-2); } }
 @media (max-width: 760px) {
-  .inbox-list { grid-template-columns: 52px minmax(0, 1fr) auto auto; column-gap: 12px; }
-  .inbox-list article { min-height: 72px; padding: 12px 16px; }
+  .inbox-list { grid-template-columns: calc(36px + var(--inset)) minmax(0, 1fr) auto auto; column-gap: 12px; }
+  .inbox-list article { min-height: 72px; }
   .inbox-filters { max-width: 100%; flex-wrap: nowrap; overflow-x: auto; }
   .inbox-filters button { flex: none; }
   .note-icon, .note-actions { grid-row: 1 / span 2; }

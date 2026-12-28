@@ -1,7 +1,9 @@
 import { mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
+import '../fonts.css';
 import '../styles.css';
+import { capitalsCentre, centre, loadLabelFont } from '../testing/alignment.js';
 import '../forced-colours.css';
 import { setup } from '../testing/signed-in.js';
 import { applyTextSpacing } from '../testing/text-spacing.js';
@@ -10,6 +12,7 @@ import { calendar, event, HOLIDAY, REGISTRATION, TERM_END, TERM_START } from './
 
 const THURSDAY_12_NOV_10AM_IN_VIETNAM = new Date('2026-11-12T03:00:00Z');
 const DAYS_IN_WEEK = 7;
+const OFF_AXIS_MAX_PX = 0.5;
 const WIDTHS_OF_BOTH_WEEK_FORMS = [360, 1000];
 const VIEWPORT = { width: 1280, height: 800 };
 const SUNDAY_15_NOV_10AM_IN_VIETNAM = new Date('2026-11-15T03:00:00Z');
@@ -114,14 +117,18 @@ describe('CalendarView layout in a real browser', () => {
     }
   });
 
-  it('centres the icon of a bar on the first line of its title', async () => {
-    const w = await render(1000, [REGISTRATION]);
-    const middle = (el: Element) => {
-      const { top, height } = el.getBoundingClientRect();
-      return top + height / 2;
+  it.each(WIDTHS_OF_BOTH_WEEK_FORMS)('puts every icon on one axis with its label, in the week, the month and the key at %i px', async (width) => {
+    await loadLabelFont();
+    await page.viewport(width, VIEWPORT.height);
+    const w = await render(width, [REGISTRATION]);
+    const offAxis = (pair: string, label: string) => {
+      const box = w.get(pair);
+      return Math.abs(centre(box.get('.icon').element) - capitalsCentre(box.get<HTMLElement>(label).element));
     };
-    const bar = w.get('.cal-ev');
-    expect(Math.abs(middle(bar.get('.icon').element) - middle(bar.get('.event-title').element))).toBeLessThanOrEqual(1.5);
+    expect(offAxis('.cal-ev', '.event-title')).toBeLessThanOrEqual(OFF_AXIS_MAX_PX);
+    expect(offAxis('.cal-key li', 'span:last-child')).toBeLessThanOrEqual(OFF_AXIS_MAX_PX);
+    await w.get('[data-test="tab-month"]').trigger('click');
+    expect(offAxis('.cal-chip:not(.untitled)', '.event-title')).toBeLessThanOrEqual(OFF_AXIS_MAX_PX);
   });
 
   it('ends the title of a date late in a phone week above the end of its bar, on one line where it fits', async () => {
