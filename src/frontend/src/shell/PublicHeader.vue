@@ -46,23 +46,23 @@ onBeforeUnmount(() => {
 <template>
   <header ref="head" class="pub-head">
     <BrandLink :to="{ name: 'home' }" />
-    <button ref="menuButton" class="btn sm ghost icon-only menu-button" type="button" :aria-label="m.menu" aria-controls="public-menu" :aria-expanded="menuOpen" @click="menuOpen = !menuOpen">
+    <button ref="menuButton" class="btn ghost icon-only menu-button" type="button" :aria-label="m.menu" aria-controls="public-menu" :aria-expanded="menuOpen" @click="menuOpen = !menuOpen">
       <Icon :name="menuOpen ? 'x' : 'menu'" size="sm" />
     </button>
     <div id="public-menu" :class="['menu', { open: menuOpen }]">
       <nav class="pub-nav" :aria-label="m.nav">
         <RouterLink v-for="item in PUBLIC_NAV" :key="item.route" :to="{ name: item.route }" @click="menuOpen = false"><Icon :name="item.icon" size="sm" class="nav-icon" />{{ item.label[locale.lang] }}</RouterLink>
       </nav>
-      <ThemeButton icon-only class="btn sm ghost icon-only wide-only" />
-      <LangButton short class="btn sm ghost wide-only" />
+      <ThemeButton icon-only class="btn ghost icon-only wide-only" />
+      <LangButton short class="btn ghost wide-only" />
       <ThemeButton class="menu-row" />
       <LangButton class="menu-row" />
     </div>
     <div class="end">
-      <RouterLink v-if="auth.signedIn" class="btn sm primary" :to="HOME_SIGNED_IN">{{ m.openApp }}</RouterLink>
+      <RouterLink v-if="auth.signedIn" class="btn primary" :to="HOME_SIGNED_IN">{{ m.openApp }}</RouterLink>
       <template v-else>
-        <RouterLink class="btn sm ghost sign-in" :to="{ name: 'sign-in' }">{{ m.signIn }}</RouterLink>
-        <RouterLink class="btn sm primary sign-up" :to="{ name: 'sign-up' }">{{ m.signUp }}</RouterLink>
+        <RouterLink class="btn ghost sign-in" :to="{ name: 'sign-in' }">{{ m.signIn }}</RouterLink>
+        <RouterLink class="btn primary sign-up" :to="{ name: 'sign-up' }">{{ m.signUp }}</RouterLink>
       </template>
     </div>
   </header>
@@ -71,7 +71,7 @@ onBeforeUnmount(() => {
 <style scoped>
 .pub-head {
   position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 8px 14px;
-  padding: 12px clamp(16px, 4vw, 48px); background: color-mix(in oklab, var(--bg) 85%, transparent);
+  padding: 10px clamp(16px, 4vw, 48px); background: color-mix(in oklab, var(--bg) 85%, transparent);
   backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--edge);
 }
 .menu { flex: 1; display: flex; align-items: center; gap: 6px; }
@@ -84,12 +84,17 @@ onBeforeUnmount(() => {
 .lang-btn, .theme-btn { cursor: pointer; }
 .pub-head :deep(.ico) { display: grid; place-items: center; }
 .pub-head :deep(.ico .icon) { width: 16px; height: 16px; }
+@media (max-width: 860px) {
+  .pub-head { gap: 8px; padding-inline: 16px; }
+  .menu { gap: 2px; }
+  .pub-nav { gap: 0; }
+  .pub-nav a { padding-inline: 8px; }
+}
 @media (max-width: 720px) {
   .pub-head { gap: 8px; padding: 10px 8px 10px clamp(16px, 4vw, 48px); }
   .pub-head .end { margin-left: auto; gap: 2px; }
-  .btn.sm.sign-in { padding: 0 8px; }
   .sign-up, .wide-only { display: none; }
-  .btn.sm.menu-button { order: 1; display: inline-flex; width: 40px; min-height: 40px; }
+  .btn.menu-button { order: 1; display: inline-flex; }
   .menu {
     position: absolute; top: calc(100% + 6px); right: 10px; display: grid; gap: 2px; min-width: 210px; padding: 6px;
     background: var(--surface); border: 1px solid var(--edge); border-radius: var(--r); box-shadow: var(--shadow-lg);
@@ -98,7 +103,7 @@ onBeforeUnmount(() => {
   }
   .menu.open { opacity: 1; visibility: visible; transform: none; transition: opacity var(--dur-small) var(--ease-out), transform var(--dur-small) var(--ease-out), visibility 0s; }
   .pub-nav { display: grid; margin: 0; }
-  .pub-nav a, .menu-row { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--r-sm); background: none; color: var(--ink); font-size: var(--fs-md); font-weight: 600; text-align: left; }
+  .pub-nav a, .menu-row { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; line-height: var(--label-line); border: 0; border-radius: var(--r-sm); background: none; color: var(--ink); font-size: var(--fs-md); font-weight: 600; text-align: left; }
   .nav-icon { display: block; }
   .pub-nav a:active, .menu-row:active { background: var(--surface-3); }
 }

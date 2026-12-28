@@ -39,6 +39,20 @@ describe('fold and matches', () => {
     expect(matches('hoc mat', 'ZZ414', 'Học máy')).toBe(false);
     expect(matches('  ', 'ZZ414', null)).toBe(true);
   });
+
+  it.each([
+    ['Mác-Lênin', 'Triết học Mác - Lênin'],
+    ['mac – lenin', 'Triết học Mác-Lênin'],
+    ['mac—lenin', 'Triết học Mác - Lênin'],
+    ['mac\u2212lenin', 'Triết học Mác\u2010Lênin'],
+    ['human-computer', 'Human - Computer Interaction'],
+    ['human computer', 'Human-Computer Interaction'],
+    ['Ho Chi Minh\u2019s', "Ho Chi Minh's Ideology"],
+    ["Ho Chi Minh's", 'Ho Chi Minh\u2019s Ideology'],
+    ['minhs', 'Ho Chi Minh\u2018s Ideology'],
+  ])('finds %j in %j, whatever the dashes and apostrophes', (query, name) => {
+    expect(matches(query, name)).toBe(true);
+  });
 });
 
 describe('groupColour', () => {

@@ -10,10 +10,19 @@ const RULES = {
   transitionAll: 'transition: all',
   edgeBar: 'a coloured edge bar',
   nativeControl: 'a native control',
+  buttonSize: 'a button height, padding or font size of its own',
 } as const;
 type Rule = keyof typeof RULES;
 
-const STILL_TO_FIX: Readonly<Record<string, readonly Rule[]>> = {};
+const STILL_TO_FIX: Readonly<Record<string, readonly Rule[]>> = {
+  'advisor/AdvisorView.vue': ['buttonSize'],
+  'advisor/ConsentCard.vue': ['buttonSize'],
+  'landing/AppWindow.vue': ['buttonSize'],
+  'landing/HeroCopy.vue': ['buttonSize'],
+  'landing/LandingEnd.vue': ['buttonSize'],
+};
+
+const BUTTON_SYSTEM_FILE = 'styles.css';
 
 const FILE_INPUT_HOME = 'components/FileDrop.vue';
 
@@ -35,6 +44,8 @@ const RAW_TIME = /(?<![\w.-])\d*\.?\d+m?s\b/g;
 const EASING_KEYWORD = /(?<![\w-])(?:ease|ease-in|ease-out|ease-in-out|linear)(?![\w-])|cubic-bezier\(|(?<![\w-])steps?\(/;
 const ENDLESS = /(?<![\w-])infinite(?![\w-])/;
 const NATIVE_CONTROLS = [/<select[\s>]/, /type="date"/, /type="file"/, /(?:window|globalThis)\.confirm\b/];
+const BUTTON_SELECTOR = /\.btn(?![\w-])[^\s>+~]*(?:\s*,|\s*$)/;
+const BUTTON_SIZE = /^(?:(?:min-|max-)?(?:height|block-size)|padding(?:-[a-z]+)*|font-size|font)$/;
 const EDGE_BORDER = /^border-(?:left|right|top|inline-start|inline-end|block-start)$/;
 
 interface Source {
@@ -115,6 +126,8 @@ function isEdgeStrip(selector: string, body: string): boolean {
   return (inBarRange(pixels(body, 'width')) && (stretchedDown || inset)) || (inBarRange(pixels(body, 'height')) && (stretchedAcross || inset));
 }
 
+const setsButtonSize = (selector: string, body: string) => BUTTON_SELECTOR.test(selector.trim()) && declarations(`{${body}}`).some(({ property }) => BUTTON_SIZE.test(property));
+
 interface Finding {
   rule: Rule;
   value: string;
@@ -124,6 +137,7 @@ function findingsIn({ file, text, css }: Source): Finding[] {
   return [
     ...declarations(css).flatMap(({ property, value }) => rulesBrokenBy(property, value).map((rule) => ({ rule, value: `${property}: ${value}` }))),
     ...[...css.matchAll(INNERMOST_RULE)].filter(([, selector, body]) => isEdgeStrip(selector!, body!)).map(([, selector]) => ({ rule: 'edgeBar' as const, value: selector!.trim() })),
+    ...(file === BUTTON_SYSTEM_FILE ? [] : [...css.matchAll(INNERMOST_RULE)]).filter(([, selector, body]) => setsButtonSize(selector!, body!)).map(([, selector]) => ({ rule: 'buttonSize' as const, value: selector!.trim() })),
     ...(file === FILE_INPUT_HOME ? [] : NATIVE_CONTROLS).flatMap((pattern) => pattern.exec(text)?.[0] ?? []).map((value) => ({ rule: 'nativeControl' as const, value })),
   ];
 }
@@ -169,6 +183,9 @@ describe('what the scale refuses', () => {
     ['edgeBar', '.a { border-left: 3px solid var(--info); }'],
     ['edgeBar', '.a { border-inline-start: 4px solid var(--c); }'],
     ['edgeBar', ".a::before { content: ''; position: absolute; left: 4px; top: 8px; bottom: 8px; width: 3px; background: var(--c); }"],
+    ['buttonSize', '.row .btn { min-height: 44px }'],
+    ['buttonSize', '.btn.next { padding: 0 8px; }'],
+    ['buttonSize', '.row > .btn:hover, .a { padding-inline: 8px; }'],
     ['nativeControl', '', '<select class="select"></select>'],
     ['nativeControl', '', '<input type="date" />'],
   ])('%s: %s%s', (rule, css, template) => {
@@ -181,6 +198,8 @@ describe('what the scale refuses', () => {
     '.a { transition: opacity var(--dur-small) var(--ease-out), visibility 0s var(--dur-medium); }',
     '.a { animation: spin 0.9s linear infinite; }',
     '.a { border-top: 2px solid var(--edge); }',
+    '.row .btn { flex: 1; width: 100%; margin-left: auto; }',
+    '.btn .icon { height: 1em; }',
     ".a::before { content: ''; width: 8px; height: 8px; background: var(--bad); }",
   ])('allows %s', (css) => {
     expect(brokenIn(css)).toEqual([]);

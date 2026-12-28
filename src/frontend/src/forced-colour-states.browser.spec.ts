@@ -39,6 +39,7 @@ async function open(path: string, routes: Record<string, unknown> = {}, options:
     'GET /academic-calendar': calendar([]),
     'GET /auth/sessions': [],
     'GET /plans': { plans: [] },
+    'GET /users/me/onboarding': NOT_STARTED,
     'PUT /users/me/onboarding': (init: RequestInit) => Response.json(sentBody(init)),
     ...routes,
   });
@@ -176,7 +177,7 @@ describe.skipIf(!browserForcesColours)('forced-colours states and indicators', (
     await selected(current, other);
   });
 
-  it('draws dashboard progress tracks, group dots and a patterned in-progress key', async () => {
+  it('draws dashboard progress tracks and a patterned in-progress key', async () => {
     const audit = degreeAudit();
     const past = audit.terms[0]!;
     past.attempts.push({ code: 'ZZ202', name: 'Học phần thử', result: 'graded', grade: 4.5, passed: false, inProgress: false, credits: 4, requirementGroupId: GROUP_A });
@@ -188,7 +189,6 @@ describe.skipIf(!browserForcesColours)('forced-colours states and indicators', (
     });
     visibleMeter(await drawn('.db-g .progress-track'), await drawn('.db-g .progress-part:not(.tone-planned)'));
     patterned(await drawn('.db-groups .progress-part.tone-planned'));
-    outlined(await drawn('.db-key i'));
     const stripe = getComputedStyle(await drawn('.db-legend .cur')).backgroundImage;
     expect(stripe).toContain('repeating-linear-gradient');
     expect(getComputedStyle(await drawn('.db-legend .left')).backgroundColor).toBe(systemColour('Canvas'));

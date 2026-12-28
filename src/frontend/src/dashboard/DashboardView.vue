@@ -19,12 +19,12 @@ import { usePageTitle } from '../page-title.js';
 import { fetchPlan, fetchPlanIssues, fetchPlans, type Plan, type PlanIssues } from '../plans/api.js';
 import { readLastPlan } from '../plans/last-plan.js';
 import Icon from '../shell/Icon.vue';
-import { currentTermNow, type Term } from '../terms.js';
+import { currentTermNow, termKey, type Term } from '../terms.js';
 import { useAuth } from '../auth/store.js';
 import AuditGate from '../audit/AuditGate.vue';
 import CourseOutcome from '../audit/CourseOutcome.vue';
 import type { TermKind } from '../audit/api.js';
-import { barTone, blocksOf, calendarEnd, colourClass, Dashboard, DONUT, scaleOf, segments, SPARK, SPARK_MIN_TERMS, sparkPoints, termShort, type CellState, type Colour, type CourseLine, type Row, type RowState, type SegmentKind } from './dashboard.js';
+import { barTone, blocksOf, calendarEnd, colourClass, Dashboard, DONUT, scaleOf, segments, SPARK, SPARK_MIN_TERMS, sparkPoints, termShort, type CellState, type Colour, type CourseLine, type Row, type RowState, type SegmentKind, type TodoTerm } from './dashboard.js';
 import { DASHBOARD_MESSAGES } from './messages.js';
 import { AUDIT_MESSAGES } from '../audit/messages.js';
 import { conditionAnchor, conditionLabel, useAudit } from '../audit/present.js';
@@ -143,6 +143,21 @@ const barOf = (state: RowState): BarSegment[] => [
   { key: 'in-progress', value: state.c, tone: 'planned' },
 ];
 const creditsOf = (lines: readonly CourseLine[]): number => lines.reduce((total, line) => total + line.credits, 0);
+
+interface Band {
+  key: string;
+  label: string;
+  credits: number;
+  lines: TodoTerm['lines'];
+  failed?: boolean;
+}
+const bandsOf = (x: RowState): Band[] => [
+  ...(x.fail.length ? [{ key: 'failed', label: m.value.failed, credits: creditsOf(x.fail), lines: x.fail, failed: true }] : []),
+  ...(x.cur.length ? [{ key: 'in-progress', label: m.value.inProgress, credits: x.c, lines: x.cur }] : []),
+  ...x.todo.map((t) => ({ key: termKey(t.term), label: m.value.termSection(t.term, kindOf(t.term)), credits: t.credits, lines: t.lines })),
+  ...(x.unplaced ? [{ key: 'missing', label: m.value.notInPlan, credits: x.unplaced, lines: x.missing }] : []),
+  ...(x.done.length ? [{ key: 'passed', label: m.value.passed, credits: x.d, lines: x.done }] : []),
+];
 const hasTranscript = computed(() => (audit.value?.terms.length ?? 0) > 0);
 const cells = computed(() => strip.value.flatMap((term) => term.cells));
 const unusualCells = computed(() => UNUSUAL_CELLS.filter((state) => cells.value.some((cell) => cell.state === state)));
@@ -154,6 +169,7 @@ const nowIndex = computed(() => dash.value?.nowIndex ?? 0);
 const fixed = (digits: number) => new Intl.NumberFormat(LANGUAGES[locale.lang].tag, { minimumFractionDigits: digits, maximumFractionDigits: digits });
 const score = (v: number) => fixed(2).format(v);
 const grade = (v: number) => fixed(1).format(v);
+const gradeShown = (line: Band['lines'][number]) => ('slot' in line || line.grade === null ? '–' : grade(line.grade));
 
 const plannerTo = computed(() => (extras.value?.plan ? { name: 'plan', params: { id: extras.value.plan.id } } : { name: 'plans' }));
 const auditTo = (hash: string | null) => ({ name: 'audit', ...(hash && { hash }) });
@@ -518,10 +534,10 @@ onBeforeUnmount(() => {
               </div>
             </div>
             <div class="db-stats" data-test="stats" @mouseover="onPreviewOver" @mouseleave="onPreviewLeave" @click="onPreviewClick">
-              <div class="db-stat wide">
+              <div class="stat-tile db-stat wide">
                 <div>
-                  <div class="k">{{ m.cumulativeGpa }}</div>
-                  <div class="v" data-test="gpa-accumulated-average">{{ gpaNow === null ? '—' : countScore(gpaNow) }}<small>/10</small></div>
+                  <div class="stat-label">{{ m.cumulativeGpa }}</div>
+                  <div class="stat-value" data-test="gpa-accumulated-average">{{ gpaNow === null ? '—' : countScore(gpaNow) }}<small>/10</small></div>
                 </div>
                 <div v-if="delta || spark" class="end">
                   <span v-if="delta" :class="['chip', changeTone(delta.change)]" :title="m.comparedWith(short(delta.since))" data-test="gpa-change">
@@ -543,17 +559,17 @@ onBeforeUnmount(() => {
                   </svg>
                 </div>
               </div>
-              <div v-if="snap.live && target" class="db-stat" :title="m.termSection(target, kindOf(target))" data-test="target-graduation">
+              <div v-if="snap.live && target" class="stat-tile db-stat" :title="m.termSection(target, kindOf(target))" data-test="target-graduation">
                 <div>
-                  <div class="k">{{ m.targetGraduation }}</div>
-                  <div class="v">{{ m.targetTerm(target, kindOf(target)) }}</div>
+                  <div class="stat-label">{{ m.targetGraduation }}</div>
+                  <div class="stat-value">{{ m.targetTerm(target, kindOf(target)) }}</div>
                 </div>
                 <span v-if="targetEnd" class="end small t3">{{ targetEnd }}</span>
               </div>
-              <div v-else-if="!snap.live" class="db-stat" data-test="term-gpa">
+              <div v-else-if="!snap.live" class="stat-tile db-stat" data-test="term-gpa">
                 <div>
-                  <div class="k">{{ m.termGpa }}</div>
-                  <div class="v">{{ snap.summary?.average == null ? '—' : countScore(snap.summary.average) }}<small>/10</small></div>
+                  <div class="stat-label">{{ m.termGpa }}</div>
+                  <div class="stat-value">{{ snap.summary?.average == null ? '—' : countScore(snap.summary.average) }}<small>/10</small></div>
                 </div>
               </div>
             </div>
@@ -563,7 +579,7 @@ onBeforeUnmount(() => {
             <div class="db-aside">
               <section v-if="!snap.live || attention.length" class="card flush" aria-labelledby="db-attn-title" data-test="attention">
                 <div class="card-head"><h2 id="db-attn-title">{{ snap.live ? m.attention : m.termSummary }}</h2></div>
-                <div v-if="snap.live" class="db-attn">
+                <div v-if="snap.live" class="card-rows db-attn">
                   <RouterLink v-for="(item, i) in attention" :key="i" :to="item.to">
                     <span class="copy"><b>{{ item.title }}</b></span>
                     <CourseOutcome v-if="item.failedGrade !== undefined" status="failed" result="graded" :grade="item.failedGrade" />
@@ -586,7 +602,7 @@ onBeforeUnmount(() => {
                   <span v-if="snap.live && termCredits > 0" class="meta" data-test="credits-in-progress">{{ m.inProgressCredits(termCredits) }}</span>
                   <span v-else-if="!snap.live" class="meta">{{ m.termMeta(snap.summary?.average == null ? '—' : score(snap.summary.average), termCredits) }}</span>
                 </div>
-                <div v-if="snap.courses.length" class="db-cur">
+                <div v-if="snap.courses.length" class="card-rows db-cur">
                   <RouterLink v-for="(c, i) in snap.courses" :key="`${c.code}-${i}`" class="row" :to="auditTo(c.rowHash)">
                     <span>{{ c.name }}</span><span class="cd">{{ c.code }}</span>
                     <CourseOutcome v-if="c.failed" status="failed" result="graded" :grade="c.grade" class="gr" />
@@ -606,13 +622,13 @@ onBeforeUnmount(() => {
                   <span><i></i>{{ m.passed }}</span><span><i class="cur"></i>{{ m.inProgress }}</span><span><i class="left"></i>{{ m.left }}</span>
                 </div>
               </div>
-              <div class="db-groups" @mouseover="onGroupsOver" @mouseleave="onGroupsLeave">
+              <div class="card-rows db-groups" @mouseover="onGroupsOver" @mouseleave="onGroupsLeave">
                 <div v-for="block in blocks" :key="block[0]!.row.block" :class="{ 'db-block': block.length > 1 }">
                   <template v-for="x in block" :key="x.row.key">
-                    <div v-if="x.row.kind === 'together'" :class="['db-together', colourClass(x.row.colour), { on: focus === x.row.key }]" :data-g="x.row.key" data-test="together" :data-group="x.row.key">
-                      <span class="nm">{{ m.together }}</span>
-                      <ProgressBar class="bar" :label="m.together" :max="x.row.required!" :value="x.d" :segments="barOf(x)" :value-text="m.barLabel(x.d, x.c, x.left, x.row.required!)" amount="none" />
-                      <span class="cnt" data-test="group-credits"><b>{{ count(x.d) }}</b>/{{ x.row.required }}</span>
+                    <div v-if="x.row.kind === 'together'" :class="['figure-row', 'db-together', colourClass(x.row.colour), { on: focus === x.row.key }]" :data-g="x.row.key" data-test="together" :data-group="x.row.key">
+                      <span class="row-name">{{ m.together }}</span>
+                      <ProgressBar class="row-bar" :label="m.together" :max="x.row.required!" :value="x.d" :segments="barOf(x)" :value-text="m.barLabel(x.d, x.c, x.left, x.row.required!)" amount="none" />
+                      <span class="figure" data-test="group-credits"><b>{{ count(x.d) }}</b><span>/{{ x.row.required }}</span></span>
                     </div>
                     <details
                       v-else
@@ -623,12 +639,12 @@ onBeforeUnmount(() => {
                       :data-group="x.row.key"
                       @toggle="onToggle(x.row.key, $event)"
                     >
-                      <summary>
-                        <GroupGlyph :group="x.row.colour" size="sm" />
-                        <span class="nm">{{ localGroupName(x.row, locale.lang) }}</span>
+                      <summary class="figure-row">
+                        <GroupGlyph class="row-lead" :group="x.row.colour" size="sm" />
+                        <span class="row-name">{{ localGroupName(x.row, locale.lang) }}</span>
                         <ProgressBar
                           v-if="x.row.required !== null"
-                          class="bar"
+                          class="row-bar"
                           :label="localGroupName(x.row, locale.lang)"
                           :max="x.row.required"
                           :value="x.d"
@@ -636,45 +652,40 @@ onBeforeUnmount(() => {
                           :value-text="m.barLabel(x.d, x.c, x.left, x.row.required)"
                           amount="none"
                         />
-                        <span class="cnt" data-test="group-credits"><b>{{ count(x.d) }}</b>{{ x.row.required === null ? ` ${m.creditUnit}` : `/${x.row.required}` }}</span>
-                        <Icon name="down" size="sm" class="chev" />
+                        <span class="figure" data-test="group-credits"><b>{{ count(x.d) }}</b><span v-if="x.row.required === null" class="unit">{{ ` ${m.creditUnit}` }}</span><span v-else>/{{ x.row.required }}</span></span>
+                        <Icon name="down" size="sm" class="row-chevron" />
                       </summary>
-                      <div class="db-spoil">
-                        <div v-if="x.fail.length" class="db-sec">
-                          <h3><span class="chip bad"><Icon name="alert" size="sm" />{{ m.failed }}</span><span>{{ m.credits(creditsOf(x.fail)) }}</span></h3>
-                          <div v-for="c in x.fail" :key="c.code" class="db-item">
-                            <span class="n">{{ c.name }}</span><span class="cd">{{ c.code }}</span><span class="v">{{ c.grade === null ? '—' : grade(c.grade) }}</span>
-                          </div>
+                      <div class="table-panel db-spoil">
+                        <table class="panel-table">
+                          <thead>
+                            <tr>
+                              <th scope="col">{{ m.course }}</th>
+                              <th scope="col" class="code-cell">{{ m.code }}</th>
+                              <th scope="col" class="num num-cell">{{ m.creditsColumn }}</th>
+                              <th scope="col" class="num num-cell">{{ m.gradeColumn }}</th>
+                            </tr>
+                          </thead>
+                          <tbody v-for="band in bandsOf(x)" :key="band.key" data-test="band">
+                            <tr class="band">
+                              <th scope="rowgroup" colspan="2"><span v-if="band.failed" class="chip bad"><Icon name="alert" size="sm" />{{ band.label }}</span><template v-else>{{ band.label }}</template></th>
+                              <td class="num">{{ band.credits }}</td>
+                              <td></td>
+                            </tr>
+                            <tr v-for="(c, n) in band.lines" :key="n" :data-test="band.key === 'missing' ? 'missing-course' : undefined">
+                              <th v-if="'slot' in c" scope="row" colspan="2" class="t2">{{ m.slot }}</th>
+                              <template v-else>
+                                <th scope="row">{{ c.name }}<span v-if="c.retaken" class="chip db-retake">{{ m.retake }}</span></th>
+                                <td class="code-cell">{{ c.code }}</td>
+                              </template>
+                              <td class="num">{{ c.credits }}</td>
+                              <td class="num">{{ gradeShown(c) }}</td>
+                            </tr>
+                          </tbody>
+                        </table>
+                        <div class="panel-foot">
+                          <RouterLink class="link" :to="auditTo(x.row.hash)"><span>{{ m.openInAudit }}</span><Icon name="right" size="sm" /></RouterLink>
+                          <RouterLink v-if="x.unplaced" class="btn sm action" :to="plannerTo" data-test="add-to-plan"><Icon name="plus" size="sm" />{{ m.addToPlan }}</RouterLink>
                         </div>
-                        <div v-if="x.cur.length" class="db-sec">
-                          <h3><span>{{ m.inProgress }}</span><span>{{ m.credits(x.c) }}</span></h3>
-                          <div v-for="c in x.cur" :key="c.code" class="db-item">
-                            <span class="n">{{ c.name }}<span v-if="c.retaken" class="chip">{{ m.retake }}</span></span><span class="cd">{{ c.code }}</span><span class="v">{{ m.cr(c.credits) }}</span>
-                          </div>
-                        </div>
-                        <div v-for="t in x.todo" :key="`${t.term.year}-${t.term.number}`" class="db-sec">
-                          <h3><span>{{ m.termSection(t.term, kindOf(t.term)) }}</span><span>{{ m.credits(t.credits) }}</span></h3>
-                          <template v-for="(c, n) in t.lines" :key="n">
-                            <div v-if="'slot' in c" class="db-item"><span class="n t3">{{ m.slot }}</span><span class="cd"></span><span class="v">{{ m.cr(c.credits) }}</span></div>
-                            <div v-else class="db-item">
-                              <span class="n">{{ c.name }}<span v-if="c.retaken" class="chip">{{ m.retake }}</span></span><span class="cd">{{ c.code }}</span><span class="v">{{ m.cr(c.credits) }}</span>
-                            </div>
-                          </template>
-                        </div>
-                        <div v-if="x.unplaced" class="db-sec">
-                          <h3><span>{{ m.notInPlan }}</span><span>{{ m.credits(x.unplaced) }}</span></h3>
-                          <div v-for="c in x.missing" :key="c.code" class="db-item" data-test="missing-course">
-                            <span class="n">{{ c.name }}<span v-if="c.retaken" class="chip">{{ m.retake }}</span></span><span class="cd">{{ c.code }}</span><span class="v">{{ m.cr(c.credits) }}</span>
-                          </div>
-                          <RouterLink class="btn sm" :to="plannerTo" data-test="add-to-plan"><Icon name="plus" size="sm" />{{ m.addToPlan }}</RouterLink>
-                        </div>
-                        <div v-if="x.done.length" class="db-sec">
-                          <h3><span>{{ m.passed }}</span><span>{{ m.credits(x.d) }}</span></h3>
-                          <div v-for="c in x.done" :key="c.code" class="db-item">
-                            <span class="n">{{ c.name }}<span v-if="c.retaken" class="chip">{{ m.retake }}</span></span><span class="cd">{{ c.code }}</span><span class="v">{{ c.grade === null ? '—' : grade(c.grade) }}</span>
-                          </div>
-                        </div>
-                        <div class="db-key"><RouterLink class="link" :to="auditTo(x.row.hash)"><i></i><span>{{ m.openInAudit }}</span><Icon name="right" size="sm" /></RouterLink></div>
                       </div>
                     </details>
                   </template>
@@ -733,7 +744,7 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .g-none { --c: var(--ink-3); --c-soft: var(--surface-2); --on: #fff; }
-.db-who { display: flex; flex-wrap: wrap; gap: 0 8px; }
+.db-who { display: flex; flex-wrap: wrap; gap: 0 8px; overflow-wrap: anywhere; }
 .db-who > span + span::before { content: '· ' / ''; color: var(--ink-3); }
 @media (min-width: 961px) {
   .db-who .person { display: none; }
@@ -760,11 +771,8 @@ onBeforeUnmount(() => {
 
 .db-stats { display: flex; flex-wrap: wrap; gap: 12px; min-width: 0; }
 .db-stats > * { flex: 1 1 200px; }
-.db-stat { min-width: 0; min-height: 84px; padding: 12px 16px; border-radius: var(--r-sm); background: var(--surface-2); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.db-stat { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
 .db-stat.wide { flex: 1.4 1 290px; }
-.db-stat .k { font-size: var(--fs-sm); color: var(--ink-2); }
-.db-stat .v { margin-top: 4px; font: 600 var(--fs-2xl)/1.15 var(--display); letter-spacing: -0.025em; font-variant-numeric: proportional-nums; white-space: nowrap; }
-.db-stat .v small { font: 500 var(--fs-md) var(--font); color: var(--ink-3); letter-spacing: 0; margin-left: 2px; }
 .db-stat .end { display: flex; align-items: center; gap: 12px; }
 .db-spark { display: block; flex: none; }
 .db-spark polyline { fill: none; stroke: var(--info); stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
@@ -790,36 +798,18 @@ onBeforeUnmount(() => {
 .db-legend i.cur { background: var(--edge-strong); }
 .db-legend i.left { background: var(--surface-3); }
 
-.db-groups { display: grid; gap: 4px; padding: 0 12px 12px; }
-.db-g > summary, .db-together { display: grid; grid-template-columns: 26px minmax(0, 1fr) minmax(120px, 0.9fr) 72px 20px; gap: 16px; align-items: center; padding: 12px; border-radius: var(--r-sm); }
-.db-g > summary { list-style: none; cursor: pointer; transition: background var(--dur-small) var(--ease-out); }
+.db-groups { gap: 4px; }
+.db-g > summary, .db-together { border-radius: var(--r-sm); }
+.db-g > summary { list-style: none; cursor: pointer; transition: background-color var(--dur-small) var(--ease-out); }
 .db-g > summary::-webkit-details-marker { display: none; }
-.db-g > summary:hover { background: var(--surface-2); }
+@media (hover: hover) { .db-g > summary:hover { background: var(--surface-2); } }
 .db-g.on > summary, .db-together.on { background: var(--c-soft); }
-.db-g .nm { font-weight: 600; font-size: var(--fs-body); min-width: 0; overflow-wrap: anywhere; }
-.db-together .nm { grid-column: 2; font-size: var(--fs-md); color: var(--ink-2); }
-.cnt { grid-column: 4; text-align: right; font-variant-numeric: tabular-nums; color: var(--ink-3); font-size: var(--fs-md); white-space: nowrap; }
-.db-main .on .cnt { color: var(--ink-2); }
-.cnt b { font: 600 var(--fs-lg) var(--display); color: var(--ink); }
-.db-g .chev { grid-column: 5; color: var(--ink-3); transition: transform var(--dur-small) var(--ease-move); }
-.db-g[open] .chev { transform: rotate(180deg); }
-.db-block { border-radius: var(--r-sm); box-shadow: inset 0 0 0 1px var(--edge); }
-.db-spoil { display: grid; gap: 16px; background: var(--surface-2); border-radius: var(--r-sm); padding: 16px; margin: 4px 0 12px; }
-.db-sec h3 { display: flex; justify-content: space-between; gap: 8px; font-size: var(--fs-md); font-weight: 600; padding-bottom: 4px; }
-.db-sec h3 span:last-child { color: var(--ink-3); font-weight: 500; font-variant-numeric: tabular-nums; }
-.db-sec > .btn { margin-top: 8px; }
+.db-together .row-name { font-size: var(--fs-md); font-weight: 400; color: var(--ink-2); }
+.db-block { border-radius: var(--r-sm); box-shadow: inset 0 0 0 1px var(--line); }
+.db-spoil { margin: 4px var(--row-pad) 12px; }
 .db-g:not([open]) .db-spoil :deep(*) { transition: none; }
-.db-item { display: grid; grid-template-columns: minmax(0, 1fr) auto 64px; gap: 12px; align-items: center; padding: 8px 0; font-size: var(--fs-md); }
-.db-item + .db-item { border-top: 1px solid var(--edge); }
-.db-item .n { min-width: 0; overflow-wrap: anywhere; }
-.db-item .n .chip { margin-left: 8px; }
-.cd { font: 500 var(--fs-sm) var(--mono); color: var(--ink-3); white-space: nowrap; }
-.db-item .v { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.db-key a { display: inline-flex; align-items: center; gap: 8px; font-size: var(--fs-md); max-width: 100%; }
-.db-key i { width: 10px; height: 10px; border-radius: 2px; background: var(--c); flex: none; }
-.db-key span { min-width: 0; overflow-wrap: anywhere; }
+.db-retake { margin-left: 8px; }
 
-.db-cur, .db-attn { display: grid; padding: 0 12px 12px; }
 .db-cur .row, .db-attn a { display: grid; align-items: center; gap: 12px; padding: 12px; border-radius: var(--r-sm); text-decoration: none; color: inherit; transition: background var(--dur-small) var(--ease-out); }
 .db-cur .row { grid-template-columns: minmax(0, 1fr) auto auto; font-size: var(--fs-md); }
 .db-cur .row > span:first-child { overflow-wrap: anywhere; }
@@ -829,13 +819,14 @@ onBeforeUnmount(() => {
 .db-attn b { display: block; font-size: var(--fs-body); font-weight: 600; overflow-wrap: anywhere; }
 .db-attn .chev { color: var(--ink-3); }
 .db-attn .copy { min-width: 0; }
+.cd { font: 500 var(--fs-sm) var(--mono); color: var(--ink-3); white-space: nowrap; }
 @media (hover: hover) { .db-cur .row:hover, .db-attn a:hover { background: var(--surface-2); } }
-.db-past-sum { padding: 8px 22px 18px; }
+.db-past-sum { padding: 8px var(--inset) 18px; }
 .db-sum { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; font-size: var(--fs-body); margin: 0 0 16px; }
 .db-sum dt { color: var(--ink-2); }
 .db-sum dd { margin: 0; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
 
-.db-terms-wrap { padding: 0 22px 18px; }
+.db-terms-wrap { padding: 0 var(--inset) 18px; }
 .db-terms { display: flex; gap: 4px; overflow-x: auto; padding: 4px 0 8px; }
 .db-term { flex: 1 0 auto; display: grid; grid-template-rows: 1fr auto auto; gap: 4px; padding: 8px; border-radius: var(--r-sm); text-decoration: none; color: var(--ink-2); }
 .db-term:hover { background: var(--surface-2); }
@@ -893,15 +884,7 @@ onBeforeUnmount(() => {
   .db-scrub-wrap, .db-scrub-wrap.waiting { width: 100%; }
   .db-scrub { flex: 1; justify-content: space-between; }
   .db-tpick { left: 0; width: auto; }
-  .db-groups { padding: 0 4px 8px; }
-  .db-g > summary, .db-together { grid-template-columns: 26px minmax(0, 1fr) auto 20px; gap: 8px 12px; }
-  .cnt { grid-column: 3; grid-row: 1; }
-  .db-g .chev { grid-column: 4; }
-  .bar { grid-column: 2 / -1; grid-row: 2; }
-  .db-item { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; }
-  .db-item .cd { grid-column: 1; grid-row: 2; }
-  .db-item .v { grid-column: 2; grid-row: 1; }
-  .db-cur, .db-attn { padding: 0 4px 8px; }
+  .db-spoil { margin-inline: 0; }
   .db-terms-wrap { padding: 0 16px 16px; }
   .db-terms { scroll-snap-type: x mandatory; }
   .db-term { scroll-snap-align: start; }

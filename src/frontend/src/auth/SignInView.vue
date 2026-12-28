@@ -11,7 +11,7 @@ import { isAccountLocked } from './api.js';
 import AuthField from './AuthField.vue';
 import AuthFrame from './AuthFrame.vue';
 import FieldMessage from './FieldMessage.vue';
-import { AUTH_MESSAGES, looksLikeEmail } from './messages.js';
+import { AUTH_MESSAGES, looksLikeEmail, refusedEmail } from './messages.js';
 import { afterSignIn } from './redirect.js';
 import { useAuth } from './store.js';
 import SubmitButton from './SubmitButton.vue';
@@ -28,11 +28,12 @@ const email = ref('');
 const password = ref('');
 const refused = ref<Field[]>([]);
 const failure = ref<Failure | null>(null);
+const emailTheApiRefused = ref<string | null>(null);
 const busy = ref(false);
 const form = ref<HTMLFormElement | null>(null);
 
 const problems = computed(() => ({
-  email: looksLikeEmail(email.value) ? undefined : m.value.emailInvalid,
+  email: looksLikeEmail(email.value) && email.value !== emailTheApiRefused.value ? undefined : m.value.emailInvalid,
   password: password.value ? undefined : m.value.passwordRequired,
 }));
 const errorOf = (field: Field) => (refused.value.includes(field) ? problems.value[field] : undefined);
@@ -69,6 +70,11 @@ async function submit(): Promise<void> {
     await auth.signIn({ email: email.value.trim(), password: password.value });
     await router.replace(afterSignIn(route.query.redirect));
   } catch (e) {
+    if (failureKind(e) === 'invalid' && refusedEmail(e)) {
+      emailTheApiRefused.value = email.value;
+      refused.value = ['email'];
+      return await refuse('email');
+    }
     failure.value = failureOf(e);
     password.value = '';
     await refuse('password');

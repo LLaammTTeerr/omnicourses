@@ -6,18 +6,20 @@ import GroupGlyph from '../components/GroupGlyph.vue';
 import LoadSwap from '../components/LoadSwap.vue';
 import ModalDialog from '../components/ModalDialog.vue';
 import Skeleton from '../components/Skeleton.vue';
-import { fetchCourse, type CourseStanding, type CurriculumCourse } from '../curriculum/api.js';
+import { fetchCourse, type CourseStanding, type CurriculumCourse, type StudyTerm } from '../curriculum/api.js';
 import { courseName, localGroupName } from '../curriculum/present.js';
 import { focusOnceRendered } from '../focus.js';
 import { groupClass, type GroupId } from '../groups.js';
 import { useLocale, useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
+import { termName } from '../terms.js';
 import CourseLinks from './CourseLinks.vue';
 import { EXPLORER_MESSAGES } from './messages.js';
 import StandingChip from './StandingChip.vue';
 
 const props = defineProps<{
   course: CurriculumCourse | null;
+  cohortYear: number | null;
   group: GroupId | null;
   curriculumCode: string | null;
   standing: CourseStanding | null;
@@ -42,6 +44,17 @@ const linked = (codes: readonly string[]) => codes.map((code) => ({ code, course
 const missing = computed(() => props.standing?.missingPrerequisites ?? []);
 const otherPrerequisites = computed(() => props.course?.prerequisites?.filter((code) => !missing.value.includes(code)) ?? []);
 const showsPrerequisites = computed(() => missing.value.length === 0 || otherPrerequisites.value.length > 0);
+const termOfStudy = (cohortYear: number, at: StudyTerm) => ({ year: cohortYear + at.yearOfStudy - 1, number: at.number });
+const registrationLines = computed(() => {
+  const rule = props.course?.registrationRule;
+  if (!rule || props.cohortYear === null) return [];
+  const { earliest, creditMinimum, directlyAfter } = rule;
+  return [
+    ...(earliest ? [m.value.earliestTerm(termName(termOfStudy(props.cohortYear, earliest), locale.lang))] : []),
+    ...(creditMinimum ? [m.value.creditMinimum(creditMinimum.credits, termName(creditMinimum.from, locale.lang))] : []),
+    ...(directlyAfter ? [m.value.directlyAfter(directlyAfter)] : []),
+  ];
+});
 
 const name = computed(() => (props.course ? courseName(props.course, locale.lang) : ''));
 const other = computed(() => (props.course ? (locale.lang === 'en' ? props.course.nameVi : props.course.nameEn) : null));
@@ -91,6 +104,14 @@ function follow(code: string): void {
           <dd data-test="no-prerequisites">
             <CourseLinks v-if="otherPrerequisites.length" :courses="linked(otherPrerequisites)" @open="follow" />
             <template v-else>{{ course.prerequisites === null ? m.notRecorded : m.noPrerequisite }}</template>
+          </dd>
+        </template>
+        <template v-if="registrationLines.length">
+          <dt>{{ m.conditions }}</dt>
+          <dd data-test="registration-note">
+            <ul class="memberships">
+              <li v-for="line in registrationLines" :key="line">{{ line }}</li>
+            </ul>
           </dd>
         </template>
         <template v-if="unlocks.length">
