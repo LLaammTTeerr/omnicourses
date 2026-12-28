@@ -14,10 +14,6 @@ const state = (key: string, required: number, d: number, c: number, left: number
   left,
   cur: [],
   fail: [],
-  todo: [],
-  unplaced: null,
-  options: null,
-  missing: [],
   done: [],
 });
 

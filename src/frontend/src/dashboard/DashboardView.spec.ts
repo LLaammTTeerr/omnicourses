@@ -1,4 +1,4 @@
-import { type DOMWrapper, flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 import { useAuth } from '../auth/store.js';
 import { user } from '../auth/testing/fixtures.js';
@@ -14,7 +14,7 @@ import { setup } from '../testing/signed-in.js';
 import type { DegreeAudit, TermAttempt } from '../audit/api.js';
 import DashboardView from './DashboardView.vue';
 import type { Notification } from '../notifications/api.js';
-import { COMBINED, course, coverageToDate, degreeAudit, group, GROUP_A, GROUP_C, GROUP_MATH } from '../audit/testing/fixtures.js';
+import { COMBINED, degreeAudit, GROUP_A, GROUP_C, GROUP_MATH } from '../audit/testing/fixtures.js';
 import { AUDIT_MESSAGES } from '../audit/messages.js';
 import { NOTIFICATION_MESSAGES } from '../notifications/messages.js';
 import { PLANNER_MESSAGES } from '../plans/messages.js';
@@ -180,11 +180,8 @@ describe('DashboardView (F3, UC-03)', () => {
     expect(together.attributes('data-group')).toBe(COMBINED);
     expect(together.get('[data-test="group-credits"]').text()).toBe('0/12');
     expect(together.element.parentElement).toBe(rows[GROUP_C]!.element.parentElement);
-    expect(rows[GROUP_A]!.text()).not.toContain('Chưa đạt');
-    expect(rows[GROUP_A]!.findAll('[data-test="band"]').find((band: DOMWrapper<Element>) => band.find('.retake').exists())!.text()).toContain('Học kỳ 1, 2027–28');
     expect(rows[GROUP_A]!.get('.retake').text()).toBe('Học lại');
-    expect(rows[GROUP_C]!.text()).toContain('Môn tự chọn, chưa chọn');
-    expect(rows[GROUP_C]!.text()).toContain('ZZ414');
+    expect(rows[GROUP_C]!.find('[data-test="band"]').text()).toContain('ZZ414');
   });
 
   it('opens a group spoiler and keeps it open', async () => {
@@ -521,14 +518,14 @@ describe('DashboardView (F3, UC-03)', () => {
     expect(w.find('[data-test="group"]').exists()).toBe(false);
   });
 
-  it('lists the compulsory courses missing from the plan, with one button to add them', async () => {
+  it('lists in a group only the courses studied or being studied, none that is planned or not yet in a plan', async () => {
     const { w } = await render(dashboardAudit(), { [`GET /plans/${PLAN_ID}`]: { ...plan, terms: [] } });
     const group = w.get(`[data-group="${GROUP_A}"]`);
-    expect(group.get('[data-test="add-to-plan"]').attributes('href')).toBe(`/plans/${PLAN_ID}`);
     expect(group.findAll('thead th').map((column) => column.text())).toEqual(['Môn học', 'Mã', 'Tín chỉ', 'Điểm']);
-    const missing = group.findAll('[data-test="band"]').find((band) => band.text().startsWith('Chưa có trong lộ trình'))!;
-    expect(missing.get('.band').findAll('th, td').map((cell) => cell.text())).toEqual(['Chưa có trong lộ trìnhXếp vào lộ trình', '4', '']);
-    expect(missing.find('.band [data-test="add-to-plan"]').exists()).toBe(true);
+    expect(group.findAll('[data-test="band"]').map((band) => [band.get('.band th').text(), band.findAll('.code').map((code) => code.text())])).toEqual([
+      ['Chưa đạt', ['ZZ202']],
+      ['Đã đạt', ['ZZ201']],
+    ]);
   });
 
   it('draws the GPA line only from three terms on', async () => {
@@ -734,31 +731,5 @@ describe('DashboardView (F3, UC-03)', () => {
     expect(useAuth().signedIn).toBe(false);
     expect(w.find('[role="alert"]').exists()).toBe(false);
     expect(w.find('[data-test="group"]').exists()).toBe(false);
-  });
-
-  describe('a group that one of several options completes', () => {
-    function capstoneAudit(): DegreeAudit {
-      const base = dashboardAudit();
-      const courses = [course('ZZT1'), course('ZZT2', { status: 'passed', result: 'graded', grade: 8 }), course('ZZT3')];
-      const options = [
-        { courseCodes: ['ZZT1'], started: false, passed: false },
-        { courseCodes: ['ZZT2', 'ZZT3'], started: true, passed: false },
-      ];
-      const groups = [group(GROUP_A, 'Kiến thức tốt nghiệp', { kind: 'elective', requiredCredits: 10, remainingCredits: 10, options, courses })];
-      return { ...base, groups, combinedMinimums: [], terms: base.terms.map((t) => ({ ...t, ...coverageToDate({ groups, combinedMinimums: [] }) })) };
-    }
-    const line = (w: VueWrapper) => w.get(`[data-group="${GROUP_A}"] [data-test="options"]`).text();
-
-    it('says what is left of the started option instead of asking for more courses', async () => {
-      useLocale().set('en');
-      const { w } = await render(capstoneAudit());
-      expect(line(w)).toBe('Pass ZZT3 to finish ZZT2 + ZZT3, or pass ZZT1.');
-    });
-
-    it('lists the options alone in a past term, which records none of them as started', async () => {
-      const { w } = await render(capstoneAudit());
-      await w.get('[data-test="previous-term"]').trigger('click');
-      expect(line(w)).toBe('Hoàn thành một phương án: ZZT1 hoặc ZZT2 + ZZT3.');
-    });
   });
 });

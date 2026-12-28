@@ -199,7 +199,7 @@ const attention = computed<AttentionItem[]>(() => {
   const now = dash.value;
   if (!a || !now) return [];
   const items: AttentionItem[] = [];
-  const failed = now.snapshot(now.nowIndex, locale.lang).rows.filter((x) => x.row.kind === 'group').flatMap((x) => x.fail);
+  const failed = now.snapshot(now.nowIndex, locale.lang).rows.filter((x) => x.row.kind === 'group').flatMap((x) => x.fail).filter((course) => !now.isPlaced(course.code));
   for (const c of failed) items.push({ icon: 'x', tone: 'bad', failedGrade: c.grade, title: c.name, to: plannerTo.value });
   const check = extras.value?.check;
   if (check) {
@@ -318,7 +318,7 @@ onMounted(loadExtras);
             </section>
           </div>
 
-          <RequirementGroups :rows="snap.rows" :open="open" :focus="focus" :kind-of="kindOf" :planner-to="plannerTo" @toggle="toggle" @focus="focus = $event" @course="showCourse" />
+          <RequirementGroups :rows="snap.rows" :open="open" :focus="focus" @toggle="toggle" @focus="focus = $event" @course="showCourse" />
           <TermStrip :terms="strip" :selected="snap.index" :group-names="namesByColour" :kind-of="kindOf" :planner-to="plannerTo" @pick="selected = $event" />
         </div>
         <AuditCourseDrawer :audit="a" :shown="shownCourse" @close="shownCourse = null" />
