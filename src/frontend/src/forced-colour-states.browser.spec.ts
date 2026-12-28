@@ -241,12 +241,11 @@ describe.skipIf(!browserForcesColours)('forced-colours states and indicators', (
     expect(getComputedStyle(label).display).toBe('none');
   });
 
-  it('distinguishes the Explorer view tab and All filter from the others', async () => {
+  it('distinguishes the Explorer view tab from the other', async () => {
     await open('/explorer', {
       'GET /programs/APCS/curricula/2024': CURRICULUM,
       'GET /programs/APCS/curricula/2024/standing': { courses: [] },
     });
-    await selected(await drawn('.ex-tools .chip[aria-pressed="true"]'), await drawn('.ex-tools .chip[aria-pressed="false"]'));
     await selected(await drawn('.seg > [aria-selected="true"]'), await drawn('.seg > [aria-selected="false"]'));
   });
 

@@ -6,7 +6,7 @@ import { useLocale } from '../locale.js';
 import { onboarding } from '../onboarding/testing/fixtures.js';
 import { hung, mockApi, status } from '../testing/fetch.js';
 import { askForReducedMotion } from '../testing/motion.js';
-import { chooseOption } from '../testing/select.js';
+import { chooseOption, optionsOf } from '../testing/select.js';
 import { setup } from '../testing/signed-in.js';
 import { statusRegionOf, statusRegions } from '../testing/status-region.js';
 import ExplorerView from './ExplorerView.vue';
@@ -108,6 +108,10 @@ async function render(routes: Record<string, unknown> = {}, path = '/explorer', 
 const headings = (w: VueWrapper) => w.findAll('[data-test="group"] h2').map((h) => h.text());
 const drawerNote = (w: VueWrapper) => w.get('dialog[open] [data-test="no-prerequisites"]').text();
 const drawerTerms = (w: VueWrapper) => w.get('dialog[open] [data-test="offering-terms"]').text();
+const groupFilter = (w: VueWrapper) => w.get('[data-test="group-filter"]');
+const statusFilter = (w: VueWrapper) => w.get('[data-test="status-filter"]');
+const kindFilter = (w: VueWrapper) => w.get('[data-test="kind-filter"]');
+const stateOf = (w: VueWrapper, code: string) => w.get(`[data-test="course-${code}"] [data-state]`).attributes('data-state');
 const codes = (w: VueWrapper) => w.findAll('.course-tile .course-code').map((k) => k.text());
 
 beforeAll(() => warmRoutes('plans'));
@@ -351,23 +355,21 @@ describe('ExplorerView (F4)', () => {
   it('opens the curriculum of the student’s program and cohort, groups in colour order, without wrapping SelectMenu in label', async () => {
     const { w, fetch } = await render();
     expect(fetch.mock.calls.map(([url]) => String(url))).toContainEqual(expect.stringContaining('/programs/APCS/curricula/2024'));
-    expect(w.get('[data-test="summary"]').text()).toBe(EXPLORER_MESSAGES.vi.summary(4, 163));
+    expect(w.get('[data-test="summary"]').text()).toBe(EXPLORER_MESSAGES.vi.summary(163));
     expect(headings(w)).toEqual(['Kiến thức Computer Science (A): bắt buộc', 'Kiến thức Math', 'Tự chọn Computer Science (C)']);
     for (const combo of w.findAll('.head-actions [role="combobox"]')) {
       expect(combo.element.closest('label')).toBeNull();
     }
     const [core, math, elective] = w.findAll('[data-test="group"]');
-    expect(core!.classes()).toContain('g-core');
     expect(core!.get('.glyph').classes()).toContain('g-core');
     expect(core!.get('.glyph svg').element.innerHTML).toContain(' d=');
     expect(math!.text()).toContain('Bắt buộc · 8 tín chỉ');
-    expect(math!.get('.meta').text()).toBe(EXPLORER_MESSAGES.vi.count(2, 0));
-    expect(math!.text()).toContain('Ghi chú thử của nhóm.');
+    expect(math!.get('[data-test="group-figure"]').text()).toBe('0/2 đã đạt');
     expect(core!.get('.credit-rule').text()).toBe('8 tín chỉ');
     expect(elective!.get('.credit-rule').text()).toBe('tối thiểu 12 tín chỉ');
-    expect(elective!.classes()).toContain('g-elec');
-    expect(elective!.text()).toContain('tối thiểu 12 tín chỉ');
-    expect(w.get('[data-test="course-ZZ102"]').text()).toContain('3 tín chỉ');
+    expect(elective!.get('.glyph').classes()).toContain('g-elec');
+    expect(elective!.get('[data-test="group-figure"]').text()).toBe('0 đã đạt');
+    expect(w.get('[data-test="course-ZZ102"]').text()).toContain('3 TC');
   });
 
   it('brings the course named by ?course= into view, focused and glowing (the planner’s Taken tags link here)', async () => {
@@ -440,16 +442,101 @@ describe('ExplorerView (F4)', () => {
     expect(w.find('.card.empty').exists()).toBe(false);
   });
 
-  it('names each filter as its group is named, opens the group it picks, with a way back to all', async () => {
+  it('names each group filter as its group is named, shows only the group it picks, and goes back to all', async () => {
     const { w } = await render();
-    const chips = w.findAll('.chips button');
-    expect(chips.map((c) => c.text())).toEqual(['Tất cả', 'Kiến thức Computer Science (A): bắt buộc', 'Kiến thức Math', 'Tự chọn Computer Science (C)']);
-    await chips[2]!.trigger('click');
-    expect(chips[2]!.attributes('aria-pressed')).toBe('true');
+    expect(optionsOf(groupFilter(w))).toEqual(['Mọi nhóm', 'Kiến thức Computer Science (A): bắt buộc', 'Kiến thức Math', 'Tự chọn Computer Science (C)']);
+    await chooseOption(groupFilter(w), 'Kiến thức Math');
     expect(headings(w)).toEqual(['Kiến thức Math']);
-    expect(w.get('.ex-toggle').attributes('aria-expanded')).toBe('true');
-    await chips[0]!.trigger('click');
+    await chooseOption(groupFilter(w), 'Mọi nhóm');
     expect(headings(w)).toHaveLength(3);
+  });
+
+  it('keeps every group open, with no control that folds it', async () => {
+    const { w } = await render();
+    expect(codes(w)).toEqual(['ZZ201', 'ZZ101', 'ZZ102', 'ZZ414']);
+    expect(w.findAll('[data-test="group"] [aria-expanded]')).toHaveLength(0);
+    expect(w.findAll('[data-test="group"] [inert]')).toHaveLength(0);
+  });
+
+  const MIXED_STANDING = {
+    'GET /programs/APCS/curricula/2024/standing': {
+      courses: [
+        { code: 'ZZ101', transcriptStatus: 'failed', readiness: 'available', missingPrerequisites: [] },
+        { code: 'ZZ102', transcriptStatus: 'passed', readiness: null, missingPrerequisites: [] },
+        { code: 'ZZ201', transcriptStatus: null, readiness: 'available', missingPrerequisites: [] },
+        { code: 'ZZ414', transcriptStatus: 'in_progress', readiness: null, missingPrerequisites: [] },
+      ],
+    },
+  };
+
+  it.each([
+    ['Chưa hoàn thành 3', ['ZZ201', 'ZZ101', 'ZZ414'], 'notPassed'],
+    ['Đủ tiên quyết 2', ['ZZ201', 'ZZ101'], 'available'],
+    ['Đang học 1', ['ZZ414'], 'inProgress'],
+    ['Chưa đạt 1', ['ZZ101'], 'failed'],
+    ['Đã đạt 1', ['ZZ102'], 'passed'],
+  ])('narrows the courses to "%s" by the standing the API sent, and says how many match', async (option, expected, inAddress) => {
+    const { w, router } = await render(MIXED_STANDING);
+    await chooseOption(statusFilter(w), option);
+    await flushPromises();
+    expect(codes(w)).toEqual(expected);
+    expect(w.get('[data-test="match-count"]').text()).toBe(EXPLORER_MESSAGES.vi.courses(expected.length));
+    expect(router.currentRoute.value.query).toEqual({ status: inAddress });
+  });
+
+  it('counts the statuses within the other filters, and does not offer one that no course has', async () => {
+    const { w } = await render(MIXED_STANDING);
+    await chooseOption(kindFilter(w), 'Tự chọn');
+    expect(codes(w)).toEqual(['ZZ414']);
+    expect(optionsOf(statusFilter(w))).toEqual(['Mọi trạng thái', 'Chưa hoàn thành 1', 'Đủ tiên quyết 0', 'Đang học 1', 'Chưa đạt 0', 'Đã đạt 0']);
+    await statusFilter(w).trigger('click');
+    const disabled = w.findAll('.ex-tools [role="option"][aria-disabled="true"]').map((option) => option.text());
+    expect(disabled).toEqual(['Đủ tiên quyết 0', 'Chưa đạt 0', 'Đã đạt 0']);
+  });
+
+  it('counts a course that is in two groups once', async () => {
+    const { w } = await render({
+      'GET /programs/APCS/curricula/2024': { ...CURRICULUM, requirementGroups: [group('0a01', 'Tự chọn A', 'elective', [ML]), group('0a02', 'Tự chọn B', 'elective', [ML])] },
+    });
+    expect(codes(w)).toEqual(['ZZ414', 'ZZ414']);
+    expect(w.get('[data-test="match-count"]').text()).toBe('1 môn');
+  });
+
+  it('keeps the filters in the address, so a reload or Back shows the same courses', async () => {
+    const math = CURRICULUM.requirementGroups[1]!.id;
+    const { w, router } = await render(MIXED_STANDING, `/explorer?q=thu&group=${math}&status=failed&kind=compulsory`);
+    expect(codes(w)).toEqual(['ZZ101']);
+    expect((w.get('input[type="search"]').element as HTMLInputElement).value).toBe('thu');
+    await w.get('input[type="search"]').setValue('');
+    await flushPromises();
+    expect(router.currentRoute.value.query).toEqual({ group: math, status: 'failed', kind: 'compulsory' });
+
+    await router.push('/explorer?course=ZZ414');
+    await flushPromises();
+    expect(codes(w)).toHaveLength(4);
+    router.back();
+    await flushPromises();
+    expect(codes(w)).toEqual(['ZZ101']);
+  });
+
+  it('shows every course for a filter in the address that does not exist', async () => {
+    const { w } = await render(MIXED_STANDING, '/explorer?group=zz&status=zz&kind=zz');
+    expect(codes(w)).toHaveLength(4);
+    expect(w.get('[data-test="clear-all"]').attributes('disabled')).toBeDefined();
+  });
+
+  it('clears every filter with one press in the bar, and moves focus to the search field', async () => {
+    const { w, router } = await render(MIXED_STANDING);
+    const clear = w.get('[data-test="clear-all"]');
+    expect(clear.attributes('disabled')).toBeDefined();
+    await chooseOption(kindFilter(w), 'Bắt buộc');
+    await chooseOption(statusFilter(w), 'Đã đạt 1');
+    expect(codes(w)).toEqual(['ZZ102']);
+    await clear.trigger('click');
+    await flushPromises();
+    expect(codes(w)).toHaveLength(4);
+    expect(router.currentRoute.value.query).toEqual({});
+    expect(document.activeElement).toBe(w.get('input[type="search"]').element);
   });
 
   it('renders failed, in_progress, passed, and available badges returned by the backend rule engine without client-side rule math', async () => {
@@ -463,14 +550,14 @@ describe('ExplorerView (F4)', () => {
         ],
       },
     });
-    expect(w.get('[data-test="course-ZZ101"] [data-test="transcript-status"]').attributes('data-status')).toBe('failed');
+    expect(w.get('[data-test="course-ZZ101"] [data-state]').attributes('data-state')).toBe('failed');
     expect(w.get('[data-test="course-ZZ101"]').text()).toContain('Chưa đạt');
     expect(w.find('[data-test="course-ZZ101"] [data-test="course-readiness"]').exists()).toBe(false);
 
-    expect(w.get('[data-test="course-ZZ102"] [data-test="transcript-status"]').attributes('data-status')).toBe('passed');
+    expect(w.get('[data-test="course-ZZ102"] [data-state]').attributes('data-state')).toBe('passed');
     expect(w.get('[data-test="course-ZZ102"]').text()).toContain('Đã đạt');
 
-    expect(w.get('[data-test="course-ZZ414"] [data-test="transcript-status"]').attributes('data-status')).toBe('in_progress');
+    expect(w.get('[data-test="course-ZZ414"] [data-state]').attributes('data-state')).toBe('inProgress');
     expect(w.get('[data-test="course-ZZ414"]').text()).toContain('Đang học');
 
     expect(w.get('[data-test="course-ZZ201"] [data-test="course-readiness"]').attributes('data-readiness')).toBe('available');
@@ -525,8 +612,10 @@ describe('ExplorerView (F4)', () => {
       'GET /courses/CS469': { ...DETAIL, ...cs469 },
       'GET /courses/CS470': { ...DETAIL, ...cs470 },
     });
-    expect(lockedRun.w.get('[data-test="course-CS469"] [data-test="transcript-status"]').attributes('data-status')).toBe('failed');
+    expect(stateOf(lockedRun.w, 'CS469')).toBe('failed');
     expect(lockedRun.w.get('[data-test="course-CS470"] [data-test="course-readiness"]').attributes('data-readiness')).toBe('locked');
+    expect(stateOf(lockedRun.w, 'CS470')).toBe('locked');
+    expect(lockedRun.w.get('[data-test="course-CS470"]').text()).toContain('Cần CS469');
     expect(lockedRun.w.get('[data-test="course-CS470"]').text()).toContain('Chưa đủ tiên quyết');
 
     await lockedRun.w.get('[data-test="course-CS469"]').trigger('click');
@@ -556,7 +645,9 @@ describe('ExplorerView (F4)', () => {
         ],
       },
     });
-    expect(unlockedRun.w.get('[data-test="course-CS469"] [data-test="transcript-status"]').attributes('data-status')).toBe('passed');
+    expect(stateOf(unlockedRun.w, 'CS469')).toBe('passed');
+    expect(stateOf(unlockedRun.w, 'CS470')).toBe('notTaken');
+    expect(unlockedRun.w.get('[data-test="course-CS470"] .ex-note').text()).toBe('Đủ tiên quyết');
     expect(unlockedRun.w.get('[data-test="course-CS470"] [data-test="course-readiness"]').attributes('data-readiness')).toBe('available');
     expect(unlockedRun.w.get('[data-test="course-CS470"]').text()).toContain('Đủ tiên quyết');
   });
@@ -564,7 +655,9 @@ describe('ExplorerView (F4)', () => {
   it('shows no marks, and no error, when the curriculum standing cannot be loaded', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const { w } = await render({ 'GET /programs/APCS/curricula/2024/standing': status(500) });
-    expect(w.findAll('[data-test="transcript-status"]')).toHaveLength(0);
+    expect(w.findAll('[data-state]')).toHaveLength(0);
+    expect(w.findAll('[data-test="group-figure"]')).toHaveLength(0);
+    expect(statusFilter(w).attributes('disabled')).toBeDefined();
     expect(w.findAll('[data-test="course-readiness"]')).toHaveLength(0);
     expect(w.find('[role="alert"]').exists()).toBe(false);
   });
@@ -574,12 +667,17 @@ describe('ExplorerView (F4)', () => {
       ...CURRICULUM,
       requirementGroups: CURRICULUM.requirementGroups.map((g) => (g.officialNotes ? { ...g, name: 'Toán học', nameEn: 'Mathematics', officialNotesEn: 'Test notes of the group.' } : g)),
     };
-    const { w } = await render({ 'GET /programs/APCS/curricula/2024': english });
-    const math = () => w.findAll('[data-test="group"]').find((g) => g.find('.notes').exists())!;
-    expect([math().get('h2').text(), math().get('.notes').text()]).toEqual(['Toán học', 'Ghi chú thử của nhóm.']);
+    const { w } = await render({
+      'GET /programs/APCS/curricula/2024': english,
+      'GET /courses/ZZ101': { ...DETAIL, code: 'ZZ101', memberships: [{ ...DETAIL.memberships[0]!, requirementGroupId: english.requirementGroups[1]!.id }] },
+    });
+    await w.get('[data-test="course-ZZ101"]').trigger('click');
+    await flushPromises();
+    const math = () => [w.findAll('[data-test="group"] h2')[1]!.text(), w.get('dialog[open] [data-test="official-rule"]').text()];
+    expect(math()).toEqual(['Toán học', 'Ghi chú thử của nhóm.']);
     useLocale().set('en');
     await flushPromises();
-    expect([math().get('h2').text(), math().get('.notes').text()]).toEqual(['Mathematics', 'Test notes of the group.']);
+    expect(math()).toEqual(['Mathematics', 'Test notes of the group.']);
     expect(w.findAll('[data-test="group"] h2').map((h) => h.text())).toContain('Tự chọn Computer Science (C)');
   });
 
@@ -714,49 +812,40 @@ describe('ExplorerView (F4)', () => {
     expect(w.get('dialog[open]').element.contains(document.activeElement)).toBe(true);
   });
 
-  it('starts with only the first unfinished compulsory group open, opens another on request, opens all for a search, and puts them back after it', async () => {
-    const { w } = await render({
-      'GET /programs/APCS/curricula/2024/standing': { courses: [{ code: 'ZZ201', transcriptStatus: 'passed', readiness: null, missingPrerequisites: [] }] },
-    });
-    const expanded = () => w.findAll('.ex-toggle').map((toggle) => toggle.attributes('aria-expanded'));
-    expect(expanded()).toEqual(['false', 'true', 'false']);
-    expect(w.findAll('.ex-body').map((body) => body.attributes('inert') !== undefined)).toEqual([true, false, true]);
-    await w.findAll('.ex-toggle')[2]!.trigger('click');
-    expect(expanded()).toEqual(['false', 'true', 'true']);
-    await w.findAll('.ex-toggle')[2]!.trigger('click');
-    await w.get('input[type="search"]').setValue('hoc may');
-    expect(expanded()).toEqual(['true']);
-    await w.get('input[type="search"]').setValue('');
-    expect(expanded()).toEqual(['false', 'true', 'false']);
-  });
-
   it('draws how many courses of a compulsory group are passed, and no bar for an elective one', async () => {
     const { w } = await render({
       'GET /programs/APCS/curricula/2024/standing': { courses: [{ code: 'ZZ101', transcriptStatus: 'passed', readiness: null, missingPrerequisites: [] }] },
     });
     const [, math, elective] = w.findAll('[data-test="group"]');
-    expect(math!.get('[role="progressbar"]').attributes()).toMatchObject({ 'aria-valuenow': '1', 'aria-valuemax': '2', 'aria-valuetext': EXPLORER_MESSAGES.vi.count(2, 1) });
+    expect(math!.get('[role="progressbar"]').attributes()).toMatchObject({ 'aria-valuenow': '1', 'aria-valuemax': '2', 'aria-valuetext': EXPLORER_MESSAGES.vi.passedOf(1, 2) });
+    expect(math!.get('[data-test="group-figure"]').text()).toBe('1/2 đã đạt');
     expect(elective!.find('[role="progressbar"]').exists()).toBe(false);
   });
 
-  it('keeps the school’s text behind a button, and hides a text that only repeats the course count', async () => {
+  it('gives the school’s text of a group in the drawer of its courses, and hides a text that only repeats the course count', async () => {
     const { w } = await render({
       'GET /programs/APCS/curricula/2024': {
         ...CURRICULUM,
         requirementGroups: CURRICULUM.requirementGroups.map((g) => (g.officialNotes ? g : { ...g, officialNotes: '1 học phần' })),
       },
+      'GET /courses/ZZ102': { ...DETAIL, code: 'ZZ102', memberships: [{ ...DETAIL.memberships[0]!, requirementGroupId: CURRICULUM.requirementGroups[1]!.id }] },
     });
-    const rules = w.findAll('[data-test="official-rule"]');
-    expect(rules).toHaveLength(1);
-    expect(rules[0]!.attributes('aria-expanded')).toBe('false');
-    await rules[0]!.trigger('click');
-    expect(rules[0]!.attributes('aria-expanded')).toBe('true');
-    expect(w.get(`[id="${rules[0]!.attributes('aria-controls')}"]`).classes()).toContain('open');
+    const rules = () => w.findAll('[data-test="official-rule"]').map((rule) => rule.text());
+    expect(rules()).toEqual([]);
+    await w.get('[data-test="course-ZZ102"]').trigger('click');
+    await flushPromises();
+    expect(rules()).toEqual(['Ghi chú thử của nhóm.']);
+    await w.get('dialog[open] button[aria-label="Đóng"]').trigger('click');
+    await flushPromises();
+    await w.get('[data-test="course-ZZ414"]').trigger('click');
+    await flushPromises();
+    expect(w.get('dialog[open] [data-test="memberships"]').text()).toBe('Tự chọn Computer Science (C)');
+    expect(rules()).toEqual([]);
   });
 
   it('clears the search and the group filter from the no-match message, and puts focus in the search field', async () => {
     const { w } = await render();
-    await w.findAll('.chips button')[2]!.trigger('click');
+    await chooseOption(groupFilter(w), 'Kiến thức Math');
     await w.get('input[type="search"]').setValue('khong co mon nay');
     await w.get('[data-test="clear-filters"]').trigger('click');
     await flushPromises();

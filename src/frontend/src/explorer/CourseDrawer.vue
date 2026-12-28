@@ -25,6 +25,7 @@ const props = defineProps<{
   standing: CourseStanding | null;
   unlocks: readonly CurriculumCourse[];
   courseOf: (code: string) => CurriculumCourse | null;
+  schoolTextOf: (groupId: string) => string | null;
 }>();
 const emit = defineEmits<{ close: []; open: [code: string] }>();
 
@@ -131,6 +132,7 @@ function follow(code: string): void {
             <ul class="memberships">
               <li v-for="membership in memberships" :key="membership.requirementGroupId">
                 {{ localGroupName({ name: membership.requirementGroupName, nameEn: membership.requirementGroupNameEn }, locale.lang) }}
+                <p v-if="schoolTextOf(membership.requirementGroupId)" class="school-text" data-test="official-rule">{{ schoolTextOf(membership.requirementGroupId) }}</p>
               </li>
             </ul>
           </LoadSwap>
@@ -153,5 +155,6 @@ function follow(code: string): void {
 .kv { margin: 0; display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 16px; font-size: var(--fs-md); }
 .kv dt { color: var(--ink-3); }
 .kv dd { margin: 0; min-width: 0; }
+.school-text { margin: 4px 0 0; font-size: var(--fs-sm); line-height: 1.5; color: var(--ink-2); }
 .memberships { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 </style>
