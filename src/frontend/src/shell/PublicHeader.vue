@@ -87,6 +87,7 @@ onBeforeUnmount(() => {
 @media (max-width: 620px) {
   .pub-head { gap: 8px; padding: 10px 8px 10px 16px; }
   .pub-head .end { margin-left: auto; gap: 2px; }
+  .btn.sm.sign-in { padding: 0 8px; }
   .sign-up, .wide-only { display: none; }
   .btn.sm.menu-button { display: inline-flex; width: 40px; min-height: 40px; }
   .menu {
@@ -101,4 +102,5 @@ onBeforeUnmount(() => {
   .pub-nav a:hover, .menu-row:hover { background: var(--surface-2); }
   .nav-icon { display: block; }
 }
+@media (max-width: 400px) { .pub-head { gap: 4px; padding-left: 12px; } }
 </style>
