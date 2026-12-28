@@ -12,7 +12,7 @@ const shell = useMessages(SHELL_MESSAGES);
   <div class="callout bad load-failed" role="alert">
     <Icon name="alert" />
     <span class="load-failed-text">{{ text }}</span>
-    <button class="btn sm" type="button" @click="$emit('retry')"><Icon name="refresh" size="sm" />{{ shell.retry }}</button>
+    <button class="btn action" type="button" @click="$emit('retry')"><Icon name="refresh" size="sm" />{{ shell.retry }}</button>
   </div>
 </template>
 

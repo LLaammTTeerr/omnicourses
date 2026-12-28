@@ -118,7 +118,7 @@ onBeforeUnmount(() => document.removeEventListener('keyup', liftTabbedControl));
   .tabbar [aria-current='page'] { background: var(--acc-bg); color: var(--acc-ink); }
 }
 .more-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
-.more-list a { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: var(--r-sm); text-decoration: none; color: var(--ink); font-weight: 600; }
+.more-list a { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: var(--r-sm); text-decoration: none; color: var(--ink); font-weight: 600; line-height: var(--label-line); }
 .more-list a .icon { color: var(--ink-3); }
 .more-list a .badge { margin-left: auto; }
 .more-list a[aria-current='page'] { background: var(--acc-bg); color: var(--acc-ink); }

@@ -210,7 +210,7 @@ function pickByPointer(i: number): void {
 }
 .ui-select-list li {
   display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 36px; padding: 8px 12px; border-radius: var(--r-sm);
-  font-size: var(--fs-md); cursor: pointer; color: var(--ink); white-space: normal; overflow-wrap: anywhere;
+  font-size: var(--fs-md); line-height: var(--label-line); cursor: pointer; color: var(--ink); white-space: normal; overflow-wrap: anywhere;
 }
 .ui-select-list li.active { background: var(--surface-2); outline: var(--forced-colours-ring); outline-offset: -2px; }
 .ui-select-trigger:focus-visible ~ .ui-select-list li.active { outline: 2px solid var(--info); }

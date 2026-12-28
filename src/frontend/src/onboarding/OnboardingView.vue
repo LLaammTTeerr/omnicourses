@@ -146,7 +146,7 @@ usePageTitle(() => m.value.title);
               <Skeleton shape="block" height="60px" />
               <Skeleton shape="block" height="60px" />
             </div>
-            <div class="wizard-nav"><Skeleton class="next" shape="block" width="120px" height="38px" /></div>
+            <div class="wizard-nav"><Skeleton class="next" shape="block" width="120px" height="40px" /></div>
           </div>
         </template>
 
@@ -238,7 +238,7 @@ usePageTitle(() => m.value.title);
 .wizard-tools { display: flex; gap: 8px; align-items: center; }
 .wizard-body { width: min(560px, 100%); margin: clamp(22px, 6vh, 48px) auto 0; }
 .wizard-body:focus { outline: none; }
-.wizard-step { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 16px; min-height: 420px; }
+.wizard-step { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 16px; min-height: 424px; }
 .progress { display: flex; align-items: center; gap: 12px; font-size: var(--fs-sm); font-weight: 600; color: var(--ink-2); white-space: nowrap; }
 .marks { flex: 1; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; }
 .marks i { height: 4px; border-radius: var(--r-pill); background: var(--surface-3); transition: background-color var(--dur-medium) var(--ease-out); }
@@ -272,7 +272,7 @@ label.opt { align-items: center; gap: 12px; font-size: var(--fs-body); }
 .wizard-nav { display: flex; justify-content: space-between; gap: 12px; }
 .wizard-nav .next { margin-left: auto; min-width: 120px; }
 @media (max-width: 620px) {
-  .wizard-step { min-height: 440px; }
+  .wizard-step { min-height: 444px; }
 }
 @media (max-width: 420px) {
   .wizard-top :deep(.brand .name) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
