@@ -32,7 +32,7 @@ const m = useMessages(TRANSCRIPT_MESSAGES);
 </template>
 
 <style scoped>
-.marks { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+.marks { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
 .marks:empty { display: none; }
-.marks .chip { max-width: 100%; min-height: 24px; padding: 2px 9px; border-width: 0; white-space: normal; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.marks .chip { max-width: 100%; white-space: normal; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 </style>

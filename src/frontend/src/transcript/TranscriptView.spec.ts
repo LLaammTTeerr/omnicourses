@@ -6,7 +6,7 @@ import { useAuth } from '../auth/store.js';
 import type { Curriculum, CurriculumCourse } from '../curriculum/api.js';
 import { useLocale } from '../locale.js';
 import { useToast } from '../shell/toast.js';
-import { lost, mockApi, sentBody, status } from '../testing/fetch.js';
+import { callsOf, lost, mockApi, pathOf, sentBody, status } from '../testing/fetch.js';
 import { chooseOption } from '../testing/select.js';
 import { setup } from '../testing/signed-in.js';
 import type { Transcript, TranscriptRow } from './api.js';
@@ -72,6 +72,7 @@ async function renderReading(routes: Record<string, unknown> = {}) {
     'GET /programs/APCS/curricula/2024': CURRICULUM,
     'GET /programs/APCS/curricula/2024/standing': { courses: [] },
     'GET /users/me/audit': emptyAudit(),
+    'GET /transcript/components': { components: [] },
     ...routes,
   });
   const app = await setup('/transcript');
@@ -958,6 +959,29 @@ describe('TranscriptView (F2, UC-02)', () => {
       expect(codesIn(w)).toEqual(['ZZ101', 'ZZ102', 'ZZ900']);
     });
 
+    it('shows the reading layout by group too, newest term first, and keeps the choice through the editing table', async () => {
+      const rows: TranscriptRow[] = [...RECORD.filter(({ courseCode }) => courseCode !== 'ZZ103'), { ...SAVED[0]!, courseCode: 'ZZ103', courseName: 'Môn mới hơn', credits: 2, term: { year: 2025, number: 2 } }];
+      const { w } = await renderReading({ 'GET /programs/APCS/curricula/2024': GROUPED, 'GET /users/me/transcript': { rows }, 'GET /users/me/audit': degreeAudit() });
+      const pressed = () => w.get('[data-test="tab-group"]').attributes('aria-pressed');
+      expect(pressed()).toBe('false');
+      expect(w.findAll('[data-test="score-term"]').length).toBeGreaterThan(0);
+      await w.get('[data-test="tab-group"]').trigger('click');
+      const shown = () => w.findAll('[data-test="score-group-section"]').map((section) => [section.get('h2').text(), section.get('.sums').text(), section.findAll('.code').map((code) => code.text()), section.find('h2 .glyph').exists()]);
+      const byGroup = [
+        ['Tin học thử', '6 TC', ['ZZ103', 'ZZ101'], true],
+        ['Toán thử', '3 TC', ['ZZ102'], true],
+        ['Môn khác', '2 TC', ['ZZ900'], false],
+      ];
+      expect(shown()).toEqual(byGroup);
+      expect(w.findAll('[data-test="score-term"]')).toHaveLength(0);
+      expect(w.get('[data-test="score-row-term"]').text()).toContain('HK2 2025–2026');
+
+      await w.get('[data-test="update-transcript"]').trigger('click');
+      expect(pressed()).toBe('true');
+      await w.get('[data-test="done-editing"]').trigger('click');
+      expect(shown()).toEqual(byGroup);
+    });
+
     it('offers no groups when the curriculum could not be loaded', async () => {
       const { w } = await render({ 'GET /programs/APCS/curricula/2024': status(503) });
       expect(w.find('[data-test="tab-group"]').exists()).toBe(false);
@@ -995,8 +1019,8 @@ describe('TranscriptView (F2, UC-02)', () => {
       const { w } = await renderReading({ 'GET /users/me/audit': AUDIT });
       expect(['gpa', 'credits', 'best'].map((figure) => settled(w, figure))).toEqual(['6,12', '61', '9,31']);
       expect(w.get('[data-test="score-credits"] small').text()).toBe('/157');
-      expect(w.get('[data-test="score-best"]').text()).toContain('HK1 2023–2024');
-      expect(w.findAll('[data-test="score-point"]').map((point) => point.attributes('aria-label'))).toEqual(['HK1 2023–2024, GPA 9,31, 21 TC', 'HK1 2024–2025, GPA 7,42, 17 TC']);
+      expect(w.get('[data-test="score-best"]').text()).toContain('HK1 23–24');
+      expect(w.findAll('[data-test="score-point"]').map((point) => point.attributes('aria-label'))).toEqual(['HK1 2023–2024, GPA 9,31, Tín chỉ 21, GPA tích lũy 8,00', 'HK1 2024–2025, GPA 7,42, Tín chỉ 17, GPA tích lũy 8,00']);
     });
 
     it('leaves out the best term and the chart when the audit has no term average', async () => {
@@ -1034,6 +1058,189 @@ describe('TranscriptView (F2, UC-02)', () => {
       expect(w.findAll('[data-test="score-row"] .outcome').at(-1)!.text()).toBe(way === 'save' ? '9,0' : '8,5');
     });
 
+    describe('the detail of a course', () => {
+      const GRADED = { ...SAVED[0]!, courseCode: 'ZZ101', courseName: 'Môn thử một', credits: 4, result: 'graded', grade: 8.5, term: { year: 2024, number: 1 } } as TranscriptRow;
+      const STUDYING = { ...GRADED, courseCode: 'ZZ102', courseName: 'Môn thử hai', result: 'in_progress', grade: null, term: { year: 2025, number: 1 } } as TranscriptRow;
+      const TERM_OF_GRADED = { courseCode: 'ZZ101', termYear: 2024, termNumber: 1 };
+      const COMPONENTS = [
+        { ...TERM_OF_GRADED, name: 'Cuối kỳ', weight: 60, score: 8.25, position: 1 },
+        { ...TERM_OF_GRADED, name: 'Giữa kỳ', weight: 40, score: 7.5, position: 0 },
+        { courseCode: 'ZZ102', termYear: 2025, termNumber: 1, name: 'Đồ án', weight: 100, score: null, position: 0 },
+      ];
+      const PUT_COMPONENTS = 'PUT /transcript/components/ZZ101/2024/1';
+      const COURSE_AUDIT = degreeAudit({
+        groups: [auditGroup('g-math', 'Toán thử', { courses: [auditCourse('ZZ101', { status: 'passed', result: 'graded', grade: 8.5 })] })],
+        terms: [
+          { ...SUMMARY, term: { year: 2023, number: 2 } },
+          { ...SUMMARY, term: { year: 2024, number: 1 } },
+          { ...SUMMARY, term: { year: 2025, number: 1 } },
+        ],
+      });
+      const renderCourses = (routes: Record<string, unknown> = {}) =>
+        renderReading({ 'GET /users/me/transcript': { rows: [GRADED, STUDYING] }, 'GET /users/me/audit': COURSE_AUDIT, 'GET /transcript/components': { components: COMPONENTS }, ...routes });
+      const rowOf = (w: VueWrapper, code: string) => w.findAll('[data-test="score-row"]').find((item) => item.get('.code').text() === code)!;
+      async function openCourse(w: VueWrapper, code: string) {
+        await rowOf(w, code).get('[data-test="score-toggle"]').trigger('click');
+        return rowOf(w, code).get('[data-test="components"]');
+      }
+      const cells = (line: { findAll: VueWrapper['findAll'] }) => line.findAll('th, td').map((cell) => cell.text());
+      const save = (panel: { get: VueWrapper['get'] }) => panel.get<HTMLButtonElement>('[data-test="save-components"]');
+      async function fill(line: { findAll: VueWrapper['findAll'] }, ...values: string[]) {
+        for (const [i, input] of line.findAll('input').entries()) await input.setValue(values[i]);
+      }
+
+      it('opens and closes on its button', async () => {
+        const { w } = await renderCourses();
+        const button = rowOf(w, 'ZZ101').get('[data-test="score-toggle"]');
+        const panel = w.get(`[id="${button.attributes('aria-controls')}"]`);
+        expect(button.attributes('aria-expanded')).toBe('false');
+        await button.trigger('click');
+        expect(button.attributes('aria-expanded')).toBe('true');
+        expect(panel.classes()).toContain('open');
+        await button.trigger('click');
+        expect(button.attributes('aria-expanded')).toBe('false');
+        expect(panel.classes()).not.toContain('open');
+      });
+
+      it('lists the components in order with their points, and ends with the grade of the transcript', async () => {
+        const { w } = await renderCourses();
+        const panel = await openCourse(w, 'ZZ101');
+        expect(panel.findAll('[data-test="component"]').map(cells)).toEqual([
+          ['Giữa kỳ', '40%', '', '7,5', '3,00'],
+          ['Cuối kỳ', '60%', '', '8,25', '4,95'],
+        ]);
+        expect(cells(panel.get('[data-test="final-grade"]'))).toEqual(['Tổng kết', '100%', '', '8,5', '7,95']);
+      });
+
+      it('shows a course in progress with an empty score', async () => {
+        const { w } = await renderCourses();
+        const panel = await openCourse(w, 'ZZ102');
+        expect(cells(panel.get('[data-test="component"]'))).toEqual(['Đồ án', '100%', '', '–', '–']);
+        expect(cells(panel.get('[data-test="final-grade"]'))).toEqual(['Tổng kết', '100%', '', '–', '–']);
+      });
+
+      it('names the group and links to the course in the curriculum', async () => {
+        const { w } = await renderCourses();
+        const panel = await openCourse(w, 'ZZ101');
+        expect(panel.get('[data-test="score-group"]').text()).toBe('Toán thử');
+        expect(router.resolve(panel.get('[data-test="score-curriculum"]').attributes('href')!)).toMatchObject({ name: 'explorer', query: { course: 'ZZ101' } });
+        expect((await openCourse(w, 'ZZ102')).find('[data-test="score-curriculum"]').exists()).toBe(false);
+      });
+
+      it('offers one button without components, and saves only when the weights make 100', async () => {
+        const saved = [
+          { ...TERM_OF_GRADED, name: 'Giữa kỳ', weight: 40, score: 7.25, position: 0 },
+          { ...TERM_OF_GRADED, name: 'Vấn đáp', weight: 60, score: null, position: 1 },
+        ];
+        const { w, fetch } = await renderCourses({ 'GET /transcript/components': { components: [] }, [PUT_COMPONENTS]: { components: saved } });
+        const panel = await openCourse(w, 'ZZ101');
+        expect(panel.find('table').exists()).toBe(false);
+        expect(panel.findAll('button').map((button) => button.text())).toEqual(['Thêm điểm thành phần']);
+        await panel.get('[data-test="edit-components"]').trigger('click');
+        await fill(panel.get('[data-test="component"]'), 'Giữa kỳ', '40', '7,25');
+        expect(panel.get('[data-test="weight-sum"]').text()).toBe('40 / 100');
+        expect(save(panel).element.disabled).toBe(true);
+        await panel.get('[data-test="add-component"]').trigger('click');
+        await fill(panel.findAll('[data-test="component"]')[1]!, 'Vấn đáp', '60', '');
+        expect(panel.get('[data-test="weight-sum"]').text()).toBe('100 / 100');
+        expect(save(panel).element.disabled).toBe(false);
+        await panel.trigger('submit');
+        await flushPromises();
+        const [call] = callsOf(fetch, 'PUT');
+        expect(pathOf(call!)).toBe('/transcript/components/ZZ101/2024/1');
+        expect(sentBody(call![1])).toEqual({
+          components: [
+            { name: 'Giữa kỳ', weight: 40, score: 7.25 },
+            { name: 'Vấn đáp', weight: 60, score: null },
+          ],
+        });
+        expect(panel.findAll('[data-test="component"]').map(cells)).toEqual([
+          ['Giữa kỳ', '40%', '', '7,25', '2,90'],
+          ['Vấn đáp', '60%', '', '–', '–'],
+        ]);
+      });
+
+      it('suggests the usual names that are still free, and puts the picked one in the field', async () => {
+        const { w } = await renderCourses();
+        const panel = await openCourse(w, 'ZZ101');
+        await panel.get('[data-test="edit-components"]').trigger('click');
+        await panel.get('[data-test="add-component"]').trigger('click');
+        const line = panel.findAll('[data-test="component"]')[2]!;
+        await line.get('input').trigger('click');
+        expect(line.findAll('[role="option"]').map((option) => option.text())).toEqual(['Thực hành', 'Đồ án', 'Bài tập', 'Kiểm tra nhanh']);
+        await line.get('[role="option"]').trigger('click');
+        expect(line.get<HTMLInputElement>('input').element.value).toBe('Thực hành');
+      });
+
+      it('refuses a repeated name and a score above 10, clears every component on request, and cancel puts them back', async () => {
+        const { w } = await renderCourses();
+        const panel = await openCourse(w, 'ZZ101');
+        await panel.get('[data-test="edit-components"]').trigger('click');
+        const line = panel.findAll('[data-test="component"]')[1]!;
+        await fill(line, 'giữa kỳ', '60', '8');
+        expect(save(panel).element.disabled).toBe(true);
+        await fill(line, 'Cuối kỳ', '60', '10,5');
+        expect(save(panel).element.disabled).toBe(true);
+        await panel.get('[data-test="remove-component"]').trigger('click');
+        await panel.get('[data-test="remove-component"]').trigger('click');
+        expect(save(panel).element.disabled).toBe(false);
+        await panel.get('[data-test="cancel-components"]').trigger('click');
+        expect(panel.findAll('[data-test="component"]')).toHaveLength(2);
+      });
+
+      it.each([
+        [400, 'Chưa lưu được: có điểm thành phần chưa hợp lệ.'],
+        [404, 'Chưa lưu được: môn này không còn trong bảng điểm.'],
+        [503, 'Chưa lưu được. Điểm vẫn còn ở đây; hãy thử lại.'],
+      ])('keeps what was typed when the save answers %i', async (code, text) => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        const { w } = await renderCourses({ [PUT_COMPONENTS]: status(code) });
+        const panel = await openCourse(w, 'ZZ101');
+        await panel.get('[data-test="edit-components"]').trigger('click');
+        await panel.trigger('submit');
+        await flushPromises();
+        expect(panel.get('[data-test="components-error"]').text()).toBe(text);
+        expect(panel.findAll('[data-test="component"] input')).toHaveLength(6);
+      });
+
+      it('shows only the final grade when the components could not be loaded', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        const { w } = await renderCourses({ 'GET /transcript/components': status(503) });
+        const panel = await openCourse(w, 'ZZ101');
+        expect(panel.findAll('[data-test="component"]')).toHaveLength(0);
+        expect(cells(panel.get('[data-test="final-grade"]'))).toEqual(['Tổng kết', '100%', '', '8,5', '–']);
+        expect(panel.find('[data-test="edit-components"]').exists()).toBe(false);
+      });
+
+      it('shows the name, score and weight beside the bar of a component, in English too', async () => {
+        const { w } = await renderCourses();
+        useLocale().set('en');
+        const panel = await openCourse(w, 'ZZ101');
+        expect(panel.findAll('thead th').map((head) => head.text())).toEqual(['Component', 'Weight', 'Score bar', 'Score', 'Points']);
+        await panel.findAll('.score-bar')[1]!.trigger('pointermove');
+        expect(document.querySelector('[data-test="score-tip"]')!.textContent).toBe('Cuối kỳScore8.25 / 10Weight60%');
+      });
+
+      it('shows the course, grade, credits and group beside a bar the pointer is on', async () => {
+        const { w } = await renderCourses();
+        const bar = rowOf(w, 'ZZ101').get('.score-bar');
+        await bar.trigger('pointermove');
+        expect(document.querySelector('[data-test="score-tip"]')!.textContent).toBe('Môn thử mộtĐiểm8,5 / 10Tín chỉ4Nhóm mônToán thử');
+        await bar.trigger('pointerleave');
+        expect(document.querySelector('[data-test="score-tip"]')).toBeNull();
+      });
+
+      it('lights the term of a chart point and dims the other points', async () => {
+        const { w } = await renderCourses();
+        const points = w.findAll('[data-test="score-point"]');
+        await points[1]!.trigger('pointermove');
+        expect(w.findAll('[data-test="score-term"].lit h2').map((term) => term.text())).toEqual(['HK1 2024–2025']);
+        expect(points.map((point) => point.classes('dim'))).toEqual([true, false, true]);
+        await points[1]!.trigger('pointerleave');
+        expect(w.find('[data-test="score-term"].lit').exists()).toBe(false);
+      });
+    });
+
     it('loads the figures again after a save', async () => {
       let saved = false;
       const { w } = await render({
@@ -1057,7 +1264,7 @@ describe('TranscriptView (F2, UC-02)', () => {
       expect(w.get('[data-test="update-transcript"]').text()).toBe(m.updateTranscript);
       expect(w.findAll('[data-test="scores"] dt').map((name) => name.text())).toEqual([m.gpa, m.creditsPassed, m.bestTerm]);
       expect(w.get('[data-test="score-trend"] figcaption').text()).toBe(m.gpaByTerm);
-      expect(w.findAll('[data-test="score-trend"] .ticks span').map((tick) => tick.text())).toEqual(lang === 'vi' ? ['HK1 ’23', 'HK1 ’24'] : ['T1 ’23', 'T1 ’24']);
+      expect(w.findAll('[data-test="score-trend"] .ticks span').map((tick) => tick.text())).toEqual(lang === 'vi' ? ['HK1 23–24', 'HK1 24–25'] : ['T1 23–24', 'T1 24–25']);
     });
   });
 

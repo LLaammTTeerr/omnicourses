@@ -41,7 +41,7 @@ describe('TranscriptView in a real browser: where focus goes when the pressed co
   beforeEach(() => page.viewport(DESKTOP, HEIGHT));
 
   async function render(rows: TranscriptRow[], routes: Record<string, unknown> = {}): Promise<VueWrapper> {
-    mockApi({ 'GET /users/me/audit': emptyAudit(), 'GET /users/me/transcript': { rows }, 'GET /programs/APCS/curricula/2024': CURRICULUM, ...routes });
+    mockApi({ 'GET /users/me/audit': emptyAudit(), 'GET /users/me/transcript': { rows }, 'GET /transcript/components': { components: [] }, 'GET /programs/APCS/curricula/2024': CURRICULUM, ...routes });
     const app = await setup('/transcript');
     wrapper = mount(RouterView, { attachTo: document.body, global: { plugins: [app.pinia, app.router] } });
     await openEditing(wrapper);
@@ -123,14 +123,16 @@ describe('TranscriptView in a real browser: where focus goes when the pressed co
     const w = (wrapper = mount(RouterView, { attachTo: document.body, global: { plugins: [app.pinia, app.router] } }));
     await expect.poll(() => w.findAll('[data-test="score-point"]').length, rendered).toBe(terms.length);
     for (const point of w.findAll<HTMLElement>('[data-test="score-point"]')) {
-      const tip = point.get('.tip').element;
-      expect(getComputedStyle(tip).visibility).toBe('hidden');
       point.element.focus();
-      await expect.poll(() => getComputedStyle(tip).opacity).toBe('1');
-      const { left, right } = tip.getBoundingClientRect();
+      const name = point.attributes('aria-label')!.split(',')[0]!;
+      await expect.poll(() => document.querySelector('[data-test="score-tip"] b')?.textContent).toBe(name);
+      await expect.poll(() => document.querySelector('[data-test="score-tip"]')!.getBoundingClientRect().left).toBeGreaterThan(0);
+      const { left, right } = document.querySelector('[data-test="score-tip"]')!.getBoundingClientRect();
       expect(left).toBeGreaterThanOrEqual(0);
       expect(right).toBeLessThanOrEqual(width);
     }
+    await userEvent.keyboard('{Escape}');
+    await expect.poll(() => document.querySelector('[data-test="score-tip"]')).toBeNull();
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
   });
 

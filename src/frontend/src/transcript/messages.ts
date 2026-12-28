@@ -13,8 +13,24 @@ interface TranscriptMessages {
   creditsPassed: string;
   bestTerm: string;
   gpaByTerm: string;
-  creditsHead: string;
-  termTick: (year: number, n: Term['number']) => string;
+  component: string;
+  componentNames: readonly string[];
+  componentsOf: (code: string) => string;
+  weight: string;
+  score: string;
+  scoreBar: string;
+  points: string;
+  finalGrade: string;
+  addComponentScores: string;
+  editComponentScores: string;
+  addComponent: string;
+  saveComponents: string;
+  componentsRefused: string;
+  componentsGone: string;
+  componentsFailed: string;
+  group: string;
+  creditsLeft: string;
+  openInCurriculum: string;
   replaceText: string;
   undo: string;
   leaveTitle: string;
@@ -80,9 +96,6 @@ interface TranscriptMessages {
   pasteAppend: (rows: number) => string;
 }
 
-const SHORT_YEAR_FROM = 2;
-const shortYear = (year: number): string => String(year).slice(SHORT_YEAR_FROM);
-
 export const TRANSCRIPT_MESSAGES: Record<Lang, TranscriptMessages> = {
   vi: {
     title: 'Bảng điểm',
@@ -93,8 +106,24 @@ export const TRANSCRIPT_MESSAGES: Record<Lang, TranscriptMessages> = {
     creditsPassed: 'Tín chỉ đã đạt',
     bestTerm: 'Học kỳ cao nhất',
     gpaByTerm: 'GPA theo học kỳ',
-    creditsHead: 'Tín chỉ',
-    termTick: (year, n) => `HK${n} ’${shortYear(year)}`,
+    component: 'Thành phần',
+    componentNames: ['Giữa kỳ', 'Cuối kỳ', 'Thực hành', 'Đồ án', 'Bài tập', 'Kiểm tra nhanh'],
+    componentsOf: (code) => `Điểm thành phần ${code}`,
+    weight: 'Tỷ lệ',
+    score: 'Điểm',
+    scoreBar: 'Mức điểm',
+    points: 'Quy đổi',
+    finalGrade: 'Tổng kết',
+    addComponentScores: 'Thêm điểm thành phần',
+    editComponentScores: 'Sửa điểm thành phần',
+    addComponent: 'Thêm thành phần',
+    saveComponents: 'Lưu',
+    componentsRefused: 'Chưa lưu được: có điểm thành phần chưa hợp lệ.',
+    componentsGone: 'Chưa lưu được: môn này không còn trong bảng điểm.',
+    componentsFailed: 'Chưa lưu được. Điểm vẫn còn ở đây; hãy thử lại.',
+    group: 'Nhóm môn',
+    creditsLeft: 'Còn lại',
+    openInCurriculum: 'Mở trong chương trình',
     replaceText: 'Lưu sẽ thay toàn bộ bảng điểm cũ.',
     undo: 'Hoàn tác',
     leaveTitle: 'Bỏ các thay đổi chưa lưu?',
@@ -176,8 +205,24 @@ export const TRANSCRIPT_MESSAGES: Record<Lang, TranscriptMessages> = {
     creditsPassed: 'Credits passed',
     bestTerm: 'Best term',
     gpaByTerm: 'GPA by term',
-    creditsHead: 'Credits',
-    termTick: (year, n) => `T${n} ’${shortYear(year)}`,
+    component: 'Component',
+    componentNames: ['Midterm', 'Final', 'Lab', 'Project', 'Assignment', 'Quiz'],
+    componentsOf: (code) => `Component scores of ${code}`,
+    weight: 'Weight',
+    score: 'Score',
+    scoreBar: 'Score bar',
+    points: 'Points',
+    finalGrade: 'Final grade',
+    addComponentScores: 'Add component scores',
+    editComponentScores: 'Edit component scores',
+    addComponent: 'Add component',
+    saveComponents: 'Save',
+    componentsRefused: 'Nothing was saved: one of the component scores is not valid.',
+    componentsGone: 'Nothing was saved: this course is no longer in your transcript.',
+    componentsFailed: 'Could not save. Your scores are still here; try again.',
+    group: 'Group',
+    creditsLeft: 'Left',
+    openInCurriculum: 'Open in curriculum',
     replaceText: 'Saving replaces everything you saved before.',
     undo: 'Undo',
     leaveTitle: 'Discard your unsaved changes?',

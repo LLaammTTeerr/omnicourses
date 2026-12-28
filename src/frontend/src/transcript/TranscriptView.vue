@@ -26,9 +26,11 @@ import { fetchTranscript, TERM_NUMBERS, TRANSCRIPT_RESULTS } from './api.js';
 import { TRANSCRIPT_MESSAGES } from './messages.js';
 import { useTranscriptDraft } from './draft.js';
 import type { PastedRow } from './paste.js';
+import OrderSwitch from './OrderSwitch.vue';
 import PasteTranscriptDialog from './PasteTranscriptDialog.vue';
 import TranscriptLine from './TranscriptLine.vue';
-import TranscriptScores, { type ScoreTerm } from './TranscriptScores.vue';
+import TranscriptScores, { type ScoreRow, type ScoreSection } from './TranscriptScores.vue';
+import { useScoreComponents } from './score-components.js';
 import { creditsOf, groupedBy, MAX_ROWS, normalizeCode, parseGrade, problems, yearChoices, type DraftRow, type Problem } from './rows.js';
 
 const DOUBLE_CLICK_MS = 500;
@@ -84,7 +86,10 @@ async function loadFailedCourses(): Promise<void> {
   }
 }
 
+const { byCourse: components, load: loadComponents, save: saveComponents } = useScoreComponents();
+
 void loadCurriculumInBackground();
+void loadComponents();
 
 const { status, reload } = useAsyncLoad('the transcript', async () => adoptSaved(await fetchTranscript()));
 const heading = ref<HTMLHeadingElement | null>(null);
@@ -191,23 +196,29 @@ function edit(wanted: boolean): void {
 }
 
 const colourByCode = computed(() => new Map([...requirementGroups.value].reverse().flatMap((group) => group.courses.map(({ code }) => [normalizeCode(code), groupColour(group)] as const))));
-const scoreTerms = computed<ScoreTerm[]>(() =>
-  [...groupedBy(rowsByTerm.value, ({ row }) => termKey(row))].reverse().map(([key, entries]) => ({
-    key,
-    term: parseTermKey(key)!,
-    rows: entries.map(({ row }) => ({
-      key: row.key,
-      code: normalizeCode(row.courseCode),
-      name: row.courseName,
-      credits: row.credits,
-      result: row.result || 'graded',
-      grade: row.result === 'graded' ? parseGrade(row.grade) : null,
-      shownGrade: shownGrade(row),
-      failed: isFailed(row),
-      colour: colourByCode.value.get(normalizeCode(row.courseCode)) ?? null,
-    })),
-  })),
-);
+const scoreRow = (row: DraftRow): ScoreRow => ({
+  key: row.key,
+  code: normalizeCode(row.courseCode),
+  name: row.courseName,
+  credits: row.credits,
+  result: row.result || 'graded',
+  grade: row.result === 'graded' ? parseGrade(row.grade) : null,
+  shownGrade: shownGrade(row),
+  failed: isFailed(row),
+  colour: colourByCode.value.get(normalizeCode(row.courseCode)) ?? null,
+  term: { year: row.year, number: row.number },
+});
+const scoreSections = computed<ScoreSection[]>(() => {
+  if (byGroup.value) {
+    return sections.value.flatMap(({ id, head, rows: entries }) =>
+      head ? [{ key: id, title: head.name, group: { colour: head.colour, credits: head.credits }, rows: [...entries].sort((a, b) => b.place.localeCompare(a.place)).map(({ row }) => scoreRow(row)) }] : [],
+    );
+  }
+  return [...groupedBy(rowsByTerm.value, ({ row }) => termKey(row))].reverse().map(([key, entries]) => {
+    const [{ row: first }] = entries as [(typeof entries)[number]];
+    return { key, title: m.value.term(first.year, first.number), group: null, rows: entries.map(({ row }) => scoreRow(row)) };
+  });
+});
 const empty = computed(() => status.value === 'loaded' && rows.value.length === 0);
 
 const attemptsByCode = computed(() => groupedBy(rowsByTerm.value, ({ row }) => normalizeCode(row.courseCode)));
@@ -322,6 +333,7 @@ async function save(): Promise<void> {
       const focusReview = document.activeElement === saveButton.value;
       adoptSaved(saved, true);
       void loadRecord();
+      void loadComponents();
       letRowsMove();
       editing.value = false;
       toast.show(m.value.saved(saved.rows.length));
@@ -365,17 +377,14 @@ usePageTitle(() => m.value.title);
 </script>
 
 <template>
-  <div :class="['page', 'transcript-page', { bringing: empty, reading }]" @keydown.enter="ignoreHeldEnter">
+  <div class="page" @keydown.enter="ignoreHeldEnter">
     <header class="page-head">
       <h1 id="review-title" ref="heading" tabindex="-1">{{ m.title }}</h1>
-      <RouterLink v-if="empty" class="link" :to="{ name: 'guides' }">{{ m.guides }}</RouterLink>
+      <RouterLink v-if="empty" class="btn" :to="{ name: 'guides' }">{{ m.guides }}</RouterLink>
       <button v-if="reading" class="btn" type="button" data-test="update-transcript" @click="edit(true)"><Icon name="upload" size="sm" />{{ m.updateTranscript }}</button>
       <div v-else-if="diff || canFinish || (rows.length > 0 && requirementGroups.length > 0)" class="head-side">
         <div v-if="diff" class="diff" data-test="diff-summary"><template v-for="(chip, i) in diffChips" :key="chip.sign"><span v-if="i" class="sr-only">{{ ' / ' }}</span><span :class="['chip', chip.tone]"><span><span :class="{ 'sr-only': chip.sign !== '+' }">{{ chip.sign }}</span><CountUp :value="chip.count" />{{ ` ${chip.word}` }}</span></span></template></div>
-        <div v-if="rows.length > 0 && requirementGroups.length > 0" class="seg" role="group" :aria-label="m.order">
-          <button type="button" :aria-pressed="!byGroup" data-test="tab-term" @click="showGroups(false)">{{ m.byTerm }}</button>
-          <button type="button" :aria-pressed="byGroup" data-test="tab-group" @click="showGroups(true)">{{ m.byGroup }}</button>
-        </div>
+        <OrderSwitch v-if="rows.length > 0 && requirementGroups.length > 0" :by-group="byGroup" @change="showGroups" />
         <button v-if="canFinish" class="btn" type="button" data-test="done-editing" @click="edit(false)">{{ m.doneEditing }}</button>
       </div>
     </header>
@@ -384,10 +393,12 @@ usePageTitle(() => m.value.title);
       <template #skeleton><div class="card flush"><Skeleton shape="row" :count="8" :columns="7" /></div></template>
       <div>
         <template v-if="reading">
-          <TranscriptScores :terms="scoreTerms" :audit="audit" :audit-loading="auditStatus === 'loading'" />
+          <TranscriptScores :sections="scoreSections" :audit="audit" :audit-loading="auditStatus === 'loading'" :components="components" :save-components="saveComponents">
+            <OrderSwitch v-if="requirementGroups.length > 0" class="score-order" :by-group="byGroup" @change="showGroups" />
+          </TranscriptScores>
           <p class="sr-only" role="status" data-test="summary"><b>{{ `${rows.length} ${m.courses(rows.length)} · ${m.unchanged}` }}</b></p>
         </template>
-        <section v-else class="review-card" aria-labelledby="review-title">
+        <section v-else class="card flush review-card" aria-labelledby="review-title">
           <template v-if="rows.length === 0">
             <button class="upload-drop" type="button" data-main-action data-test="open-paste" :disabled="saving" @click="openPaste">
               <Icon name="copy" size="lg" /><span class="upload-title">{{ m.openPaste }}</span>{{ ' ' }}<span class="upload-note">{{ m.empty }}</span>
@@ -427,7 +438,7 @@ usePageTitle(() => m.value.title);
                     <input
                       :id="`code-${row.key}`"
                       v-model="row.courseCode"
-                      class="input sm quiet code-input"
+                      class="input sm code-input"
                       autocomplete="off"
                       spellcheck="false"
                       :placeholder="m.columns.courseCode"
@@ -441,7 +452,7 @@ usePageTitle(() => m.value.title);
                   <td class="name-cell">
                     <input
                       v-model="row.courseName"
-                      class="input sm quiet"
+                      class="input sm"
                       :title="row.courseName || undefined"
                       :placeholder="m.columns.courseName"
                       :aria-label="m.fieldLabel(m.columns.courseName, label(row, i))"
@@ -463,7 +474,7 @@ usePageTitle(() => m.value.title);
                   <td class="credits-cell" :data-unit="m.creditUnit">
                     <input
                       v-model="row.credits"
-                      class="input sm quiet"
+                      class="input sm"
                       inputmode="numeric"
                       placeholder="0"
                       :aria-label="m.fieldLabel(m.columns.credits, label(row, i))"
@@ -496,7 +507,6 @@ usePageTitle(() => m.value.title);
                   </td>
                   <td class="term-cell" :title="averageOf(row)" :data-test="averageOf(row) && 'term-average'">
                     <SelectMenu
-                      class="quiet-select"
                       size="sm"
                       :model-value="termKey(row)"
                       :options="termOptions"
@@ -556,120 +566,67 @@ usePageTitle(() => m.value.title);
 </template>
 
 <style scoped>
-.transcript-page {
-  --sheet-width: 1080px; --sheet-inset: 40px; --sheet-gap: 10px; --row-control: 36px; --main-inset: clamp(16px, 3.2vw, 44px); --main-top: 28px; --main-below: 80px; --strip-rest: max(10px, var(--tabbar-reserve, 0px));
-  --ok-soft: #e1f5ea; --warn-soft: #fdf0d5; --bad-soft: #fde8e4; --info-soft: var(--hi);
-  max-width: none; min-height: calc(100dvh - 2 * var(--sheet-gap)); padding: 40px max(var(--sheet-inset), calc((100% - var(--sheet-width)) / 2)) 24px; align-content: start; gap: 20px;
-  border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface);
-}
-.frame-app .transcript-page { margin: calc(var(--sheet-gap) - var(--main-top)) calc(var(--sheet-gap) - var(--main-inset)) calc(var(--sheet-gap) - var(--main-below)); }
-.transcript-page.bringing { --sheet-width: 640px; gap: 32px; }
-.transcript-page.reading { gap: 32px; }
-.bringing .page-head { display: grid; justify-items: start; gap: 8px; }
-.page-head .link, .tools > .link { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.score-order { justify-self: start; }
 .head-side { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 .diff { display: flex; flex-wrap: wrap; gap: 6px; font-variant-numeric: tabular-nums; }
-.transcript-page :deep(.chip) { min-height: 24px; padding-inline: 9px; border-width: 0; background: var(--surface-2); }
-.transcript-page :deep(.chip.ok) { background: var(--ok-soft); color: var(--ok); }
-.transcript-page :deep(.chip.warn) { background: var(--warn-soft); color: var(--warn); }
-.transcript-page :deep(.chip.bad) { background: var(--bad-soft); color: var(--bad); }
-.transcript-page :deep(.chip.info) { background: var(--info-soft); color: var(--acc-text); }
-.review-card { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; --review-columns: 104px minmax(0, 1fr) 62px 142px 78px 160px 36px; }
-.bringing .review-card { gap: 32px; }
+.review-card { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr); --review-columns: 112px minmax(0, 1fr) 62px 142px 78px 176px 32px; }
+.review-card > .callout { margin: 0 var(--inset) 18px; }
 .upload-drop {
-  display: grid; place-content: center; justify-items: center; gap: 10px; width: 100%; min-height: 260px; padding: 24px; border: 2px dashed var(--edge-strong); border-radius: var(--r-lg);
+  display: grid; place-content: center; justify-items: center; gap: 10px; min-height: 260px; margin: var(--inset) var(--inset) 18px; padding: 24px; border: 2px dashed var(--edge-strong); border-radius: var(--r-sm);
   background: var(--surface-2); color: var(--ink); line-height: 1.25; cursor: pointer; transition: border-color var(--dur-small) var(--ease-out), background-color var(--dur-small) var(--ease-out);
 }
 .upload-drop > .icon { width: 34px; height: 34px; color: var(--acc); }
 .upload-title { font-size: var(--fs-xl); font-weight: 600; }
 .upload-note { font-size: var(--fs-md); color: var(--ink-2); }
-.upload-drop:focus-visible { border-radius: var(--r-lg); }
-.review-card > .callout { padding: 12px 14px; border-color: transparent; font-size: var(--fs-md); }
-.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
-.tools > .link { min-height: 28px; font-size: var(--fs-md); }
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; padding: 12px var(--inset); }
 .tools > .link:disabled { opacity: 0.5; cursor: not-allowed; }
-.btn.ghost { color: var(--ink-2); }
-.rows-fieldset { margin: 0; padding: 0; min-width: 0; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); }
+.rows-fieldset { margin: 0; padding: 0; min-width: 0; border: 0; }
 .review { display: block; }
 .review :is(thead, tbody) { display: block; }
 .review thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .review :is(th, td) { min-width: 0; padding: 0; border: 0; }
 .review tbody tr {
-  display: grid; grid-template-columns: 92px 58px minmax(0, 1fr) 72px 36px; gap: 6px 8px; align-items: center; padding: 10px 14px;
+  display: grid; grid-template-columns: 96px 66px minmax(0, 1fr) 72px 32px; gap: 6px 8px; align-items: center; padding: 10px var(--inset);
   grid-template-areas: 'name name name name remove' 'code credits term term term' 'result result result grade grade';
 }
 .review tbody tr + tr, .review tbody + tbody { border-top: 1px solid var(--line); }
-.review tbody:first-of-type tr:first-child { border-radius: var(--r) var(--r) 0 0; }
-.review tbody:last-of-type tr:last-child { border-radius: 0 0 var(--r) var(--r); }
-.review tbody:only-of-type tr:only-child { border-radius: var(--r); }
 .review tbody tr.group-head { display: block; background: var(--surface-2); }
 .group-head th { display: block; }
 .group-title { display: flex; align-items: center; gap: 10px; min-height: 24px; white-space: normal; }
 .group-name { min-width: 0; font-size: var(--fs-body); font-weight: 600; line-height: 1.3; color: var(--ink); overflow-wrap: anywhere; }
 .group-sum { flex: none; margin-left: auto; font-size: var(--fs-sm); font-weight: 500; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .review tr.tied { background: color-mix(in oklab, var(--info) 7%, transparent); }
-.review tr.err { background: var(--bad-soft); }
+.review tr.err { background: color-mix(in oklab, var(--bad) 8%, var(--surface)); }
 .code-cell { grid-area: code; }
 .name-cell { grid-area: name; }
 .credits-cell { grid-area: credits; display: flex; align-items: center; color: var(--ink-2); font-size: var(--fs-md); }
 .credits-cell::after { content: attr(data-unit); }
-.credits-cell .input { width: 36px; color: var(--ink); }
+.credits-cell .input { width: 40px; color: var(--ink); }
 .result-cell { grid-area: result; }
 .grade-cell { grid-area: grade; }
 .term-cell { grid-area: term; }
 .remove-cell { grid-area: remove; }
-.remove-cell .btn { color: var(--ink-2); }
-.review .input, .result-cell :deep(.ui-select-trigger), .quiet-select :deep(.ui-select-trigger) { min-height: var(--row-control); }
 .review .input { min-width: 0; font-size: var(--fs-md); font-variant-numeric: tabular-nums; text-overflow: ellipsis; scroll-margin-block: 96px; }
-.review .name-cell:has(.chip) .input { min-height: 24px; padding-block: 0; }
-.grade-cell .input:not(:focus, [aria-invalid='true']), .result-cell :deep(.ui-select-trigger:not(:hover, :focus-visible, [aria-invalid='true'], [aria-expanded='true'])) { border-color: var(--edge-strong); }
-.review .input[aria-invalid='true']:not(:focus) { box-shadow: none; }
-.result-cell :deep(.ui-select-value) { font-weight: 500; }
 .review .code-input { font-weight: 600; }
 .review .code-input:not(:placeholder-shown) { text-transform: uppercase; }
-.quiet { width: calc(100% + 9px); margin-left: -9px; }
-.quiet:not(:focus, [aria-invalid='true']) { border-color: transparent; background: transparent; }
-.quiet-select { margin-left: -9px; }
-.quiet-select :deep(.ui-select-trigger) { position: relative; font-size: var(--fs-sm); color: var(--ink-2); }
-.quiet-select:not(.open) :deep(.ui-select-trigger:not(:hover, :focus, [aria-invalid='true'])) { border-color: transparent; background: transparent; }
-.status-strip { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 10px; min-height: 72px; padding-block: 12px; border-top: 1px solid var(--line); background: var(--surface); }
-.status-strip.dirty { position: sticky; bottom: var(--strip-rest); z-index: 20; }
-.status-strip.dirty::after { content: ''; position: absolute; inset: 100% 0 auto; height: var(--strip-rest); background: var(--surface); }
+.status-strip { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 10px; min-height: 72px; padding: 12px var(--inset); border-top: 1px solid var(--line); border-radius: 0 0 var(--r) var(--r); background: var(--surface); }
+.status-strip.dirty { position: sticky; bottom: max(10px, var(--tabbar-reserve, 0px)); z-index: 20; }
 .counts { flex: 1 1 0; min-width: 0; font-size: var(--fs-md); color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .counts b { font-weight: 400; }
 .counts.incomplete { color: var(--bad); }
 .counts.incomplete b { font-weight: 600; }
-.head-actions { display: flex; gap: 8px; }
 .save { position: relative; }
-.save:disabled { border-color: var(--line); background: var(--surface-2); color: var(--ink-3); opacity: 1; }
 .save .spin { position: absolute; right: 2px; }
 .status-strip > .callout { flex-basis: 100%; margin-top: 12px; }
 @container (min-width: 821px) {
   .review thead { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
-  .review tr, .review tbody tr { display: grid; grid-template-columns: var(--review-columns); grid-template-areas: none; gap: 10px; align-items: center; padding: 8px 14px; }
+  .review tr, .review tbody tr { display: grid; grid-template-columns: var(--review-columns); grid-template-areas: none; gap: 10px; align-items: center; padding: 8px var(--inset); }
   .review thead tr { border-bottom: 1px solid var(--line); }
-  .review tbody:first-of-type tr:first-child { border-radius: 0; }
-  .review tbody:only-of-type tr:only-child { border-radius: 0 0 var(--r) var(--r); }
   .review tbody td { grid-area: auto; align-self: center; }
   .credits-cell::after { content: none; }
-  .credits-cell .input { width: calc(100% + 9px); }
+  .credits-cell .input { width: 100%; }
 }
 @media (hover: hover) {
   .upload-drop:hover { border-color: var(--acc); background: color-mix(in oklab, var(--acc) 7%, var(--surface)); }
-  .quiet:hover:not(:focus, :disabled, [aria-invalid='true']) { border-color: var(--edge-strong); background: var(--surface); }
-  .quiet-select:not(.open) :deep(.ui-select-trigger:not(:hover, :focus) > .icon) { position: absolute; right: 8px; opacity: 0; }
-}
-@media (max-width: 960px) {
-  .transcript-page.reading { gap: 24px; }
-  .transcript-page { --sheet-inset: 28px; --main-top: 20px; --main-below: max(110px, var(--tabbar-reserve, 0px)); min-height: calc(100dvh - var(--topbar-height, 55px) - var(--sheet-gap)); padding-bottom: var(--main-below); }
-}
-@media (max-width: 680px) {
-  .transcript-page {
-    --sheet-inset: var(--main-inset); --sheet-gap: 0px; padding-top: 20px; border: 0; border-radius: 0;
-  }
-}
-@media screen {
-  .restored + .transcript-page.transcript-page { margin-top: 0; }
-  :root[data-theme='dark'] .transcript-page { --ok-soft: #10301f; --warn-soft: #33260e; --bad-soft: #3a1712; }
 }
 </style>
