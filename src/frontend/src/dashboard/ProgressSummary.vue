@@ -75,7 +75,6 @@ const tone = computed(() => ((props.gpa.change?.points ?? 0) > 0 ? 'ok' : 'bad')
 .db-beside { grid-area: 1 / 2; min-width: 0; }
 .db-stats:has(> .db-stat:not(.gpa)) > .db-beside { grid-row: 1 / span 2; }
 .db-stat :deep(.stat-value) { font-weight: 700; }
-.stat-value small { margin-left: 2px; font-size: var(--fs-md); font-weight: 500; letter-spacing: 0; color: var(--ink-3); }
 .change { display: flex; justify-content: flex-end; min-width: 76px; }
 @media screen and (max-width: 1160px) {
   .db-stats { grid-template-columns: minmax(0, 1fr); }

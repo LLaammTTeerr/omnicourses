@@ -117,7 +117,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
 .me[aria-current='page'] { background: var(--surface-3); }
 .me .tx { flex: none; width: calc(var(--side-open) - 32px - 12px - 28px - 10px); }
 .me b { display: block; font-size: var(--fs-md); font-weight: 600; line-height: 1.25; white-space: normal; overflow-wrap: anywhere; }
-.me small { display: block; color: var(--ink-3); font-size: var(--fs-xs); overflow: hidden; text-overflow: ellipsis; }
+.me small { display: block; color: var(--ink-2); font-size: var(--fs-xs); overflow: hidden; text-overflow: ellipsis; }
 .avatar {
   width: 28px; height: 28px; border-radius: var(--r-pill); display: grid; place-items: center; flex: none;
   background: var(--surface-3); color: var(--ink); font-weight: 600; font-size: var(--fs-xs);

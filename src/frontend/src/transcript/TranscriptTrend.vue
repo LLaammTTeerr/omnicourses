@@ -86,7 +86,7 @@ function pointFocused(at: Point, { currentTarget }: FocusEvent): void {
 .trend { --axis: 22px; container-type: inline-size; display: grid; gap: 12px; margin: 0; }
 .plot { position: relative; height: 130px; margin-left: var(--axis); }
 .line { position: absolute; inset-inline: 0; border-top: 1px solid var(--line); }
-.line b { position: absolute; top: -9px; left: calc(-1 * var(--axis)); font-size: var(--fs-xs); font-weight: 500; line-height: 18px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.line b { position: absolute; top: -9px; left: calc(-1 * var(--axis)); font-size: var(--fs-xs); font-weight: 500; line-height: 18px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 polyline { fill: none; stroke: var(--acc); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
 .point { position: absolute; display: grid; place-items: center; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: var(--r-pill); outline-offset: -6px; }
@@ -94,7 +94,7 @@ polyline { fill: none; stroke: var(--acc); stroke-width: 2; vector-effect: non-s
 .point > i { width: 11px; height: 11px; border-radius: var(--r-pill); background: var(--acc); box-shadow: 0 0 0 2.5px var(--surface-2); transition: transform var(--dur-small) var(--ease-spring), opacity var(--dur-small) var(--ease-out); print-color-adjust: exact; }
 .point:is(:hover, :focus-visible) > i { transform: scale(1.35); }
 .point.dim > i { opacity: 0.35; }
-.ticks { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; margin-left: var(--axis); font-size: var(--fs-xs); color: var(--ink-3); text-align: center; font-variant-numeric: tabular-nums; }
+.ticks { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; margin-left: var(--axis); font-size: var(--fs-xs); color: var(--ink-2); text-align: center; font-variant-numeric: tabular-nums; }
 .tick { display: flex; justify-content: center; gap: 0.3em; white-space: nowrap; }
 @container (max-width: 480px) {
   .tick { flex-direction: column; align-items: center; gap: 0; line-height: 1.35; }

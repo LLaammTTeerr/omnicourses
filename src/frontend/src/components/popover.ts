@@ -15,7 +15,8 @@ export function usePopover(root: Readonly<Ref<HTMLElement | null>>, size: Popove
   function measure(): void {
     const box = root.value?.getBoundingClientRect();
     if (!box) return;
-    const roomBelow = window.innerHeight - box.bottom;
+    const coveredBelow = Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom) || 0;
+    const roomBelow = window.innerHeight - coveredBelow - box.bottom;
     const opensUp = roomBelow < size.heightPx && box.top > roomBelow;
     const rightmost = window.innerWidth - Math.max(box.width, size.minWidthPx) - EDGE_MARGIN_PX;
     const room = (opensUp ? box.top : roomBelow) - GAP_PX - EDGE_MARGIN_PX;

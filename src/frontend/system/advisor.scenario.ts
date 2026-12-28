@@ -66,8 +66,12 @@ test('the advisor keeps citations and a guide while dropping an unsupported cred
   await askInGeneralMode(page, 'What are the course registration rules?');
   const answer = page.getByTestId('answer');
   await expect(answer).toHaveAttribute('data-outcome', 'partial');
-  await answer.getByTestId('source').click();
-  await expect(answer.getByTestId('citation')).toBeVisible();
+  const source = answer.getByTestId('source');
+  await expect(source).toBeVisible();
+  const cited = await source.innerText();
+  await source.click();
+  await expect(answer.getByTestId('citation')).toBeInViewport();
+  await expect(answer.getByTestId('citation')).toHaveText(cited);
   await expect(answer.getByTestId('guide-link')).toBeVisible();
   await expect(answer).not.toContainText('999 credits');
 });

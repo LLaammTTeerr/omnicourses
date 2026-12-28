@@ -64,6 +64,6 @@ const saveText = computed(() => ({ saving: m.value.saving, saved: m.value.saved,
 .legend { min-height: 1.5em; margin: 0; font-size: var(--fs-sm); line-height: 1.5; }
 @media (max-width: 620px) { .status-strip { gap: 8px 12px; padding: 12px; } .credits { gap: 4px; } .legend { min-height: 3em; } }
 .sk.line { display: inline-block; width: 200px; max-width: 100%; height: 1em; vertical-align: middle; }
-.sk.bar { display: block; height: 14px; border-radius: var(--r-pill); }
+.sk.bar { display: block; height: var(--bar-large); border-radius: var(--r-pill); }
 @media print { .save.icon-label { display: none; } }
 </style>

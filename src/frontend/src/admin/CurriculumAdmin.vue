@@ -224,6 +224,7 @@ async function saveGroup(entered: GroupValues): Promise<void> {
   if (await finish(result, text.value.groupCreated(name))) {
     const created = result.outcome === 'saved' ? result.value.id : groups.value.find(isNew)?.id;
     if (created) openId.value = created;
+    panelShown.value = result.outcome === 'saved';
   }
 }
 
@@ -237,7 +238,7 @@ async function removeGroup(): Promise<void> {
     () => deleteGroup(at.ref, id),
     async () => !(await readSaved(at)).requirementGroups.some((group) => group.id === id),
   );
-  await finish(result, text.value.groupDeleted(name));
+  if (await finish(result, text.value.groupDeleted(name))) panelShown.value = false;
 }
 
 async function unlink(): Promise<void> {

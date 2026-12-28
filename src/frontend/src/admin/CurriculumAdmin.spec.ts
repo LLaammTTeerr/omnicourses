@@ -1,5 +1,5 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { RouterView } from 'vue-router';
 import type { Curriculum, Program } from '../curriculum/api.js';
 import { useLocale } from '../locale.js';
@@ -192,6 +192,36 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
     expect(get(w, 'group-panel').attributes('data-group-id')).toBe(NEW_GROUP_ID);
     expect(get(w, 'no-courses').text()).toBe(ADMIN_MESSAGES.vi.curriculum.noCourses);
     expect(document.activeElement).toBe(add.element);
+  });
+
+  it('on a narrow screen opens the drawer of a new group, and closes it once the group is deleted', async () => {
+    vi.stubGlobal('matchMedia', (media: string) => ({ matches: media === '(max-width: 1099px)', media, addEventListener: () => {}, removeEventListener: () => {} }));
+    onTestFinished(() => void vi.unstubAllGlobals());
+    const created = group(NEW_GROUP_ID, 'Nhóm thử mới', { kind: 'elective' });
+    const { w } = await render({
+      [`POST ${GROUPS}`]: () => {
+        saved = curriculum([BASE_GROUP, created, ELECTIVE_GROUP]);
+        return Response.json({ ...created, curriculumId: CURRICULUM_ID, updatedAt: '2026-11-24T02:00:00.000Z', courses: undefined }, { status: 201 });
+      },
+      [`DELETE ${GROUPS}/${NEW_GROUP_ID}`]: () => {
+        saved = curriculum([BASE_GROUP, ELECTIVE_GROUP]);
+        return new Response(null, { status: 204 });
+      },
+    });
+    expect(w.find('dialog[open]').exists()).toBe(false);
+    await get(w, 'add-group').trigger('click');
+    await flushPromises();
+    await get(topDialog(w), 'group-name').setValue('Nhóm thử mới');
+    await get(topDialog(w), 'group-kind-elective').setValue(true);
+    await submit(w);
+    expect(get(topDialog(w), 'group-panel').attributes('data-group-id')).toBe(NEW_GROUP_ID);
+    expect(groupRow(w, 'Nhóm thử mới').get('[data-test="group-open"]').attributes('aria-expanded')).toBe('true');
+
+    await get(topDialog(w), 'group-delete').trigger('click');
+    await flushPromises();
+    await get(topDialog(w), 'confirm-yes').trigger('click');
+    await flushPromises();
+    expect(w.find('dialog[open]').exists()).toBe(false);
   });
 
   it('sends a form with nothing chosen as it is, and shows the API\'s field errors under the fields they name (UC-11 A3)', async () => {

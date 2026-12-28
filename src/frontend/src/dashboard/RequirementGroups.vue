@@ -1,19 +1,17 @@
 <script setup lang="ts">
 import { computed, ref, useId } from 'vue';
-import { RouterLink, type RouteLocationRaw } from 'vue-router';
-import type { TermKind } from '../audit/api.js';
+import { RouterLink } from 'vue-router';
 import GroupGlyph from '../components/GroupGlyph.vue';
 import ProgressBar, { type BarSegment } from '../components/ProgressBar.vue';
 import { localGroupName } from '../curriculum/present.js';
 import { useLocale, useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
-import type { Term } from '../terms.js';
 import { barTone, blocksOf, colourClass, type RowState } from './dashboard.js';
 import GroupTable from './GroupTable.vue';
 import GroupTip from './GroupTip.vue';
 import { DASHBOARD_MESSAGES } from './messages.js';
 
-const props = defineProps<{ rows: readonly RowState[]; open: ReadonlySet<string>; focus?: string | null; kindOf: (term: Term) => TermKind | null; plannerTo: RouteLocationRaw }>();
+const props = defineProps<{ rows: readonly RowState[]; open: ReadonlySet<string>; focus?: string | null }>();
 const emit = defineEmits<{ toggle: [key: string, open: boolean]; focus: [key: string | null]; course: [code: string] }>();
 const id = useId();
 const locale = useLocale();
@@ -78,7 +76,7 @@ function leave(): void {
               <span class="figure" data-test="group-credits"><b>{{ x.d }}</b><span v-if="x.row.required === null" class="unit">{{ ` ${m.creditUnit(x.d)}` }}</span><span v-else>/{{ x.row.required }}</span></span>
               <Icon name="down" size="sm" class="row-chevron" />
             </summary>
-            <GroupTable class="db-spoil" :state="x" :kind-of="kindOf" :planner-to="plannerTo" @course="emit('course', $event)" />
+            <GroupTable class="db-spoil" :state="x" @course="emit('course', $event)" />
           </details>
         </template>
       </div>
@@ -105,7 +103,6 @@ function leave(): void {
 .row-lead, .row-bar { transition: opacity var(--dur-small) var(--ease-out); }
 .focus :is(.db-g, .db-together):not(.on) :is(.row-lead, .row-bar) { opacity: 0.3; }
 .row-bar :deep(.progress-fill) { transition-delay: calc(var(--stagger-index, 0) * 40ms); }
-.row-bar :deep(.progress-part.tone-planned) { --c: var(--row-colour); background: repeating-linear-gradient(135deg, var(--c) 0 4px, transparent 4px 8px); box-shadow: inset 0 0 0 1px var(--c); }
 .db-g > summary, .db-together { border-radius: var(--r-sm); }
 .db-g > summary { min-height: 44px; padding-block: 4px; list-style: none; cursor: pointer; transition: background-color var(--dur-small) var(--ease-out); }
 .db-g > summary::-webkit-details-marker { display: none; }

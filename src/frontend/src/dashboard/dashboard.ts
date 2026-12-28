@@ -3,11 +3,11 @@ import type { BarTone } from '../components/ProgressBar.vue';
 import type { GroupId } from '../groups.js';
 import type { Lang } from '../locale.js';
 import type { Plan, PlanTerm } from '../plans/api.js';
-import { sameTerm, termKey, type Term } from '../terms.js';
+import { sameTerm, type Term } from '../terms.js';
 import type { Course } from '../curriculum/api.js';
 import type { CombinedMinimumCoverage, DegreeAudit, TermAttempt, TermCombinedMinimumCoverage, TermCourseCoverage, TermGroupCoverage, TermKind, TermSummary } from '../audit/api.js';
-import { groupBlocks, unfinishedOptions, type ShownGroup } from '../audit/present.js';
-import { completeOption, courseName } from '../curriculum/present.js';
+import { groupBlocks, type ShownGroup } from '../audit/present.js';
+import { courseName } from '../curriculum/present.js';
 
 export type Colour = GroupId | 'none';
 
@@ -43,12 +43,6 @@ export interface CourseLine {
   retaken: boolean;
 }
 
-export interface TodoTerm {
-  term: Term;
-  credits: number;
-  lines: (CourseLine | { slot: true; credits: number })[];
-}
-
 export interface RowState {
   row: Row;
   d: number;
@@ -56,10 +50,6 @@ export interface RowState {
   left: number | null;
   cur: CourseLine[];
   fail: CourseLine[];
-  todo: TodoTerm[];
-  unplaced: number | null;
-  missing: CourseLine[];
-  options: string | null;
   done: CourseLine[];
 }
 
@@ -133,11 +123,11 @@ export class Dashboard {
   readonly history: TermSummary[];
   readonly liveTerm: Term;
   private readonly live: TermSummary | null;
-  private readonly placed = new Map<string, Term>();
+  private readonly placed: ReadonlySet<string>;
 
   constructor(private readonly input: DashboardInput) {
     this.rows = rowsOf(input.audit);
-    for (const t of input.plan?.terms ?? []) for (const p of t.placements) if (p.kind === 'course' && p.courseCode) this.placed.set(p.courseCode, t.term);
+    this.placed = new Set((input.plan?.terms ?? []).flatMap((t) => t.placements).flatMap((p) => (p.kind === 'course' && p.courseCode ? [p.courseCode] : [])));
     this.liveTerm = liveTermOf(input.audit.terms, input.today);
     this.history = input.audit.terms.filter((t) => compare(t.term, this.liveTerm) < 0).sort((a, b) => compare(a.term, b.term));
     this.live = input.audit.terms.find((t) => sameTerm(t.term, this.liveTerm)) ?? null;
@@ -149,6 +139,10 @@ export class Dashboard {
 
   kindOf(term: Term): TermKind | null {
     return termKindOf(this.input.audit.trainingType, term.number);
+  }
+
+  isPlaced(code: string): boolean {
+    return this.placed.has(code);
   }
 
   termAt(index: number): Term {
@@ -193,61 +187,29 @@ export class Dashboard {
       live,
       term: this.termAt(index),
       summary: live ? null : summary,
-      rows: this.rows.map((row) => this.rowState(standing, row, live, lang)),
+      rows: this.rows.map((row) => this.rowState(standing, row, lang)),
       passed: standing.towardTotal,
       courses: (summary?.attempts ?? []).map((a) => this.termCourse(a, lang)),
     };
   }
 
-  private rowState(standing: Standing, row: Row, live: boolean, lang: Lang): RowState {
+  private rowState(standing: Standing, row: Row, lang: Lang): RowState {
     const groups = standing.groups.filter((g) => row.groupIds.includes(g.id));
     const combined = standing.combinedMinimums.find((c) => c.id === row.key);
     const d = combined ? combined.credits : groups.reduce((t, g) => t + g.passedCredits + g.overflowInCredits, 0);
     const c = combined ? combined.inProgressCredits : groups.reduce((t, g) => t + g.inProgressCredits, 0);
     const left = combined ? combined.remainingCredits : (groups[0]?.remainingCredits ?? null);
     const of = (status: string) => row.codes.filter((code) => coverageOf(standing, code)?.status === status);
-    const retry = (code: string) => live && this.placed.has(code);
     const graded = (code: string) => this.line(standing, code, lang, coverageOf(standing, code)?.grade ?? null);
-    return this.withTodo(row, {
-      options: this.optionsLine(row, live, lang),
+    return {
+      row,
       d,
       c,
       left,
       cur: of('in_progress').map((code) => this.line(standing, code, lang, null)),
-      fail: of('failed').filter((code) => !retry(code)).map(graded),
+      fail: of('failed').map(graded),
       done: of('passed').map(graded),
-      pending: [...of('not_taken'), ...of('failed').filter(retry)].map((code) => this.line(standing, code, lang, null)),
-    });
-  }
-
-  private optionsLine(row: Row, live: boolean, lang: Lang): string | null {
-    const group = this.input.audit.groups.find((g) => g.id === row.key);
-    if (!group?.options.length) return null;
-    return live ? unfinishedOptions(group, lang) : completeOption(group.options.map((option) => option.courseCodes), lang);
-  }
-
-  private withTodo(row: Row, s: Omit<RowState, 'row' | 'todo' | 'unplaced' | 'missing'> & { pending: CourseLine[] }): RowState {
-    const byTerm = new Map<string, TodoTerm>();
-    const add = (term: Term, item: CourseLine | { slot: true; credits: number }) => {
-      const k = termKey(term);
-      const entry = byTerm.get(k) ?? { term, credits: 0, lines: [] };
-      entry.lines.push(item);
-      entry.credits += item.credits;
-      byTerm.set(k, entry);
     };
-    for (const line of s.pending) {
-      const term = this.placed.get(line.code);
-      if (term) add(term, line);
-    }
-    for (const t of this.input.plan?.terms ?? []) {
-      for (const p of t.placements) {
-        if (p.kind === 'slot' && p.requirementGroupId && row.groupIds.includes(p.requirementGroupId)) add(t.term, { slot: true, credits: p.credits ?? 0 });
-      }
-    }
-    const todo = [...byTerm.values()].sort((a, b) => compare(a.term, b.term));
-    const { pending, ...rest } = s;
-    const missing = row.compulsory ? pending.filter((line) => !this.placed.has(line.code)) : [];
-    return { row, ...rest, todo, missing, unplaced: s.left === null ? null : Math.max(0, s.left - sum(todo)) };
   }
 
   private termCourse(a: TermAttempt, lang: Lang): TermCourse {
