@@ -16,12 +16,11 @@ import { fetchGuides, GUIDE_GROUPS, type GuideGroup, type GuideLang, type GuideP
 import { GUIDE_MESSAGES } from './messages.js';
 import { pickText } from './pick-text.js';
 import GuideGroupIcon from './GuideGroupIcon.vue';
-import { GUIDE_GROUP_ICONS } from './present.js';
+import { BOARD_GUIDE_ID, BOARD_ICON, GUIDE_GROUP_ICONS } from './present.js';
 import { matches } from './search.js';
 
 const SKELETON_GUIDES = 6;
 const FEATURED_GUIDE_ID = 'register-courses';
-const BOARD_GUIDE_ID = 'accounts-and-portals';
 const BOARD_PORTALS_NAMED = 2;
 
 const locale = useLocale();
@@ -101,14 +100,8 @@ usePageTitle(() => m.value.listTitle);
 
 <template>
   <section class="page guides" :aria-busy="status === 'loading'">
-    <header class="page-head">
-      <div>
-        <h1 ref="heading" tabindex="-1">{{ m.listTitle }}</h1>
-        <p>{{ m.noPortalAccess }}</p>
-      </div>
-    </header>
-
-    <div class="finder">
+    <header class="finder">
+      <h1 ref="heading" tabindex="-1">{{ m.listTitle }}</h1>
       <div class="search-field">
         <label class="sr-only" for="guide-search">{{ m.searchLabel }}</label>
         <Icon name="search" />
@@ -117,7 +110,7 @@ usePageTitle(() => m.value.listTitle);
           v-model="query"
           class="input"
           type="search"
-          :placeholder="m.searchPlaceholder"
+          :placeholder="m.searchLabel"
           autocomplete="off"
           aria-controls="guide-results"
           @focus="revealSearch"
@@ -129,7 +122,7 @@ usePageTitle(() => m.value.listTitle);
           <Icon :name="GUIDE_GROUP_ICONS[group]" size="sm" />{{ m.groups[group] }}
         </button>
       </div>
-    </div>
+    </header>
 
     <div id="guide-results">
       <LoadSwap :status="status" :failed-text="m.loadFailed" @retry="retry">
@@ -138,12 +131,7 @@ usePageTitle(() => m.value.listTitle);
         <div v-else-if="shown.length" class="shelf">
           <div v-if="featured || board" class="top">
             <article v-if="featured" class="featured" :data-test="`guide-${featured.guide.id}`">
-              <p class="featured-task"><Icon :name="GUIDE_GROUP_ICONS[featured.guide.group]" size="sm" />{{ m.groups[featured.guide.group] }}</p>
               <h2><RouterLink data-test="title" :to="{ name: 'guide', params: { id: featured.guide.id } }" :lang="featured.lang">{{ featured.text.title }}</RouterLink></h2>
-              <p class="featured-portal">
-                <span :lang="featured.lang">{{ featured.text.portal.name }}</span> · {{ m.account }}
-                <span :lang="featured.lang">{{ featured.text.portal.account }}</span>
-              </p>
               <p v-if="featured.text.outOfDate || featured.fallback" class="chips">
                 <span v-if="featured.text.outOfDate" class="chip warn"><Icon name="alert" size="sm" />{{ m.outOfDateChip }}</span>
                 <span v-if="featured.fallback" class="chip"><Icon name="globe" size="sm" />{{ m.onlyOtherLanguage }}</span>
@@ -151,16 +139,13 @@ usePageTitle(() => m.value.listTitle);
               <div class="featured-actions">
                 <span class="featured-read" aria-hidden="true">{{ m.readGuide }}</span>
                 <ExternalLink v-if="linkable(featured.text.portal, featured.text.outOfDate)" class="featured-open" :href="featured.text.portal.url">
-                  <span>{{ m.openPortal(featured.text.portal.name) }}</span><Icon name="external" size="sm" />
+                  <span :lang="featured.lang">{{ featured.text.portal.name }}</span><Icon name="external" size="sm" />
                 </ExternalLink>
               </div>
             </article>
             <article v-if="board" class="tile board" :data-test="`guide-${board.guide.id}`">
-              <GuideGroupIcon :group="board.guide.group" />
-              <div class="board-text">
-                <h2><RouterLink class="title" data-test="title" :to="{ name: 'guide', params: { id: board.guide.id } }" :lang="board.lang">{{ board.text.title }}</RouterLink></h2>
-                <p class="meta">{{ m.boardLead }}</p>
-              </div>
+              <GuideGroupIcon :group="board.guide.group" :icon="BOARD_ICON" />
+              <h2><RouterLink class="title" data-test="title" :to="{ name: 'guide', params: { id: board.guide.id } }" :lang="board.lang">{{ board.text.title }}</RouterLink></h2>
               <p class="chips">
                 <span v-for="{ portal, lang } in portalDirectory.slice(0, BOARD_PORTALS_NAMED)" :key="portal.url" class="chip" :lang="lang">{{ portal.name }}</span>
                 <span v-if="portalDirectory.length > BOARD_PORTALS_NAMED" class="chip">+{{ portalDirectory.length - BOARD_PORTALS_NAMED }}</span>
@@ -180,15 +165,10 @@ usePageTitle(() => m.value.listTitle);
                 </p>
               </div>
               <h2><RouterLink class="title" data-test="title" :to="{ name: 'guide', params: { id: entry.guide.id } }" :lang="entry.lang">{{ entry.text.title }}</RouterLink></h2>
-              <div class="tile-foot">
-                <p class="meta">
-                  <span :lang="entry.lang">{{ entry.text.portal.name }}</span> · {{ m.account }}
-                  <span :lang="entry.lang">{{ entry.text.portal.account }}</span>
-                </p>
-                <ExternalLink v-if="linkable(entry.text.portal, entry.text.outOfDate)" class="link open" :href="entry.text.portal.url">
-                  <span>{{ m.openPortal(entry.text.portal.name) }}</span><Icon name="external" size="sm" />
-                </ExternalLink>
-              </div>
+              <ExternalLink v-if="linkable(entry.text.portal, entry.text.outOfDate)" class="link open" :href="entry.text.portal.url">
+                <span :lang="entry.lang">{{ entry.text.portal.name }}</span><Icon name="external" size="sm" />
+              </ExternalLink>
+              <p v-else class="meta" :lang="entry.lang">{{ entry.text.portal.name }}</p>
             </li>
           </ul>
         </div>
@@ -222,9 +202,9 @@ usePageTitle(() => m.value.listTitle);
 </template>
 
 <style scoped>
-.guides { max-width: 1100px; }
-.guides > .page-head, .finder, .tile, .featured { min-width: 0; }
-.finder { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.guides { max-width: 1100px; gap: 24px; }
+.finder, .tile, .featured { min-width: 0; }
+.finder { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .finder .search-field > .icon { left: 18px; color: var(--ink-2); }
 .finder .input { min-height: 56px; padding: 8px 18px 8px 50px; border-radius: var(--r); background: var(--surface-2); font-size: var(--fs-lg); font-weight: 500; }
 .tasks { display: flex; gap: 6px; margin: -4px; padding: 4px; overflow-x: auto; scrollbar-width: none; }
@@ -244,7 +224,6 @@ usePageTitle(() => m.value.listTitle);
 .featured h2 a::after { content: ''; position: absolute; inset: 0; border-radius: var(--r-lg); }
 .featured h2 a:focus-visible { outline: none; }
 .featured h2 a:focus-visible::after { outline: 2px solid var(--info); outline-offset: 3px; }
-.featured-task { display: flex; align-items: center; gap: 6px; font-size: var(--fs-sm); font-weight: 600; }
 .featured-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 14px; }
 .featured-read, .featured-open { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; min-width: 0; padding: 8px 16px; border-radius: var(--r-sm); font-size: var(--fs-md); font-weight: 600; line-height: 1.3; }
 .featured-read { background: var(--acc-ink); color: var(--acc-bg); }
@@ -260,14 +239,12 @@ usePageTitle(() => m.value.listTitle);
 .title::after { content: ''; position: absolute; inset: 0; border-radius: var(--r); }
 .title:focus-visible { outline: none; }
 .title:focus-visible::after { outline: 2px solid var(--info); outline-offset: 2px; }
-.tile-foot { display: grid; justify-items: start; gap: 4px; }
 .meta { color: var(--ink-2); font-size: var(--fs-sm); }
-.open { position: relative; z-index: 1; min-height: 24px; font-size: var(--fs-md); }
+.open { position: relative; z-index: 1; display: inline-flex; align-items: center; align-self: flex-start; gap: 5px; min-height: 24px; font-size: var(--fs-md); }
 .go { position: absolute; top: 22px; right: 18px; color: var(--ink-3); pointer-events: none; }
 .board { padding: 24px; border-radius: var(--r-lg); background: var(--surface-2); }
 .board .title::after { border-radius: var(--r-lg); }
-.board-text { display: grid; gap: 2px; margin-top: auto; }
-.board h2 { font-size: var(--fs-xl); }
+.board h2 { flex: none; margin-top: auto; font-size: var(--fs-xl); }
 .board > .go { top: 36px; right: 20px; }
 .board > .chips > .chip:not(.warn) { background: var(--surface-3); }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -288,6 +265,10 @@ usePageTitle(() => m.value.listTitle);
   .top:has(> .featured + .board) { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
   .featured { min-height: 200px; }
 }
-@media (min-width: 1100px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 621px) and (max-width: 1099.98px) { .shelf .grid > .tile:nth-child(2n + 3):last-child { grid-column: 1 / -1; min-height: 0; } }
+@media (min-width: 1100px) {
+  .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .shelf .grid > .tile:nth-child(3n + 4):last-child { grid-column: 1 / -1; min-height: 0; }
+}
 @media (max-width: 620px) { .featured, .board { padding: 18px; } .board > .go { top: 30px; } }
 </style>

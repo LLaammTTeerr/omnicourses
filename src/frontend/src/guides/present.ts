@@ -2,6 +2,9 @@ import type { GroupId } from '../groups.js';
 import type { IconName } from '../shell/icons.js';
 import type { GuideGroup } from './api.js';
 
+export const BOARD_GUIDE_ID = 'accounts-and-portals';
+export const BOARD_ICON: IconName = 'globe';
+
 export const GUIDE_GROUP_ICONS: Record<GuideGroup, IconName> = {
   'accounts-and-portals': 'key',
   registration: 'edit',

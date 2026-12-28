@@ -3,7 +3,6 @@ import { computed, ref } from 'vue';
 import { runThenFocus } from '../focus.js';
 import { RouterLink } from 'vue-router';
 import { useAsyncLoad } from '../async-load.js';
-import EmptyState from '../components/EmptyState.vue';
 import ExternalLink from '../components/ExternalLink.vue';
 import LoadSwap from '../components/LoadSwap.vue';
 import Skeleton from '../components/Skeleton.vue';
@@ -16,6 +15,7 @@ import { fetchGuide } from './api.js';
 import GuideGroupIcon from './GuideGroupIcon.vue';
 import { GUIDE_MESSAGES } from './messages.js';
 import { pickText } from './pick-text.js';
+import { BOARD_GUIDE_ID, BOARD_ICON } from './present.js';
 
 const REGISTRATION_GUIDE_ID = 'register-courses';
 
@@ -47,13 +47,11 @@ usePageTitle(() => t.value?.title ?? (missing.value ? m.value.notFoundTitle : m.
 
 <template>
   <section ref="page" class="page guide-page" tabindex="-1" :aria-busy="status === 'loading'">
-    <p class="crumbs">
-      <RouterLink :to="{ name: 'guides' }">{{ m.guides }}</RouterLink>
-    </p>
+    <RouterLink v-if="!missing" class="link back" :to="{ name: 'guides' }">{{ m.allGuides }}</RouterLink>
 
     <div v-if="missing" class="not-found" data-test="not-found">
       <h1>{{ m.notFoundTitle }}</h1>
-      <div class="card"><EmptyState icon="search" :title="m.notFoundText"><RouterLink class="btn" :to="{ name: 'guides' }">{{ m.allGuides }}</RouterLink></EmptyState></div>
+      <RouterLink class="btn" :to="{ name: 'guides' }">{{ m.allGuides }}</RouterLink>
     </div>
     <template v-else-if="t === null">
       <h1>{{ m.guides }}</h1>
@@ -70,35 +68,23 @@ usePageTitle(() => t.value?.title ?? (missing.value ? m.value.notFoundTitle : m.
     <article v-else class="guide">
       <header class="head">
         <div class="head-row">
-          <GuideGroupIcon v-if="guide" :group="guide.group" large />
-          <div class="head-text">
-            <h1 :lang="textLang">{{ t.title }}</h1>
-            <p class="tags">
-              <span v-if="guide" class="chip">{{ m.groups[guide.group] }}</span>
-              <span class="chip">{{ m.versionTag(t.version) }}</span>
-              <span :class="['chip', { warn: t.outOfDate }]">{{ m.checkedOn(date(t.lastCheckedOn)) }}</span>
-            </p>
-          </div>
+          <GuideGroupIcon v-if="guide" :group="guide.group" :icon="guide.id === BOARD_GUIDE_ID ? BOARD_ICON : undefined" large />
+          <h1 :lang="textLang">{{ t.title }}</h1>
         </div>
         <p v-if="textLang" class="callout" role="note"><Icon name="globe" /><span>{{ m.fallbackNote }}</span></p>
-        <div v-if="t.outOfDate" class="callout warn" role="note" data-test="out-of-date">
-          <Icon name="alert" />
-          <div>
-            <strong>{{ m.outOfDateTitle }}</strong>
-            <p>{{ m.outOfDateText(date(t.lastCheckedOn)) }}</p>
-          </div>
-        </div>
+        <p v-if="t.outOfDate" class="callout warn" role="note" data-test="out-of-date"><Icon name="alert" /><span>{{ m.outOfDateText(date(t.lastCheckedOn)) }}</span></p>
       </header>
 
       <div class="layout">
         <aside class="facts" :aria-label="m.where">
-          <div class="portal">
-            <ExternalLink class="btn primary wrap open-portal" :href="t.portal.url" data-test="open-portal">{{ m.openPortal(t.portal.name) }}<Icon name="external" size="sm" /></ExternalLink>
-            <p class="host">{{ host(t.portal.url) }}</p>
-          </div>
+          <ExternalLink class="btn primary wrap open-portal" :href="t.portal.url" data-test="open-portal">{{ m.openPortal(t.portal.name) }}<Icon name="external" size="sm" /></ExternalLink>
           <dl class="kv">
+            <div>
+              <dt><Icon name="globe" size="sm" />{{ m.portal }}</dt>
+              <dd class="host">{{ host(t.portal.url) }}</dd>
+            </div>
             <div data-test="account">
-              <dt><Icon name="key" size="sm" />{{ m.accountFact }}</dt>
+              <dt><Icon name="key" size="sm" />{{ m.account }}</dt>
               <dd :lang="textLang">{{ t.portal.account }}</dd>
             </div>
             <div>
@@ -117,13 +103,20 @@ usePageTitle(() => t.value?.title ?? (missing.value ? m.value.notFoundTitle : m.
               <dt><Icon name="cap" size="sm" />{{ m.appliesTo }}</dt>
               <dd :lang="textLang">{{ t.appliesTo }}</dd>
             </div>
+            <div data-test="version-number">
+              <dt><Icon name="file" size="sm" />{{ m.version }}</dt>
+              <dd>{{ t.version }}</dd>
+            </div>
+            <div data-test="last-checked">
+              <dt><Icon name="check" size="sm" />{{ m.lastChecked }}</dt>
+              <dd>{{ date(t.lastCheckedOn) }}</dd>
+            </div>
           </dl>
           <div class="checked" data-test="version">
-            <p>{{ m.checkedOn(date(t.lastCheckedOn)) }}</p>
             <button class="btn sm" type="button" :aria-expanded="historyOpen" aria-controls="guide-history" @click="historyOpen = !historyOpen">{{ m.history }}</button>
             <div id="guide-history" class="collapse" :class="{ open: historyOpen }">
               <div>
-                <p>{{ m.version(t.version, t.lastCheckedBy) }}</p>
+                <p>{{ m.checkedBy(t.lastCheckedBy) }}</p>
                 <p :lang="textLang">{{ t.changeNote }}</p>
               </div>
             </div>
@@ -146,18 +139,15 @@ usePageTitle(() => t.value?.title ?? (missing.value ? m.value.notFoundTitle : m.
             </ol>
           </section>
 
-          <section v-if="t.portals.length" class="card">
+          <section v-if="t.portals.length">
             <h2>{{ m.board }}</h2>
-            <ul class="lined board" :lang="textLang" data-test="board">
+            <ul class="board" :lang="textLang" data-test="board">
               <li v-for="portal in t.portals" :key="portal.url">
-                <div class="board-name">
-                  <ExternalLink class="link" :href="portal.url">{{ portal.name }}</ExternalLink>
-                  <span class="host">{{ host(portal.url) }}</span>
-                </div>
-                <div class="board-use">
-                  <span>{{ portal.purpose }}</span>
-                  <span class="quiet">{{ m.account }} {{ portal.account }}</span>
-                </div>
+                <ExternalLink class="board-name" :href="portal.url">{{ portal.name }}</ExternalLink>
+                <Icon name="external" size="sm" class="go" />
+                <span class="host">{{ host(portal.url) }}</span>
+                <span>{{ portal.purpose }}</span>
+                <span class="board-account"><Icon name="key" size="sm" /><span class="sr-only" :lang="locale.lang">{{ m.account }}: </span>{{ portal.account }}</span>
               </li>
             </ul>
           </section>
@@ -169,7 +159,6 @@ usePageTitle(() => t.value?.title ?? (missing.value ? m.value.notFoundTitle : m.
                 <li v-for="(note, i) in t.notes" :key="i">
                   <p class="reading" :lang="textLang">{{ note.text }}</p>
                   <p class="quiet">
-                    {{ m.source }}
                     <ExternalLink v-if="note.source.kind === 'regulation'" class="link" :href="note.source.url" :lang="textLang"
                       >{{ note.source.document }}, {{ note.source.clause }}</ExternalLink
                     >
@@ -206,58 +195,68 @@ usePageTitle(() => t.value?.title ?? (missing.value ? m.value.notFoundTitle : m.
 </template>
 
 <style scoped>
-.guide-page { --measure: 68ch; max-width: 1100px; gap: 12px; }
+.guide-page { --measure: 68ch; max-width: 1100px; gap: 14px; }
+.back, .not-found > .btn { justify-self: start; }
+.back { font-size: var(--fs-md); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .guide-page:focus { outline: none; }
 .not-found, .guide { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
 .head { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 .head-row { display: flex; align-items: center; gap: 16px; }
-.head-text { display: grid; gap: 8px; min-width: 0; }
-.tags { display: flex; flex-wrap: wrap; gap: 6px; }
-.tags .chip { white-space: normal; }
+.head h1 { min-width: 0; }
 .head .callout { margin: 0; border-color: transparent; }
-.head .callout p { margin: 4px 0 0; }
 h2 { font-size: var(--fs-lg); margin: 0 0 12px; }
 .layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
 .column { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; align-content: start; min-width: 0; }
 .lead { max-width: var(--measure); font-size: var(--fs-xl); font-weight: 500; line-height: 1.4; letter-spacing: -0.012em; }
 .reading { max-width: var(--measure); margin: 0; }
 .host, .quiet { margin: 0; font-size: var(--fs-sm); color: var(--ink-2); }
-.facts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; min-width: 0; padding: 18px; border-radius: var(--r-lg); background: var(--surface-2); }
-.portal { display: grid; gap: 8px; }
-.portal .host { text-align: center; }
+.facts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; min-width: 0; padding: 18px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface-2); }
 .open-portal { min-height: 52px; border-radius: var(--r); font-size: var(--fs-body); text-align: center; }
 .open-portal > .icon { flex: none; }
 .kv { margin: 0; display: grid; gap: 14px; }
 .kv > div { position: relative; display: grid; gap: 2px; min-height: 32px; padding-left: 42px; }
 .kv dt { font-size: var(--fs-xs); font-weight: 600; color: var(--ink-3); }
 .kv dt > .icon { position: absolute; left: 0; top: 1px; box-sizing: border-box; width: 30px; height: 30px; padding: 7px; border-radius: var(--r-sm); background: var(--surface); color: var(--ink-2); }
-.kv dd { margin: 0; font-size: var(--fs-md); line-height: 1.4; }
+.kv dd { margin: 0; color: var(--ink); font-size: var(--fs-md); line-height: 1.4; }
 .kv dd + dd { margin-top: 4px; }
-.plain, .lined, .steps { list-style: none; margin: 0; padding: 0; }
+.plain, .lined, .steps, .board { list-style: none; margin: 0; padding: 0; }
 .plain { display: grid; gap: 8px; }
 .lined > li { display: grid; gap: 4px; padding-block: 12px; }
 .lined > li:first-child { padding-top: 0; }
 .lined > li:last-child { padding-bottom: 0; }
 .lined > li + li { border-top: 1px solid var(--line); }
-.board-name, .board-use { display: grid; gap: 4px; align-content: start; justify-items: start; min-width: 0; font-size: var(--fs-md); }
+.board { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.board > li {
+  position: relative; display: grid; gap: 4px; align-content: start; min-width: 0; padding: 18px 46px 18px 18px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); font-size: var(--fs-md);
+  transition: border-color var(--dur-small) var(--ease-out), box-shadow var(--dur-small) var(--ease-out);
+}
+.board-name { font-size: var(--fs-body); font-weight: 600; text-decoration: none; }
+.board-name::after { content: ''; position: absolute; inset: 0; border-radius: var(--r); }
+.board-name:focus-visible { outline: none; }
+.board-name:focus-visible::after { outline: 2px solid var(--info); outline-offset: 2px; }
+.board .go { position: absolute; top: 20px; right: 18px; color: var(--ink-3); pointer-events: none; }
+.board-account { display: flex; align-items: center; gap: 6px; color: var(--ink-2); font-size: var(--fs-sm); }
+.board-account > .icon { flex: none; }
+@media (hover: hover) { .board > li:hover { border-color: var(--info); box-shadow: var(--shadow-raised); } }
 .steps { counter-reset: step; }
-.steps li { position: relative; counter-increment: step; display: grid; grid-template-columns: 36px minmax(0, var(--measure)); gap: 16px; align-items: start; min-height: 58px; padding-bottom: 22px; }
-.steps li:last-child { min-height: 0; padding-bottom: 0; }
-.steps li > div { padding-top: 6px; }
+.steps li { position: relative; counter-increment: step; display: grid; grid-template-columns: 36px minmax(0, var(--measure)); grid-template-rows: auto minmax(0, 1fr); column-gap: 16px; align-items: start; }
+.steps li > div { grid-column: 2; grid-row: 1 / -1; min-height: 58px; padding: 6px 0 22px; }
+.steps li:last-child > div { min-height: 0; padding-bottom: 0; }
+.steps li:not(:last-child)::after { content: ''; grid-column: 1; grid-row: 2; align-self: stretch; justify-self: center; margin-block: 2px; border-left: 2px solid var(--edge-strong); }
 .steps li::before {
   content: counter(step); width: 36px; height: 36px; border-radius: var(--r-pill); display: grid; place-items: center;
   background: var(--acc-bg); color: var(--acc-ink); font-size: var(--fs-body); font-weight: 700; line-height: var(--label-line); font-variant-numeric: tabular-nums;
 }
 .note-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 12px; }
-.note-card { min-width: 0; padding: 16px; border-radius: var(--r); background: var(--surface-2); font-size: var(--fs-md); }
+.note-card { min-width: 0; padding: 16px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface-2); font-size: var(--fs-md); }
 .note-card h2 { display: flex; align-items: center; gap: 7px; margin-bottom: 8px; font-size: var(--fs-body); }
-.note-card.warn { background: color-mix(in oklab, var(--warn) 14%, var(--surface)); }
+.note-card.warn { border-color: transparent; background: color-mix(in oklab, var(--warn) 14%, var(--surface)); }
 .note-card.warn h2 > .icon { color: color-mix(in oklab, var(--warn) 72%, var(--ink)); }
-.checked { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 8px; padding-top: 14px; border-top: 1px solid var(--line); font-size: var(--fs-sm); color: var(--ink-2); }
+.checked { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 8px; font-size: var(--fs-sm); color: var(--ink-2); }
 .checked p { margin: 0; }
 a, p, li, dd, h1 { overflow-wrap: anywhere; }
 @media (min-width: 621px) {
-  .board > li { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 22px; }
+  .board { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 620px) { .head-row { align-items: flex-start; gap: 12px; } }
 @media (min-width: 900px) {

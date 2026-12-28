@@ -20,7 +20,7 @@ const average = (value: number | null) => formatAverage(value, locale.lang);
 
 function changeOf(points: number | null) {
   if (!points) return null;
-  return points > 0 ? { icon: 'up' as const, text: `+${average(points)}` } : { icon: 'down' as const, text: `−${average(-points)}` };
+  return points > 0 ? { icon: 'up' as const, way: 'rise', text: `+${average(points)}` } : { icon: 'down' as const, way: 'fall', text: `−${average(-points)}` };
 }
 
 const minimumOf = (term: TermSummary): number | null => term.capViolations.find((violation) => violation.rule === 'below_minimum')?.limit ?? null;
@@ -116,7 +116,7 @@ const hideTip = (): void => void (tipKey.value = null);
             <td v-for="score in scores" :key="score.test" class="r" :data-label="score.label">
               <span class="au-score">
                 <span class="value">
-                  <span v-if="score.change" class="change" :data-test="`${score.test}-change`"><Icon :name="score.change.icon" size="sm" />{{ score.change.text }}</span>
+                  <span v-if="score.change" :class="['change', score.change.way]" :data-test="`${score.test}-change`"><Icon :name="score.change.icon" size="sm" />{{ score.change.text }}</span>
                   <b :data-test="score.test">{{ average(score.value) }}</b>
                 </span>
                 <span class="scale" aria-hidden="true"><i v-if="score.value !== null" :style="{ left: `${(score.value / TOP_GRADE) * FULL_PERCENT}%` }"></i></span>
@@ -144,23 +144,26 @@ const hideTip = (): void => void (tipKey.value = null);
 
 <style scoped>
 .au-terms td, .au-terms tbody th { font-variant-numeric: tabular-nums; }
-.au-credits-col { width: 38%; }
+.au-credits-col { width: 40%; }
 .au-score-col { width: 18%; }
 .au-terms tbody tr > * { transition: background-color var(--dur-small) var(--ease-out); }
 .au-terms tbody tr:is(:hover, :focus-visible) > * { background: var(--surface-2); }
 .au-terms tbody tr:focus-visible { outline: 2px solid var(--info); outline-offset: -2px; }
-.au-terms tbody tr.short > * { background: color-mix(in oklab, var(--warn) 10%, var(--surface)); }
-.au-terms tbody tr.short:is(:hover, :focus-visible) > * { background: color-mix(in oklab, var(--warn) 18%, var(--surface)); }
-.au-load { display: flex; align-items: center; gap: 12px; }
-.load-bar { position: relative; display: flex; flex: 1; min-width: 0; height: 10px; }
+.au-load { display: flex; flex-direction: row-reverse; align-items: center; gap: 16px; }
+.load-bar { position: relative; display: flex; flex: 1; min-width: 0; height: 10px; border-radius: var(--r-pill); background: var(--surface-2); }
 .load-bar i { flex: none; height: 100%; }
 .load-bar .done { background: var(--info); border-radius: var(--r-pill) 0 0 var(--r-pill); }
-.load-bar .rest { background: color-mix(in oklab, var(--info) 25%, var(--surface)); border-radius: 0 var(--r-pill) var(--r-pill) 0; }
+.load-bar .rest { background: color-mix(in oklab, var(--info) 30%, var(--surface)); border-radius: 0 var(--r-pill) var(--r-pill) 0; }
+.short .load-bar .done { background: var(--warn); }
+.short .load-bar .rest { background: color-mix(in oklab, var(--warn) 30%, var(--surface)); }
 .load-bar .minimum { position: absolute; top: -5px; bottom: -5px; height: auto; width: 2px; margin-left: -1px; background: repeating-linear-gradient(var(--ink) 0 4px, transparent 4px 7px); }
-.amount { flex: none; min-width: 76px; text-align: right; white-space: nowrap; }
+.amount { flex: none; min-width: 64px; white-space: nowrap; }
 .au-score { display: grid; gap: 6px; justify-items: end; }
 .value { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
-.change { display: inline-flex; align-items: center; gap: 2px; font-size: var(--fs-xs); color: var(--ink-2); }
+.change { display: inline-flex; align-items: center; justify-content: flex-end; gap: 2px; min-width: 60px; font-size: var(--fs-xs); font-weight: 600; color: var(--ink-2); }
+.change.rise { color: color-mix(in oklab, var(--ok) 80%, var(--ink)); }
+.change.fall { color: color-mix(in oklab, var(--bad) 80%, var(--ink)); }
+.value b { min-width: 4ch; text-align: right; }
 .scale { position: relative; width: 88px; height: 4px; border-radius: var(--r-pill); background: var(--surface-3); }
 .scale i { position: absolute; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: var(--ink); }
 .mark { display: inline-flex; margin-right: 8px; vertical-align: middle; color: var(--ink-3); }
@@ -186,8 +189,6 @@ const hideTip = (): void => void (tipKey.value = null);
   .au-terms tbody tr > * { display: block; padding: 0; border: 0; text-align: left; min-width: 0; background: none; }
   .au-terms tbody tr:is(:hover, :focus-visible) { background: var(--surface-2); }
   .au-terms tbody tr:is(:hover, :focus-visible) > * { background: none; }
-  .au-terms tbody tr.short { background: color-mix(in oklab, var(--warn) 10%, var(--surface)); }
-  .au-terms tbody tr.short > * { background: none; }
   .au-terms td[data-label]::before { content: attr(data-label); display: block; color: var(--ink-2); font-size: var(--fs-sm); }
   .au-terms tbody th.au-term-name, .au-terms td.au-credits-cell { grid-column: 1 / -1; }
   .au-score { justify-items: start; }

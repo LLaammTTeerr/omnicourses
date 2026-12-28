@@ -67,15 +67,17 @@ describe('GuideView (UC-10 steps 4–6)', () => {
     expect(w.findAll('[data-test="steps"] > li').map((li) => li.text())).toEqual(['Open the test portal.', 'Press “Gửi”. Help page (opens in a new tab)']);
     expect(w.text()).toContain('A regulation note.');
     expect(w.get('a[href="https://example.com/reg.pdf"]').text()).toContain('Test regulation, Article 1');
-    expect(w.text()).toContain("Source: the OmniCourse team's experience");
+    expect(w.text()).toContain("The OmniCourse team's experience");
     expect(w.text()).toContain('Go to the test office.');
-    expect(w.get('[data-test="version"]').text()).toContain('Checked on 1 Nov 2026');
+    expect(w.get('.head').text()).toBe('Test guide');
+    expect(w.get('[data-test="version-number"] dd').text()).toBe('3');
+    expect(w.get('[data-test="last-checked"] dd').text()).toBe('1 Nov 2026');
     const history = w.get('[data-test="version"] button');
     expect(history.attributes('aria-expanded')).toBe('false');
     await history.trigger('click');
     expect(history.attributes('aria-expanded')).toBe('true');
     expect(w.get('#guide-history').classes()).toContain('open');
-    expect(w.get('#guide-history').text()).toBe('Version 3, checked by Test teamFixed step 2.');
+    expect(w.get('#guide-history').text()).toBe('Checked by Test teamFixed step 2.');
     expect(document.title).toBe('Test guide · OmniCourse');
   });
 
@@ -125,7 +127,7 @@ describe('GuideView (UC-10 steps 4–6)', () => {
     useLocale().set('vi');
     await nextTick();
     expect(w.get('h1').text()).toBe('Hướng dẫn thử');
-    expect(w.text()).toContain('Kiểm tra ngày 01/11/2026');
+    expect(w.text()).toContain('Kiểm tra lần cuối01/11/2026');
     expect(router.currentRoute.value.fullPath).toBe('/guides/zz-fresh');
   });
 

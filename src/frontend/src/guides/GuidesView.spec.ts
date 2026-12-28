@@ -54,6 +54,12 @@ describe('GuidesView (UC-10 steps 1–3)', () => {
     expect(w.findAll('.featured [data-test="title"]').map((title) => title.text())).toEqual(['Đăng ký học phần']);
   });
 
+  it('puts no line of text between the title, the search field and the tasks', async () => {
+    const w = await render();
+    expect(w.findAll('.finder p')).toHaveLength(0);
+    expect(w.get('input[type="search"]').attributes('placeholder')).toBe(GUIDE_MESSAGES.vi.searchLabel);
+  });
+
   it('shows one task at a time, and searches every task again once the student types', async () => {
     const w = await render();
     await w.findAll('[data-test="tasks"] button')[2]!.trigger('click');
@@ -68,14 +74,17 @@ describe('GuidesView (UC-10 steps 1–3)', () => {
     const accounts: GuideListItem = { id: 'accounts-and-portals', group: 'accounts-and-portals', texts: { vi: text('Tài khoản và cổng', []) } };
     vi.mocked(fetchGuides).mockResolvedValue([...LIST, accounts]);
     const w = await render();
-    expect(w.get('.top [data-test="guide-accounts-and-portals"]').text()).toContain(`${GUIDE_MESSAGES.vi.boardLead}${PORTAL.name}`);
+    expect(w.get('.top [data-test="guide-accounts-and-portals"]').text()).toBe(`Tài khoản và cổng${PORTAL.name}`);
     expect(titles(w).filter((title) => title === 'Tài khoản và cổng')).toHaveLength(1);
   });
 
-  it('names the portal and the account on a card that leads to its guide and to a portal that is still checked (A1)', async () => {
+  it('names only the portal on a card that leads to its guide and to a portal that is still checked (A1)', async () => {
     const w = await render();
     const entry = w.get('[data-test="guide-register-courses"]');
-    expect(entry.text()).toContain('Cổng thử · Tài khoản: Tài khoản thử');
+    expect(entry.get(`a[href="${PORTAL.url}"]`).text()).toBe('Cổng thử (mở ở tab mới)');
+    expect(w.get('[data-test="guide-pay-tuition"]').text()).toBe('Đóng học phíCổng thử (mở ở tab mới)');
+    expect(w.get('[data-test="guide-zz-vi-only"]').text()).toContain(PORTAL.name);
+    expect(w.text()).not.toContain(PORTAL.account);
     expect(entry.findAll('a').map((link) => link.attributes('href'))).toEqual(['/guides/register-courses', PORTAL.url]);
     expect(w.get('[data-test="guide-zz-vi-only"]').findAll('a').map((link) => link.attributes('href'))).toEqual(['/guides/zz-vi-only']);
     const link = portalDirectory(w).get('a[href="https://example.com/portal?x=1"]');
