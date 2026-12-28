@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, useId } from 'vue';
+import CountUp from '../components/CountUp.vue';
 import GroupGlyph from '../components/GroupGlyph.vue';
 import ProgressBar, { type BarSegment } from '../components/ProgressBar.vue';
 import { courseName, localGroupName } from '../curriculum/present.js';
@@ -60,7 +61,7 @@ const overflow = computed(() =>
           <span v-else-if="pending" data-test="missing">{{ pending }}</span>
         </span>
       </div>
-      <span class="figure" data-test="group-amount"><b>{{ earned }}</b><span v-if="group.requiredCredits === null" class="unit">{{ ` ${m.creditUnit}` }}</span><span v-else>/{{ group.requiredCredits }}</span></span>
+      <span class="figure" data-test="group-amount"><b><CountUp :value="earned" /></b><span v-if="group.requiredCredits === null" class="unit">{{ ` ${m.creditUnit}` }}</span><span v-else>/{{ group.requiredCredits }}</span></span>
       <Icon name="down" size="sm" :class="['row-chevron', { up: open }]" />
     </div>
     <div :id="bodyId" :class="['collapse', { open }]">

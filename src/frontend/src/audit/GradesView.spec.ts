@@ -45,6 +45,11 @@ async function render(answer: unknown = auditWithHistory(), path = '/grades', la
   return { w: wrapper, router };
 }
 
+it('counts the headline figures up, with the final value there for a screen reader', async () => {
+  const { w } = await render(degreeAudit());
+  expect(w.findAll('.overview .count-up .sr-only').map((figure) => figure.text())).toEqual(['8.00', '8']);
+});
+
 it('opens Grades from the degree audit and returns to the audit', async () => {
   const { w, router } = await render(degreeAudit(), '/audit');
   await w.get('main a[href="/grades"]').trigger('click');

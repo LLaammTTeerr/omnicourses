@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { RouterLink } from 'vue-router';
+import CountUp from '../components/CountUp.vue';
 import EmptyState from '../components/EmptyState.vue';
 import ProgressBar from '../components/ProgressBar.vue';
 import SelectMenu from '../components/SelectMenu.vue';
@@ -144,8 +145,8 @@ const termLabel = (term: Term) => termName(term, locale.lang);
       <template #default="{ audit: a }">
         <section :class="['card', 'overview', { alone: trend.length < TREND_MIN_TERMS }]" :aria-label="m.cumulativeGpa">
           <div class="tiles">
-            <div class="stat-tile"><div class="stat-label">{{ m.cumulativeGpa }}</div><div class="stat-value"><span data-test="gpa-accumulated-average">{{ average(a.gpa.accumulatedAverage) }}</span><small>{{ m.outOfTen }}</small></div></div>
-            <div class="stat-tile"><div class="stat-label">{{ m.passed }}</div><div class="stat-value">{{ a.credits.towardTotal }}<small v-if="a.credits.totalRequired !== null">/{{ a.credits.totalRequired }}</small></div></div>
+            <div class="stat-tile"><div class="stat-label">{{ m.cumulativeGpa }}</div><div class="stat-value"><span data-test="gpa-accumulated-average"><CountUp v-if="a.gpa.accumulatedAverage !== null" :value="a.gpa.accumulatedAverage" :format="average" /><template v-else>–</template></span><small>{{ m.outOfTen }}</small></div></div>
+            <div class="stat-tile"><div class="stat-label">{{ m.passed }}</div><div class="stat-value"><CountUp :value="a.credits.towardTotal" /><small v-if="a.credits.totalRequired !== null">/{{ a.credits.totalRequired }}</small></div></div>
             <div class="stat-tile"><div class="stat-label">{{ m.classification }}</div><div class="stat-value">{{ a.gpa.classification ? m.classifications[a.gpa.classification] : '–' }}</div></div>
           </div>
           <GradesTrend v-if="trend.length >= TREND_MIN_TERMS" class="stat-tile" :points="trend" />
