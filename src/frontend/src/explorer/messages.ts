@@ -34,12 +34,17 @@ interface ExplorerMessages {
   readiness: string;
   readinessStatuses: Record<CourseReadiness, string>;
   missingPrerequisites: (codes: string[]) => string;
+  conditions: string;
+  earliestTerm: (term: string) => string;
+  creditMinimum: (credits: number, from: string) => string;
+  directlyAfter: (code: string) => string;
   unlocks: string;
   openPlanner: string;
   noMatch: string;
   noMatchHint: string;
   loading: string;
   loadFailed: string;
+  programsFailed: string;
   noCurriculum: string;
   retry: string;
   close: string;
@@ -94,14 +99,19 @@ export const EXPLORER_MESSAGES: Record<Lang, ExplorerMessages> = {
       failed: 'Lần hoàn thành gần nhất trong bảng điểm bạn đã lưu chưa đạt học phần này.',
     },
     readiness: 'Điều kiện học',
-    readinessStatuses: { available: 'Có thể học', locked: 'Chưa đủ tiên quyết' },
+    readinessStatuses: { available: 'Đủ tiên quyết', locked: 'Chưa đủ tiên quyết' },
     missingPrerequisites: (codes) => `Cần đạt trước: ${codes.join(', ')}.`,
+    conditions: 'Điều kiện khác',
+    earliestTerm: (term) => `Học sớm nhất vào ${term}.`,
+    creditMinimum: (credits, from) => `Đăng ký từ ${from}: cần ít nhất ${credits} tín chỉ tính vào tổng tín chỉ tốt nghiệp.`,
+    directlyAfter: (code) => `Học ngay sau học kỳ học ${code}.`,
     unlocks: 'Mở khóa',
     openPlanner: 'Mở lộ trình học tập',
     noMatch: 'Không có học phần nào khớp.',
     noMatchHint: 'Thử mã môn hoặc bỏ lọc nhóm.',
     loading: 'Đang tải chương trình…',
     loadFailed: 'Chưa tải được chương trình đào tạo.',
+    programsFailed: 'Chưa tải được danh sách chương trình.',
     noCurriculum: 'Chưa có chương trình đào tạo cho khóa này.',
     retry: 'Thử lại',
     close: 'Đóng',
@@ -154,14 +164,19 @@ export const EXPLORER_MESSAGES: Record<Lang, ExplorerMessages> = {
       failed: 'Your latest completed attempt in the saved transcript failed this course.',
     },
     readiness: 'Readiness',
-    readinessStatuses: { available: 'Available', locked: 'Locked' },
+    readinessStatuses: { available: 'Prerequisites met', locked: 'Prerequisites not met' },
     missingPrerequisites: (codes) => `Needs first: ${codes.join(', ')}.`,
+    conditions: 'Other conditions',
+    earliestTerm: (term) => `Take it no earlier than ${term}.`,
+    creditMinimum: (credits, from) => `To register from ${from}: at least ${credits} credits that count toward graduation.`,
+    directlyAfter: (code) => `Take it in the term right after ${code}.`,
     unlocks: 'Unlocks',
     openPlanner: 'Open planner',
     noMatch: 'No course matches.',
     noMatchHint: 'Try a course code, or clear the group filter.',
     loading: 'Loading the curriculum…',
     loadFailed: 'The curriculum could not be loaded.',
+    programsFailed: 'The programs could not be loaded.',
     noCurriculum: 'There is no curriculum for this cohort yet.',
     retry: 'Try again',
     close: 'Close',
