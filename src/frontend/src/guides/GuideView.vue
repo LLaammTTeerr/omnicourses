@@ -227,9 +227,8 @@ h2 { font-size: var(--fs-lg); margin: 0 0 16px; }
   content: counter(step); width: 32px; height: 32px; border-radius: var(--r-pill); display: grid; place-items: center;
   background: var(--surface-3); color: var(--ink); font-size: var(--fs-md); font-weight: 600; line-height: var(--label-line); font-variant-numeric: tabular-nums;
 }
-.checked { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 8px; padding-top: 16px; border-top: 1px solid var(--line); font-size: var(--fs-sm); color: var(--ink-2); }
+.checked { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 8px; padding-top: 16px; border-top: 1px solid var(--line); font-size: var(--fs-sm); color: var(--ink-2); }
 .checked p { margin: 0; }
-.checked .collapse { grid-column: 1 / -1; }
 a, p, li, dd, h1 { overflow-wrap: anywhere; }
 @media (min-width: 621px) {
   .board > li { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 22px; }

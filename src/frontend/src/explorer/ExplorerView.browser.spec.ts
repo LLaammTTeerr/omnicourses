@@ -4,6 +4,7 @@ import { page, userEvent } from 'vitest/browser';
 import { RouterView } from 'vue-router';
 import { LANG_STORAGE_KEY } from '../locale.js';
 import { CURRICULUM } from '../plans/testing/fixtures.js';
+import '../fonts.css';
 import '../styles.css';
 import { mockApi } from '../testing/fetch.js';
 import { setup } from '../testing/signed-in.js';
@@ -139,7 +140,12 @@ const STANDINGS = [
   { code: 'ZZ105', transcriptStatus: null, readiness: 'locked', missingPrerequisites: ['ZZ102', 'ZZ103'] },
   { code: 'ZZ106', transcriptStatus: null, readiness: 'available', missingPrerequisites: [] },
 ];
-const COURSES = STANDINGS.map(({ code }) => ({ ...PLAIN, code, nameVi: 'Môn thử', nameEn: 'Test course', ...(code === 'ZZ106' && { prerequisites: ['ZZ101'] }) }));
+const LONGEST_NAMES: Record<string, { vi: string; en: string }> = {
+  ZZ101: { vi: 'Lý thuyết game, hệ thống đa tác nhân và thuật toán xã hội', en: 'Game Theory, Multi-Agent and Social Algorithms' },
+  ZZ103: { vi: 'Phát triển ứng dụng trên thiết bị di động', en: 'Applied Statistics for Engineers and Scientists II' },
+  ZZ105: { vi: 'Kinh tế mở, khởi nghiệp và giáo dục', en: 'Open Economy, Entrepreneurship and Education' },
+};
+const COURSES = STANDINGS.map(({ code }) => ({ ...PLAIN, code, nameVi: LONGEST_NAMES[code]?.vi ?? 'Môn thử', nameEn: LONGEST_NAMES[code]?.en ?? 'Test course', ...(code === 'ZZ106' && { prerequisites: ['ZZ101'] }) }));
 const [FIRST_GROUP] = CURRICULUM.requirementGroups;
 const GROUPS = [
   { ...FIRST_GROUP!, id: 'zz-core', name: 'Nhóm bắt buộc thử', nameEn: 'Test core', kind: 'compulsory', creditsTotal: 24, creditsTotalMin: null, courses: COURSES },
@@ -175,7 +181,7 @@ it.each([[1280, 'vi'], [1280, 'en'], [390, 'vi'], [390, 'en']] as const)('draws 
   await openEveryState(width, lang);
   const tiles = all('.ex-group .course-tile');
   expect(new Set(tiles.map((tile) => tile.querySelector('[data-state]')!.getAttribute('data-state')))).toEqual(new Set(['passed', 'notTaken', 'inProgress', 'failed', 'locked']));
-  expect(new Set(tiles.map((tile) => tile.getBoundingClientRect().height)).size).toBe(1);
+  expect([...new Set(tiles.map((tile) => Math.round(tile.getBoundingClientRect().height)))]).toEqual([width === 390 ? 160 : 141]);
   for (const word of all('.ex-group .course-word')) expect(word.scrollWidth, word.textContent!).toBeLessThanOrEqual(word.clientWidth);
   expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
 });
@@ -191,6 +197,7 @@ it.each([1280, 390])('puts the figure of every group on one column and its name 
   const right = (selector: string) => all(selector).map((element) => Math.round(element.getBoundingClientRect().right));
   expect(new Set(right('.ex-figure > b')).size).toBe(1);
   const left = (selector: string) => all(selector).map((element) => Math.round(element.getBoundingClientRect().left));
+  expect(new Set(left('.ex-name')).size).toBe(1);
   expect(left('.ex-head > .glyph')).toEqual(all('.ex-grid').map((grid) => Math.round(grid.firstElementChild!.getBoundingClientRect().left)));
 });
 

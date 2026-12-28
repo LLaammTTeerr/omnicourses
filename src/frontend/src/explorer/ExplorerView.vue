@@ -341,7 +341,7 @@ usePageTitle(() => m.value.title);
               <div class="ex-groups">
                 <div v-for="card in SKELETON_GROUPS" :key="card" class="card flush">
                   <div class="figure-row no-bar ex-head"><Skeleton class="row-lead" shape="block" width="26px" height="26px" /><Skeleton class="row-name" shape="text" width="240px" /></div>
-                  <div class="ex-grid"><Skeleton v-for="tile in SKELETON_TILES" :key="tile" shape="block" height="122px" /></div>
+                  <div class="ex-grid"><Skeleton v-for="tile in SKELETON_TILES" :key="tile" shape="block" height="calc(84px + var(--name-lines) * 19px)" /></div>
                 </div>
               </div>
             </template>
@@ -456,18 +456,20 @@ usePageTitle(() => m.value.title);
 .credit-rule::first-letter { text-transform: uppercase; }
 .ex-figure { grid-column: figure-start / chevron-end; grid-template-columns: minmax(0, 1fr) 5.6em; }
 .ex-note { padding-right: 8px; font-size: var(--fs-xs); font-weight: 600; line-height: var(--label-line); white-space: nowrap; }
-.ex-grid { list-style: none; margin: 0; padding: 4px var(--inset) var(--inset); display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+.ex-grid { --name-lines: 3; list-style: none; margin: 0; padding: 4px var(--inset) var(--inset); display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+.ex-grid .course-tile { grid-template-rows: 22px minmax(calc(var(--name-lines) * 1lh), 1fr) var(--line-height); }
 .ex-grid > li { container-type: inline-size; }
 .ex-swap, .ex-grid .course-tile { scroll-margin-top: 90px; }
 @container (max-width: 190px) { .ex-note { display: none; } }
 @media (max-width: 960px) {
-  .ex-bar { --above-last-row: calc(12px + 2 * (var(--control) + 8px)); position: sticky; top: calc(var(--topbar-height, 55px) - var(--above-last-row) + 12px); z-index: 5; }
+  .ex-bar { --above-last-row: calc(12px + 2 * (var(--control) + 8px)); position: sticky; top: calc(var(--topbar-height, 55px) - var(--above-last-row) + 8px); z-index: 5; }
   .ex-swap, .ex-grid .course-tile { scroll-margin-top: 60px; }
 }
+@media (max-width: 760px) { .ex-head { --row-figure: 96px; column-gap: 12px; } }
 @media (max-width: 620px) {
   .pick-program, .pick-cohort, .ex-tabs { flex: 1 1 100%; }
   .ex-tabs { margin-left: 0; }
   .ex-tabs button { flex: 1; justify-content: center; }
-  .ex-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .ex-grid { --name-lines: 4; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 }
 </style>
