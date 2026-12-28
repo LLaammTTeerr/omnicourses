@@ -162,7 +162,7 @@ usePageTitle(() => m.value.guides);
               <div class="featured-actions">
                 <span class="featured-read" aria-hidden="true">{{ m.readGuide }}</span>
                 <ExternalLink v-if="linkable(featured.text.portal, featured.text.outOfDate)" class="featured-open" :href="featured.text.portal.url">
-                  <span :lang="featured.lang">{{ featured.text.portal.name }}</span><Icon name="external" size="sm" />
+                  <span :lang="featured.lang" :title="featured.text.portal.name">{{ featured.text.portal.name }}</span><Icon name="external" size="sm" />
                 </ExternalLink>
               </div>
             </article>
@@ -170,7 +170,7 @@ usePageTitle(() => m.value.guides);
               <GuideGroupIcon :group="board.guide.group" :icon="BOARD_ICON" />
               <h2><RouterLink class="title" data-test="title" :to="{ name: 'guide', params: { id: board.guide.id } }" :lang="board.lang">{{ board.text.title }}</RouterLink></h2>
               <p v-if="portalDirectory.length || board.text.outOfDate || board.fallback" class="chips">
-                <span v-for="{ portal, lang } in portalDirectory.slice(0, BOARD_PORTALS_NAMED)" :key="portal.url" class="chip" :lang="lang" data-test="portal">{{ portal.name }}</span>
+                <span v-for="{ portal, lang } in portalDirectory.slice(0, BOARD_PORTALS_NAMED)" :key="portal.url" class="chip" :lang="lang" :title="portal.name" data-test="portal">{{ portal.name }}</span>
                 <span v-if="portalDirectory.length > BOARD_PORTALS_NAMED" class="chip" data-test="more-portals">+{{ portalDirectory.length - BOARD_PORTALS_NAMED }}</span>
                 <span v-if="board.text.outOfDate" class="chip warn"><Icon name="alert" size="sm" />{{ m.outOfDateChip }}</span>
                 <span v-if="board.fallback" class="chip"><Icon name="globe" size="sm" />{{ m.onlyOtherLanguage }}</span>
@@ -239,9 +239,14 @@ usePageTitle(() => m.value.guides);
 .featured h2 a::after { content: ''; position: absolute; inset: 0; border-radius: var(--r); }
 .featured h2 a:focus-visible { outline: none; }
 .featured h2 a:focus-visible::after { outline: 2px solid var(--info); outline-offset: 3px; }
-.featured-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 14px; }
+.featured-actions { display: flex; gap: 8px; margin-top: auto; padding-top: 14px; }
 .featured-read, .featured-open { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; min-width: 0; padding: 8px 16px; border-radius: var(--r-sm); font-size: var(--fs-md); font-weight: 600; line-height: 1.3; }
-.featured-read { background: var(--acc-ink); color: var(--acc-bg); }
+.featured-read { flex: none; background: var(--acc-ink); color: var(--acc-bg); }
+.featured-open > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.featured-open > .icon { flex: none; }
+.board .chips { flex-wrap: nowrap; min-width: 0; }
+.board .chips > [data-test='portal'] { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.board .chips > :not([data-test='portal']) { flex: none; }
 .featured-open { position: relative; z-index: 1; border: 1.5px solid currentColor; text-decoration: none; }
 .featured-open:focus-visible { outline-color: var(--acc-ink); border-radius: var(--r-sm); }
 .tile {
