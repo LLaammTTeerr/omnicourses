@@ -13,7 +13,7 @@ import LangButton from '../shell/LangButton.vue';
 import ThemeButton from '../shell/ThemeButton.vue';
 import { EXAMPLE_QUESTION, exampleAnswer } from './example-answer.js';
 import { eased, mix, span, useIntro, useSize } from './scroll.js';
-import { COURSES, EARNED, groupHue, groupSpec, IN_PROGRESS, LANDING_GROUPS, NOW, progressAt, ringAt, RULE_COURSE, RULE_NEEDS, RULE_TERM, TERMS, TOTAL } from './student.js';
+import { COURSES, EARNED, groupHue, groupSpec, IN_PROGRESS, LANDING_GROUPS, NOW, progressAt, ringAt, RULE_COURSE, RULE_ISSUE, RULE_NEEDS, RULE_TERM, TERMS, TOTAL } from './student.js';
 
 const props = defineProps<{ at: number; phone: boolean; height: number }>();
 const id = useId();
@@ -100,7 +100,7 @@ const movedAt = computed(() => {
   return { transform: `translate3d(${x}px, ${y}px, 0) scale(${1 + LIFT * Math.sin(Math.PI * shift.value)})` };
 });
 const boardSizes = computed(() => ({ '--row': `${board.value.row}px`, '--tile': `${board.value.tile}px`, '--tile-height': `${board.value.tileHeight}px`, '--gap': `${board.value.gap}px` }));
-const issueText = computed(() => pm.value.issue.prerequisite_not_met({ courseCode: RULE_COURSE, missingCourseCodes: [RULE_NEEDS] } as never, {} as never));
+const issueText = computed(() => pm.value.issue[RULE_ISSUE.code](RULE_ISSUE, { requirementName: () => null }));
 
 const TYPING = { from: 0.76, to: 0.8 };
 const ANSWERS_AT = 0.815;
@@ -174,7 +174,7 @@ const NO_PLANS = new Map<string, string>();
                 <p class="tile-top"><span class="code c">{{ moved.code }}</span><span class="cr">{{ pm.credits(moved.credits) }}</span></p><p class="tile-name">{{ moved.label }}</p>
               </div>
             </div>
-            <ul :class="['rail', { show: breaks || settled }]"><IssueCard :class="{ gone: settled }" :issue="{ code: 'prerequisite_not_met', kind: 'violation', citation: 'QĐ 1175/QĐ-KHTN Điều 3.1.c' }" :icon="settled ? 'check' : 'alert'" :text="issueText" :place="null" variant="editor" /></ul>
+            <ul :class="['rail', { show: breaks || settled }]"><IssueCard :class="{ gone: settled }" :issue="RULE_ISSUE" :icon="settled ? 'check' : 'alert'" :text="issueText" :place="null" variant="editor" /></ul>
           </div>
         </div>
 

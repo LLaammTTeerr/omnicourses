@@ -19,6 +19,14 @@ const PHONE = 720;
 const FADE = 0.035;
 const TRAVEL_PX = 16;
 const HERO_LEAVES = 0.02;
+const WINDOW_CENTRED = 0.15;
+const BEFORE_START = -1;
+const AFTER_END = 2;
+const CHAPTERS = [
+  { id: 'groups', from: 0.14, to: 0.38, rest: 0.3 },
+  { id: 'rule', from: 0.42, to: 0.71, rest: 0.59 },
+  { id: 'ask', from: 0.75, to: AFTER_END, rest: 1 },
+] as const;
 const CLOSE_UP = 1.04;
 const HERO_LEFT = 0.48;
 const BELOW_PX = 24;
@@ -32,7 +40,7 @@ const tall = computed(() => clamp(Math.round((room.value.height * design.value.w
 const fit = computed(() => Math.min(room.value.width / design.value.width, room.value.height / tall.value));
 const spare = computed(() => Math.max(0, room.value.height - tall.value * fit.value));
 const captionDrop = computed(() => Math.max(spare.value / 4, spare.value * SPARE_ABOVE - CAPTION_REACH_PX));
-const rise = computed(() => eased(at.value, HERO_LEAVES, 0.15));
+const rise = computed(() => eased(at.value, HERO_LEAVES, WINDOW_CENTRED));
 const windowAt = computed(() => {
   const scale = mix(phone.value ? fit.value : fit.value * CLOSE_UP, fit.value, rise.value);
   const centred = (width.value - design.value.width * fit.value) / 2;
@@ -41,18 +49,14 @@ const windowAt = computed(() => {
   return { transform: `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(${scale.toFixed(4)})` };
 });
 const openingSize = computed(() => (phone.value ? {} : { minHeight: `${tall.value * fit.value + 2 * BELOW_HERO_PX}px` }));
-const chapters = computed(() => [
-  { id: 'groups', text: m.value.groups, from: 0.14, to: 0.38, rest: 0.3 },
-  { id: 'rule', text: m.value.rule, from: 0.42, to: 0.71, rest: 0.59 },
-  { id: 'ask', text: m.value.ask, from: 0.75, to: 2, rest: 1 },
-]);
+const chapters = computed(() => CHAPTERS.map((chapter) => ({ ...chapter, text: m.value[chapter.id] })));
 const motion = (from: number, to: number) => {
   const shown = eased(at.value, from, from + FADE);
   const gone = eased(at.value, to, to + FADE);
   return { opacity: shown * (1 - gone), transform: `translate3d(0, ${(1 - shown) * TRAVEL_PX - gone * TRAVEL_PX}px, 0)` };
 };
 const heroMotion = computed(() => {
-  const style = motion(-1, HERO_LEAVES);
+  const style = motion(BEFORE_START, HERO_LEAVES);
   return { ...style, visibility: style.opacity > 0 ? ('visible' as const) : ('hidden' as const) };
 });
 </script>

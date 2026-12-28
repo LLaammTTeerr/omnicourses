@@ -27,7 +27,7 @@ export const LANDING_COPY: Record<Lang, LandingCopy> = {
     promises: [
       { icon: 'shield', title: 'AI không quyết định thay quy chế.', text: 'Môn tiên quyết, giới hạn tín chỉ và điều kiện tốt nghiệp được tính theo quy chế của trường.' },
       { icon: 'key', title: 'Không bao giờ hỏi mật khẩu cổng trường.' },
-      { icon: 'lock', title: 'Hồ sơ gửi cho AI không có tên và MSSV của bạn.', text: 'Trợ lý chỉ nhận môn học, điểm, kết quả xét tốt nghiệp và lộ trình, sau khi bạn đồng ý.' },
+      { icon: 'lock', title: 'Hồ sơ gửi cho AI không có tên và MSSV của bạn.', text: 'Trợ lý nhận chương trình, khóa, môn học, học kỳ, điểm, kết quả xét tốt nghiệp và lộ trình, chỉ sau khi bạn đồng ý.' },
     ],
     end: 'Bắt đầu từ bảng điểm của bạn.',
   },
@@ -43,7 +43,7 @@ export const LANDING_COPY: Record<Lang, LandingCopy> = {
     promises: [
       { icon: 'shield', title: 'AI never decides a rule.', text: 'Prerequisites, credit limits and graduation are worked out from the school’s regulation.' },
       { icon: 'key', title: 'We never ask for your portal password.' },
-      { icon: 'lock', title: 'The record we send to the AI has no name or student ID.', text: 'The advisor gets your courses, grades, audit and plans, and only after you agree.' },
+      { icon: 'lock', title: 'The record we send to the AI has no name or student ID.', text: 'The advisor gets your program, cohort, courses, terms, grades, audit and plans, and only after you agree.' },
     ],
     end: 'Start with your own transcript.',
   },

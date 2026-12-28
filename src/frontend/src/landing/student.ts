@@ -1,5 +1,7 @@
-import { segments, type Colour, type Row, type RowState, type Segment } from '../dashboard/dashboard.js';
+import { extraColour, segments, type Colour, type Row, type RowState, type Segment } from '../dashboard/dashboard.js';
 import type { Lang } from '../locale.js';
+import type { PlanIssue } from '../plans/api.js';
+import type { WordedIssue } from '../plans/messages.js';
 import type { Term } from '../terms.js';
 
 export type LandingGroup = 'core' | 'math' | 'elective' | 'phys' | 'gen' | 'elec' | 'thesis';
@@ -94,8 +96,22 @@ export const TOTAL = LANDING_GROUPS.reduce((sum, group) => sum + group.required,
 
 export const groupSpec = (id: LandingGroup): GroupSpec => LANDING_GROUPS.find((group) => group.id === id)!;
 
-const EXTRA_GROUP_HUE = 'oklch(0.52 0.16 107.5)';
-export const groupHue = (colour: Colour): Record<string, string> | undefined => (colour === 'extra-1' ? { '--c': EXTRA_GROUP_HUE, '--on': '#fff' } : undefined);
+export function groupHue(colour: Colour): Record<string, string> | undefined {
+  const extra = extraColour(colour);
+  return extra && { ...extra, '--on': '#fff' };
+}
+
+export const RULE_ISSUE: WordedIssue & Pick<PlanIssue, 'kind' | 'citation'> = {
+  code: 'prerequisite_not_met',
+  kind: 'violation',
+  citation: 'QĐ 1175/QĐ-KHTN Điều 3.1.c',
+  term: TERMS[RULE_TERM]!,
+  courseCode: RULE_COURSE,
+  missingCourseCodes: [RULE_NEEDS],
+  offeredTermNumbers: [],
+  credits: null,
+  limit: null,
+};
 
 export const creditsAt = (term: number): number => Math.min(TOTAL, COURSES.filter((c) => c.term < term).reduce((sum, c) => sum + c.credits, 0));
 

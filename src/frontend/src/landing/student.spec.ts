@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { apcs2025 } from '../../../backend/src/curriculum/seeds/apcs-2025.js';
 import { apcsNoPrerequisites } from '../../../backend/src/curriculum/seeds/apcs-prerequisites.js';
-import { COURSES, creditsAt, EARNED, groupSpec, IN_PROGRESS, LANDING_GROUPS, RULE_COURSE, RULE_NEEDS, TERMS, TOTAL, type LandingGroup } from './student.js';
+import { CITATIONS } from '../../../backend/src/rules/types.js';
+import { COURSES, creditsAt, EARNED, groupSpec, IN_PROGRESS, LANDING_GROUPS, RULE_COURSE, RULE_ISSUE, RULE_NEEDS, TERMS, TOTAL, type LandingGroup } from './student.js';
 
 const MAIN_TERM_CAP = 22;
 const SEEDED_GROUPS: Record<LandingGroup, readonly string[]> = {
@@ -49,5 +50,9 @@ describe('the example student on the landing page', () => {
 
   it('shows the one prerequisite that the curriculum prints', () => {
     expect(apcsNoPrerequisites.except.map(({ code, requires }) => ({ code, requires }))).toEqual([{ code: RULE_COURSE, requires: [RULE_NEEDS] }]);
+  });
+
+  it('cites the clause that the rule engine cites for a missing prerequisite', () => {
+    expect(RULE_ISSUE.citation).toBe(CITATIONS.prerequisite);
   });
 });
