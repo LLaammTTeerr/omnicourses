@@ -193,7 +193,7 @@ function openDetails(trigger: HTMLElement): void {
 <style scoped>
 .prerequisite-graph { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
 .graph-coverage { display: flex; align-items: center; gap: 8px; }
-.graph-scroll { max-height: min(58vh, 560px); overflow: auto; overscroll-behavior-inline: contain; border-radius: var(--r-sm); background: var(--surface-2); }
+.graph-scroll { max-height: min(58vh, 560px); overflow: auto; overscroll-behavior-inline: contain; border-radius: var(--r-sm); }
 .graph-canvas { position: relative; margin: 0 auto; }
 .graph-lines { position: absolute; inset: 0; pointer-events: none; }
 .graph-edge { fill: none; stroke: var(--ink-3); stroke-width: 1.5; transition: opacity var(--dur-small) var(--ease-out); }

@@ -36,7 +36,7 @@ const line = computed(() => plotted.value.map(({ x, y }) => `${x},${y}`).join(' 
       <div class="chart" :style="{ '--points': points.length }">
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline :points="line" /></svg>
         <ol>
-        <li v-for="point in plotted" :key="point.key" data-test="grade-point">
+        <li v-for="point in plotted" :key="point.key" tabindex="0" :title="`${point.tick} · ${point.value}`" data-test="grade-point">
           <span class="plot"><span :class="['point', { valley: point.valley }]" :style="{ top: `${point.y}%` }"><b>{{ point.value }}</b></span></span>
           <span class="tick">{{ point.tick }}</span>
         </li>
@@ -51,9 +51,11 @@ const line = computed(() => plotted.value.map(({ x, y }) => `${x},${y}`).join(' 
 .scroll { overflow-x: auto; }
 .chart { --plot: 132px; position: relative; padding-top: 22px; min-width: calc(var(--points) * 68px); }
 ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(var(--points), minmax(68px, 1fr)); }
-li { display: grid; justify-items: center; gap: 8px; }
+li { display: grid; justify-items: center; gap: 8px; transition: opacity var(--dur-small) var(--ease-out); }
+ol:has(li:hover, li:focus-visible) li:not(:hover, :focus-visible) { opacity: 0.35; }
+li:is(:hover, :focus-visible) .point { transform: scale(1.4); }
 .plot { position: relative; width: 100%; height: var(--plot); }
-.point { position: absolute; left: 50%; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: var(--info); box-shadow: 0 0 0 2px var(--surface-2); z-index: 1; }
+.point { position: absolute; left: 50%; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: var(--info); box-shadow: 0 0 0 2px var(--surface-2); z-index: 1; transition: transform var(--dur-small) var(--ease-out); }
 .point b { position: absolute; bottom: calc(100% + 4px); left: 50%; transform: translateX(-50%); font-size: var(--fs-sm); font-weight: 600; font-variant-numeric: tabular-nums; }
 .valley b { bottom: auto; top: calc(100% + 4px); }
 .tick { font-size: var(--fs-xs); color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }

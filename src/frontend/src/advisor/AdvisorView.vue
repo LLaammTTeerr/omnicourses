@@ -30,7 +30,7 @@ import {
   type AskFailure,
 } from './api.js';
 import ConsentCard from './ConsentCard.vue';
-import { fadeAwayCopy, glideFrom } from './glide.js';
+import { fadeAwayCopy } from './glide.js';
 import { ADVISOR_MESSAGES } from './messages.js';
 
 interface Failure {
@@ -56,6 +56,7 @@ const MAX_CONVERSATIONS = 5;
 const HISTORY_HEIGHT_PX = 280;
 const HISTORY_WIDTH_PX = 320;
 const EXAMPLE_COUNT = 4;
+const RECORD_EXAMPLE_COUNT = 3;
 const COUNT_SHOWN_FROM = 0.9 * ADVISOR_LIMITS.questionLength;
 const COURSE_CODE = /\b[A-Z]{2,4}\d{3,5}\b/i;
 
@@ -312,13 +313,9 @@ onScopeDispose(() => {
 const page = ref<HTMLElement | null>(null);
 const opening = ref<HTMLElement | null>(null);
 const suggestions = ref<HTMLElement | null>(null);
-const composer = ref<HTMLElement | null>(null);
 const blank = computed(() => !chat.value.turns.length);
-watch(blank, async () => {
-  const before = composer.value?.getBoundingClientRect();
+watch(blank, () => {
   for (const part of [opening.value, suggestions.value]) if (part && page.value) fadeAwayCopy(part, page.value);
-  await nextTick();
-  if (before && composer.value) glideFrom(before, composer.value);
 });
 
 const examples = computed(() => (consented.value ? m.value.examplesWithRecord : m.value.examplesInGeneral));
@@ -330,6 +327,8 @@ function failureText({ kind, waitSeconds }: Failure): { title: string; text: str
   return { title: m.value.failedTitle, text: m.value.failedText };
 }
 
+const aboutRecord = (index: number): boolean => consented.value && index < RECORD_EXAMPLE_COUNT;
+
 const isLimit = ({ kind }: Failure): boolean => kind === 'daily_limit' || kind === 'rate_limited';
 const courseAskedAbout = (question: string): string | undefined => COURSE_CODE.exec(question)?.[0].toUpperCase();
 </script>
@@ -338,6 +337,16 @@ const courseAskedAbout = (question: string): string | undefined => COURSE_CODE.e
   <div ref="page" class="page advisor">
     <header class="page-head">
       <h1 ref="heading" tabindex="-1">{{ m.title }}</h1>
+      <template v-if="consent.data.value && !choosing">
+        <div v-if="consented" class="mode" data-test="mode">
+          <span class="icon-label"><Icon name="shield" size="sm" /><span>{{ m.usingRecord }}</span></span>
+          <button ref="stopSharingButton" class="link" type="button" :disabled="savingConsent" data-test="toggle-sharing" @click="toggleSharing">{{ m.stopSharing }}</button>
+        </div>
+        <div v-else class="mode" data-test="general-mode">
+          <span class="icon-label"><Icon name="lock" size="sm" /><span>{{ m.generalMode }}</span></span>
+          <button ref="shareButton" class="link" type="button" :disabled="conversationLocked" data-test="toggle-sharing" @click="toggleSharing">{{ m.shareRecord }}</button>
+        </div>
+      </template>
       <div v-if="consent.data.value && !choosing && (chats.length > 1 || !isBlank(chat))" class="head-actions">
         <div v-if="chats.length > 1" ref="historyRoot" class="history" @keydown.esc="closeHistory" @focusout="leaveHistory">
           <button ref="historyButton" class="btn history-trigger" type="button" :aria-label="m.conversations" :aria-expanded="historyOpen" aria-controls="advisor-history" data-test="history" @click="historyOpen ? hideHistory() : showHistory()">
@@ -378,15 +387,6 @@ const courseAskedAbout = (question: string): string | undefined => COURSE_CODE.e
       </template>
       <ConsentCard v-if="choosing" :busy="savingConsent" :error="consentError" @agree="agree" @later="later" />
       <div v-else-if="consent.data.value" :class="['chat', { blank }]">
-        <div v-if="consented" class="mode" data-test="mode">
-          <span class="icon-label"><Icon name="shield" size="sm" /><span>{{ m.usingRecord }}</span></span>
-          <button ref="stopSharingButton" class="link" type="button" :disabled="savingConsent" data-test="toggle-sharing" @click="toggleSharing">{{ m.stopSharing }}</button>
-        </div>
-        <div v-else class="mode" data-test="general-mode">
-          <span class="icon-label"><Icon name="lock" size="sm" /><span>{{ m.generalMode }}</span></span>
-          <button ref="shareButton" class="link" type="button" :disabled="conversationLocked" data-test="toggle-sharing" @click="toggleSharing">{{ m.shareRecord }}</button>
-        </div>
-
         <div v-if="blank" ref="opening" class="opening"><h2>{{ consented ? m.scopeWithRecord : m.scopeInGeneral }}</h2></div>
         <ol v-else class="thread" :aria-label="m.title">
           <li v-for="turn in chat.turns" :id="`advisor-turn-${turn.id}`" :key="turn.id" class="turn" data-test="turn">
@@ -394,8 +394,7 @@ const courseAskedAbout = (question: string): string | undefined => COURSE_CODE.e
             <div class="reply">
               <Transition name="swap">
                 <div v-if="turn.state === 'pending'" class="card checking" data-test="checking">
-                  <span class="sr-only">{{ m.checking }}</span>
-                  <Skeleton shape="text" width="180px" />
+                  <p class="working"><Icon name="refresh" size="sm" class="spin" />{{ m.checking }}</p>
                   <Skeleton shape="block" height="72px" />
                   <Skeleton shape="text" :lines="3" />
                 </div>
@@ -423,9 +422,17 @@ const courseAskedAbout = (question: string): string | undefined => COURSE_CODE.e
             </div>
           </li>
         </ol>
+        <ul v-if="blank" ref="suggestions" class="examples">
+          <li v-for="(example, i) in examples" :key="example">
+            <button class="ask-card" type="button" :disabled="conversationLocked" data-test="example" @click="useExample(example)">
+              <span class="ask-tag" aria-hidden="true"><Icon :name="aboutRecord(i) ? 'shield' : 'book'" size="sm" />{{ aboutRecord(i) ? m.recordTag : m.rulesTag }}</span>
+              <span class="ask-text">{{ example }}</span>
+            </button>
+          </li>
+        </ul>
         <p class="sr-only" role="status" data-test="announcement">{{ announcement }}</p>
 
-        <form ref="composer" class="composer" @submit.prevent="submit">
+        <form class="composer" @submit.prevent="submit">
           <div class="entry">
             <label class="sr-only" for="advisor-question">{{ m.questionLabel }}</label>
             <textarea
@@ -441,7 +448,7 @@ const courseAskedAbout = (question: string): string | undefined => COURSE_CODE.e
               data-test="question"
               @keydown.enter="onEnter"
             />
-            <button v-if="pending" class="btn icon-only" type="button" :aria-label="m.stop" :title="m.stop" data-test="stop" @click="$event.detail > 1 || stop()"><Icon name="stop" /></button>
+            <button v-if="pending" class="btn icon-only stop" type="button" :aria-label="m.stop" :title="m.stop" data-test="stop" @click="$event.detail > 1 || stop()"><Icon name="stop" /></button>
             <button v-else class="btn primary icon-only" type="submit" :aria-label="m.send" :title="canSend ? m.send : undefined" :disabled="!canSend" data-test="send"><Icon name="send" /></button>
           </div>
           <p id="advisor-caution" class="hint">
@@ -451,12 +458,6 @@ const courseAskedAbout = (question: string): string | undefined => COURSE_CODE.e
             <span v-if="shownLength >= COUNT_SHOWN_FROM" data-test="count">{{ ' ' + m.count(shownLength, ADVISOR_LIMITS.questionLength) }}</span>
           </p>
         </form>
-
-        <ul v-if="blank" ref="suggestions" class="examples">
-          <li v-for="example in examples" :key="example">
-            <button class="btn wrap" type="button" :disabled="conversationLocked" data-test="example" @click="useExample(example)">{{ example }}</button>
-          </li>
-        </ul>
       </div>
     </LoadSwap>
   </div>
@@ -465,21 +466,23 @@ const courseAskedAbout = (question: string): string | undefined => COURSE_CODE.e
 <style scoped>
 .advisor {
   --tap-height: 48px; --head-height: var(--control); --gap: 22px; --above: 28px; --below: 80px;
-  max-width: 800px; gap: var(--gap);
+  max-width: none; gap: var(--gap);
 }
-.page-head { flex-wrap: nowrap; min-height: var(--head-height); }
+.page-head { flex-wrap: wrap; justify-content: flex-start; min-height: var(--head-height); }
 .chat {
-  display: flex; flex-direction: column; gap: var(--gap);
+  display: flex; flex-direction: column; gap: var(--gap); width: 100%; max-width: 760px; margin-inline: auto;
   min-height: calc(100dvh - var(--above) - var(--head-height) - var(--gap)); margin-bottom: calc(-1 * var(--below));
 }
 .chat > * { min-width: 0; }
-.chat.blank { min-height: 0; margin-bottom: 0; }
-.mode { display: flex; align-items: center; gap: 4px 8px; min-height: 24px; flex-wrap: wrap; font-size: var(--fs-sm); color: var(--ink-2); }
+.mode {
+  display: flex; align-items: center; gap: 4px 10px; min-height: 30px; min-width: 0; padding: 0 10px; flex-wrap: wrap;
+  border-radius: var(--r-sm); background: var(--surface-2); font-size: var(--fs-sm); color: var(--ink-2);
+}
 .mode span { min-width: 0; overflow-wrap: anywhere; }
-.mode .link { min-height: 24px; margin-left: 8px; }
+.mode .link { min-height: 24px; }
 .mode .link:disabled { opacity: 0.5; cursor: not-allowed; }
 
-.head-actions { flex: none; flex-wrap: nowrap; }
+.head-actions { flex: none; flex-wrap: nowrap; margin-left: auto; }
 .new-short { display: none; }
 .history-menu {
   position: fixed; z-index: 120; width: min(320px, calc(100vw - 16px)); max-height: min(60dvh, var(--room, 100dvh)); padding: 4px; overflow-y: auto; overscroll-behavior: contain;
@@ -499,57 +502,67 @@ const courseAskedAbout = (question: string): string | undefined => COURSE_CODE.e
 }
 .conversation-list button[aria-current='true'] { background: var(--surface-3); font-weight: 600; }
 
-.opening { display: grid; align-items: end; justify-items: center; min-height: calc((100dvh - var(--above) - var(--head-height)) * 0.28); }
+.opening { display: grid; justify-items: center; margin-top: auto; }
 .opening h2 { font-size: var(--fs-2xl); text-align: center; text-wrap: balance; }
-.examples { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.examples .btn { width: 100%; height: 100%; min-height: var(--tap-height); justify-content: flex-start; text-align: left; }
+.examples { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.ask-card {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 8px; width: 100%; height: 100%; min-height: 96px; padding: 14px;
+  border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); color: var(--ink); font: inherit; text-align: left; cursor: pointer;
+}
+.ask-card:disabled { opacity: 0.5; cursor: not-allowed; }
+@media (hover: hover) { .ask-card:hover:not(:disabled) { border-color: var(--acc); box-shadow: inset 0 0 0 1px var(--acc); } }
+.ask-tag { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-sm); font-weight: 600; color: var(--ink-3); }
+.ask-text { font-size: var(--fs-md); font-weight: 500; line-height: 1.35; }
 .blank :is(.opening, .examples) { animation: page-fade-in var(--dur-medium) var(--ease-out); }
 
 .thread { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; }
 .turn { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; scroll-margin-top: 16px; animation: page-enter var(--dur-medium) var(--ease-out); }
 .question {
-  justify-self: end; max-width: min(85%, 60ch); padding: 10px 14px; border-radius: var(--r) var(--r) var(--r-xs) var(--r);
-  background: var(--hi); white-space: pre-line; overflow-wrap: anywhere; font: inherit; letter-spacing: inherit;
+  justify-self: end; max-width: min(80%, 60ch); padding: 10px 15px; border-radius: var(--r) var(--r) var(--r-xs) var(--r);
+  background: var(--acc-bg); color: var(--acc-ink); white-space: pre-line; overflow-wrap: anywhere; font: inherit; letter-spacing: inherit;
 }
 .reply { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; }
 .reply > * { grid-area: 1 / 1; }
-.checking { display: grid; gap: 16px; }
+.checking { display: grid; gap: 12px; }
+.working { display: flex; align-items: center; gap: 8px; font-size: var(--fs-sm); color: var(--ink-2); }
 .stopped { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; }
 .manual { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 12px; }
 
 .composer {
-  position: sticky; bottom: 0; z-index: 2; display: grid; gap: 8px; margin-top: auto;
-  padding: 12px 0 calc(16px + var(--tabbar-reserve, 0px)); background: var(--bg);
+  position: sticky; bottom: 0; z-index: 2; display: grid; gap: 7px; margin-top: auto;
+  padding: 8px 0 calc(14px + var(--tabbar-reserve, 0px)); background: var(--bg);
 }
-.blank .composer { position: static; margin-top: 0; padding: 0; background: none; }
 .entry {
-  display: flex; gap: 8px; align-items: flex-end; padding: 4px; border: 1px solid var(--field-edge); border-radius: var(--r); background: var(--surface); box-shadow: var(--shadow);
+  display: flex; gap: 8px; align-items: flex-end; padding: 7px 7px 7px 6px; border: 1px solid var(--field-edge); border-radius: var(--r-lg); background: var(--surface); box-shadow: var(--shadow);
   transition: border-color var(--dur-press) var(--ease-out), box-shadow var(--dur-press) var(--ease-out);
 }
 .entry:focus-within { border-color: var(--info); box-shadow: 0 0 0 3px color-mix(in oklab, var(--info) 22%, transparent); }
 .entry:has([aria-invalid='true']) { border-color: var(--bad); }
-.entry .btn { flex: none; min-height: var(--tap-height); width: var(--tap-height); }
+.entry .btn { flex: none; min-height: var(--tap-height); width: var(--tap-height); border-radius: var(--r); }
+.entry .btn.stop { background: var(--ink); color: var(--surface); border-color: transparent; }
 .entry textarea {
   display: block; flex: 1; min-width: 0; field-sizing: content; min-height: var(--tap-height); max-height: 40vh; padding: 12px; border: 0; background: none; outline: none;
   resize: none; line-height: 24px; overflow-wrap: anywhere;
 }
 .entry textarea:focus-visible { outline: var(--forced-colours-ring); outline-offset: -2px; }
+#advisor-caution { text-align: center; }
 @media (max-width: 960px) {
   .advisor { --head-height: 48px; --above: calc(var(--topbar-height, 55px) + 20px); --below: max(110px, var(--tabbar-reserve, 0px)); }
   .advisor:has(:focus-visible) .composer:not(:focus-within) { position: static; }
   .chat .btn, .mode .link { min-height: var(--tap-height); }
 }
 @media (max-width: 620px) {
+  .advisor { --head-height: 100px; }
   .new-label, .history-label { display: none; }
   .new-short { display: inline; }
   .page-head .btn { min-height: var(--tap-height); }
-  .opening { min-height: calc((100dvh - var(--above) - var(--head-height)) * 0.1); }
+  .mode { order: 1; flex-basis: 100%; }
   .opening h2 { font-size: var(--fs-xl); }
-  .examples { grid-template-columns: minmax(0, 1fr); }
+  .examples { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .ask-card { min-height: var(--tap-height); gap: 2px; padding: 8px 12px; }
 }
 @media (max-height: 500px) {
-  .chat, .opening { min-height: 0; }
-  .chat { margin-bottom: 0; }
+  .chat { min-height: 0; margin-bottom: 0; }
   .composer { position: static; padding-bottom: 16px; }
 }
 </style>

@@ -211,6 +211,28 @@ describe('DashboardView (F3, UC-03)', () => {
     expect(document.querySelector('.db-tip')).toBeNull();
   });
 
+  it('names the credits of a group and lights its arc when its bar is pointed at or its row takes the focus', async () => {
+    const { w } = await render();
+    const row = w.get(`.db-g[data-g="${GROUP_A}"]`);
+    await row.trigger('mouseenter');
+    await row.get('.row-bar').trigger('pointermove');
+    expect(w.get(`.arc[data-g="${GROUP_A}"]`).classes()).toContain('on');
+    expect(w.get('.db-groups').classes()).toContain('focus');
+    expect(document.querySelector('.db-tip')?.textContent).toContain('Đã đạt4 TC');
+    await w.get('.db-groups').trigger('mouseleave');
+    expect(document.querySelector('.db-tip')).toBeNull();
+    expect(w.get('.db-groups').classes()).not.toContain('focus');
+    await row.get('summary').trigger('focusin');
+    expect(w.get(`.arc[data-g="${GROUP_A}"]`).classes()).toContain('on');
+    await row.get('summary').trigger('focusout');
+    expect(w.get('[data-test="donut"]').classes()).not.toContain('focus');
+  });
+
+  it('marks the elective groups with their rule', async () => {
+    const { w } = await render();
+    expect(w.findAll('[data-test="group-rule"]').map((rule) => rule.text())).toEqual(['Tự chọn']);
+  });
+
   it('names each term link with the label it shows, the current term marker included, so a speech user can say it', async () => {
     const { w } = await render();
     const links = w.findAll('[data-test="terms"] .db-term:not(.grad)');

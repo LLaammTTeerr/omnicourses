@@ -138,7 +138,8 @@ interface PlannerMessages {
   unknownWhat: (codes: PlanIssueCode[]) => string;
   coverage: string;
   graduation: Record<'done' | 'not_yet', string>;
-  groupCredits: (credits: number, required: number | null) => string;
+  creditsUnit: string;
+  onlyInTerms: (numbers: number[]) => string;
   met: string;
   nothingToFix: string;
   unknownNote: string;
@@ -343,7 +344,8 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
     unknownWhat: (codes) => `Chưa có dữ liệu ${codes.map((c) => UNKNOWN_WHAT.vi[c] ?? c).join(', ')}`,
     coverage: 'Tiến độ theo nhóm',
     graduation: { done: 'Đủ các yêu cầu đã kiểm tra được', not_yet: 'Chưa đủ để tốt nghiệp' },
-    groupCredits: (credits, required) => (required === null ? `${credits} tín chỉ` : `${credits}/${required} tín chỉ`),
+    creditsUnit: 'tín chỉ',
+    onlyInTerms: (numbers) => `chỉ HK${list(numbers)}`,
     met: 'Đủ',
     nothingToFix: 'Không có gì cần sửa',
     unknownNote: 'OmniCourse chưa có những thông tin này. Bạn hỏi lại trường trước khi đăng ký.',
@@ -559,7 +561,8 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
     unknownWhat: (codes) => `No data yet: ${codes.map((c) => UNKNOWN_WHAT.en[c] ?? c).join(', ')}`,
     coverage: 'Progress by group',
     graduation: { done: 'Every requirement that can be checked is met', not_yet: 'Not enough to graduate yet' },
-    groupCredits: (credits, required) => (required === null ? `${credits} credits` : `${credits}/${required} credits`),
+    creditsUnit: 'credits',
+    onlyInTerms: (numbers) => `only term ${list(numbers)}`,
     met: 'Met',
     nothingToFix: 'Nothing to fix',
     unknownNote: 'OmniCourse does not have this information yet. Ask the school before you register.',

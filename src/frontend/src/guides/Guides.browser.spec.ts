@@ -187,7 +187,7 @@ describe('guide pages in a real browser', () => {
     const boxes = () => [...document.querySelectorAll('.guides *')].map((element) => JSON.stringify(element.getBoundingClientRect()));
     await expect.poll(() => document.querySelector('.swap-enter-active, .swap-leave-active')).toBeNull();
     const before = boxes();
-    for (const target of document.querySelectorAll('.entry, .directory a')) {
+    for (const target of document.querySelectorAll('.tile, .open, .directory a')) {
       await userEvent.hover(target);
       expect(boxes()).toEqual(before);
     }

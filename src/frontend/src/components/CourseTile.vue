@@ -3,7 +3,7 @@ import { computed, useSlots } from 'vue';
 import { groupClass, groupShort, type GroupId } from '../groups.js';
 import { useLocale, useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
-import { shownState, type CourseState } from './course-state.js';
+import { lookOfState, shownState, type CourseState } from './course-state.js';
 import { COMPONENT_MESSAGES } from './messages.js';
 
 const props = withDefaults(
@@ -29,15 +29,17 @@ const slots = useSlots();
 const shown = computed(() => (props.state ? shownState(props.state, locale.lang) : null));
 const stated = computed(() => shown.value !== null && props.density === 'regular');
 const creditsText = computed(() => (props.state?.kind === 'creditsUnknown' || props.credits === null ? m.value.creditsUnknown : m.value.creditsShort(props.credits)));
+const look = computed(() => (props.state ? `is-${lookOfState(props.state.kind)}` : null));
+const groupColour = computed(() => (props.group ? { '--c': `var(--${props.group})` } : undefined));
 const badgeClass = computed(() => (props.group && !props.vacant ? ['c', groupClass(props.group)] : []));
 </script>
 
 <template>
-  <component :is="as" v-if="shown && density === 'mini'" :type="as === 'button' ? 'button' : undefined" class="course-mini" :class="[`tone-${shown.tone}`, { pressable: as !== 'div' }]">
+  <component :is="as" v-if="shown && density === 'mini'" :type="as === 'button' ? 'button' : undefined" class="course-mini" :style="groupColour" :class="[look, `tone-${shown.tone}`, { pressable: as !== 'div' }]">
     <span class="code course-code" :class="badgeClass">{{ code }}</span>
     <span class="course-say"><Icon v-if="shown.icon" :name="state!.kind === 'retaken' ? 'refresh' : shown.icon" /><span :class="{ 'sr-only': shown.grade }">{{ shown.text }}</span><template v-if="shown.grade">{{ ' ' }}{{ shown.grade }}</template></span>
   </component>
-  <component :is="as" v-else-if="shown && stated" :type="as === 'button' ? 'button' : undefined" class="course-tile stated" :class="[`in-${context}`, drag, { pressable: as !== 'div', vacant, 'whole-name': wholeName }]">
+  <component :is="as" v-else-if="shown && stated" :type="as === 'button' ? 'button' : undefined" class="course-tile stated" :style="groupColour" :class="[`in-${context}`, look, drag, { pressable: as !== 'div', vacant, 'whole-name': wholeName }]">
     <span class="course-top">
       <span class="code course-code" :class="badgeClass">{{ code }}</span>
     <small v-if="group" class="forced-colours-label" aria-hidden="true">{{ groupShort(group, locale.lang) }}</small>
@@ -84,6 +86,8 @@ const badgeClass = computed(() => (props.group && !props.vacant ? ['c', groupCla
 .course-tile:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; border-radius: var(--r-sm); }
 .course-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
 .course-code { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.course-code.c { padding: 0; background: none; color: inherit; }
+.course-code.c::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: var(--r-xs); background: var(--c); print-color-adjust: exact; }
 .course-credits { flex: none; font-size: var(--fs-sm); color: var(--ink-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .course-main { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
 .course-name {
@@ -125,7 +129,7 @@ const badgeClass = computed(() => (props.group && !props.vacant ? ['c', groupCla
 .tone-info .course-say { color: color-mix(in oklab, var(--info) 78%, var(--ink)); }
 .tone-warn .course-say { color: color-mix(in oklab, var(--warn) 72%, var(--ink)); }
 .tone-bad .course-say { color: color-mix(in oklab, var(--bad) 80%, var(--ink)); }
-.course-line.tone-failed { background: var(--bad); border-color: var(--bad); color: #fff; }
+.course-line.tone-failed { background: color-mix(in oklab, var(--bad) 60%, #000); border-color: transparent; color: #fff; }
 .course-line.tone-failed .course-grade { color: #fff; }
 .course-controls { flex: none; display: flex; align-items: center; gap: 4px; margin-left: auto; }
 .course-controls :deep(.tile-control) {
@@ -146,11 +150,27 @@ const badgeClass = computed(() => (props.group && !props.vacant ? ['c', groupCla
 .course-mini .course-say { font-size: var(--fs-sm); }
 .course-mini.tone-failed { background: color-mix(in oklab, var(--bad) 11%, var(--surface)); border-color: color-mix(in oklab, var(--bad) 40%, var(--edge)); }
 .course-mini.tone-failed .course-say { color: color-mix(in oklab, var(--bad) 80%, var(--ink)); }
+.is-done, .stated.is-done[aria-pressed='true'] { background: var(--acc-bg); color: var(--acc-ink); border-color: transparent; print-color-adjust: exact; }
+.is-done .course-code.c::before { background: var(--acc-ink); }
+.is-done :is(.course-credits, .course-say, .course-grade) { color: inherit; }
+.stated.is-done .course-line { background: transparent; border-top-color: color-mix(in oklab, var(--acc-ink) 30%, transparent); color: inherit; }
+.is-now { --stripe: var(--c, var(--info)); background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--stripe) 22%, var(--surface)) 0 6px, var(--surface) 6px 12px); print-color-adjust: exact; }
+.is-now:not([aria-pressed='true'], .lifted) { border-color: transparent; box-shadow: inset 0 0 0 1.5px var(--stripe); }
+.is-now :is(.course-credits, .course-say) { color: var(--ink); }
+.stated.is-now .course-line { background: transparent; border-top-color: transparent; }
+.is-quiet { background: var(--surface-2); }
+.is-quiet:not([aria-pressed='true'], .lifted, .vacant) { border-color: transparent; box-shadow: none; }
+.is-locked:not([aria-pressed='true']) { border-style: dashed; border-color: var(--edge-strong); box-shadow: none; }
+.is-locked .course-name { color: var(--ink-2); font-weight: 500; }
+.is-locked .course-code.c::before { opacity: 0.55; }
+.stated.is-locked .course-line { background: transparent; }
+.is-locked .course-say { color: var(--ink-2); }
+.is-bad:not([aria-pressed='true']) { border-color: var(--bad); }
 
 @media (hover: hover) {
-  .stated:is(.pressable, .in-board, .in-tray):hover:not(.lifted, .source, [aria-pressed='true']) { border-color: var(--field-edge); background: var(--surface-2); box-shadow: var(--shadow-raised); }
-  .course-mini.pressable:hover { border-color: var(--edge-strong); }
-  .course-mini.pressable:not(.tone-failed):hover { background: var(--surface-2); }
+  .pressable:hover:not(:active, .lifted, .source) { transform: translateY(-2px); }
+  .stated:is(.pressable, .in-board, .in-tray):hover:not(.lifted, .source, [aria-pressed='true'], .is-now) { box-shadow: var(--shadow-raised); }
+  .course-mini.pressable:hover:not(.is-done, .is-now, .is-bad) { border-color: var(--edge-strong); }
   .course-controls :deep(.tile-control:hover:not(:disabled)) { background: var(--edge-strong); }
 }
 @media (hover: hover) and (pointer: fine) {

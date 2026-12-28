@@ -285,11 +285,24 @@ describe('AdvisorView (UC-08)', () => {
 
     it('offers only examples that the current mode can answer', async () => {
       const { w } = await render({ 'DELETE /advisor/consent': NOT_CONSENTED });
-      const shown = () => w.findAll('[data-test="example"]').map((example) => example.text());
+      const shown = () => w.findAll('[data-test="example"] .ask-text').map((example) => example.text());
       expect(shown()).toEqual(vi_.examplesWithRecord);
       await w.get('[data-test="toggle-sharing"]').trigger('click');
       await flushPromises();
       expect(shown()).toEqual(vi_.examplesInGeneral);
+    });
+
+    it('opens one quoted clause at a time from its source chip and closes it again', async () => {
+      const { w } = await render({ 'POST /advisor/ask': answering(CHECKED_ANSWER) });
+      await askQuestion(w, 'q');
+      const clause = () => w.get<HTMLElement>('[data-test="clause"]').element.style.display;
+      expect(clause()).toBe('none');
+      await w.get('[data-test="source"]').trigger('click');
+      expect(clause()).not.toBe('none');
+      expect(w.get('[data-test="source"]').attributes('aria-expanded')).toBe('true');
+      await w.get('[data-test="clause-close"]').trigger('click');
+      expect(clause()).toBe('none');
+      expect(document.activeElement).toBe(w.get('[data-test="source"]').element);
     });
 
     it('names each quoted document once and opens the regulation at the quoted page', async () => {

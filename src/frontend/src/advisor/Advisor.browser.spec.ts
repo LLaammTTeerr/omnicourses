@@ -35,6 +35,8 @@ function showAnswer(answer: AdvisorAnswer): void {
   wrapper = mount(AnswerCard, { props: { answer, sharing: false, planNames: new Map() }, attachTo: document.body, global: { plugins: [createPinia()] } });
 }
 
+const openClause = (index = 0) => wrapper!.findAll('[data-test="source"]')[index]!.trigger('click');
+
 describe('the advisor answer (UC-08 usability)', () => {
   it.each(THEMES)('keeps every source label, quote, citation, explanation and the badge at 4.5:1 (%s)', (theme) => {
     document.documentElement.dataset.theme = theme;
@@ -50,6 +52,7 @@ describe('the advisor answer (UC-08 usability)', () => {
   it.each(WIDTHS)('shows all columns of a quoted table without breaking a class hour inside the time at %i px', async (width) => {
     await page.viewport(width - PAGE_PADDING, HEIGHT);
     showAnswer(QUOTED_TABLE_AND_FORMULA);
+    await openClause();
     const table = wrapper!.get('.table-wrap').element;
     expect(table.scrollWidth).toBeLessThanOrEqual(table.clientWidth);
     const lastWord = wrapper!.get('td:nth-child(3) span:last-child');
@@ -60,9 +63,11 @@ describe('the advisor answer (UC-08 usability)', () => {
   it.each(WIDTHS)('shows a quoted table in columns and the formula as a fraction, and keeps the page width at %i px', async (width) => {
     await page.viewport(width, HEIGHT);
     showAnswer(QUOTED_TABLE_AND_FORMULA);
+    await openClause();
     const box = (selector: string) => wrapper!.get(selector).element.getBoundingClientRect();
     expect(box('td:nth-child(2)').left).toBeGreaterThanOrEqual(box('td:first-child').right);
     expect(box('th:nth-child(2)').left).toBe(box('td:nth-child(2)').left);
+    await openClause(1);
     expect(box('mfrac > :last-child').top).toBeGreaterThanOrEqual(box('mfrac > :first-child').bottom);
     expect(box('munderover > :last-child').bottom).toBeLessThanOrEqual(box('munderover > :first-child').top + PIXEL_TOLERANCE);
     expect(box('math > mi').top).toBeGreaterThan(box('mfrac').top);
@@ -216,11 +221,10 @@ describe('the start of a conversation', () => {
     return wrapper;
   }
 
-  it.each([768, 1280])('holds the box in the middle with the examples right under it at %i px', async (width) => {
+  it.each([768, 1280])('holds the box at the bottom with the examples above it at %i px', async (width) => {
     await start(width);
-    expect(top('.entry')).toBeGreaterThan(MIDDLE_THIRD[0]);
-    expect(top('.entry')).toBeLessThan(MIDDLE_THIRD[1]);
-    expect(top('.examples') - wrapper!.get('.composer').element.getBoundingClientRect().bottom).toBeLessThan(PAGE_PADDING);
+    expect(top('.entry')).toBeGreaterThan(MIDDLE_THIRD[1]);
+    expect(wrapper!.get('.examples').element.getBoundingClientRect().bottom).toBeLessThanOrEqual(top('.composer'));
   });
 
   it('shows every example above the tab bar on a phone', async () => {
@@ -229,20 +233,15 @@ describe('the start of a conversation', () => {
     expect(wrapper!.get('.examples').element.getBoundingClientRect().bottom + PHONE_TOP_BAR_PX).toBeLessThanOrEqual(HEIGHT - TAB_BAR_PX);
   });
 
-  it.each(WIDTHS)('glides the box from the middle to the bottom on the first question, starting where it was, at %i px', async (width) => {
+  it.each(WIDTHS)('keeps the box where it is on the first question and clears the examples, at %i px', async (width) => {
     const w = await start(width);
     await w.get('[data-test="question"]').setValue('q');
     const before = top('.composer');
     await w.get('form').trigger('submit');
     await expect.poll(() => w.find('[data-test="checking"]').exists()).toBe(true);
-    const [glide] = w.get('.composer').element.getAnimations();
-    glide!.pause();
-    glide!.currentTime = 0;
-    expect(Math.abs(top('.composer') - before)).toBeLessThanOrEqual(PIXEL_TOLERANCE);
-    glide!.finish();
-    expect(top('.composer')).toBeGreaterThan(before);
-    expect(top('.turn')).toBeLessThan(HEIGHT / 2);
     await expect.poll(() => document.querySelectorAll('.examples, .opening').length).toBe(0);
+    expect(Math.abs(top('.composer') - before)).toBeLessThanOrEqual(PIXEL_TOLERANCE);
+    expect(top('.turn')).toBeLessThan(HEIGHT / 2);
   });
 
   it('leaves the box where it is when sharing is stopped, when that fails, and when the question is long', async () => {
@@ -260,8 +259,10 @@ describe('the start of a conversation', () => {
     await wrapper.get('[data-test="toggle-sharing"]').trigger('click');
     await expect.poll(() => wrapper!.find('[data-test="general-mode"]').exists()).toBe(true);
     expect(top('.entry')).toBe(before);
+    const bottom = () => wrapper!.get('.entry').element.getBoundingClientRect().bottom;
+    const beforeTyping = bottom();
     await wrapper.get('[data-test="question"]').setValue(LONG_PASTED_WORD);
-    expect(top('.entry')).toBe(before);
+    expect(bottom()).toBe(beforeTyping);
     vi.restoreAllMocks();
   });
 

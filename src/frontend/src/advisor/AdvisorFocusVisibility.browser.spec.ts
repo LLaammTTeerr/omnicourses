@@ -58,7 +58,7 @@ it.each(PHONES_ON_THEIR_SIDE)('keeps the question box off the conversation on a 
     expect(getComputedStyle(w.get('.composer').element).position).toBe('static');
     const box = (selector: string) => w.get(selector).element.getBoundingClientRect();
     expect(box('.composer').top).toBeGreaterThanOrEqual(box('.opening').bottom);
-    expect(box('.examples').top).toBeGreaterThanOrEqual(box('.composer').bottom);
+    expect(box('.composer').top).toBeGreaterThanOrEqual(box('.examples').bottom);
   } finally {
     w.unmount();
   }

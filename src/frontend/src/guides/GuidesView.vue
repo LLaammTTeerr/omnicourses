@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, useId } from 'vue';
+import { computed, nextTick, ref, useId, watch } from 'vue';
 import { runThenFocus } from '../focus.js';
 import { RouterLink } from 'vue-router';
 import { useAsyncLoad } from '../async-load.js';
@@ -15,10 +15,14 @@ import Icon from '../shell/Icon.vue';
 import { fetchGuides, GUIDE_GROUPS, type GuideGroup, type GuideLang, type GuidePortal } from './api.js';
 import { GUIDE_MESSAGES } from './messages.js';
 import { pickText } from './pick-text.js';
+import GuideGroupIcon from './GuideGroupIcon.vue';
 import { GUIDE_GROUP_ICONS } from './present.js';
 import { matches } from './search.js';
 
-const SKELETON_GUIDES = 4;
+const SKELETON_GUIDES = 6;
+const FEATURED_GUIDE_ID = 'register-courses';
+const BOARD_GUIDE_ID = 'accounts-and-portals';
+const BOARD_PORTALS_NAMED = 2;
 
 const locale = useLocale();
 const m = useMessages(GUIDE_MESSAGES);
@@ -48,22 +52,31 @@ const portalDirectory = computed(() => {
   return [...byUrl.values()];
 });
 
-const sections = computed(() => {
-  const entries = (guides.value ?? [])
+const task = ref<GuideGroup | null>(null);
+watch(query, (typed) => {
+  if (typed.trim()) task.value = null;
+});
+
+const shown = computed(() => {
+  const collator = new Intl.Collator(LANGUAGES[locale.lang].tag);
+  return (guides.value ?? [])
     .flatMap((guide) => {
       const picked = pickText(guide.texts, locale.lang);
-      return picked && matches(guide, query.value, picked.text) ? [{ guide, ...picked }] : [];
-    });
-  const collator = new Intl.Collator(LANGUAGES[locale.lang].tag);
-  return GUIDE_GROUPS.map((group) => ({
-    group,
-    entries: entries.filter((e) => e.guide.group === group).sort((a, b) => collator.compare(a.text.title, b.text.title)),
-  })).filter((section) => section.entries.length > 0);
+      return picked && (!task.value || guide.group === task.value) && matches(guide, query.value, picked.text) ? [{ guide, ...picked }] : [];
+    })
+    .sort((a, b) => GUIDE_GROUPS.indexOf(a.guide.group) - GUIDE_GROUPS.indexOf(b.guide.group) || collator.compare(a.text.title, b.text.title));
 });
+
+const browsingAll = computed(() => !query.value.trim() && !task.value);
+const pinned = (id: string) => (browsingAll.value ? shown.value.find(({ guide }) => guide.id === id) : undefined);
+const featured = computed(() => pinned(FEATURED_GUIDE_ID));
+const board = computed(() => pinned(BOARD_GUIDE_ID));
+const cards = computed(() => shown.value.filter((entry) => entry !== featured.value && entry !== board.value));
+const linkable = (portal: GuidePortal, outOfDate: boolean) => !outOfDate && /^https:\/\//i.test(portal.url) && isSafeLink(portal.url);
 
 const groupsWithGuides = computed(() => GUIDE_GROUPS.filter((group) => guides.value?.some((g) => g.group === group)));
 
-const groupId = (group: GuideGroup) => `group-${group}`;
+const taskId = (group: GuideGroup) => `task-${group}`;
 
 function revealSearch(event: FocusEvent): void {
   const input = event.currentTarget as HTMLInputElement;
@@ -75,10 +88,12 @@ function revealSearch(event: FocusEvent): void {
   });
 }
 
-async function browse(group: GuideGroup): Promise<void> {
+async function browse(group: GuideGroup | null): Promise<void> {
   query.value = '';
+  task.value = group;
+  if (!group) return;
   await nextTick();
-  document.getElementById(groupId(group))?.focus();
+  document.getElementById(taskId(group))?.focus();
 }
 
 usePageTitle(() => m.value.listTitle);
@@ -93,112 +108,186 @@ usePageTitle(() => m.value.listTitle);
       </div>
     </header>
 
-    <div class="search search-field">
-      <label class="sr-only" for="guide-search">{{ m.searchLabel }}</label>
-      <Icon name="search" size="sm" />
-      <input
-        id="guide-search"
-        v-model="query"
-        class="input"
-        type="search"
-        :placeholder="m.searchPlaceholder"
-        autocomplete="off"
-        aria-controls="guide-results"
-        @focus="revealSearch"
-      />
-    </div>
-
-    <div :class="['guide-columns', { alone: status === 'loaded' && portalDirectory.length === 0 }]">
-      <div id="guide-results">
-        <LoadSwap :status="status" :failed-text="m.loadFailed" @retry="retry">
-          <template #skeleton><div class="card"><Skeleton shape="row" :count="SKELETON_GUIDES" :columns="2" height="72px" /></div></template>
-          <div v-if="guides?.length === 0" class="card"><EmptyState icon="book" as="h2" :title="m.noGuides" /></div>
-          <div v-else-if="sections.length" class="card flush guide-list">
-            <section v-for="{ group, entries } in sections" :key="group" class="guide-group" :aria-labelledby="groupId(group)">
-              <h2 :id="groupId(group)" class="icon-label" tabindex="-1"><Icon :name="GUIDE_GROUP_ICONS[group]" />{{ m.groups[group] }}</h2>
-              <ul class="entries">
-                <li v-for="entry in entries" :key="entry.guide.id" class="entry" :data-test="`guide-${entry.guide.id}`">
-                  <div class="entry-text">
-                    <RouterLink class="title" data-test="title" :to="{ name: 'guide', params: { id: entry.guide.id } }" :lang="entry.lang">
-                      {{ entry.text.title }}
-                    </RouterLink>
-                    <p class="meta">
-                      <span :lang="entry.lang">{{ entry.text.portal.name }}</span> · {{ m.account }}
-                      <span :lang="entry.lang">{{ entry.text.portal.account }}</span>
-                    </p>
-                    <p v-if="entry.text.outOfDate || entry.fallback" class="chips">
-                      <span v-if="entry.text.outOfDate" class="chip warn"><Icon name="alert" size="sm" />{{ m.outOfDateChip }}</span>
-                      <span v-if="entry.fallback" class="chip"><Icon name="globe" size="sm" />{{ m.onlyOtherLanguage }}</span>
-                    </p>
-                  </div>
-                  <Icon name="chev" size="sm" class="go" />
-                </li>
-              </ul>
-            </section>
-          </div>
-        </LoadSwap>
-        <StatusRegion>
-          <div v-if="guides?.length && sections.length === 0" class="card" data-test="no-match">
-            <EmptyState icon="search" :title="m.noMatch">
-              <ul class="group-buttons">
-                <li v-for="group in groupsWithGuides" :key="group">
-                  <button class="btn sm" type="button" @click="browse(group)">{{ m.groups[group] }}</button>
-                </li>
-              </ul>
-            </EmptyState>
-          </div>
-        </StatusRegion>
+    <div class="finder">
+      <div class="search-field">
+        <label class="sr-only" for="guide-search">{{ m.searchLabel }}</label>
+        <Icon name="search" />
+        <input
+          id="guide-search"
+          v-model="query"
+          class="input"
+          type="search"
+          :placeholder="m.searchPlaceholder"
+          autocomplete="off"
+          aria-controls="guide-results"
+          @focus="revealSearch"
+        />
       </div>
-
-      <section v-if="portalDirectory.length" id="school-portal-directory" class="card flush" aria-labelledby="school-portal-heading">
-        <h2 id="school-portal-heading" class="icon-label"><Icon name="globe" />{{ m.board }}</h2>
-        <ul class="directory">
-          <li v-for="({ portal, lang }, index) in portalDirectory" :key="portal.url">
-            <ExternalLink class="link" :href="portal.url" :aria-describedby="`${portalAddressId}-${index}`">
-              <span :lang="lang">{{ portal.name }}</span>
-            </ExternalLink>
-            <span :id="`${portalAddressId}-${index}`" class="portal-address">{{ portal.url.replace(/^https:\/\//i, '') }}</span>
-          </li>
-        </ul>
-      </section>
+      <div v-if="groupsWithGuides.length" class="tasks" role="group" :aria-label="m.tasks" data-test="tasks">
+        <button class="task" type="button" :aria-pressed="task === null" @click="browse(null)">{{ m.allTasks }}</button>
+        <button v-for="group in groupsWithGuides" :id="taskId(group)" :key="group" class="task" type="button" :aria-pressed="task === group" @click="browse(group)">
+          <Icon :name="GUIDE_GROUP_ICONS[group]" size="sm" />{{ m.groups[group] }}
+        </button>
+      </div>
     </div>
+
+    <div id="guide-results">
+      <LoadSwap :status="status" :failed-text="m.loadFailed" @retry="retry">
+        <template #skeleton><div class="grid"><Skeleton v-for="card in SKELETON_GUIDES" :key="card" shape="block" height="168px" /></div></template>
+        <div v-if="guides?.length === 0" class="card"><EmptyState icon="book" as="h2" :title="m.noGuides" /></div>
+        <div v-else-if="shown.length" class="shelf">
+          <div v-if="featured || board" class="top">
+            <article v-if="featured" class="featured" :data-test="`guide-${featured.guide.id}`">
+              <p class="featured-task"><Icon :name="GUIDE_GROUP_ICONS[featured.guide.group]" size="sm" />{{ m.groups[featured.guide.group] }}</p>
+              <h2><RouterLink data-test="title" :to="{ name: 'guide', params: { id: featured.guide.id } }" :lang="featured.lang">{{ featured.text.title }}</RouterLink></h2>
+              <p class="featured-portal">
+                <span :lang="featured.lang">{{ featured.text.portal.name }}</span> · {{ m.account }}
+                <span :lang="featured.lang">{{ featured.text.portal.account }}</span>
+              </p>
+              <p v-if="featured.text.outOfDate || featured.fallback" class="chips">
+                <span v-if="featured.text.outOfDate" class="chip warn"><Icon name="alert" size="sm" />{{ m.outOfDateChip }}</span>
+                <span v-if="featured.fallback" class="chip"><Icon name="globe" size="sm" />{{ m.onlyOtherLanguage }}</span>
+              </p>
+              <div class="featured-actions">
+                <span class="featured-read" aria-hidden="true">{{ m.readGuide }}</span>
+                <ExternalLink v-if="linkable(featured.text.portal, featured.text.outOfDate)" class="featured-open" :href="featured.text.portal.url">
+                  <span>{{ m.openPortal(featured.text.portal.name) }}</span><Icon name="external" size="sm" />
+                </ExternalLink>
+              </div>
+            </article>
+            <article v-if="board" class="tile board" :data-test="`guide-${board.guide.id}`">
+              <GuideGroupIcon :group="board.guide.group" />
+              <div class="board-text">
+                <h2><RouterLink class="title" data-test="title" :to="{ name: 'guide', params: { id: board.guide.id } }" :lang="board.lang">{{ board.text.title }}</RouterLink></h2>
+                <p class="meta">{{ m.boardLead }}</p>
+              </div>
+              <p class="chips">
+                <span v-for="{ portal, lang } in portalDirectory.slice(0, BOARD_PORTALS_NAMED)" :key="portal.url" class="chip" :lang="lang">{{ portal.name }}</span>
+                <span v-if="portalDirectory.length > BOARD_PORTALS_NAMED" class="chip">+{{ portalDirectory.length - BOARD_PORTALS_NAMED }}</span>
+                <span v-if="board.text.outOfDate" class="chip warn"><Icon name="alert" size="sm" />{{ m.outOfDateChip }}</span>
+                <span v-if="board.fallback" class="chip"><Icon name="globe" size="sm" />{{ m.onlyOtherLanguage }}</span>
+              </p>
+              <Icon name="chev" size="sm" class="go" />
+            </article>
+          </div>
+          <ul v-if="cards.length" class="grid">
+            <li v-for="entry in cards" :key="entry.guide.id" class="tile" :data-test="`guide-${entry.guide.id}`">
+              <div class="tile-head">
+                <GuideGroupIcon :group="entry.guide.group" />
+                <p v-if="entry.text.outOfDate || entry.fallback" class="chips">
+                  <span v-if="entry.text.outOfDate" class="chip warn"><Icon name="alert" size="sm" />{{ m.outOfDateChip }}</span>
+                  <span v-if="entry.fallback" class="chip"><Icon name="globe" size="sm" />{{ m.onlyOtherLanguage }}</span>
+                </p>
+              </div>
+              <h2><RouterLink class="title" data-test="title" :to="{ name: 'guide', params: { id: entry.guide.id } }" :lang="entry.lang">{{ entry.text.title }}</RouterLink></h2>
+              <div class="tile-foot">
+                <p class="meta">
+                  <span :lang="entry.lang">{{ entry.text.portal.name }}</span> · {{ m.account }}
+                  <span :lang="entry.lang">{{ entry.text.portal.account }}</span>
+                </p>
+                <ExternalLink v-if="linkable(entry.text.portal, entry.text.outOfDate)" class="link open" :href="entry.text.portal.url">
+                  <span>{{ m.openPortal(entry.text.portal.name) }}</span><Icon name="external" size="sm" />
+                </ExternalLink>
+              </div>
+            </li>
+          </ul>
+        </div>
+      </LoadSwap>
+      <StatusRegion>
+        <div v-if="guides?.length && shown.length === 0" class="none" data-test="no-match">
+          <EmptyState icon="search" :title="m.noMatch">
+            <ul class="group-buttons">
+              <li v-for="group in groupsWithGuides" :key="group">
+                <button class="btn sm" type="button" @click="browse(group)">{{ m.groups[group] }}</button>
+              </li>
+            </ul>
+          </EmptyState>
+        </div>
+      </StatusRegion>
+    </div>
+
+    <section v-if="portalDirectory.length" id="school-portal-directory" aria-labelledby="school-portal-heading">
+      <h2 id="school-portal-heading">{{ m.board }}</h2>
+      <ul class="grid directory">
+        <li v-for="({ portal, lang }, index) in portalDirectory" :key="portal.url" class="tile">
+          <ExternalLink class="title" :href="portal.url" :aria-describedby="`${portalAddressId}-${index}`">
+            <span :lang="lang">{{ portal.name }}</span>
+          </ExternalLink>
+          <Icon name="external" size="sm" class="go" />
+          <span :id="`${portalAddressId}-${index}`" class="portal-address">{{ portal.url.replace(/^https:\/\//i, '') }}</span>
+        </li>
+      </ul>
+    </section>
   </section>
 </template>
 
 <style scoped>
-.search { max-width: 560px; }
-.guide-columns { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+.guides { max-width: 1100px; }
+.guides > .page-head, .finder, .tile, .featured { min-width: 0; }
+.finder { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.finder .search-field > .icon { left: 18px; color: var(--ink-2); }
+.finder .input { min-height: 56px; padding: 8px 18px 8px 50px; border-radius: var(--r); background: var(--surface-2); font-size: var(--fs-lg); font-weight: 500; }
+.tasks { display: flex; gap: 6px; margin: -4px; padding: 4px; overflow-x: auto; scrollbar-width: none; }
+.task {
+  flex: none; display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 14px; border: 1px solid var(--edge-strong); border-radius: var(--r-sm); background: none;
+  color: var(--ink-2); font-size: var(--fs-md); font-weight: 600; line-height: var(--label-line); white-space: nowrap; cursor: pointer; transition: background-color var(--dur-small) var(--ease-out), color var(--dur-small) var(--ease-out);
+}
+.task[aria-pressed='true'] { border-color: var(--ink); background: var(--ink); color: var(--surface); }
 #guide-results { min-width: 0; }
-h2 { font-size: var(--fs-body); }
-h2 > .icon { flex: none; color: var(--ink-3); }
-h2:focus { outline: none; }
-.entries, .directory, .group-buttons { list-style: none; margin: 0; padding: 0; }
-.guide-list { overflow: clip; }
-.guide-group + .guide-group { border-top: 1px solid var(--line); }
-.guide-group > h2 { padding: 16px var(--inset) 4px; color: var(--ink-2); }
-.entry { position: relative; display: flex; align-items: center; gap: 16px; padding: 16px var(--inset); transition: background-color var(--dur-small) var(--ease-out); }
-.entry + .entry { border-top: 1px solid var(--line); }
-.entry-text { flex: 1; min-width: 0; display: grid; gap: 4px; }
-.title { font-size: var(--fs-body); font-weight: 600; line-height: 1.35; color: var(--ink); text-decoration: none; }
-.title::after { content: ''; position: absolute; inset: 0; }
-.go { flex: none; color: var(--ink-3); }
-.meta { margin: 0; color: var(--ink-2); font-size: var(--fs-sm); }
-.chips { margin: 4px 0 0; display: flex; flex-wrap: wrap; gap: 6px; }
-.meta, .title, .directory li { overflow-wrap: anywhere; }
-#school-portal-directory > h2 { display: flex; padding: 18px var(--inset) 8px; }
-.directory { padding-bottom: 8px; }
-.directory li { display: grid; gap: 4px; justify-items: start; min-width: 0; padding: 12px var(--inset); }
-.directory li + li { border-top: 1px solid var(--line); }
+.shelf { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.top { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.grid, .group-buttons { list-style: none; margin: 0; padding: 0; }
+.grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.featured { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 24px; border-radius: var(--r-lg); background: var(--acc-bg); color: var(--acc-ink); }
+.featured h2 { font-size: var(--fs-3xl); font-weight: 700; line-height: 1.14; letter-spacing: -0.022em; text-wrap: balance; }
+.featured h2 a { color: inherit; text-decoration: none; }
+.featured h2 a::after { content: ''; position: absolute; inset: 0; border-radius: var(--r-lg); }
+.featured h2 a:focus-visible { outline: none; }
+.featured h2 a:focus-visible::after { outline: 2px solid var(--info); outline-offset: 3px; }
+.featured-task { display: flex; align-items: center; gap: 6px; font-size: var(--fs-sm); font-weight: 600; }
+.featured-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 14px; }
+.featured-read, .featured-open { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; min-width: 0; padding: 8px 16px; border-radius: var(--r-sm); font-size: var(--fs-md); font-weight: 600; line-height: 1.3; }
+.featured-read { background: var(--acc-ink); color: var(--acc-bg); }
+.featured-open { position: relative; z-index: 1; border: 1.5px solid currentColor; text-decoration: none; }
+.featured-open:focus-visible { outline-color: var(--acc-ink); border-radius: var(--r-sm); }
+.tile {
+  position: relative; display: flex; flex-direction: column; gap: 12px; padding: 18px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface);
+  transition: border-color var(--dur-small) var(--ease-out), box-shadow var(--dur-small) var(--ease-out);
+}
+.tile-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.tile h2 { flex: 1; font-size: var(--fs-lg); line-height: 1.3; }
+.title { color: var(--ink); font-weight: 600; text-decoration: none; }
+.title::after { content: ''; position: absolute; inset: 0; border-radius: var(--r); }
+.title:focus-visible { outline: none; }
+.title:focus-visible::after { outline: 2px solid var(--info); outline-offset: 2px; }
+.tile-foot { display: grid; justify-items: start; gap: 4px; }
+.meta { color: var(--ink-2); font-size: var(--fs-sm); }
+.open { position: relative; z-index: 1; min-height: 24px; font-size: var(--fs-md); }
+.go { position: absolute; top: 22px; right: 18px; color: var(--ink-3); pointer-events: none; }
+.board { padding: 24px; border-radius: var(--r-lg); background: var(--surface-2); }
+.board .title::after { border-radius: var(--r-lg); }
+.board-text { display: grid; gap: 2px; margin-top: auto; }
+.board h2 { font-size: var(--fs-xl); }
+.board > .go { top: 36px; right: 20px; }
+.board > .chips > .chip:not(.warn) { background: var(--surface-3); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { max-width: 100%; white-space: normal; }
+.none { border-radius: var(--r-lg); background: var(--surface-2); }
+#school-portal-directory { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+#school-portal-heading { font-size: var(--fs-xl); }
+.directory .tile { gap: 4px; padding-right: 46px; }
 .portal-address { font-size: var(--fs-sm); color: var(--ink-2); }
 .group-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.featured, .tile { overflow-wrap: anywhere; }
 @media (hover: hover) {
-  .entry:hover { background: var(--surface-2); }
+  .task:not([aria-pressed='true']):hover { background: var(--surface-2); color: var(--ink); }
+  .tile:hover { border-color: var(--info); box-shadow: var(--shadow-raised); }
 }
-@media (min-width: 761px) {
-  .guide-group { display: grid; grid-template-columns: 216px minmax(0, 1fr); align-items: start; }
-  .guide-group > h2 { padding-block: 16px; padding-right: 0; }
+@media (min-width: 621px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .shelf .tile:not(.board) { min-height: 168px; } }
+@media (min-width: 881px) {
+  .top:has(> .featured + .board) { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
+  .featured { min-height: 200px; }
 }
-@media (min-width: 1100px) {
-  .guide-columns:not(.alone) { grid-template-columns: minmax(0, 1fr) 320px; }
-}
+@media (min-width: 1100px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 620px) { .featured, .board { padding: 18px; } .board > .go { top: 30px; } }
 </style>

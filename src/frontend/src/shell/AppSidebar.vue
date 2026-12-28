@@ -52,11 +52,11 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
   <header class="side">
     <div class="side-top">
       <BrandLink :to="HOME_SIGNED_IN" />
+      <HistoryButtons class="side-history" />
       <button type="button" class="collapse-toggle" :aria-pressed="sidebar.mini" :aria-label="m.collapse" :aria-keyshortcuts="SIDEBAR_KEY" :title="`${sidebar.mini ? m.expand : m.collapse} (${SIDEBAR_KEY})`" data-test="collapse-sidebar" @click="sidebar.toggle()">
         <Icon name="panel" />
       </button>
     </div>
-    <HistoryButtons class="side-history" />
     <nav class="nav" :aria-label="m.nav">
       <RouterLink v-for="item in nav" :key="item.route" :to="{ name: item.route }" active-class="" :aria-current="currentNav === item.route ? 'page' : undefined" :title="tip(item.label[locale.lang])" :data-test="`nav-${item.route}`">
         <span class="ico"><Icon :name="item.icon" /></span><span class="tx">{{ item.label[locale.lang] }}</span>
@@ -82,14 +82,19 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
   overflow-y: auto; overflow-x: hidden; scrollbar-width: none;
 }
 .side-top { position: relative; flex: none; display: flex; align-items: center; height: 40px; margin-bottom: 12px; }
-.side-top :deep(.brand) { padding-left: 6px; transition: opacity var(--dur-small) var(--ease-out), visibility 0s; }
+.side-top :deep(.brand) { gap: 8px; padding-left: 2px; transition: opacity var(--dur-small) var(--ease-out), visibility 0s; }
 .collapse-toggle {
-  position: absolute; right: 0; top: 0; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: var(--r-sm);
+  position: absolute; right: 0; top: 0; display: grid; place-items: center; width: 28px; height: 40px; padding: 0; border: 0; border-radius: var(--r-sm);
   background: none; color: var(--ink-3); cursor: pointer;
 }
 .collapse-toggle .icon { width: 18px; height: 18px; }
-.side-history { flex: none; justify-content: flex-start; margin: -6px 0 6px 2px; }
-.side-mini .side-history { justify-content: center; margin-inline: -14px; }
+.side-history { flex: none; gap: 0; margin: 0 28px 0 auto; }
+.side-history :deep(.btn.sm.icon-only) { width: 24px; }
+.side-mini .side-top { flex-direction: column; height: auto; }
+.side-mini .side-top :deep(.brand) { flex: none; align-self: flex-start; height: 40px; }
+.side-mini .collapse-toggle { width: 40px; }
+.side-mini .side-history { flex-direction: column; margin: 0; }
+.side-mini .side-history :deep(.btn.sm.icon-only) { width: 40px; }
 .nav { flex: 0 1 auto; min-height: 114px; margin: -4px; padding: 4px; overflow-y: auto; scrollbar-width: none; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 3px; }
 .nav a, .side :deep(.side-toggle) {
   display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 7px 10px; border-radius: var(--r-sm); text-decoration: none;

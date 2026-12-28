@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Term } from '../terms.js';
-import { BAR_CODES, capOf, clause, KIND_STYLE, meter } from './issue-view.js';
+import { BAR_CODES, capOf, clause, groupByCode, KIND_STYLE, meter } from './issue-view.js';
 
 const TERM: Term = { year: 2026, number: 3 };
 const SUMMER_CAPS = { min: null, max: 8 };
@@ -14,6 +14,15 @@ describe('how an issue looks', () => {
 
   it('names the article of a citation, and nothing when it cites none', () => {
     expect([clause('QĐ 1175/QĐ-KHTN Điều 17.3.b'), clause('QĐ 1175/QĐ-KHTN')]).toEqual(['Điều 17.3.b', null]);
+  });
+
+  it('puts issues of one code in one block, violations first, with each source once', () => {
+    const low = { issue: { code: 'load_below_minimum', kind: 'flag', citation: 'A' } } as const;
+    const unmet = { issue: { code: 'prerequisite_not_met', kind: 'violation', citation: 'B' } } as const;
+    expect(groupByCode([low, unmet, low]).map(({ code, rows, citations }) => [code, rows.length, citations])).toEqual([
+      ['prerequisite_not_met', 1, ['B']],
+      ['load_below_minimum', 2, ['A']],
+    ]);
   });
 
   it('leaves both load issues to the load bar', () => {

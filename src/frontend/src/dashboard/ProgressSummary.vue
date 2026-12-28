@@ -67,11 +67,12 @@ const tone = computed(() => ((props.gpa.change?.points ?? 0) > 0 ? 'ok' : 'bad')
 </template>
 
 <style scoped>
-.db-top { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 32px; align-items: center; }
+.db-top { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 28px; align-items: center; }
 .db-stats { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 12px; min-width: 0; }
+.db-stat :deep(.stat-value) { font-weight: 700; }
 .stat-value small { margin-left: 2px; font-size: var(--fs-md); font-weight: 500; letter-spacing: 0; color: var(--ink-3); }
 .change { display: flex; justify-content: flex-end; min-width: 76px; }
-@media screen and (max-width: 1100px) { .db-stats { grid-template-columns: minmax(0, 1fr); } }
+@media screen and (max-width: 1160px) { .db-stats { grid-template-columns: minmax(0, 1fr); } }
 @media screen and (max-width: 760px) {
   .db-top { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 22px; }
   .db-stats { width: 100%; }

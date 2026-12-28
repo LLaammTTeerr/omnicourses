@@ -362,7 +362,7 @@ describe('ExplorerView (F4)', () => {
     }
     const [core, math, elective] = w.findAll('[data-test="group"]');
     expect(core!.get('.glyph').classes()).toContain('g-core');
-    expect(core!.get('.glyph svg').element.innerHTML).toContain(' d=');
+    expect(core!.find('.glyph svg').exists()).toBe(false);
     expect(math!.text()).toContain('Bắt buộc · 8 tín chỉ');
     expect(math!.get('[data-test="group-figure"]').text()).toBe('0/2 đã đạt');
     expect(core!.get('.credit-rule').text()).toBe('8 tín chỉ');

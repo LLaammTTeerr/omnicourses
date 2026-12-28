@@ -47,6 +47,8 @@ describe('AppSidebar', () => {
     const w = await render();
     expect(w.get('.side-top').element.contains(collapse(w).element)).toBe(true);
     expect(w.find('.side-top .brand').exists()).toBe(true);
+    expect(w.find('.side-top [data-test="history-back"]').exists()).toBe(true);
+    expect(w.find('.side-top [data-test="history-forward"]').exists()).toBe(true);
     const names = ['theme-btn', 'lang-btn', 'bell', 'me'];
     const foot = w.get('.side-foot').findAll(names.map((name) => `.${name}`).join(', '));
     expect(foot.map((control) => names.find((name) => control.classes(name)))).toEqual(names);

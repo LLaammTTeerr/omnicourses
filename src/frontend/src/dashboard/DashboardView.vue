@@ -17,6 +17,7 @@ import { placedViolations, shortCount } from '../plans/board.js';
 import { readLastPlan } from '../plans/last-plan.js';
 import { PLANNER_MESSAGES } from '../plans/messages.js';
 import Icon from '../shell/Icon.vue';
+import type { IconName } from '../shell/icons.js';
 import { currentTermNow, vietnamDate, type Term } from '../terms.js';
 import { useAuth } from '../auth/store.js';
 import AuditCourseDrawer from '../audit/AuditCourseDrawer.vue';
@@ -183,6 +184,8 @@ const termFigure = computed<TermFigure>(() => {
 const remaining = computed(() => (snap.value ? (dash.value?.standingAt(snap.value.index).remaining ?? null) : null));
 
 interface AttentionItem {
+  icon: IconName;
+  tone: 'bad' | 'warn' | 'info';
   failedGrade?: number | null;
   problems?: number;
   mark?: string;
@@ -197,21 +200,21 @@ const attention = computed<AttentionItem[]>(() => {
   if (!a || !now) return [];
   const items: AttentionItem[] = [];
   const failed = now.snapshot(now.nowIndex, locale.lang).rows.filter((x) => x.row.kind === 'group').flatMap((x) => x.fail);
-  for (const c of failed) items.push({ failedGrade: c.grade, title: c.name, to: plannerTo.value });
+  for (const c of failed) items.push({ icon: 'x', tone: 'bad', failedGrade: c.grade, title: c.name, to: plannerTo.value });
   const check = extras.value?.check;
   if (check) {
     const violations = placedViolations(check.issues).length;
-    if (violations) items.push({ problems: violations, title: m.value.fixPlan(check.planName), to: plannerTo.value });
+    if (violations) items.push({ icon: 'alert', tone: 'bad', problems: violations, title: m.value.fixPlan(check.planName), to: plannerTo.value });
     const incomplete = shortCount(check.issues.coverage);
-    if (incomplete) items.push({ mark: pm.value.groupsShort(incomplete), title: m.value.completePlan(check.planName), to: plannerTo.value });
+    if (incomplete) items.push({ icon: 'checklist', tone: 'warn', mark: pm.value.groupsShort(incomplete), title: m.value.completePlan(check.planName), to: plannerTo.value });
   }
   const language = [...a.graduation.unmet, ...a.graduation.notChecked].find((c) => c.id === LANGUAGE_CONDITION);
-  if (language) items.push({ title: language.status === 'not_met' ? m.value.noLanguageCertificate : m.value.checkLanguage, to: auditTo(conditionAnchor(language)) });
+  if (language) items.push({ icon: 'globe', tone: 'warn', title: language.status === 'not_met' ? m.value.noLanguageCertificate : m.value.checkLanguage, to: auditTo(conditionAnchor(language)) });
   for (const c of a.graduation.unmet.filter((c) => c.id !== LANGUAGE_CONDITION && !CHECKED_ELSEWHERE.test(c.id))) {
-    items.push({ title: conditionLabel(a, c, am.value, locale.lang), to: auditTo(conditionAnchor(c)) });
+    items.push({ icon: 'flag', tone: 'warn', title: conditionLabel(a, c, am.value, locale.lang), to: auditTo(conditionAnchor(c)) });
   }
   const slots = now.slotCredits();
-  if (slots) items.push({ mark: m.value.cr(slots), title: m.value.chooseElectives, to: plannerTo.value });
+  if (slots) items.push({ icon: 'columns', tone: 'warn', mark: m.value.cr(slots), title: m.value.chooseElectives, to: plannerTo.value });
   const today = vietnamDate(new Date());
   for (const n of extras.value?.notifications ?? []) {
     if (n.readAt || n.links.length === 0 || (n.event && n.event.endsOn < today)) continue;
@@ -220,6 +223,8 @@ const attention = computed<AttentionItem[]>(() => {
     const link = n.links[0]!;
     const to = link === 'planner' ? plannerTo.value : { name: link === 'calendar' ? 'calendar' : 'audit' };
     items.push({
+      icon: n.event ? 'calendar' : 'bell',
+      tone: 'info',
       title: opened ? m.value.registrationIsOpen : nm.value.kinds[n.kind],
       ...(n.event && { when: spanIn(n.event, (iso) => formatDate(iso, locale.lang)) }),
       to,
@@ -249,7 +254,7 @@ onMounted(loadExtras);
       <template #skeleton>
         <div class="db-main">
           <div class="card db-top-wait">
-            <Skeleton shape="circle" width="184px" />
+            <Skeleton shape="circle" width="204px" />
             <div><Skeleton v-for="n in 2" :key="n" shape="block" height="84px" /></div>
           </div>
           <div class="card flush"><Skeleton shape="row" :count="4" :columns="2" /></div>
@@ -277,11 +282,14 @@ onMounted(loadExtras);
               <div class="card-head"><h2 id="db-attn-title">{{ m.attention }}</h2><RouterLink class="link" :to="{ name: 'notifications' }" data-test="inbox">{{ nm.title }}</RouterLink></div>
               <div class="card-rows db-attn">
                 <RouterLink v-for="(item, i) in attention" :key="i" :to="item.to">
-                  <span class="copy"><b>{{ item.title }}</b></span>
-                  <CourseOutcome v-if="item.failedGrade !== undefined" status="failed" result="graded" :grade="item.failedGrade" />
-                  <span v-else-if="item.problems" class="chip bad tl"><Icon name="alert" size="sm" /><span>{{ m.problems(item.problems) }}</span></span>
-                  <span v-else-if="item.mark" class="chip">{{ item.mark }}</span>
-                  <span v-else-if="item.when" class="when">{{ item.when }}</span>
+                  <span :class="['mark', `tone-${item.tone}`]" aria-hidden="true"><Icon :name="item.icon" /></span>
+                  <span class="copy">
+                    <b>{{ item.title }}</b>
+                    <CourseOutcome v-if="item.failedGrade !== undefined" status="failed" result="graded" :grade="item.failedGrade" />
+                    <span v-else-if="item.problems" class="chip bad tl"><Icon name="alert" size="sm" /><span>{{ m.problems(item.problems) }}</span></span>
+                    <span v-else-if="item.mark" class="chip">{{ item.mark }}</span>
+                    <span v-else-if="item.when" class="when">{{ item.when }}</span>
+                  </span>
                   <Icon name="chev" size="sm" class="chev" />
                 </RouterLink>
               </div>
@@ -325,29 +333,45 @@ onMounted(loadExtras);
 }
 .db-scrub-wait { width: 274px; }
 .db-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; }
-.db-top-wait { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 32px; align-items: center; }
+.db-top-wait { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 28px; align-items: center; }
 .db-top-wait > div { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 12px; }
 .db-aside { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 22px; }
+.db-aside > section { container-type: inline-size; }
 .db-cur { --row: 48px; grid-auto-rows: minmax(48px, auto); align-content: start; min-height: calc(var(--slots) * var(--row) + 12px); }
 .db-cur .row, .db-attn a { display: grid; align-items: center; gap: 12px; padding: 8px var(--row-pad); border-radius: var(--r-sm); text-decoration: none; color: inherit; transition: background-color var(--dur-small) var(--ease-out); }
 .db-cur .row { grid-template-columns: minmax(0, 1fr) 84px 76px; font-size: var(--fs-md); }
 .db-cur .name { overflow-wrap: anywhere; }
 .none { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px var(--row-pad); color: var(--ink-2); }
-.db-attn a { grid-template-columns: minmax(0, 1fr) auto 18px; min-height: 48px; }
-.db-attn .chev { grid-column: 3; color: var(--ink-3); }
+.db-attn { gap: 8px; padding-top: 6px; }
+.db-attn a { grid-template-columns: 40px minmax(0, 1fr) 16px; min-height: 60px; padding: 10px 12px 10px 10px; background: var(--surface-2); }
+.db-attn .mark { display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--r-sm); background: color-mix(in oklab, var(--tone) 14%, var(--surface)); color: color-mix(in oklab, var(--tone) 80%, var(--ink)); }
+.tone-bad { --tone: var(--bad); }
+.tone-warn { --tone: var(--warn); }
+.tone-info { --tone: var(--info); }
+.db-attn .chev { color: var(--ink-3); }
 .db-attn b { display: block; font-size: var(--fs-body); font-weight: 600; overflow-wrap: anywhere; }
-.db-attn .copy { min-width: 0; }
+.db-attn .copy { display: grid; justify-items: start; gap: 4px; min-width: 0; }
 .db-attn .when { font-size: var(--fs-md); color: var(--ink-2); font-variant-numeric: tabular-nums; }
-@media (hover: hover) { .db-cur .row:hover, .db-attn a:hover { background: var(--surface-2); } }
-@media (max-width: 1100px) { .db-top-wait > div { grid-template-columns: minmax(0, 1fr); } }
-@media screen and (max-width: 760px) {
-  .db-attn .when { grid-row: 2; grid-column: 1; }
-  .db-scrub-wait { width: 100%; }
-  .db-top-wait { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 22px; }
-  .db-top-wait > div { width: 100%; }
+@media (hover: hover) {
+  .db-cur .row:hover { background: var(--surface-2); }
+  .db-attn a:hover { background: var(--surface-3); }
+}
+@media screen and (min-width: 1280px) {
+  .db-main { grid-template-columns: minmax(0, 1fr) 320px; align-items: start; }
+  .db-main > * { grid-column: 1 / -1; }
+  .db-main > .db-aside { grid-area: 2 / 2; grid-template-columns: minmax(0, 1fr); }
+  .db-main > .db-groups-card { grid-area: 2 / 1; }
+}
+@container (max-width: 480px) {
   .db-cur { --row: 80px; }
   .db-cur .row { grid-template-columns: minmax(0, 1fr) 76px; gap: 4px 12px; }
   .db-cur .row > :nth-child(2) { grid-row: 2; }
   .db-cur .row > :last-child { grid-area: 1 / 2 / span 2; }
+}
+@media (max-width: 1160px) { .db-top-wait > div { grid-template-columns: minmax(0, 1fr); } }
+@media screen and (max-width: 760px) {
+  .db-scrub-wait { width: 100%; }
+  .db-top-wait { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 22px; }
+  .db-top-wait > div { width: 100%; }
 }
 </style>

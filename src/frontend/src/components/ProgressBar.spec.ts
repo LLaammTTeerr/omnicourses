@@ -50,4 +50,11 @@ describe('ProgressBar', () => {
     expect(w.find('.progress-amount').exists()).toBe(false);
     expect(bar.attributes('aria-valuetext')).toBe('48 tín chỉ');
   });
+
+  it('tells what each part is under the pointer, and all of them on a large bar that takes focus', () => {
+    const { w, bar } = render({ max: 100, size: 'large', segments: [{ key: 'a', value: 40, tone: 'core', text: 'zz-a' }, { key: 'b', value: 10, tone: 'ok' }] });
+    expect(w.findAll('.progress-part').map((part) => part.attributes('title'))).toEqual(['zz-a', 'zz-label · 10 trên 100']);
+    expect([bar.attributes('tabindex'), bar.attributes('title')]).toEqual(['0', 'zz-a\nzz-label · 10 trên 100']);
+    expect(render({ value: 48 }).bar.attributes('tabindex')).toBeUndefined();
+  });
 });

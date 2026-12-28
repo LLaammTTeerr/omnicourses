@@ -33,19 +33,32 @@ async function open(height: number): Promise<HTMLElement> {
 
 const boxes = (side: HTMLElement) => [...side.querySelectorAll('.nav .icon, .side-foot .icon, .avatar')].map((el) => el.getBoundingClientRect());
 
-it('collapses without moving an icon or the collapse control’s row', async () => {
+it('collapses without moving an icon sideways or the collapse control’s row, and stacks back and forward under it', async () => {
   const side = await open(HEIGHT);
   const toggle = side.querySelector<HTMLElement>('.collapse-toggle')!;
   const [icons, toggleTop] = [boxes(side), toggle.getBoundingClientRect().top];
   expect(side.getBoundingClientRect().right - toggle.getBoundingClientRect().right).toBeCloseTo(GAP_AT_THE_RIGHT, 0);
   toggle.click();
   await expect.poll(() => side.getBoundingClientRect().width).toBe(NARROW_WIDTH);
+  const [back, forward] = [...side.querySelectorAll('.side-history button')].map((button) => button.getBoundingClientRect());
+  expect(back!.top).toBeGreaterThanOrEqual(toggle.getBoundingClientRect().bottom - PIXEL_TOLERANCE);
+  expect(forward!.top).toBeGreaterThanOrEqual(back!.bottom);
+  const navShift = boxes(side)[0]!.top - icons[0]!.top;
+  const navIcons = side.querySelectorAll('.nav .icon').length;
   boxes(side).forEach((box, i) => {
     expect(Math.abs(box.left - icons[i]!.left)).toBeLessThan(PIXEL_TOLERANCE);
-    expect(Math.abs(box.top - icons[i]!.top)).toBeLessThan(PIXEL_TOLERANCE);
+    expect(Math.abs(box.top - icons[i]!.top - (i < navIcons ? navShift : 0))).toBeLessThan(PIXEL_TOLERANCE);
   });
   expect(toggle.getBoundingClientRect().top).toBe(toggleTop);
   expect(side.getBoundingClientRect().right - toggle.getBoundingClientRect().right).toBeCloseTo(GAP_AT_THE_RIGHT, 0);
+});
+
+it('fits the brand, back, forward and the collapse control on one row without overlap', async () => {
+  const side = await open(HEIGHT);
+  await document.fonts.ready;
+  const [brand, history, toggle] = ['.side-top .brand', '.side-history', '.collapse-toggle'].map((selector) => side.querySelector(selector)!.getBoundingClientRect());
+  expect(brand!.right).toBeLessThanOrEqual(history!.left + PIXEL_TOLERANCE);
+  expect(history!.right).toBeLessThanOrEqual(toggle!.left + PIXEL_TOLERANCE);
 });
 
 it('keeps the brand row and the profile in view in a short window', async () => {

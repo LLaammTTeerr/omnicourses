@@ -80,29 +80,36 @@ const rows = computed<CoverageRow[]>(() => [
     ...split(minimum.id, minimum.credits, 'neutral'),
   })),
 ]);
+
+const amount = (row: CoverageRow) => (row.required === null ? `${row.credits}` : `${row.credits}/${row.required}`);
+const aside = (row: CoverageRow) => [row.planned ? m.value.planned(row.planned) : '', row.required === null ? m.value.noMinimum : ''].filter(Boolean).join(' · ');
+const detail = (row: CoverageRow) => [`${amount(row)} ${m.value.creditsUnit}`, aside(row)].filter(Boolean).join(' · ');
 </script>
 
 <template>
   <ul class="cov-list">
     <li v-for="(row, i) in rows" :key="i" :data-test="row.hook">
-      <span class="nm"><GroupGlyph v-if="row.colour" :group="row.colour" size="xs" /><span>{{ row.name }}</span></span>
-      <span class="v">
-        <Icon v-if="row.met" name="check" size="sm" />{{ m.groupCredits(row.credits, row.required) }}<span v-if="row.met" class="sr-only"> · {{ m.met }}</span>
+      <GroupGlyph v-if="row.colour" class="mark" :group="row.colour" size="xs" />
+      <span class="nm" :title="row.name">{{ row.name }}</span>
+      <ProgressBar v-if="row.required" class="bar" :label="row.name" :max="row.required" :value="row.credits" :segments="row.bar" :value-text="detail(row)" amount="none" />
+      <span class="v" :title="detail(row)">
+        <Icon v-if="row.met" name="check" size="sm" />{{ amount(row) }}<span class="sr-only">{{ ` ${m.creditsUnit}` }}<template v-if="row.met"> · {{ m.met }}</template><template v-if="aside(row)"> · {{ aside(row) }}</template></span>
       </span>
-      <ProgressBar v-if="row.required" class="bar" :label="row.name" :max="row.required" :value="row.credits" :segments="row.bar" amount="none" />
-      <span v-if="row.planned || row.required === null" class="note">{{ row.required === null ? m.noMinimum : m.planned(row.planned) }}</span>
       <span v-if="row.options.length" class="note">{{ m.optionCounts(row.options) }}</span>
     </li>
   </ul>
 </template>
 
 <style scoped>
-.cov-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
-.cov-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: baseline; min-width: 0; font-size: var(--fs-sm); break-inside: avoid; }
-.nm { min-width: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; align-items: start; overflow-wrap: anywhere; font-weight: 500; }
-.nm > :only-child { grid-column: 1 / -1; }
-.v { display: inline-flex; align-items: center; gap: 4px; color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cov-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.cov-list li { display: grid; grid-template-columns: 20px minmax(0, 1fr) minmax(48px, 26%) minmax(8ch, auto); gap: 4px 8px; align-items: center; min-width: 0; font-size: var(--fs-sm); break-inside: avoid; }
+.mark { grid-column: 1; justify-self: center; }
+.nm { grid-column: 2; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.bar { grid-column: 3; }
+.v { position: relative; grid-column: 4; display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .v .icon { color: var(--ok); }
-.bar, .note { grid-column: 1 / -1; }
-.note { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.note { grid-column: 2 / -1; color: var(--ink-2); }
+@media print {
+  .nm { overflow: visible; white-space: normal; }
+}
 </style>

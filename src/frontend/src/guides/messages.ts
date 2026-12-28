@@ -17,6 +17,11 @@ interface GuideMessages {
   checkedOn: (date: string) => string;
   onlyOtherLanguage: string;
   guides: string;
+  tasks: string;
+  allTasks: string;
+  readGuide: string;
+  boardLead: string;
+  versionTag: (version: number) => string;
   where: string;
   when: string;
   appliesTo: string;
@@ -65,6 +70,11 @@ export const GUIDE_MESSAGES: Record<Lang, GuideMessages> = {
     checkedOn: (date) => `Kiểm tra ngày ${date}`,
     onlyOtherLanguage: 'Chỉ có tiếng Anh',
     guides: 'Hướng dẫn',
+    tasks: 'Loại việc',
+    allTasks: 'Tất cả',
+    readGuide: 'Xem hướng dẫn',
+    boardLead: 'Mọi liên kết ở một nơi',
+    versionTag: (version) => `Phiên bản ${version}`,
     where: 'Làm ở đâu',
     when: 'Khi nào',
     appliesTo: 'Áp dụng cho',
@@ -112,6 +122,11 @@ export const GUIDE_MESSAGES: Record<Lang, GuideMessages> = {
     checkedOn: (date) => `Checked on ${date}`,
     onlyOtherLanguage: 'Vietnamese only',
     guides: 'Guides',
+    tasks: 'Task',
+    allTasks: 'All',
+    readGuide: 'Read the guide',
+    boardLead: 'Every link in one place',
+    versionTag: (version) => `Version ${version}`,
     where: 'Where',
     when: 'When',
     appliesTo: 'Applies to',

@@ -19,19 +19,19 @@ const state: RowState = {
   options: null,
 };
 
-it('gives a course code and the head of its band one look for each state, in the colour of the group', async () => {
+it('lists what is studied and passed before what is ahead, each course marked by its state in the colour of the group', async () => {
   const { pinia, router } = await setup('/dashboard');
   const w = mount(GroupTable, { props: { state, kindOf: () => 'main', plannerTo: { name: 'plans' } }, global: { plugins: [pinia, router] } });
   const looks = w.findAll('[data-test="band"]').map((band) => [
     band.get('.code').text(),
     band.get('.code').classes().filter((name) => name !== 'code' && name !== 'c'),
-    band.find('.band-mark').exists() ? band.get('.band-mark').classes().slice(1) : 'icon',
+    band.get('.band-mark').classes().slice(1),
   ]);
   expect(looks).toEqual([
-    ['ZZ301', ['g-core', 'hollow', 'failed'], 'icon'],
+    ['ZZ301', ['g-core', 'hollow', 'failed'], ['hollow', 'failed']],
     ['ZZ302', ['g-core', 'tinted'], ['tinted']],
-    ['ZZ303', ['g-core', 'hollow'], ['hollow']],
-    ['ZZ304', ['g-core', 'hollow'], ['hollow']],
     ['ZZ305', ['g-core', 'solid'], ['solid']],
+    ['ZZ303', ['g-core', 'hollow'], ['hollow', 'planned']],
+    ['ZZ304', ['g-core', 'hollow'], ['hollow']],
   ]);
 });

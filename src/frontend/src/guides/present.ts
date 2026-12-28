@@ -1,3 +1,4 @@
+import type { GroupId } from '../groups.js';
 import type { IconName } from '../shell/icons.js';
 import type { GuideGroup } from './api.js';
 
@@ -10,4 +11,15 @@ export const GUIDE_GROUP_ICONS: Record<GuideGroup, IconName> = {
   scholarships: 'flag',
   'internship-and-thesis': 'book',
   graduation: 'cap',
+};
+
+export const GUIDE_GROUP_COLOURS: Record<GuideGroup, GroupId> = {
+  'accounts-and-portals': 'thesis',
+  registration: 'core',
+  'timetable-and-exams': 'phys',
+  'tuition-and-fees': 'eng',
+  'records-and-certificates': 'math',
+  scholarships: 'pol',
+  'internship-and-thesis': 'elec',
+  graduation: 'gen',
 };

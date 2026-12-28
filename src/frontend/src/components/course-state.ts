@@ -32,6 +32,12 @@ const LOOK = {
 export type CourseStateKind = keyof typeof LOOK;
 export const COURSE_STATE_KINDS = Object.keys(LOOK) as CourseStateKind[];
 
+export type CourseStateLook = 'done' | 'now' | 'quiet' | 'locked' | 'bad';
+
+const DISTINCT_LOOKS: Partial<Record<CourseStateKind, CourseStateLook>> = { passed: 'done', retaken: 'done', exempt: 'done', inProgress: 'now', locked: 'locked' };
+
+export const lookOfState = (kind: CourseStateKind): CourseStateLook => DISTINCT_LOOKS[kind] ?? (LOOK[kind].tone === 'bad' || LOOK[kind].tone === 'failed' ? 'bad' : 'quiet');
+
 export interface CourseState {
   kind: CourseStateKind;
   grade?: number | null | undefined;

@@ -348,7 +348,7 @@ export function calendarEnd(events: readonly CalendarEvent[], term: Term): strin
   return `${month}/${year}`;
 }
 
-export const DONUT = { size: 200, outer: 104, inner: 74, gapDegrees: 0.6, sweepRadius: 89 } as const;
+export const DONUT = { size: 200, outer: 104, inner: 84, gapDegrees: 0.6, sweepRadius: 94 } as const;
 const FULL_TURN = 360;
 const QUARTER_TURN = 90;
 const HALF_TURN = 180;

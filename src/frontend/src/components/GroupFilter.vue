@@ -116,7 +116,7 @@ const showsProgress = computed(() => entries.value.some((entry) => entry.earned 
 .group-filter :deep(.ui-select-list li > .icon) { position: absolute; right: 10px; }
 .group-filter :deep(.ui-select-list li[aria-selected='true']) { background: var(--hi); color: var(--ink); }
 .filter-row { flex: 1; min-width: 0; display: grid; grid-template-columns: 26px minmax(0, 1fr) 112px 92px; align-items: center; gap: 4px 12px; }
-.filter-row > .glyph { grid-column: 1; }
+.filter-row > .glyph { grid-column: 1; justify-self: center; }
 .filter-label { grid-column: 2; line-height: 1.35; color: var(--ink); }
 .filter-row > :is(.meter, .filter-shared) { grid-column: 3; }
 .filter-row > .meter > i { background: var(--c, var(--ink)); }

@@ -19,7 +19,9 @@ interface TranscriptMessages {
   toFix: (rows: number) => string;
   ready: string;
   unchanged: string;
-  diffSummary: (added: number, changed: number, removed: number) => string;
+  diffAdded: (count: number) => string;
+  diffChanged: (count: number) => string;
+  diffRemoved: (count: number) => string;
   openPaste: string;
   cancelChanges: string;
   addRow: string;
@@ -80,7 +82,9 @@ export const TRANSCRIPT_MESSAGES: Record<Lang, TranscriptMessages> = {
     toFix: (rows) => `${rows} môn cần sửa`,
     ready: 'chưa lưu',
     unchanged: 'chưa có thay đổi',
-    diffSummary: (added, changed, removed) => `+${added} thêm / ~${changed} sửa / -${removed} xóa`,
+    diffAdded: (count) => `+${count} thêm`,
+    diffChanged: (count) => `~${count} sửa`,
+    diffRemoved: (count) => `-${count} xóa`,
     openPaste: 'Dán bảng điểm',
     cancelChanges: 'Hủy thay đổi',
     addRow: 'Thêm dòng',
@@ -147,7 +151,9 @@ export const TRANSCRIPT_MESSAGES: Record<Lang, TranscriptMessages> = {
     toFix: (rows) => `${rows} to fix`,
     ready: 'not saved yet',
     unchanged: 'no changes',
-    diffSummary: (added, changed, removed) => `+${added} added / ~${changed} changed / -${removed} removed`,
+    diffAdded: (count) => `+${count} added`,
+    diffChanged: (count) => `~${count} changed`,
+    diffRemoved: (count) => `-${count} removed`,
     openPaste: 'Paste grades table',
     cancelChanges: 'Cancel changes',
     addRow: 'Add row',

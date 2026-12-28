@@ -540,7 +540,7 @@ describe('TranscriptView (F2, UC-02)', () => {
     const { w } = await render({ 'GET /users/me/transcript': { rows: [] } });
     expect(w.text()).toContain(TRANSCRIPT_MESSAGES.vi.empty);
     expect(w.find('[data-test="summary"]').exists()).toBe(false);
-    expect(w.findAll('.btn.primary').map((button) => button.text())).toEqual([TRANSCRIPT_MESSAGES.vi.openPaste]);
+    expect(w.findAll('[data-main-action]').filter((button) => !button.element.closest('dialog')).map((button) => button.text())).toEqual([TRANSCRIPT_MESSAGES.vi.openPaste]);
   });
 
   it('says plainly that no PDF reader exists yet, so rows are entered by hand', async () => {
@@ -560,11 +560,11 @@ describe('TranscriptView (F2, UC-02)', () => {
     });
     const line = (i: number) => w.get(`[data-test="edit-${i}"]`);
     expect(line(0).get('.line-credits').text()).toBe('4 TC');
-    expect([0, 1, 2, 3].map((i) => line(i).get('.line-result').text())).toEqual(['8,5', 'Đang học', 'Chưa đạt 3,5', 'Chưa đạt']);
+    expect([0, 1, 2, 3].map((i) => line(i).get('.line-result').text())).toEqual(['Có điểm 8,5', 'Đang học', 'Chưa đạt 3,5', 'Chưa đạt']);
     expect([0, 1, 2, 3].map((i) => line(i).find('.failed .icon').exists())).toEqual([false, false, true, true]);
 
     await row(w, 0).get('input.code-input').setValue('ZZ103');
-    expect(line(2).get('.line-result').text()).toBe('3,5');
+    expect(line(2).get('.line-result').text()).toBe('Có điểm 3,5');
   });
 
   describe('as the record of each term', () => {

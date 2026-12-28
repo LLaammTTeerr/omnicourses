@@ -10,8 +10,8 @@ const m = useMessages(PLANNER_MESSAGES);
 const earnedShown = computed(() => Math.min(props.earned ?? 0, props.coverage.totalCredits));
 const planned = computed(() => props.coverage.totalCredits - earnedShown.value);
 const segments = computed<BarSegment[]>(() => [
-  { key: 'earned', value: earnedShown.value, tone: 'neutral' },
-  { key: 'planned', value: planned.value, tone: 'planned' },
+  { key: 'earned', value: earnedShown.value, tone: 'neutral', text: m.value.earned(earnedShown.value) },
+  { key: 'planned', value: planned.value, tone: 'planned', text: props.earned === null ? m.value.earnedOrPlanned(planned.value) : m.value.planned(planned.value) },
 ]);
 </script>
 

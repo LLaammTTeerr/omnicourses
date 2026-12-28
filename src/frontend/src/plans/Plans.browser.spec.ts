@@ -299,9 +299,9 @@ describe('PlanEditorView and StatusStrip in a real browser', () => {
     await openPanel(w, 'issues');
     await vi.waitFor(() => expect(w.find('[data-test="citation"]').exists()).toBe(true));
     const source = w.get('[data-test="citation"]').element;
-    expect(source.textContent).toContain(LONG_CITATION);
+    expect(source.getAttribute('aria-label') ?? source.textContent).toContain(LONG_CITATION);
     expect(source.scrollWidth).toBeLessThanOrEqual(source.clientWidth);
-    expect(box(source).right).toBeLessThanOrEqual(box(source.closest('.vfoot')!).right + PIXEL_TOLERANCE);
+    expect(box(source).right).toBeLessThanOrEqual(box(source.closest('[data-test="issue-block"]')!).right + PIXEL_TOLERANCE);
   });
 
   it.each([PHONE, DESKTOP])('shows the whole problem of a course at %i px, clear of the move buttons a phone always shows', async (width) => {

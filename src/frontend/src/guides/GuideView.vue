@@ -13,6 +13,7 @@ import NextTermCodes from '../plans/NextTermCodes.vue';
 import Icon from '../shell/Icon.vue';
 import ContentLink from './ContentLink.vue';
 import { fetchGuide } from './api.js';
+import GuideGroupIcon from './GuideGroupIcon.vue';
 import { GUIDE_MESSAGES } from './messages.js';
 import { pickText } from './pick-text.js';
 
@@ -48,7 +49,6 @@ usePageTitle(() => t.value?.title ?? (missing.value ? m.value.notFoundTitle : m.
   <section ref="page" class="page guide-page" tabindex="-1" :aria-busy="status === 'loading'">
     <p class="crumbs">
       <RouterLink :to="{ name: 'guides' }">{{ m.guides }}</RouterLink>
-      <template v-if="guide && t"> / {{ m.groups[guide.group] }}</template>
     </p>
 
     <div v-if="missing" class="not-found" data-test="not-found">
@@ -60,8 +60,8 @@ usePageTitle(() => t.value?.title ?? (missing.value ? m.value.notFoundTitle : m.
       <LoadSwap :status="status" :failed-text="m.loadFailed" @retry="retry">
         <template #skeleton>
           <div class="layout">
-            <div class="card facts"><Skeleton shape="block" height="40px" /><Skeleton shape="text" :lines="6" /></div>
-            <div class="card column"><Skeleton shape="row" :count="4" :columns="1" height="64px" /></div>
+            <div class="facts"><Skeleton shape="block" height="40px" /><Skeleton shape="text" :lines="6" /></div>
+            <div class="column"><Skeleton shape="row" :count="4" :columns="1" height="64px" /></div>
           </div>
         </template>
       </LoadSwap>
@@ -69,8 +69,17 @@ usePageTitle(() => t.value?.title ?? (missing.value ? m.value.notFoundTitle : m.
 
     <article v-else class="guide">
       <header class="head">
-        <h1 :lang="textLang">{{ t.title }}</h1>
-        <p :lang="textLang">{{ t.summary }}</p>
+        <div class="head-row">
+          <GuideGroupIcon v-if="guide" :group="guide.group" large />
+          <div class="head-text">
+            <h1 :lang="textLang">{{ t.title }}</h1>
+            <p class="tags">
+              <span v-if="guide" class="chip">{{ m.groups[guide.group] }}</span>
+              <span class="chip">{{ m.versionTag(t.version) }}</span>
+              <span :class="['chip', { warn: t.outOfDate }]">{{ m.checkedOn(date(t.lastCheckedOn)) }}</span>
+            </p>
+          </div>
+        </div>
         <p v-if="textLang" class="callout" role="note"><Icon name="globe" /><span>{{ m.fallbackNote }}</span></p>
         <div v-if="t.outOfDate" class="callout warn" role="note" data-test="out-of-date">
           <Icon name="alert" />
@@ -82,30 +91,30 @@ usePageTitle(() => t.value?.title ?? (missing.value ? m.value.notFoundTitle : m.
       </header>
 
       <div class="layout">
-        <aside class="card facts" :aria-label="m.where">
+        <aside class="facts" :aria-label="m.where">
           <div class="portal">
             <ExternalLink class="btn primary wrap open-portal" :href="t.portal.url" data-test="open-portal">{{ m.openPortal(t.portal.name) }}<Icon name="external" size="sm" /></ExternalLink>
             <p class="host">{{ host(t.portal.url) }}</p>
           </div>
           <dl class="kv">
             <div data-test="account">
-              <dt class="icon-label"><Icon name="key" size="sm" />{{ m.accountFact }}</dt>
+              <dt><Icon name="key" size="sm" />{{ m.accountFact }}</dt>
               <dd :lang="textLang">{{ t.portal.account }}</dd>
             </div>
             <div>
-              <dt class="icon-label"><Icon name="clock" size="sm" />{{ m.when }}</dt>
+              <dt><Icon name="clock" size="sm" />{{ m.when }}</dt>
               <dd :lang="textLang">{{ t.when.text }}</dd>
               <dd v-if="t.when.announcement"><ContentLink :link="t.when.announcement" /></dd>
             </div>
             <div v-if="t.prepare.length">
-              <dt class="icon-label"><Icon name="checklist" size="sm" />{{ m.prepare }}</dt>
+              <dt><Icon name="checklist" size="sm" />{{ m.prepare }}</dt>
               <dd v-for="(item, i) in t.prepare" :key="i" :lang="textLang">
                 {{ item.text }}
                 <ContentLink v-if="item.link" :link="item.link" />
               </dd>
             </div>
             <div>
-              <dt class="icon-label"><Icon name="cap" size="sm" />{{ m.appliesTo }}</dt>
+              <dt><Icon name="cap" size="sm" />{{ m.appliesTo }}</dt>
               <dd :lang="textLang">{{ t.appliesTo }}</dd>
             </div>
           </dl>
@@ -122,10 +131,11 @@ usePageTitle(() => t.value?.title ?? (missing.value ? m.value.notFoundTitle : m.
         </aside>
 
         <div class="column">
+          <p class="lead" :lang="textLang">{{ t.summary }}</p>
           <NextTermCodes v-if="guide?.id === REGISTRATION_GUIDE_ID" />
 
-          <section class="card">
-            <h2>{{ m.steps }}</h2>
+          <section>
+            <h2 class="sr-only">{{ m.steps }}</h2>
             <ol class="steps" :lang="textLang" data-test="steps">
               <li v-for="(step, i) in t.steps" :key="i">
                 <div>
@@ -152,26 +162,27 @@ usePageTitle(() => t.value?.title ?? (missing.value ? m.value.notFoundTitle : m.
             </ul>
           </section>
 
-          <section v-if="t.ifPortalDown" class="card">
-            <h2>{{ m.ifPortalDown }}</h2>
-            <p class="reading" :lang="textLang">{{ t.ifPortalDown }}</p>
-          </section>
-
-          <section v-if="t.notes.length" class="card">
-            <h2>{{ m.notes }}</h2>
-            <ul class="lined">
-              <li v-for="(note, i) in t.notes" :key="i">
-                <p class="reading" :lang="textLang">{{ note.text }}</p>
-                <p class="quiet">
-                  {{ m.source }}
-                  <ExternalLink v-if="note.source.kind === 'regulation'" class="link" :href="note.source.url" :lang="textLang"
-                    >{{ note.source.document }}, {{ note.source.clause }}</ExternalLink
-                  >
-                  <template v-else>{{ m.teamExperience }}</template>
-                </p>
-              </li>
-            </ul>
-          </section>
+          <div v-if="t.notes.length || t.ifPortalDown" class="note-cards">
+            <section v-if="t.notes.length" class="note-card">
+              <h2><Icon name="info" size="sm" />{{ m.notes }}</h2>
+              <ul class="lined">
+                <li v-for="(note, i) in t.notes" :key="i">
+                  <p class="reading" :lang="textLang">{{ note.text }}</p>
+                  <p class="quiet">
+                    {{ m.source }}
+                    <ExternalLink v-if="note.source.kind === 'regulation'" class="link" :href="note.source.url" :lang="textLang"
+                      >{{ note.source.document }}, {{ note.source.clause }}</ExternalLink
+                    >
+                    <template v-else>{{ m.teamExperience }}</template>
+                  </p>
+                </li>
+              </ul>
+            </section>
+            <section v-if="t.ifPortalDown" class="note-card warn">
+              <h2><Icon name="alert" size="sm" />{{ m.ifPortalDown }}</h2>
+              <p class="reading" :lang="textLang">{{ t.ifPortalDown }}</p>
+            </section>
+          </div>
 
           <section v-if="t.citations.length" class="card">
             <h2>{{ m.citations }}</h2>
@@ -195,51 +206,62 @@ usePageTitle(() => t.value?.title ?? (missing.value ? m.value.notFoundTitle : m.
 </template>
 
 <style scoped>
-.guide-page { --measure: 68ch; gap: 12px; }
+.guide-page { --measure: 68ch; max-width: 1100px; gap: 12px; }
 .guide-page:focus { outline: none; }
-.not-found, .guide { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; }
-.head { display: grid; gap: 12px; }
-.head > p:not(.callout) { margin: 0; color: var(--ink-2); max-width: var(--measure); }
-.head .callout { margin: 0; }
+.not-found, .guide { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
+.head { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.head-row { display: flex; align-items: center; gap: 16px; }
+.head-text { display: grid; gap: 8px; min-width: 0; }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.tags .chip { white-space: normal; }
+.head .callout { margin: 0; border-color: transparent; }
 .head .callout p { margin: 4px 0 0; }
-h2 { font-size: var(--fs-lg); margin: 0 0 16px; }
-.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
-.column { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; min-width: 0; }
+h2 { font-size: var(--fs-lg); margin: 0 0 12px; }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+.column { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; align-content: start; min-width: 0; }
+.lead { max-width: var(--measure); font-size: var(--fs-xl); font-weight: 500; line-height: 1.4; letter-spacing: -0.012em; }
 .reading { max-width: var(--measure); margin: 0; }
 .host, .quiet { margin: 0; font-size: var(--fs-sm); color: var(--ink-2); }
-.facts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; align-content: start; }
+.facts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; min-width: 0; padding: 18px; border-radius: var(--r-lg); background: var(--surface-2); }
 .portal { display: grid; gap: 8px; }
 .portal .host { text-align: center; }
-.open-portal { text-align: center; }
+.open-portal { min-height: 52px; border-radius: var(--r); font-size: var(--fs-body); text-align: center; }
 .open-portal > .icon { flex: none; }
-.kv { margin: 0; display: grid; gap: 16px; }
-.kv > div { display: grid; gap: 4px; }
-.kv dt { justify-self: start; font-size: var(--fs-sm); font-weight: 600; color: var(--ink-2); }
-.kv dd { margin: 0; font-size: var(--fs-md); }
+.kv { margin: 0; display: grid; gap: 14px; }
+.kv > div { position: relative; display: grid; gap: 2px; min-height: 32px; padding-left: 42px; }
+.kv dt { font-size: var(--fs-xs); font-weight: 600; color: var(--ink-3); }
+.kv dt > .icon { position: absolute; left: 0; top: 1px; box-sizing: border-box; width: 30px; height: 30px; padding: 7px; border-radius: var(--r-sm); background: var(--surface); color: var(--ink-2); }
+.kv dd { margin: 0; font-size: var(--fs-md); line-height: 1.4; }
 .kv dd + dd { margin-top: 4px; }
 .plain, .lined, .steps { list-style: none; margin: 0; padding: 0; }
 .plain { display: grid; gap: 8px; }
-.lined > li { display: grid; gap: 8px; padding-block: 16px; }
+.lined > li { display: grid; gap: 4px; padding-block: 12px; }
 .lined > li:first-child { padding-top: 0; }
 .lined > li:last-child { padding-bottom: 0; }
 .lined > li + li { border-top: 1px solid var(--line); }
 .board-name, .board-use { display: grid; gap: 4px; align-content: start; justify-items: start; min-width: 0; font-size: var(--fs-md); }
 .steps { counter-reset: step; }
-.steps li { counter-increment: step; display: grid; grid-template-columns: 32px minmax(0, var(--measure)); gap: 16px; align-items: start; padding-bottom: 22px; }
-.steps li:last-child { padding-bottom: 0; }
-.steps li > div { padding-top: 4px; }
+.steps li { position: relative; counter-increment: step; display: grid; grid-template-columns: 36px minmax(0, var(--measure)); gap: 16px; align-items: start; min-height: 58px; padding-bottom: 22px; }
+.steps li:last-child { min-height: 0; padding-bottom: 0; }
+.steps li > div { padding-top: 6px; }
 .steps li::before {
-  content: counter(step); width: 32px; height: 32px; border-radius: var(--r-pill); display: grid; place-items: center;
-  background: var(--surface-3); color: var(--ink); font-size: var(--fs-md); font-weight: 600; line-height: var(--label-line); font-variant-numeric: tabular-nums;
+  content: counter(step); width: 36px; height: 36px; border-radius: var(--r-pill); display: grid; place-items: center;
+  background: var(--acc-bg); color: var(--acc-ink); font-size: var(--fs-body); font-weight: 700; line-height: var(--label-line); font-variant-numeric: tabular-nums;
 }
-.checked { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 8px; padding-top: 16px; border-top: 1px solid var(--line); font-size: var(--fs-sm); color: var(--ink-2); }
+.note-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 12px; }
+.note-card { min-width: 0; padding: 16px; border-radius: var(--r); background: var(--surface-2); font-size: var(--fs-md); }
+.note-card h2 { display: flex; align-items: center; gap: 7px; margin-bottom: 8px; font-size: var(--fs-body); }
+.note-card.warn { background: color-mix(in oklab, var(--warn) 14%, var(--surface)); }
+.note-card.warn h2 > .icon { color: color-mix(in oklab, var(--warn) 72%, var(--ink)); }
+.checked { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 8px; padding-top: 14px; border-top: 1px solid var(--line); font-size: var(--fs-sm); color: var(--ink-2); }
 .checked p { margin: 0; }
 a, p, li, dd, h1 { overflow-wrap: anywhere; }
 @media (min-width: 621px) {
   .board > li { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 22px; }
 }
+@media (max-width: 620px) { .head-row { align-items: flex-start; gap: 12px; } }
 @media (min-width: 900px) {
-  .layout { grid-template-columns: minmax(0, 1fr) 320px; align-items: start; }
+  .layout { grid-template-columns: minmax(0, 1fr) 320px; gap: 40px; align-items: start; }
   .layout > .facts { grid-column: 2; grid-row: 1; position: sticky; top: calc(var(--topbar-height, 0px) + 16px); }
   .layout > .column { grid-column: 1; grid-row: 1; }
 }

@@ -37,7 +37,8 @@ async function render() {
   return wrapper;
 }
 
-const headings = (w: VueWrapper) => w.findAll('#guide-results h2').map((h) => h.text());
+const tasks = (w: VueWrapper) => w.findAll('[data-test="tasks"] button').map((button) => button.text());
+const pressedTasks = (w: VueWrapper) => w.findAll('[data-test="tasks"] [aria-pressed="true"]').map((button) => button.text());
 const portalDirectory = (w: VueWrapper) => w.find('#school-portal-directory');
 const titles = (w: VueWrapper) => w.findAll('[data-test="title"]').map((a) => a.text());
 
@@ -46,17 +47,37 @@ describe('GuidesView (UC-10 steps 1–3)', () => {
     vi.mocked(fetchGuides).mockResolvedValue(LIST);
   });
 
-  it('lists the guides under their task groups, in the order of the guides plan', async () => {
+  it('features registration, then lists the guides in the order of the guides plan, with a button for each task', async () => {
     const w = await render();
-    expect(headings(w)).toEqual([GUIDE_MESSAGES.vi.groups.registration, GUIDE_MESSAGES.vi.groups['tuition-and-fees']]);
+    expect(tasks(w)).toEqual([GUIDE_MESSAGES.vi.allTasks, GUIDE_MESSAGES.vi.groups.registration, GUIDE_MESSAGES.vi.groups['tuition-and-fees']]);
     expect(titles(w)).toEqual(['Đăng ký học phần', 'Hướng dẫn thử zz-vi-only', 'Đóng học phí']);
+    expect(w.findAll('.featured [data-test="title"]').map((title) => title.text())).toEqual(['Đăng ký học phần']);
   });
 
-  it('names the portal and the account on a row that leads only to its guide (A1)', async () => {
+  it('shows one task at a time, and searches every task again once the student types', async () => {
+    const w = await render();
+    await w.findAll('[data-test="tasks"] button')[2]!.trigger('click');
+    expect(titles(w)).toEqual(['Đóng học phí']);
+    expect(pressedTasks(w)).toEqual([GUIDE_MESSAGES.vi.groups['tuition-and-fees']]);
+    await w.get('input[type="search"]').setValue('dang ky');
+    expect(titles(w)).toEqual(['Đăng ký học phần']);
+    expect(pressedTasks(w)).toEqual([GUIDE_MESSAGES.vi.allTasks]);
+  });
+
+  it('puts the portal guide in a tile that names the first portals', async () => {
+    const accounts: GuideListItem = { id: 'accounts-and-portals', group: 'accounts-and-portals', texts: { vi: text('Tài khoản và cổng', []) } };
+    vi.mocked(fetchGuides).mockResolvedValue([...LIST, accounts]);
+    const w = await render();
+    expect(w.get('.top [data-test="guide-accounts-and-portals"]').text()).toContain(`${GUIDE_MESSAGES.vi.boardLead}${PORTAL.name}`);
+    expect(titles(w).filter((title) => title === 'Tài khoản và cổng')).toHaveLength(1);
+  });
+
+  it('names the portal and the account on a card that leads to its guide and to a portal that is still checked (A1)', async () => {
     const w = await render();
     const entry = w.get('[data-test="guide-register-courses"]');
     expect(entry.text()).toContain('Cổng thử · Tài khoản: Tài khoản thử');
-    expect(entry.findAll('a').map((link) => link.attributes('href'))).toEqual(['/guides/register-courses']);
+    expect(entry.findAll('a').map((link) => link.attributes('href'))).toEqual(['/guides/register-courses', PORTAL.url]);
+    expect(w.get('[data-test="guide-zz-vi-only"]').findAll('a').map((link) => link.attributes('href'))).toEqual(['/guides/zz-vi-only']);
     const link = portalDirectory(w).get('a[href="https://example.com/portal?x=1"]');
     expect(link.text()).toBe('Cổng thử (mở ở tab mới)');
     expect(link.attributes('target')).toBe('_blank');
@@ -195,9 +216,9 @@ describe('GuidesView (UC-10 steps 1–3)', () => {
     await empty.findAll('button')[1]!.trigger('click');
     await flushPromises();
     expect((w.get('input[type="search"]').element as HTMLInputElement).value).toBe('');
-    expect(titles(w)).toHaveLength(3);
-    expect(document.activeElement?.tagName).toBe('H2');
-    expect(document.activeElement?.textContent).toBe('Học phí và lệ phí');
+    expect(titles(w)).toEqual(['Đóng học phí']);
+    expect(document.activeElement?.getAttribute('aria-pressed')).toBe('true');
+    expect(document.activeElement?.textContent?.trim()).toBe('Học phí và lệ phí');
   });
 
   it('says no guide covers a query typed while the guides load, in a status region that was there and empty before they arrived', async () => {
@@ -235,8 +256,8 @@ describe('GuidesView (UC-10 steps 1–3)', () => {
     await nextTick();
     expect(w.get('h1').text()).toBe('School task guides');
     expect(w.get('label').text()).toBe(GUIDE_MESSAGES.en.searchLabel);
-    expect(headings(w)).toEqual(['Registration', 'Tuition and fees']);
-    expect(titles(w)).toEqual(['Hướng dẫn thử zz-vi-only', 'Register for courses', 'Pay tuition']);
+    expect(tasks(w)).toEqual(['All', 'Registration', 'Tuition and fees']);
+    expect(titles(w)).toEqual(['Register for courses', 'Hướng dẫn thử zz-vi-only', 'Pay tuition']);
     expect(document.title).toBe('School task guides · OmniCourse');
   });
 

@@ -134,6 +134,7 @@ const canAppend = computed(() => clean.value && !overAppendLimit.value);
 <style scoped>
 dialog.modal.paste-dialog { width: min(720px, calc(100vw - 24px)); }
 .paste-area { resize: vertical; min-height: 120px; line-height: 1.45; white-space: pre; overflow-x: auto; }
+.paste-area:placeholder-shown { border-style: dashed; background: var(--surface-2); }
 .paste-area.read { min-height: 64px; }
 .preview-block { display: grid; gap: 12px; min-width: 0; }
 .preview-summary { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -141,8 +142,9 @@ dialog.modal.paste-dialog { width: min(720px, calc(100vw - 24px)); }
 .error-content { min-width: 0; }
 .error-list { margin: 8px 0 0; padding-left: 16px; display: grid; gap: 4px; }
 .error-list code { word-break: break-all; }
-.preview-table-wrap { max-height: min(320px, 45dvh); overflow-y: auto; }
-.preview-table-wrap thead th { position: sticky; top: 0; z-index: 1; background: var(--surface-2); }
+.preview-table-wrap { background: var(--surface); max-height: min(320px, 45dvh); overflow-y: auto; }
+.preview-table-wrap thead th { position: sticky; top: 0; z-index: 1; background: var(--surface); }
+.preview-table-wrap .band :is(th, td) { background: var(--surface-2); }
 .result-cell { width: 104px; }
 @media (max-width: 620px) { .panel-table .num-cell { width: 40px; } .result-cell { width: 80px; } .panel-table .code-cell { width: 76px; } }
 </style>

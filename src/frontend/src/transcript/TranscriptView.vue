@@ -5,7 +5,6 @@ import { onBeforeRouteLeave, RouterLink } from 'vue-router';
 import { statusOf } from '../api.js';
 import { reportFailure, useAsyncLoad } from '../async-load.js';
 import { useAuth } from '../auth/store.js';
-import EmptyState from '../components/EmptyState.vue';
 import LoadSwap from '../components/LoadSwap.vue';
 import ModalDialog from '../components/ModalDialog.vue';
 import SelectMenu from '../components/SelectMenu.vue';
@@ -131,6 +130,9 @@ function shownAverage(key: string): string | null {
   const average = dirty.value ? null : averages.value.get(key);
   return average === null || average === undefined ? null : twoDecimals.value.format(average);
 }
+
+const DIFF_TONES = ['ok', 'warn', 'plain'] as const;
+const diffChips = computed(() => (diff.value ? [m.value.diffAdded(diff.value.added), m.value.diffChanged(diff.value.changed), m.value.diffRemoved(diff.value.removed)].map((text, i) => ({ text, tone: DIFF_TONES[i] })) : []));
 
 const placedIn = ref(new Map<number, string>());
 const placeOf = (row: DraftRow): string => placedIn.value.get(row.key) ?? termKey(row);
@@ -313,7 +315,7 @@ usePageTitle(() => m.value.title);
               <h2 id="review-title" ref="reviewTitle" tabindex="-1">{{ m.review }}</h2>
               <div v-if="rows.length || dirty" class="counts" role="status" data-test="summary">
                 <b>{{ m.rowsCount(rows.length) }}<span :class="{ 'sr-only': !dirty }"> · {{ toFix ? m.toFix(toFix) : dirty ? m.ready : m.unchanged }}</span></b>
-                <span v-if="diff" class="t2" data-test="diff-summary">{{ m.diffSummary(diff.added, diff.changed, diff.removed) }}</span>
+                <span v-if="diff" class="diff" data-test="diff-summary"><template v-for="(chip, i) in diffChips" :key="chip.tone"><span v-if="i" class="sr-only">{{ ' / ' }}</span><span :class="['chip', chip.tone]">{{ chip.text }}</span></template></span>
               </div>
             </div>
             <div class="tools">
@@ -331,9 +333,11 @@ usePageTitle(() => m.value.title);
             <p v-if="saveError" class="callout bad" role="alert" data-test="save-error"><Icon name="alert" /><span>{{ m[saveError] }}</span></p>
           </div>
           <p v-if="full" class="full small t2">{{ m.full }}</p>
-          <EmptyState v-if="rows.length === 0" icon="file" :title="m.empty">
-            <button class="btn primary" type="button" data-main-action data-test="open-paste" @click="openPaste"><Icon name="copy" size="sm" />{{ m.openPaste }}</button>
-          </EmptyState>
+          <div v-if="rows.length === 0" class="upload">
+            <p class="upload-title">{{ m.empty }}</p>
+            <button class="upload-drop" type="button" data-main-action data-test="open-paste" @click="openPaste"><Icon name="copy" size="lg" />{{ m.openPaste }}</button>
+            <p class="callout"><Icon name="info" size="sm" /><span>{{ m.pasteHint }}</span></p>
+          </div>
         <fieldset v-else class="table-wrap rows-fieldset" :disabled="saving">
           <table class="table review" data-test="rows">
             <thead>
@@ -476,13 +480,16 @@ usePageTitle(() => m.value.title);
 </template>
 
 <style scoped>
-.rows-fieldset { border: 0; margin: 0; padding: 0 12px 12px; min-width: 0; }
-.review-card { container-type: inline-size; }
+.transcript-page { max-width: 1160px; }
+.rows-fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.review-card { container-type: inline-size; --review-columns: 104px minmax(0, 1fr) 56px 150px 116px 36px; }
 .status-strip { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: 'state actions tools'; gap: 0 8px; min-height: 84px; padding-block: 12px; border-radius: var(--r) var(--r) 0 0; background: var(--surface); }
 .status-strip.dirty { position: sticky; top: calc(var(--topbar-height, 0px) + 8px); z-index: 20; box-shadow: var(--shadow-raised); }
 .state { grid-area: state; display: grid; gap: 4px; min-width: 0; font-variant-numeric: tabular-nums; }
-.counts { display: flex; flex-wrap: wrap; gap: 0 16px; font-size: var(--fs-md); }
+.counts { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; font-size: var(--fs-md); }
 .counts b { font-weight: 600; }
+.diff { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.diff .chip { min-height: 22px; padding: 0 8px; border-width: 0; }
 .status-strip > .callout { grid-column: 1 / -1; margin: 12px 0 0; }
 .tools, .head-actions { display: flex; gap: 8px; }
 .tools { grid-area: tools; }
@@ -490,19 +497,28 @@ usePageTitle(() => m.value.title);
 .save { position: relative; }
 .save .spin { position: absolute; right: 2px; }
 .full { padding: 0 var(--inset) 8px; }
+.upload { display: grid; gap: 16px; max-width: 720px; margin-inline: auto; padding: 12px var(--inset) 32px; }
+.upload-title { color: var(--ink-2); text-align: center; }
+.upload-drop {
+  display: grid; place-content: center; justify-items: center; gap: 12px; width: 100%; min-height: 240px; padding: 24px; border: 2px dashed var(--edge-strong); border-radius: var(--r-lg);
+  background: var(--surface-2); color: var(--ink); font-size: var(--fs-xl); font-weight: 600; line-height: 1.25; cursor: pointer; transition: border-color var(--dur-small) var(--ease-out), background-color var(--dur-small) var(--ease-out);
+}
+.upload-drop > .icon { width: 34px; height: 34px; color: var(--info); }
+.upload-drop:focus-visible { border-radius: var(--r-lg); }
+.upload > .callout { padding: 12px 14px; border-color: transparent; border-radius: var(--r-sm); font-size: var(--fs-md); }
+.review { display: grid; }
 .review thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.review { display: grid; gap: 12px; }
-.term-block { display: block; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-sm); }
+.term-block { display: block; }
 .review tr { display: block; border-top: 1px solid var(--line); }
-.review tr:last-child { border-radius: 0 0 var(--r-sm) var(--r-sm); }
-.review .term-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; padding: 4px 40px 4px 12px; border-top: 0; border-radius: var(--r-sm) var(--r-sm) 0 0; background: var(--surface-3); }
+.term-block:last-child > tr:last-child { border-radius: 0 0 var(--r) var(--r); }
+.review .term-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; padding: 4px 16px; background: var(--surface-2); }
 .term-head :is(th, td) { padding: 0; border: 0; background: none; color: var(--ink); font-size: var(--fs-md); font-weight: 600; letter-spacing: 0; text-transform: none; }
 .term-average { display: flex; align-items: baseline; gap: 8px; font-size: var(--fs-sm); font-weight: 400; color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .term-average b { font-size: var(--fs-lg); font-weight: 600; color: var(--ink); }
 .review tr:not(.editing, .problems, .term-head) > td:not(.line), .review tr.editing > .line { display: none; }
-.review tr:not(.editing) > .line { display: block; padding: 0; border: 0; border-radius: inherit; }
+.review tr:not(.editing) > .line { display: block; flex: 1; min-width: 0; padding: 0; border: 0; border-radius: inherit; }
 .review tr.tied:not(.editing) { background: color-mix(in oklab, var(--info) 7%, transparent); }
-.review tr.editing { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 16px 12px; background: var(--surface); }
+.review tr.editing { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 16px; background: color-mix(in oklab, var(--info) 5%, var(--surface)); }
 .review tr.editing td, .review tr.problems td { padding: 0; border: 0; min-width: 0; }
 .review tr.editing > td:not(.line) { display: grid; gap: 4px; align-content: start; }
 .review td[data-label]::before { content: attr(data-label); font-size: var(--fs-sm); font-weight: 600; color: var(--ink-2); white-space: nowrap; }
@@ -512,22 +528,33 @@ usePageTitle(() => m.value.title);
 .review .num-input { text-align: right; font-variant-numeric: tabular-nums; }
 .outside-chip { justify-self: start; white-space: normal; }
 .review tr.editing td.r { grid-column: 1 / -1; justify-self: end; }
-.review tr.err, .review tr.problems { background: color-mix(in oklab, var(--bad) 7%, var(--surface)); }
-.review tr.problems { border-top: 0; padding: 0 12px 12px; }
+.review tr.err, .review tr.problems { background: color-mix(in oklab, var(--bad) 9%, var(--surface)); }
+.review tr.problems { border-top: 0; padding: 0 16px 12px; }
 .review tr.problems td { display: block; font-size: var(--fs-sm); font-weight: 600; color: color-mix(in oklab, var(--bad) 85%, var(--ink)); }
 @container (min-width: 821px) {
-  .review .term-head { padding-inline: 16px 48px; }
-  .review tr.editing { grid-template-columns: 180px 112px minmax(0, 1fr) 72px 150px 132px 32px; gap: 12px; padding: 16px; }
-  .review .term, .review .name-cell, .review tr.editing td.r { grid-column: auto; }
-  .review tr.editing td.r { align-self: start; padding-top: 24px; }
-  .review td:is(:nth-child(5), :nth-child(7))::before { text-align: right; }
-  .review tr.problems { padding-inline: 16px; }
+  .review thead { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+  .review thead tr { display: grid; grid-template-columns: var(--review-columns); gap: 12px; padding: 10px 16px; }
+  .review thead th { padding: 0; border: 0; }
+  .review thead th:first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .review thead th:nth-child(4) { text-align: right; }
+  .review tr:not(.editing, .problems, .term-head) { display: flex; align-items: center; }
+  .review thead tr:not(.editing, .problems, .term-head) { display: grid; }
+  .review tr:not(.editing, .problems, .term-head) > td.r { display: block; padding: 0 16px 0 0; border: 0; }
+  .review td.r > .btn { width: 36px; }
+  .review tr.editing { grid-template-columns: var(--review-columns); gap: 12px; padding: 12px 16px; }
+  .review .name-cell, .review tr.editing td.r { grid-column: auto; }
+  .review tr.editing > td.term { grid-template-columns: auto 200px; gap: 12px; align-items: center; justify-content: start; }
+  .review td[data-label]:not(.term)::before { display: none; }
+  .review td > .t3 { align-self: center; min-height: var(--control-row); line-height: var(--control-row); }
 }
+@media (hover: hover) { .upload-drop:hover { border-color: var(--info); background: color-mix(in oklab, var(--info) 7%, var(--surface)); } }
 @media (max-width: 680px) {
   .status-strip { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'state state' 'tools tools'; grid-template-rows: minmax(76px, auto) minmax(44px, auto); align-items: center; gap: 8px; }
   .status-strip.dirty { grid-template-areas: 'state tools' 'actions actions'; }
   .status-strip:not(.dirty) .tools > .btn, .head-actions > .btn { flex: 1; }
   .status-strip.dirty .tools > .btn > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .rows-fieldset { padding-inline: 8px; }
+  .diff { gap: 4px; }
+  .diff .chip { min-height: 20px; padding: 0 6px; }
+  .upload-drop { min-height: 200px; }
 }
 </style>

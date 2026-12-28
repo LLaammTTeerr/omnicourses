@@ -54,6 +54,7 @@ interface DashboardMessages {
   failed: string;
   termSection: (term: Term, kind: TermKind | null) => string;
   notInPlan: string;
+  elective: string;
   retake: string;
   slot: string;
   attention: string;
@@ -116,6 +117,7 @@ export const DASHBOARD_MESSAGES: Record<Lang, DashboardMessages> = {
     failed: 'Chưa đạt',
     termSection: (term, kind) => (kind === 'summer' ? `Học kỳ hè, ${years(term)}` : `Học kỳ ${term.number}, ${years(term)}`),
     notInPlan: 'Chưa có trong lộ trình',
+    elective: 'Tự chọn',
     retake: 'Học lại',
     slot: 'Môn tự chọn, chưa chọn',
     attention: 'Cần chú ý',
@@ -176,6 +178,7 @@ export const DASHBOARD_MESSAGES: Record<Lang, DashboardMessages> = {
     failed: 'Failed',
     termSection: (term, kind) => (kind === 'summer' ? `Summer term, ${years(term)}` : `Term ${term.number}, ${years(term)}`),
     notInPlan: 'Not in your plan',
+    elective: 'Elective',
     retake: 'Retake',
     slot: 'Elective, not chosen',
     attention: 'Needs attention',

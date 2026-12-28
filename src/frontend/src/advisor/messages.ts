@@ -59,6 +59,11 @@ interface AdvisorMessages {
   openGuides: string;
   openExplorer: string;
   openCourse: (code: string) => string;
+  answerChecked: string;
+  recordTag: string;
+  rulesTag: string;
+  quotedClause: string;
+  closeClause: string;
 }
 
 const ARTICLE = /^Điều (\d+)(?:, khoản (\w+))?(?:, điểm ([\wđ]+))?$/;
@@ -138,6 +143,11 @@ export const ADVISOR_MESSAGES: Record<Lang, AdvisorMessages> = {
     openGuides: 'Xem hướng dẫn',
     openExplorer: 'Xem chương trình đào tạo',
     openCourse: (code) => `Xem môn ${code}`,
+    answerChecked: 'Đã kiểm tra xong',
+    recordTag: 'Hồ sơ của bạn',
+    rulesTag: 'Quy chế',
+    quotedClause: 'Điều khoản được trích',
+    closeClause: 'Đóng điều khoản',
   },
   en: {
     title: 'Advisor chat',
@@ -207,5 +217,10 @@ export const ADVISOR_MESSAGES: Record<Lang, AdvisorMessages> = {
     openGuides: 'Open guides',
     openExplorer: 'Open curriculum',
     openCourse: (code) => `Open ${code}`,
+    answerChecked: 'Answer checked',
+    recordTag: 'Your record',
+    rulesTag: 'Regulations',
+    quotedClause: 'Quoted clause',
+    closeClause: 'Close the clause',
   },
 };
