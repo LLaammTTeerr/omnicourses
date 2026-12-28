@@ -20,7 +20,7 @@ import { currentTermNow, type Term } from '../terms.js';
 import { useAuth } from '../auth/store.js';
 import AuditGate from '../audit/AuditGate.vue';
 import type { TermKind } from '../audit/api.js';
-import { calendarEnd, Dashboard, DONUT, scaleOf, segments, SPARK, sparkPoints, termShort, type CellState, type Colour } from './dashboard.js';
+import { calendarEnd, Dashboard, DONUT, extraColour, scaleOf, segments, SPARK, sparkPoints, termShort, type CellState, type Colour } from './dashboard.js';
 import { DASHBOARD_MESSAGES } from './messages.js';
 import { AUDIT_MESSAGES } from '../audit/messages.js';
 import { conditionAnchor, conditionLabel, useAudit } from '../audit/present.js';
@@ -131,14 +131,6 @@ const segs = computed(() => (snap.value ? segments(snap.value.rows) : []));
 const strip = computed(() => dash.value?.strip(lang.value) ?? []);
 const legend = computed(() => dash.value?.rows ?? []);
 const namesByColour = computed(() => new Map<Colour, string>(legend.value.map((row) => [row.colour, localGroupName(row, locale.lang)])));
-const FIRST_EXTRA_HUE = 330;
-const HUE_STEP = 137.5;
-const FULL_HUE = 360;
-const swatch = (colour: Colour) => {
-  if (!colour.startsWith('extra-')) return undefined;
-  const hue = (FIRST_EXTRA_HUE + Number(colour.slice('extra-'.length)) * HUE_STEP) % FULL_HUE;
-  return { '--c': `oklch(0.52 0.16 ${hue})` };
-};
 const history = computed(() => dash.value?.history ?? []);
 const nowIndex = computed(() => dash.value?.nowIndex ?? 0);
 
@@ -469,13 +461,13 @@ onBeforeUnmount(() => {
                 :aria-label="m.donutLabel(snap.passed, a.credits.totalRequired, snap.rows.map((x) => m.donutPart(localGroupName(x.row, locale.lang), x.d, x.row.required)).join(', '))"
               >
                 <defs>
-                  <pattern v-for="{ colour } in legend" :id="`db-hatch-${colour}`" :key="colour" :class="`g-${colour}`" :style="swatch(colour)" patternUnits="userSpaceOnUse" width="9.35" height="9.35" patternTransform="rotate(45)">
+                  <pattern v-for="{ colour } in legend" :id="`db-hatch-${colour}`" :key="colour" :class="`g-${colour}`" :style="extraColour(colour)" patternUnits="userSpaceOnUse" width="9.35" height="9.35" patternTransform="rotate(45)">
                     <rect class="pa" width="9.35" height="9.35" /><rect class="pb" width="4.25" height="9.35" />
                   </pattern>
                 </defs>
                 <mask id="db-sweep"><circle class="sweep" cx="100" cy="100" :r="DONUT.sweepRadius" pathLength="100" transform="rotate(-90 100 100)" /></mask>
                 <g mask="url(#db-sweep)">
-                  <g v-for="(s, i) in segs" :key="i" :class="['arc', `g-${s.state.row.colour}`, { on: focus === s.state.row.key }]" :style="swatch(s.state.row.colour)" :data-g="s.state.row.key">
+                  <g v-for="(s, i) in segs" :key="i" :class="['arc', `g-${s.state.row.colour}`, { on: focus === s.state.row.key }]" :style="extraColour(s.state.row.colour)" :data-g="s.state.row.key">
                     <path v-if="s.kind === 'd'" class="solid" :d="s.path" />
                     <path v-else-if="s.kind === 'c'" :d="s.path" :style="{ fill: `url(#db-hatch-${s.state.row.colour})` }" />
                     <path v-else class="air" :d="s.path" />
@@ -549,7 +541,7 @@ onBeforeUnmount(() => {
                   v-for="x in snap.rows"
                   :key="x.row.key"
                   :class="[`g-${x.row.colour}`, { on: focus === x.row.key }]"
-                  :style="swatch(x.row.colour)"
+                  :style="extraColour(x.row.colour)"
                   :data-g="x.row.key"
                   :to="auditTo(x.row.hash)"
                   :title="localGroupName(x.row, locale.lang)"
@@ -577,7 +569,7 @@ onBeforeUnmount(() => {
                   v-for="x in snap.rows"
                   :key="x.row.key"
                   :class="['db-g', `g-${x.row.colour}`, { on: focus === x.row.key }]"
-                  :style="swatch(x.row.colour)"
+                  :style="extraColour(x.row.colour)"
                   :data-g="x.row.key"
                   :open="open.has(x.row.key)"
                   data-test="group"
@@ -637,7 +629,7 @@ onBeforeUnmount(() => {
                   <span class="meta">{{ snap.live ? m.inProgressCredits(a.credits.inProgressTowardTotal) : m.termMeta(snap.summary?.average == null ? '—' : score(snap.summary.average), snap.summary?.credits ?? 0) }}</span>
                 </div>
                 <div class="db-cur">
-                  <RouterLink v-for="(c, i) in snap.courses" :key="`${c.code}-${i}`" :class="['row', { g4: !snap.live || !c.inProgress }, `g-${c.colour}`]" :style="swatch(c.colour)" :to="auditTo(c.rowHash)">
+                  <RouterLink v-for="(c, i) in snap.courses" :key="`${c.code}-${i}`" :class="['row', { g4: !snap.live || !c.inProgress }, `g-${c.colour}`]" :style="extraColour(c.colour)" :to="auditTo(c.rowHash)">
                     <span :class="['sq', { cur: c.inProgress, fail: c.failed }]"></span><span>{{ c.name }}</span><span class="cd">{{ c.code }}</span>
                     <b v-if="!snap.live || !c.inProgress" class="gr">{{ c.grade === null ? '—' : grade(c.grade) }}</b>
                   </RouterLink>
@@ -684,7 +676,7 @@ onBeforeUnmount(() => {
                 >
                   <span class="cells">
                     <template v-for="(c, n) in t.cells" :key="n">
-                      <i v-for="u in c.credits" :key="u" :class="[`g-${c.colour}`, { fail: c.state === 'fail', cur: c.state === 'cur', todo: c.state === 'todo' }]" :style="swatch(c.colour)" :title="c.code ? m.cellTitle(c.code, c.name, c.credits) : undefined"></i>
+                      <i v-for="u in c.credits" :key="u" :class="[`g-${c.colour}`, { fail: c.state === 'fail', cur: c.state === 'cur', todo: c.state === 'todo' }]" :style="extraColour(c.colour)" :title="c.code ? m.cellTitle(c.code, c.name, c.credits) : undefined"></i>
                     </template>
                   </span>
                   <span class="lb">{{ termLabel(t.term, t.now) }}</span>
@@ -697,7 +689,7 @@ onBeforeUnmount(() => {
                 <RouterLink class="db-term grad" :to="{ name: 'audit' }"><span class="cells"><Icon name="flag" /></span><span class="lb">{{ m.graduation }}</span></RouterLink>
               </div>
               <div class="db-terms-key">
-                <span v-for="row in legend" :key="row.key" :class="`g-${row.colour}`" :style="swatch(row.colour)"><i></i>{{ localGroupName(row, locale.lang) }}</span>
+                <span v-for="row in legend" :key="row.key" :class="`g-${row.colour}`" :style="extraColour(row.colour)"><i></i>{{ localGroupName(row, locale.lang) }}</span>
                 <span class="gap"></span><span><i></i>{{ m.passed }}</span><span><i class="fail"></i>{{ m.failed }}</span><span><i class="cur"></i>{{ m.inProgress }}</span><span><i class="todo"></i>{{ m.planned }}</span>
               </div>
             </div>
@@ -708,7 +700,7 @@ onBeforeUnmount(() => {
 
     <Teleport to="body">
       <div ref="tipEl" :class="['db-tip', { show: tip.show && tipRow }]" role="tooltip" :aria-hidden="!tip.show" :style="{ transform: `translate(${tip.x}px,${tip.y}px)` }">
-        <div v-if="tipRow" :class="`g-${tipRow.row.colour}`" :style="swatch(tipRow.row.colour)">
+        <div v-if="tipRow" :class="`g-${tipRow.row.colour}`" :style="extraColour(tipRow.row.colour)">
           <b><i></i>{{ localGroupName(tipRow.row, locale.lang) }}</b>
           <p><span>{{ m.passed }}</span><span>{{ m.cr(tipRow.d) }}</span></p>
           <p><span>{{ m.inProgress }}</span><span>{{ m.cr(tipRow.c) }}</span></p>
