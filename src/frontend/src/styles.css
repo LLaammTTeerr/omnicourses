@@ -422,7 +422,7 @@ label:is(.check, .radio, .switch):has(:disabled) { cursor: not-allowed; }
 
 
 .card-rows { display: grid; grid-template-columns: minmax(0, 1fr); padding: 0 calc(var(--inset) - var(--row-pad)) 12px; }
-.lined-rows > * + * { border-top: 1px solid var(--line); }
+.lined-rows > * + * { padding-top: 1px; background: linear-gradient(var(--line), var(--line)) top / calc(100% - 2 * var(--row-pad)) 1px no-repeat; }
 .figure-row {
   display: grid; grid-template-columns: var(--row-lead, 26px) minmax(0, 1fr) var(--row-bar, minmax(120px, 0.9fr)) var(--row-figure, 88px) 16px;
   grid-template-areas: 'lead name bar figure chevron'; align-items: center; column-gap: 16px; min-height: 52px; padding: 8px var(--row-pad);
