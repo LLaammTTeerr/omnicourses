@@ -5,7 +5,6 @@ import { nullIfBlank, sentFields, yearOf } from '../common/field-validators.js';
 import { Program } from '../curriculum/program.entity.js';
 import { AdminWriteService } from '../admin-access/admin-write.service.js';
 import { OnboardingService } from '../onboarding/onboarding.service.js';
-import type { TermNumber } from '../terms/term.js';
 import { AcademicCalendarEvent, type CalendarEventKind } from './academic-calendar-event.entity.js';
 import {
   AcademicCalendarDto,
@@ -31,19 +30,19 @@ export function datesProblem({ academicYear, startsOn, endsOn }: EventDates): Fi
   return null;
 }
 
-export interface CalendarEventStart {
-  id: string;
-  programCode: string;
-  academicYear: number;
-  term: TermNumber | null;
-  kind: CalendarEventKind;
-  startsOn: string;
-  endsOn: string;
-  title: string;
-  titleEn: string | null;
-}
+export type CalendarEventStart = Pick<AcademicCalendarEvent, 'id' | 'academicYear' | 'term' | 'kind' | 'startsOn' | 'endsOn' | 'title' | 'titleEn'> & { programCode: string };
 
-const EVENT_FIELDS = ['academicYear', 'term', 'kind', 'startsOn', 'endsOn', 'title', 'titleEn', 'sourceUrl', 'notes'] as const;
+const EVENT_FIELDS = Object.keys({
+  academicYear: true,
+  term: true,
+  kind: true,
+  startsOn: true,
+  endsOn: true,
+  title: true,
+  titleEn: true,
+  sourceUrl: true,
+  notes: true,
+} satisfies Record<keyof CreateCalendarEventDto, true>) as (keyof CreateCalendarEventDto)[];
 
 const OPTIONAL_TEXT = { titleEn: nullIfBlank, sourceUrl: nullIfBlank, notes: nullIfBlank };
 
@@ -125,14 +124,13 @@ export class AcademicCalendarService {
       const repo = em.getRepository(AcademicCalendarEvent);
       const saved = await repo.save(
         repo.create({
-          programId,
+          term: null,
+          titleEn: null,
+          sourceUrl: null,
+          notes: null,
+          ...(sentFields(EVENT_FIELDS, dto, OPTIONAL_TEXT) as Partial<AcademicCalendarEvent>),
           ...dates,
-          term: dto.term ?? null,
-          kind: dto.kind,
-          title: dto.title,
-          titleEn: nullIfBlank(dto.titleEn),
-          sourceUrl: nullIfBlank(dto.sourceUrl),
-          notes: nullIfBlank(dto.notes),
+          programId,
           createdBy: callerId,
           updatedBy: callerId,
         }),

@@ -9,6 +9,9 @@ import { calendar, event, EXAMS, HOLIDAY, PROGRAM, REGISTRATION, TERM_END, TERM_
 
 const THURSDAY_12_NOV_10AM_IN_VIETNAM = new Date('2026-11-12T03:00:00Z');
 const SUNDAY_15_NOV_10AM_IN_VIETNAM = new Date('2026-11-15T03:00:00Z');
+const MONDAY_16_NOV_10AM_IN_VIETNAM = new Date('2026-11-16T03:00:00Z');
+const MONDAY_30_NOV_10AM_IN_VIETNAM = new Date('2026-11-30T03:00:00Z');
+const MONTHS_IN_A_YEAR = 12;
 
 let wrapper: VueWrapper | undefined;
 
@@ -64,6 +67,72 @@ describe('CalendarView (F10 school dates)', () => {
     expect(text(w, 'range')).toBe('9/11 – 15/11');
     expect(cell(w, '2026-11-15').classes()).toContain('today');
     expect(w.get('[data-test="today"]').attributes('disabled')).toBeDefined();
+  });
+
+  it.each([
+    ['a school day', THURSDAY_12_NOV_10AM_IN_VIETNAM],
+    ['a Monday whose week ends in the next month', MONDAY_30_NOV_10AM_IN_VIETNAM],
+  ])('comes back from the week view to the month that was shown, on %s', async (_when, now) => {
+    vi.setSystemTime(now);
+    const { w } = await render();
+    await w.get('[data-test="tab-month"]').trigger('click');
+    for (let shown = 0; shown < MONTHS_IN_A_YEAR; shown += 1) {
+      const month = text(w, 'range');
+      await w.get('[data-test="tab-week"]').trigger('click');
+      await w.get('[data-test="tab-month"]').trigger('click');
+      expect(text(w, 'range')).toBe(month);
+      await w.get('[data-test="next"]').trigger('click');
+    }
+  });
+
+  it.each([
+    ['next', 3, '30/11 – 6/12', 'Tháng 12, 2026'],
+    ['prev', 2, '26/10 – 1/11', 'Tháng 10, 2026'],
+  ])('shows the month of the week moved to with %s, though it still touches the month left behind', async (arrow, presses, range, month) => {
+    const { w } = await render();
+    for (let pressed = 0; pressed < presses; pressed += 1) await w.get(`[data-test="${arrow}"]`).trigger('click');
+    expect(text(w, 'range')).toBe(range);
+    await w.get('[data-test="tab-month"]').trigger('click');
+    expect(text(w, 'range')).toBe(month);
+  });
+
+  it('comes back to the month after opening a week of it from a day that runs into the next month', async () => {
+    const { w } = await render();
+    await w.get('[data-test="tab-month"]').trigger('click');
+    await cell(w, '2026-11-30').get('.n').trigger('click');
+    await w.get('[data-test="tab-month"]').trigger('click');
+    expect(text(w, 'range')).toBe('Tháng 11, 2026');
+  });
+
+  it('takes the new day when the pointer reaches the unusable Today button on a page that stayed in view', async () => {
+    vi.setSystemTime(SUNDAY_15_NOV_10AM_IN_VIETNAM);
+    const { w } = await render();
+    vi.setSystemTime(MONDAY_16_NOV_10AM_IN_VIETNAM);
+    w.get('[data-test="today"]').element.dispatchEvent(new Event('pointerover', { bubbles: true }));
+    await flushPromises();
+    expect(w.get('[data-test="today"]').attributes('disabled')).toBeUndefined();
+  });
+
+  it('takes the new day when the page is seen again after midnight', async () => {
+    vi.setSystemTime(SUNDAY_15_NOV_10AM_IN_VIETNAM);
+    const { w } = await render();
+    vi.setSystemTime(MONDAY_16_NOV_10AM_IN_VIETNAM);
+    document.dispatchEvent(new Event('visibilitychange'));
+    await flushPromises();
+    expect(cell(w, '2026-11-15').classes()).not.toContain('today');
+    await w.get('[data-test="today"]').trigger('click');
+    expect(text(w, 'range')).toBe('16/11 – 22/11');
+    expect(cell(w, '2026-11-16').classes()).toContain('today');
+  });
+
+  it('takes the new day at the next press on a page that stayed in view over midnight', async () => {
+    vi.setSystemTime(SUNDAY_15_NOV_10AM_IN_VIETNAM);
+    const { w } = await render();
+    vi.setSystemTime(MONDAY_16_NOV_10AM_IN_VIETNAM);
+    await w.get('[data-test="next"]').trigger('click');
+    await w.get('[data-test="today"]').trigger('click');
+    expect(text(w, 'range')).toBe('16/11 – 22/11');
+    expect(cell(w, '2026-11-16').classes()).toContain('today');
   });
 
   it('moves between weeks and months without asking the API again', async () => {

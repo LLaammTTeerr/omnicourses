@@ -10,6 +10,7 @@ import { ModelClient, ModelMessage, ModelStreamEvent, ModelTool, ModelToolCall, 
 
 const DEFAULT_MAX_STEPS = 5;
 const MAX_SCHEMA_ATTEMPTS = 2;
+export const ASK_AGAIN = 'Your reply to the question above could not be read. Answer that question again now, in the format your instructions require.';
 export const DEFAULT_MAX_TOOL_CALLS = 8;
 export const MAX_TOOL_RESULT_CHARS = 200_000;
 
@@ -27,6 +28,7 @@ interface Conversation {
   messages: ModelMessage[];
   maxSteps: number;
   maxToolCalls: number;
+  isUsable: (reply: string) => boolean;
   toolCalls: number;
   toolChars: number;
   results: Map<string, Promise<ToolResult>>;
@@ -125,15 +127,30 @@ async function* converse(conversation: Conversation, meter: Meter): AsyncGenerat
     const end = yield* streamTurn(conversation, last ? 'none' : 'auto');
     bill(meter, end.usage);
     if (end.toolCalls.length === 0 || last) {
-      if (!end.content.trim()) throw new AiUnavailableError(AI_REASONS.unusableReply);
+      const text = conversation.isUsable(end.content) ? end.content : yield* askAgain(conversation, end.content, meter);
+      if (!text.trim()) throw new AiUnavailableError(AI_REASONS.unusableReply);
       meter.succeeded = true;
-      yield { type: 'done', text: end.content };
+      yield { type: 'done', text };
       return;
     }
     conversation.toolCalls += end.toolCalls.length;
     if (conversation.toolCalls > conversation.maxToolCalls) throw new AiUnavailableError(AI_REASONS.toolLimit);
     conversation.messages.push({ role: 'assistant', content: end.content, toolCalls: end.toolCalls, providerTurn: end.providerTurn });
     yield* runToolCalls(conversation, end.toolCalls);
+  }
+}
+
+async function* askAgain(conversation: Conversation, unusable: string, meter: Meter): AsyncGenerator<ChatEvent, string> {
+  if (unusable.trim()) conversation.messages.push({ role: 'assistant', content: unusable });
+  conversation.messages.push({ role: 'user', content: ASK_AGAIN });
+  try {
+    const end = yield* streamTurn(conversation, 'none');
+    bill(meter, end.usage);
+    return conversation.isUsable(end.content) ? end.content : unusable;
+  } catch (error) {
+    if (conversation.signal.aborted || !(error instanceof AiUnavailableError)) throw error;
+    if (error.usage) bill(meter, error.usage);
+    return unusable;
   }
 }
 
@@ -203,6 +220,7 @@ export class GatewayLlmService extends LlmService {
       messages: [{ role: 'system', content: request.instructions }, ...clientMessages(request.messages)],
       maxSteps: request.maxSteps ?? DEFAULT_MAX_STEPS,
       maxToolCalls: request.maxToolCalls ?? DEFAULT_MAX_TOOL_CALLS,
+      isUsable: (reply) => reply.trim() !== '' && (request.isUsable?.(reply) ?? true),
       toolCalls: 0,
       toolChars: 0,
       results: new Map(),

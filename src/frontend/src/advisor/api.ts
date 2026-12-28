@@ -1,6 +1,7 @@
 import { failureKind, HttpError, retryAfterOf, SECOND_MS, type FailureKind } from '../api.js';
 import { requestAsUser } from '../auth/store.js';
 import type { Lang } from '../locale.js';
+import { spokenPassage } from './passage.js';
 
 export const SEGMENT_KINDS = ['engine', 'passage', 'guide', 'explanation', 'notice'] as const;
 export type SegmentKind = (typeof SEGMENT_KINDS)[number];
@@ -102,7 +103,10 @@ export const answerText = (answer: AdvisorAnswer): string => knownSegments(answe
 
 export const spokenText = (answer: AdvisorAnswer, planNumber: (n: number) => string): string =>
   knownSegments(answer)
-    .map((s) => (s.plans?.length ? `${s.plans.map((p) => planNumber(p.number)).join(', ')}: ${s.text}` : s.text))
+    .map((s) => {
+      const text = s.kind === 'passage' ? spokenPassage(s.text) : s.text;
+      return s.plans?.length ? `${s.plans.map((p) => planNumber(p.number)).join(', ')}: ${text}` : text;
+    })
     .join('\n\n');
 
 export const refersToPlans = (answer: AdvisorAnswer): boolean => answer.segments.some((s) => (s.plans?.length ?? 0) > 0);
@@ -114,12 +118,15 @@ export interface AnsweredTurn {
   answer: AdvisorAnswer;
 }
 
-const size = (messages: readonly AdvisorMessage[]) => messages.reduce((sum, m) => sum + m.content.length, 0);
+const asTheServerCounts = (text: string) => text.normalize('NFKC');
+const cutBetweenCharacters = (text: string, length: number) => text.slice(0, length).replace(/[\uD800-\uDBFF]$/u, '');
+export const countedLength = (text: string): number => asTheServerCounts(text).length;
+const size = (messages: readonly AdvisorMessage[]) => messages.reduce((sum, m) => sum + countedLength(m.content), 0);
 
 export function conversation(earlier: readonly AnsweredTurn[], question: string): AdvisorMessage[] {
   const pairs = earlier.map((turn): AdvisorMessage[] => [
     { role: 'user', content: turn.question },
-    { role: 'assistant', content: answerText(turn.answer).slice(0, ADVISOR_LIMITS.answerLength) },
+    { role: 'assistant', content: cutBetweenCharacters(asTheServerCounts(answerText(turn.answer)), ADVISOR_LIMITS.answerLength) },
   ]);
   const last: AdvisorMessage = { role: 'user', content: question };
   while (pairs.length && (pairs.length * 2 + 1 > ADVISOR_LIMITS.messages || size([...pairs.flat(), last]) > ADVISOR_LIMITS.totalLength)) pairs.shift();

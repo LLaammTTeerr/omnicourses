@@ -72,6 +72,12 @@ describe('RulesService.auditFor', () => {
     ]);
   });
 
+  it('audits the rows it is given instead of the saved transcript', async () => {
+    const [first] = zzGraduatingTranscript();
+    const outcome = await service(ANSWERS).rules.auditFor('user-1', null, [first!]);
+    expect(outcome.status === 'ok' && outcome.audit.terms.flatMap((t) => t.attempts.map((a) => a.code))).toEqual([first!.courseCode]);
+  });
+
   it('asks for onboarding while onboarding names no program and cohort', async () => {
     expect(await service(null).rules.auditFor('u')).toEqual({ status: 'onboarding_required' });
   });

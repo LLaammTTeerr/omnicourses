@@ -21,7 +21,7 @@ This table is the one place that says what is built. It describes `main` as of 1
 | --- | --- | --- | --- |
 | F1 Account and onboarding | `auth/*`, `users/me` (`GET`, `PATCH`), `users/me/onboarding`, `users/me/export`, `DELETE users/me` | Sign-up, sign-in, onboarding, settings (student ID and class, sessions, export, deletion), privacy notice | Google sign-in, email verification |
 | F2 Transcript import | `users/me/transcript` (`GET`, `PUT`) | Transcript page: paste a grades table (deterministic parser) or type rows in, with review, curriculum lookup and a diff summary before saving | File upload (out of scope: [ADR 0007](docs/analysis-and-design/adr/0007-transcript.md#amendment-15-november-2026-paste-or-type-no-file)) |
-| F3 Degree audit dashboard | `users/me/audit` | Dashboard, degree audit, Grades with term averages and attempt history | Estimated graduation term, past-term view |
+| F3 Degree audit dashboard | `users/me/audit`, `users/me/audit/preview` | Dashboard, degree audit, Grades with term averages, attempt history and the averages projected from the grades a student expects | Estimated graduation term, past-term view |
 | F4 Curriculum explorer | `programs`, `programs/:program/curricula/:cohort`, `programs/:program/curricula/:cohort/standing`, `courses/:code` | Explorer, with recorded prerequisites, readiness states (`passed`, `in progress`, `failed`, `available`, `locked`), downstream unlocked courses, and a prerequisite graph | — |
 | F5 Semester roadmap planner | `plans`, `plans/:id`, `plans/:id/issues`, `plans/:id/issues/drops`, `plans/:id/placements`, `plans/:id/duplicate` | Plan list, plan editor with the rule engine's checks, and verified move suggestions for offering and prerequisite issues | Fix suggestions for other issues |
 | F6 AI plan generator | `plans/generate` (APCS only) | Manual goal form, generated preview with reasons and rule checks, save and reopen in the planner | AI goal box, course preferences on the form, other programs |
@@ -93,7 +93,7 @@ npm run test:browser               # needs Playwright's Chromium: docs/test/brow
 npm run test:all                   # unit tests, Playwright system tests, all four coverage reports
 ```
 
-It prints statements, branches and functions for unit and system coverage, backend and frontend, and where each report is. The system tests boot their own backend and frontend, on ports and a new, empty database that belong to this checkout (run `npm run db:up` first). On a pull request the System workflow runs them in desktop Chromium and on a Chromium phone; it is not a required check, and a deploy waits only for CI. Setup, report locations and how to add a scenario: [report/assignments/PA5/README.md](report/assignments/PA5/README.md).
+It prints statements, branches and functions for unit and system coverage, backend and frontend, and where each report is. The system tests boot their own backend and frontend, on ports and a new, empty database that belong to this checkout (run `npm run db:up` first). On each push to `main` the System workflow runs them in desktop Chromium and on a Chromium phone, split over four parallel jobs; a pull request does not run them, and a deploy waits only for CI. Setup, report locations and how to add a scenario: [report/assignments/PA5/README.md](report/assignments/PA5/README.md).
 
 ## Rules for changing `main`
 
@@ -105,6 +105,6 @@ Every change reaches `main` through a signed, reviewed pull request that passes 
 | ---------------------- | --------------------------- |
 | Phan Bình Nguyên Lâm   | Project Lead, Developer     |
 | Lê Hữu Hoà             | Frontend Lead, Developer    |
-| Võ Nguyễn Minh Triết   | Backend Lead, Developer     |
-| Nguyễn Anh Dũng        | Developer, Tester           |
+| Nguyễn Anh Dũng        | Backend Lead, Developer     |
+| Võ Nguyễn Minh Triết   | Developer, Tester           |
 | Nguyễn Hữu Quốc Thắng  | Developer, Tester           |

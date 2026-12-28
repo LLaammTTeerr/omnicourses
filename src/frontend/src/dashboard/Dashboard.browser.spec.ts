@@ -2,9 +2,9 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { API_URL } from '../api.js';
+import { useAuth } from '../auth/store.js';
 import { useLocale } from '../locale.js';
 import { degreeAudit } from '../audit/testing/fixtures.js';
-import { NOT_STARTED } from '../onboarding/api.js';
 import type { Theme } from '../shell/theme.js';
 import '../styles.css';
 import { textContrast } from '../testing/contrast.js';
@@ -51,7 +51,6 @@ async function render(change: number, audit = auditWithChange(change)) {
     'GET /plans': { plans: [] },
     'GET /notifications': { notifications: [], nextBefore: null },
     'GET /academic-calendar': { events: [] },
-    'GET /users/me/onboarding': NOT_STARTED,
   };
   const fetchSpy = mockApi(routes);
   const app = await setup('/dashboard');
@@ -92,6 +91,15 @@ describe('DashboardView in a real browser', () => {
       expect(rect.left).toBeGreaterThanOrEqual(hero.left);
       expect(rect.right).toBeLessThanOrEqual(hero.right);
     }
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(phoneWidth);
+  });
+
+  it('breaks a long name without spaces instead of widening the page', async () => {
+    const phoneWidth = 360;
+    await page.viewport(phoneWidth, HEIGHT);
+    await render(CHANGES[0]!);
+    useAuth().user = { ...useAuth().user!, displayName: 'z'.repeat(90) };
+    await flushPromises();
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(phoneWidth);
   });
 
@@ -202,6 +210,20 @@ describe('DashboardView in a real browser', () => {
         expect(ringed()).toEqual([other.dataset.pick]);
       });
     });
+  });
+
+  it.each(THEMES)('keeps the other requirement groups readable while a group is highlighted (%s, #617)', async (theme) => {
+    document.documentElement.dataset.theme = theme;
+    const w = await render(CHANGES[0]!);
+    await expect.poll(() => w.findAll('[data-test="group"] > summary').length).toBeGreaterThan(1);
+    const groups = w.findAll('[data-test="group"] > summary');
+    await userEvent.hover(groups[0]!.element);
+    await expect.poll(() => groups[0]!.element.parentElement?.classList.contains('on')).toBe(true);
+    const other = groups[1]!;
+    await Promise.all(other.element.parentElement!.getAnimations().map((animation) => animation.finished));
+
+    expect(textContrast(other.get('.nm').element)).toBeGreaterThanOrEqual(TEXT_CONTRAST_MIN);
+    expect(textContrast(other.get('.cnt').element)).toBeGreaterThanOrEqual(TEXT_CONTRAST_MIN);
   });
 
   it.each(THEMES)('keeps the GPA change chip at 4.5:1, up or down (%s, #119)', async (theme) => {

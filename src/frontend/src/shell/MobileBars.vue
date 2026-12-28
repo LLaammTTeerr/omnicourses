@@ -11,6 +11,7 @@ import NotificationPreview from '../notifications/NotificationPreview.vue';
 import UnreadBadge from '../notifications/UnreadBadge.vue';
 import BrandLink from './BrandLink.vue';
 import Icon from './Icon.vue';
+import { firstCharacter } from './initial.js';
 import LangButton from './LangButton.vue';
 import { SHELL_MESSAGES } from './messages.js';
 import { listed, PHONE_MORE, PHONE_TABS, useCurrentNav } from './nav.js';
@@ -23,7 +24,7 @@ const access = useAdminAccess();
 const locale = useLocale();
 const route = useRoute();
 const m = useMessages(SHELL_MESSAGES);
-const initial = computed(() => auth.user?.displayName.trim()[0]?.toUpperCase() ?? '');
+const initial = computed(() => firstCharacter(auth.user?.displayName.trim() ?? '').toUpperCase());
 useTopBarHeight(useTemplateRef<HTMLElement>('top'));
 
 const moreOpen = ref(false);
