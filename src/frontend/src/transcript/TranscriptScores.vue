@@ -14,7 +14,7 @@ import { termKey, type Term } from '../terms.js';
 import type { TranscriptResult } from './api.js';
 import { TRANSCRIPT_MESSAGES } from './messages.js';
 import { normalizeCode } from './rows.js';
-import { componentKey, type ComponentsByCourse, type SaveComponents } from './score-components.js';
+import { componentKey, sumOfPoints, type ComponentsByCourse, type SaveComponents } from './score-components.js';
 import ScoreBar from './ScoreBar.vue';
 import ScoreDetail from './ScoreDetail.vue';
 import ScoreTip, { type TipAt, type TipContent } from './ScoreTip.vue';
@@ -170,7 +170,7 @@ const bestTip = computed<TipContent | null>(() => {
               </h3>
               <p><span :class="['code', 'c', row.colour ? groupClass(row.colour) : 'g-none']">{{ row.code }}</span> · {{ row.credits }} {{ m.creditUnit }}<span v-if="group" data-test="score-row-term"> · {{ m.term(row.term.year, row.term.number) }}</span></p>
             </div>
-            <ScoreBar class="bar" :label="row.name" :grade="row.grade" :studying="row.result === 'in_progress'" :colour="row.colour" @pointermove="follow(rowTip(row), $event)" @pointerleave="tip = null" />
+            <ScoreBar class="bar" :label="row.name" :grade="row.result === 'in_progress' ? sumOfPoints(row.components ?? []) : row.grade" :studying="row.result === 'in_progress'" :colour="row.colour" @pointermove="follow(rowTip(row), $event)" @pointerleave="tip = null" />
             <p :class="['outcome', { failed: row.failed }]">
               <template v-if="row.shownGrade"><Icon v-if="row.failed" name="x" size="sm" /><span v-if="row.failed" class="sr-only">{{ m.results.fail }}</span><b>{{ row.shownGrade }}</b></template>
               <span v-else :class="['chip', CHIP_TONES[row.result]]">{{ m.results[row.result] }}</span>

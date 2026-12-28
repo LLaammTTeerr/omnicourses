@@ -9,7 +9,7 @@ defineProps<{ label: string; grade: number | null; studying: boolean; colour: Gr
 
 <template>
   <div v-if="grade !== null || studying" :class="['score-bar', colour ? groupClass(colour) : 'g-none', { studying }]" aria-hidden="true">
-    <ProgressBar :label="label" :max="TOP_GRADE" :value="studying ? TOP_GRADE : grade!" :tone="studying ? 'planned' : 'neutral'" amount="none" />
+    <ProgressBar :label="label" :max="TOP_GRADE" :value="grade ?? 0" :tone="studying ? 'planned' : 'neutral'" amount="none" />
   </div>
 </template>
 
