@@ -415,7 +415,7 @@ test('student calendar, notifications and dashboard with data', async ({ page })
       await registration(p.getByTestId('month')).click();
       await shows(p.getByTestId('detail'));
     } },
-    { name: 'notifications with items', url: '/notifications', ready: byTestId('subtitle'), open: async (p) => { await shows(p.getByTestId('notification')); await shows(p.getByTestId('older')); } },
+    { name: 'notifications with items', url: '/notifications', ready: byTestId('read-all'), open: async (p) => { await shows(p.getByTestId('notification')); await shows(p.getByTestId('older')); } },
     { name: 'dashboard with notifications and dates', url: '/dashboard', ready: byTestId('donut'), open: async (p) => { await shows(p.locator('[data-test="unread-badge"]:visible')); } },
   ]);
 });

@@ -18,14 +18,14 @@ test('a student opens the inbox and reads why they received a notification', asy
   await oneUnreadEntry(page, isMobile).click();
   await page.getByRole('link', { name: 'View all notifications' }).click();
   await expect(page.getByRole('heading', { name: 'Your transcript changed' })).toBeVisible();
-  await expect(page.getByTestId('notification')).toContainText('Check your degree audit again.');
+  await expect(page.getByTestId('notification').getByRole('link', { name: 'Your transcript changed' })).toHaveAttribute('href', '/audit');
 });
 
 test('a student marks a notification read and the change persists', async ({ page }) => {
   await triggerNotification(page);
   await page.goto('/notifications');
   await page.getByRole('button', { name: 'Mark as read: Your transcript changed' }).click();
-  await expect(page.getByTestId('subtitle')).toContainText('You have read every notification');
+  await expect(page.getByRole('button', { name: 'Mark all as read' })).toBeDisabled();
   await page.reload();
   await expect(page.getByTestId('notification')).toHaveCount(1);
   await expect(page.getByRole('button', { name: /Mark as read:/ })).toHaveCount(0);
@@ -40,7 +40,7 @@ test('a student without any notifications sees the empty inbox', async ({ page }
 test('a student follows a transcript notification to the degree audit', async ({ page }) => {
   await triggerNotification(page);
   await page.goto('/notifications');
-  await page.getByRole('link', { name: 'Open the degree audit' }).click();
+  await page.getByRole('link', { name: 'Your transcript changed' }).click();
   await expect(page).toHaveURL('/audit');
   await expect(page.getByTestId('unread-badge')).toHaveCount(0);
 });
@@ -61,7 +61,7 @@ test('a student marks every unread notification as read at once', async ({ page 
   await triggerNotification(page);
   await page.goto('/notifications');
   await page.getByRole('button', { name: 'Mark all as read' }).click();
-  await expect(page.getByTestId('subtitle')).toContainText('You have read every notification');
+  await expect(page.getByRole('button', { name: /Mark as read:/ })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Mark all as read' })).toBeDisabled();
 });
 

@@ -14,8 +14,8 @@ import { usePageTitle } from '../page-title.js';
 import Icon from '../shell/Icon.vue';
 import { fetchNotifications, type Notification } from './api.js';
 import { INBOX_FILTERS, type NotificationFilterKey } from './inbox-filters.js';
-import { eventLine, NOTIFICATION_MESSAGES } from './messages.js';
-import { KIND_ICONS, LINK_ROUTES, opensElsewhere } from './present.js';
+import { age, dueLine, headline, NOTIFICATION_MESSAGES } from './messages.js';
+import { KIND_ICONS, LINK_ICONS, LINK_ROUTES, opensElsewhere } from './present.js';
 import { asRead, useUnread } from './store.js';
 
 const PAGE_SIZE = 50;
@@ -54,7 +54,7 @@ const answered = computed(() => status.value === 'loaded' && !refreshing.value &
 const anyUnread = computed(() => unreadShown.value > 0 || unread.count > 0);
 const inboxEmpty = computed(() => answered.value && filter.value === 'all' && visibleItems.value.length === 0);
 const titleId = (item: Notification) => `notification-${item.id}`;
-const detail = (item: Notification) => (item.event ? eventLine(item.event, locale.lang) : m.value.transcriptDetail);
+const titleOf = (item: Notification) => headline(item, locale.lang);
 
 function selectFilter(value: NotificationFilterKey): void {
   if (value === filter.value) return;
@@ -161,10 +161,7 @@ async function loadOlder(): Promise<void> {
 <template>
   <div class="page inbox-page">
     <header class="page-head">
-      <div>
-        <h1 ref="heading" tabindex="-1">{{ m.title }}</h1>
-        <p v-if="status === 'loaded' && !inboxEmpty" data-test="subtitle">{{ m.subtitle(unread.count) }}</p>
-      </div>
+      <h1 ref="heading" tabindex="-1">{{ m.title }}</h1>
       <button v-if="status === 'loaded' && !inboxEmpty" class="btn" type="button" :disabled="unread.markingAll || !anyUnread" data-test="read-all" @click="readAll">
         <Icon name="check" />{{ m.markAllRead }}
       </button>
@@ -194,28 +191,29 @@ async function loadOlder(): Promise<void> {
             <li v-for="item in visibleItems" :key="item.id" :class="['note', { unread: unread.isUnread(item) }]" data-test="notification">
               <article :aria-labelledby="titleId(item)">
                 <span class="note-icon" aria-hidden="true"><Icon :name="KIND_ICONS[item.kind]" /></span>
-                <div class="note-body">
-                  <h2 :id="titleId(item)" class="note-title" tabindex="-1">
-                    <span v-if="unread.isUnread(item)" class="sr-only">{{ m.unread }}: </span>{{ m.kinds[item.kind] }}
-                  </h2>
-                  <p class="note-detail">{{ detail(item) }}</p>
-                  <div v-if="item.links.length || unread.isUnread(item)" class="note-actions">
-                    <RouterLink v-for="link in item.links" :key="link" v-slot="{ href, navigate }" :to="LINK_ROUTES[link]" custom>
-                      <a :href="href" class="btn sm" :data-test="`link-${link}`" @click="follow($event, item, navigate)">{{ m.links[link] }}</a>
-                    </RouterLink>
-                    <button
-                      v-if="unread.isUnread(item)"
-                      class="btn sm ghost"
-                      type="button"
-                      :aria-label="m.markReadOf(m.kinds[item.kind])"
-                      data-test="mark-read"
-                      @click="readWithButton(item)"
-                    >
-                      <Icon name="check" size="sm" />{{ m.markRead }}
-                    </button>
-                  </div>
+                <h2 :id="titleId(item)" class="note-title" tabindex="-1">
+                  <span v-if="unread.isUnread(item)" class="sr-only">{{ m.unread }}: </span>
+                  <RouterLink v-if="item.links[0]" v-slot="{ href, navigate }" :to="LINK_ROUTES[item.links[0]]" custom>
+                    <a :href="href" :data-test="`link-${item.links[0]}`" @click="follow($event, item, navigate)">{{ titleOf(item) }}</a>
+                  </RouterLink>
+                  <template v-else>{{ titleOf(item) }}</template>
+                </h2>
+                <p class="note-due">{{ dueLine(item, locale.lang) }}</p>
+                <time class="note-time" :datetime="item.createdAt" :title="formatDateTime(item.createdAt, locale.lang)">{{ age(item.createdAt, locale.lang) }}</time>
+                <div class="note-actions">
+                  <RouterLink v-for="link in item.links.slice(1)" :key="link" v-slot="{ href, navigate }" :to="LINK_ROUTES[link]" custom>
+                    <a :href="href" class="btn sm" :data-test="`link-${link}`" @click="follow($event, item, navigate)"><Icon :name="LINK_ICONS[link]" size="sm" /><span class="link-label">{{ m.links[link] }}</span></a>
+                  </RouterLink>
+                  <button
+                    v-if="unread.isUnread(item)"
+                    class="btn sm ghost icon-only mark-read"
+                    type="button"
+                    :aria-label="m.markReadOf(titleOf(item))"
+                    :title="m.markRead"
+                    data-test="mark-read"
+                    @click="readWithButton(item)"
+                  ><Icon name="check" size="sm" /></button>
                 </div>
-                <time class="note-time" :datetime="item.createdAt">{{ formatDateTime(item.createdAt, locale.lang) }}</time>
               </article>
             </li>
           </ul>
@@ -236,25 +234,40 @@ async function loadOlder(): Promise<void> {
 .inbox-list { list-style: none; margin: 0; overflow: hidden; }
 .inbox-list .note { transition: background-color var(--dur-small) var(--ease-out); }
 .inbox-list .note + .note { border-top: 1px solid var(--line); }
-.inbox-list article { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px 16px; padding: 16px 22px; align-items: start; }
-.inbox-list .note.unread { background: color-mix(in oklab, var(--acc) 5%, var(--surface)); }
-.inbox-list .note.unread .note-title::before {
-  content: ''; display: inline-block; width: 8px; height: 8px; border-radius: var(--r-pill); background: var(--acc); margin-right: 8px; vertical-align: middle;
+.inbox-list article {
+  position: relative; display: grid; grid-template-columns: 36px minmax(0, 1fr) 120px 104px minmax(180px, auto); gap: 2px 16px; align-items: center; min-height: 64px; padding: 12px 22px;
 }
-.note-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--r-sm); background: var(--surface-3); color: var(--ink-2); }
-.note-title { font-size: var(--fs-body); font-weight: 600; margin: 0; }
-.note:not(.unread) .note-title { font-weight: 500; }
-.note .note-detail { margin: 4px 0 0; color: var(--ink-2); font-size: var(--fs-md); }
-.note-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-.note-time { font-size: var(--fs-sm); color: var(--ink-3); white-space: nowrap; }
+.inbox-list .note.unread { background: color-mix(in oklab, var(--acc) 5%, var(--surface)); }
+.note-icon { position: relative; display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--r-sm); background: var(--surface-3); color: var(--ink-2); }
+.note.unread .note-icon::after {
+  content: ''; position: absolute; top: -4px; right: -4px; width: 12px; height: 12px; border: 2px solid var(--surface); border-radius: var(--r-pill); background: var(--info);
+}
+.note-title { font-size: var(--fs-body); font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.note:not(.unread) .note-title { color: var(--ink-2); }
+.note-title a { text-decoration: none; }
+.note-title a::after { content: ''; position: absolute; inset: 0; }
+.note-title a:focus-visible { outline: none; }
+.note-title a:focus-visible::after { outline: 2px solid var(--info); outline-offset: -3px; border-radius: var(--r-xs); }
+.note-due { font-size: var(--fs-md); color: var(--ink); }
+.note-time { position: relative; font-size: var(--fs-sm); color: var(--ink-3); white-space: nowrap; }
+.note-actions { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 32px; gap: 8px; pointer-events: none; }
+.note-actions > * { pointer-events: auto; }
+.note-actions .btn:not(.mark-read) { justify-self: end; }
+.note-actions .mark-read { grid-column: 2; }
 .inbox-older { justify-self: center; }
 .inbox-page h1:focus, .note-title:focus { outline: none; }
 @media (forced-colors: active) {
-  .inbox-list .note.unread .note-title::before { background: CanvasText; }
+  .note.unread .note-icon::after { background: CanvasText; }
 }
-@media (max-width: 620px) {
-  .inbox-list article { grid-template-columns: auto minmax(0, 1fr); padding: 16px; }
-  .note-time { grid-column: 2; grid-row: 1; justify-self: end; align-self: center; }
-  .note-body { grid-column: 1 / -1; grid-row: 2; }
+@media (hover: hover) { .inbox-list .note:has(.note-title a):hover { background: var(--surface-2); } }
+@media (max-width: 760px) {
+  .inbox-list article { grid-template-columns: 36px minmax(0, 1fr) auto auto; min-height: 72px; padding: 12px 16px; }
+  .note-icon, .note-actions { grid-row: 1 / span 2; }
+  .note-title { grid-column: 2 / span 2; grid-row: 1; }
+  .note-due { grid-column: 2; grid-row: 2; font-size: var(--fs-sm); }
+  .note-time { grid-column: 3; grid-row: 2; }
+  .note-actions { grid-column: 4; grid-template-columns: auto 32px; gap: 4px; }
+  .note-actions .btn:not(.mark-read) { width: 32px; padding: 0; }
+  .link-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 </style>

@@ -34,7 +34,7 @@ it.each([PHONE, DESKTOP])('opens recent notifications from the bell at %i px', a
   trigger.focus();
   await userEvent.keyboard('{Enter}');
   const preview = page.getByRole('dialog', { name: 'Recent notifications' });
-  const recentLink = preview.getByRole('link', { name: /Reminder: course registration/ });
+  const recentLink = preview.getByRole('link', { name: /Term 2 course registration/ });
   await expect.element(recentLink).toBeVisible();
   expect(await axeFindings(['label-content-name-mismatch'])).toEqual([]);
   await expect.element(bell).toHaveAttribute('aria-expanded', 'true');
@@ -84,7 +84,7 @@ it.each(['plain', 'Ctrl'] as const)('marks a registration notification read afte
 
   await page.getByRole('button', { name: 'Notifications 1 unread', exact: true }).click();
   const preview = page.getByRole('dialog', { name: 'Recent notifications' });
-  const link = preview.getByRole('link', { name: /First day of course registration/ });
+  const link = preview.getByRole('link', { name: /Term 2 course registration/ });
   await expect.element(link).toBeVisible();
   if (opensInNewTab) {
     const anchor = link.element();
@@ -145,10 +145,10 @@ it('retries a failed preview and updates the open unread inbox after marking eve
   await expect.element(preview.getByRole('alert')).toHaveTextContent('Notifications could not be loaded.Try again');
   await preview.getByRole('button', { name: 'Try again' }).click();
   await expect.element(preview.getByRole('heading', { name: 'Recent notifications' })).toHaveFocus();
-  await expect.element(preview.getByRole('link', { name: /Unread: Reminder: course registration/ })).toBeVisible();
+  await expect.element(preview.getByRole('link', { name: /Unread: Term 2 course registration/ })).toBeVisible();
   await preview.getByRole('button', { name: 'Mark all as read' }).click();
-  await expect.element(preview.getByRole('link', { name: /Unread: Reminder: course registration/ })).not.toBeInTheDocument();
-  await expect.element(preview.getByRole('link', { name: /Reminder: course registration/ })).toBeVisible();
+  await expect.element(preview.getByRole('link', { name: /Unread: Term 2 course registration/ })).not.toBeInTheDocument();
+  await expect.element(preview.getByRole('link', { name: /Term 2 course registration/ })).toBeVisible();
   await expect.element(page.getByRole('button', { name: 'Notifications', exact: true })).toHaveAttribute('aria-expanded', 'true');
   await expect.element(page.getByText(NOTIFICATION_MESSAGES.en.filterEmpty, { exact: true })).toBeVisible();
 });
@@ -175,8 +175,8 @@ it('shows recent notifications that arrived while marking everything read', asyn
   await preview.getByRole('button', { name: 'Mark all as read' }).click();
 
   await expect.element(preview.getByRole('link', { name: /Unread: Your transcript changed/ })).toBeVisible();
-  await expect.element(preview.getByRole('link', { name: /Unread: Reminder: course registration/ })).not.toBeInTheDocument();
-  await expect.element(preview.getByRole('link', { name: /Reminder: course registration/ })).toBeVisible();
+  await expect.element(preview.getByRole('link', { name: /Unread: Term 2 course registration/ })).not.toBeInTheDocument();
+  await expect.element(preview.getByRole('link', { name: /Term 2 course registration/ })).toBeVisible();
 });
 
 
@@ -194,7 +194,7 @@ it.each(['navigates away', 'closes the preview'])('cancels a pending preview lin
   mount(App, { attachTo: document.body, global: { plugins: [pinia, router] } });
 
   await page.getByRole('button', { name: 'Notifications 1 unread', exact: true }).click();
-  await page.getByRole('dialog', { name: 'Recent notifications' }).getByRole('link', { name: /Reminder: course registration/ }).click();
+  await page.getByRole('dialog', { name: 'Recent notifications' }).getByRole('link', { name: /Term 2 course registration/ }).click();
   await expect.poll(() => fetch.mock.calls.some(([url]) => String(url).endsWith('/read'))).toBe(true);
   if (action === 'navigates away') await router.push('/privacy');
   else await userEvent.keyboard('{Escape}');
