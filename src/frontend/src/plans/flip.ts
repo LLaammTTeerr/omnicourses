@@ -1,12 +1,23 @@
+import { prefersReducedMotion } from '../motion.js';
+
 export type Snapshot = Map<string, DOMRect>;
 
-export const FLIP_MS = 440;
-const FADE_IN_MS = 240;
-const GLIDE_MS = 320;
 const EDGE_DEPTH_PER_SCROLL_PX = 5;
-export const SETTLE_EASING = 'cubic-bezier(.2, .8, .2, 1)';
+const STRIP_EDGE_PX = 48;
+const MS_PER_SECOND = 1000;
+export const LIFT_SCALE = 1.03;
 
-export const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const token = (name: string): string => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+export function tokenMs(name: string): number {
+  const value = token(name);
+  const amount = parseFloat(value) || 0;
+  return value.endsWith('ms') ? amount : amount * MS_PER_SECOND;
+}
+
+export const tokenEasing = (name: string): string => token(name) || 'linear';
+
+export const reducedMotion = prefersReducedMotion;
 
 export function snapshot(root: ParentNode | null): Snapshot {
   const rects: Snapshot = new Map();
@@ -31,21 +42,21 @@ function settle(el: HTMLElement, now: DOMRect, was: DOMRect | undefined, lift?: 
   if (lift && el.dataset.flip === lift.flip) {
     el.animate(
       [
-        { transform: `translate(${lift.rect.left - now.left}px, ${lift.rect.top - now.top}px) scale(1.05)`, boxShadow: 'var(--shadow-lg)', zIndex: 5 },
+        { transform: `translate(${lift.rect.left - now.left}px, ${lift.rect.top - now.top}px) scale(${LIFT_SCALE})`, boxShadow: 'var(--shadow-lg)', zIndex: 5 },
         { transform: 'none', boxShadow: 'none', zIndex: 5 },
       ],
-      { duration: FLIP_MS, easing: 'cubic-bezier(.3, 1.25, .4, 1)' },
+      { duration: tokenMs('--dur-spring'), easing: tokenEasing('--ease-spring') },
     );
     return;
   }
   if (!was) {
-    el.animate([{ opacity: 0, transform: 'scale(.92)' }, { opacity: 1, transform: 'none' }], { duration: FADE_IN_MS, easing: SETTLE_EASING });
+    el.animate([{ opacity: 0, transform: 'scale(.92)' }, { opacity: 1, transform: 'none' }], { duration: tokenMs('--dur-small'), easing: tokenEasing('--ease-out') });
     return;
   }
   const dx = was.left - now.left;
   const dy = was.top - now.top;
   if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
-  el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: GLIDE_MS, easing: SETTLE_EASING });
+  el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: tokenMs('--dur-medium'), easing: tokenEasing('--ease-move') });
 }
 
 export function edgeScroll(clientY: number, viewport = window.innerHeight, edge = 80, overBin = false): number {
@@ -54,5 +65,16 @@ export function edgeScroll(clientY: number, viewport = window.innerHeight, edge 
   if (clientY < edge) by = -Math.ceil((edge - clientY) / EDGE_DEPTH_PER_SCROLL_PX);
   else if (clientY > viewport - edge) by = Math.ceil((clientY - viewport + edge) / EDGE_DEPTH_PER_SCROLL_PX);
   if (by) window.scrollBy(0, by);
+  return by;
+}
+
+export function stripScroll(clientX: number, clientY: number, strip: HTMLElement | null): number {
+  if (!strip) return 0;
+  const { left, right, top, bottom } = strip.getBoundingClientRect();
+  if (clientY < top || clientY > bottom || clientX < left || clientX > right) return 0;
+  let by = 0;
+  if (clientX < left + STRIP_EDGE_PX) by = -Math.ceil((left + STRIP_EDGE_PX - clientX) / EDGE_DEPTH_PER_SCROLL_PX);
+  else if (clientX > right - STRIP_EDGE_PX) by = Math.ceil((clientX - right + STRIP_EDGE_PX) / EDGE_DEPTH_PER_SCROLL_PX);
+  if (by) strip.scrollLeft += by;
   return by;
 }

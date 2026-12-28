@@ -1,10 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { groupColour, localGroupName } from '../curriculum/present.js';
-import { groupClass, groupGlyph } from '../groups.js';
-import { useLocale, useMessages } from '../locale.js';
+import ProgressBar, { type BarSegment } from '../components/ProgressBar.vue';
+import { useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
-import type { PlanGroupCoverage } from './api.js';
 import type { AttachedIssues } from './board.js';
 import { PLANNER_MESSAGES } from './messages.js';
 import type { SaveState } from './session.js';
@@ -12,84 +10,81 @@ import type { SaveState } from './session.js';
 const props = defineProps<{
   attached: AttachedIssues | null;
   checkStatus: 'loading' | 'failed' | 'idle';
-  groupCount: number;
+  earned: number | null;
   saveState: SaveState['status'];
 }>();
+const emit = defineEmits<{ retry: [] }>();
 const m = useMessages(PLANNER_MESSAGES);
-const locale = useLocale();
 
 const report = computed(() => props.attached?.report ?? null);
-const placementViolations = computed(() => report.value?.issues.filter((i) => i.kind === 'violation' && i.term !== null).length ?? 0);
+const coverage = computed(() => report.value?.coverage ?? null);
 const unknowns = computed(() => report.value?.issues.filter((i) => i.kind === 'unknown').length ?? 0);
-const graduation = computed(() => report.value?.coverage.graduation ?? null);
-const glyphOf = (group: Pick<PlanGroupCoverage, 'name' | 'kind'>) => {
-  const colour = groupColour(group);
-  return { colour, glyph: groupGlyph(colour) };
-};
+const earned = computed(() => Math.min(props.earned ?? 0, coverage.value?.totalCredits ?? 0));
+const planned = computed(() => (coverage.value?.totalCredits ?? 0) - earned.value);
+const segments = computed<BarSegment[]>(() => [
+  { key: 'earned', value: earned.value, tone: 'neutral' },
+  { key: 'planned', value: planned.value, tone: 'planned' },
+]);
+const SAVE_LOOK = {
+  saving: { icon: 'refresh', tone: '' },
+  saved: { icon: 'check', tone: '' },
+  failed: { icon: 'alert', tone: 'bad' },
+  signed_out: { icon: 'alert', tone: 'warn' },
+} as const;
+const saveText = computed(() => ({ saving: m.value.saving, saved: m.value.saved, failed: m.value.notSaved, signed_out: m.value.signedOutNotSaved })[props.saveState]);
 </script>
 
 <template>
   <section class="card status-strip" :aria-label="m.statusLabel" data-test="status-strip">
-    <div v-if="report && graduation" class="est" :class="{ bad: placementViolations > 0, pending: placementViolations === 0 && graduation !== 'done' }" data-test="estimate">
-      <span class="est-ic" aria-hidden="true"><Icon :name="placementViolations ? 'alert' : graduation === 'done' ? 'cap' : 'info'" /></span>
-      <div>
-        <small v-if="checkStatus === 'failed'" class="previous-check" data-test="previous-check">{{ m.previousCheck }}</small>
-        <small>{{ placementViolations ? m.invalid(placementViolations) : unknowns ? m.noViolationUnknown(unknowns) : m.noViolation }}</small>
-        <b>{{ m.graduation[graduation] }}</b>
-      </div>
+    <div v-if="coverage" class="est" data-test="estimate">
+      <b>{{ m.graduation[coverage.graduation] }}</b>
+      <small v-if="checkStatus === 'failed'" data-test="previous-check">{{ m.previousCheck }}</small>
+      <small v-else-if="coverage.graduation === 'done' && unknowns" data-test="estimate-unknown">{{ m.unknownsLeft(unknowns) }}</small>
     </div>
-    <div v-else-if="checkStatus === 'loading'" class="est placeholder" aria-hidden="true" data-test="strip-placeholder">
-      <span class="est-ic" />
-      <div><small><span class="bar" /></small><b><span class="bar" /></b></div>
+    <div v-else-if="checkStatus === 'loading'" class="est" aria-hidden="true" data-test="strip-placeholder"><b><span class="sk line" /></b></div>
+    <div v-else-if="checkStatus === 'failed'" class="est failed" role="alert" data-test="strip-failed">
+      <b>{{ m.checkFailed }}</b>
+      <button class="btn sm" type="button" @click="emit('retry')">{{ m.retry }}</button>
     </div>
-    <ul v-if="report" class="cov" data-test="strip-coverage">
-      <li
-        v-for="g in report.coverage.groups"
-        :key="g.id"
-        :class="[groupClass(glyphOf(g).colour), { miss: !g.met }]"
-        :title="m.coverageTitle(localGroupName(g, locale.lang), g.credits, g.requiredCredits)"
-        data-test="strip-group"
-      >
-        <span class="glyph sm" aria-hidden="true">{{ glyphOf(g).glyph }}</span>
-        <span class="sr-only">{{ m.coverageTitle(localGroupName(g, locale.lang), g.credits, g.requiredCredits) }}</span>
-        <span aria-hidden="true"><b class="num">{{ g.credits }}</b><template v-if="g.requiredCredits !== null">/{{ g.requiredCredits }}</template></span>
-      </li>
-    </ul>
-    <ul v-else-if="checkStatus === 'loading'" class="cov placeholder" aria-hidden="true" data-test="strip-placeholder">
-      <li v-for="n in groupCount" :key="n"><span class="glyph sm" /><span class="bar" /></li>
-    </ul>
-    <span
-      class="chip"
-      :class="{ bad: saveState === 'failed', warn: saveState === 'signed_out', ok: saveState === 'saved' }"
-      role="status"
-      data-test="save-state"
-    >
-      <Icon :name="saveState === 'failed' || saveState === 'signed_out' ? 'alert' : saveState === 'saved' ? 'check' : 'info'" size="sm" />
-      {{ saveState === 'saving' ? m.saving : saveState === 'saved' ? m.saved : saveState === 'signed_out' ? m.signedOutNotSaved : m.notSaved }}
+    <span class="chip save" :class="SAVE_LOOK[saveState].tone" role="status" data-test="save-state">
+      <Icon :name="SAVE_LOOK[saveState].icon" size="sm" />{{ saveText }}
     </span>
+    <div v-if="coverage" class="credits" data-test="strip-credits">
+      <ProgressBar
+        v-if="coverage.totalRequired"
+        :label="m.creditsLabel"
+        :max="coverage.totalRequired"
+        :value="coverage.totalCredits"
+        :segments="segments"
+        size="large"
+        amount="none"
+      />
+      <ul class="legend">
+        <li v-if="earned > 0" class="earned">{{ m.earned(earned) }}</li>
+        <li v-if="planned > 0" class="planned">{{ m.planned(planned) }}</li>
+        <li v-if="coverage.totalRemaining" class="missing">{{ m.missing(coverage.totalRemaining) }}</li>
+      </ul>
+    </div>
+    <div v-else-if="checkStatus === 'loading'" class="credits" aria-hidden="true" data-test="strip-placeholder">
+      <span class="sk bar" />
+      <p class="legend"><span class="sk line" /></p>
+    </div>
   </section>
 </template>
 
 <style scoped>
-.status-strip { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 18px; align-items: center; padding: 14px 18px; }
-.status-strip .est { display: flex; gap: 12px; align-items: center; }
-.status-strip .est-ic { width: 46px; height: 46px; flex: none; border-radius: var(--r); display: grid; place-items: center; background: var(--ok); color: #fff; border: 1px solid var(--edge); transition: background var(--dur-small) var(--ease-out); }
-.status-strip .est.bad .est-ic { background: var(--bad); }
-.status-strip .est.pending .est-ic { background: var(--surface-2); color: var(--ink-2); }
-.status-strip .est b { font: 700 var(--fs-xl) var(--display); display: block; letter-spacing: -0.02em; }
-.status-strip .est small { font-size: var(--fs-sm); color: var(--ink-3); }
-.status-strip .est .previous-check { display: block; color: var(--ink-2); font-weight: 600; }
-.status-strip .cov { list-style: none; margin: 0; padding: 0; display: flex; gap: 8px; flex-wrap: wrap; }
-.status-strip .cov li {
-  display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px 4px 4px; border-radius: var(--r-sm); background: var(--surface-2);
-  font-size: var(--fs-sm); font-weight: 600; font-variant-numeric: tabular-nums; cursor: default; transition: background var(--dur-small) var(--ease-out), color var(--dur-small) var(--ease-out);
-}
-.status-strip .cov li.miss { background: color-mix(in oklab, var(--bad) 14%, var(--surface)); color: color-mix(in oklab, var(--bad) 80%, var(--ink)); }
-.status-strip .num { font-weight: 700; }
-.status-strip .placeholder .est-ic, .status-strip .placeholder .glyph, .status-strip .placeholder .bar { background: var(--surface-3); }
-.status-strip .placeholder .bar { display: inline-block; vertical-align: middle; height: 0.75em; border-radius: var(--r-pill); }
-.status-strip .est.placeholder small .bar { width: 10em; }
-.status-strip .est.placeholder b .bar { width: 7em; }
-.status-strip .cov.placeholder .bar { width: 4.5ch; }
-@media (max-width: 900px) { .status-strip { grid-template-columns: 1fr; } .status-strip > .chip { justify-self: start; } }
+.status-strip { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px 16px; align-items: center; padding: 16px; }
+.est { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; }
+.est b { font-size: var(--fs-lg); font-weight: 600; line-height: 1.4; }
+.est small { font-size: var(--fs-sm); color: var(--ink-2); }
+.est.failed { align-items: center; }
+.save { justify-self: end; }
+.credits { grid-column: 1 / -1; display: grid; gap: 8px; }
+.legend { min-height: 1.5em; list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0 16px; font-size: var(--fs-sm); line-height: 1.5; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.legend li { display: inline-flex; align-items: center; gap: 8px; }
+.legend li::before { content: ''; flex: none; width: 10px; height: 10px; border-radius: 2px; background: var(--surface-3); box-shadow: inset 0 0 0 1px var(--edge-strong); }
+.legend .earned::before { background: var(--ink); }
+.legend .planned::before { background: var(--edge-strong); }
+.sk.line { display: inline-block; width: 200px; max-width: 100%; height: 1em; vertical-align: middle; }
+.sk.bar { display: block; height: 14px; border-radius: var(--r-pill); }
 </style>

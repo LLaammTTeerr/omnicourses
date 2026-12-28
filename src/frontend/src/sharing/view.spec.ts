@@ -3,7 +3,7 @@ import { PLANNER_MESSAGES } from '../plans/messages.js';
 import type { Term } from '../terms.js';
 import { SHARING_MESSAGES } from './messages.js';
 import type { SharedCurriculum, SharedPlan, SharedPlanCoverage, SharedPlanIssue } from './api.js';
-import { buildRowViews, curriculumMeta, issueLists, orderedGroups, shortCount, withheldTitles, wordIssue } from './view.js';
+import { buildBoard, curriculumMeta, issueLists, orderedGroups, shortCount, withheldTitles, wordIssue } from './view.js';
 
 const planner = PLANNER_MESSAGES.en;
 const sharing = SHARING_MESSAGES.en;
@@ -63,14 +63,13 @@ function curriculum(overrides: Partial<SharedCurriculum> = {}): SharedCurriculum
   };
 }
 
-describe('buildRowViews', () => {
+describe('buildBoard', () => {
   it('reads the cap from the engine issues of the term and the load from the term entry', () => {
     const plan = sharedPlan({ issues: [sharedIssue({ code: 'load_below_minimum', kind: 'flag', credits: 8, limit: 10 })] });
-    const [row, summer] = buildRowViews(plan, 'en', planner);
-    expect(row).toMatchObject({ key: '2026-1', credits: 8, maxCap: 22, summer: false, cap: 'under', tone: 'has-flag', atLeast: false });
-    expect(row!.capsLabel).toBe(planner.caps(10, 22));
+    const [row, summer] = buildBoard(plan, 'en', planner);
+    expect(row).toMatchObject({ key: '2026-1', summer: false, cap: 'under', load: { credits: 8, max: 22, atLeast: false, caps: planner.caps(10, 22) } });
     expect(row!.meter).not.toBeNull();
-    expect(summer).toMatchObject({ summer: true, maxCap: null, cap: '', meter: null, tone: '', capsLabel: planner.capsUnknown });
+    expect(summer).toMatchObject({ summer: true, cap: '', meter: null, load: { max: null, caps: planner.capsUnknown } });
   });
 
   it('keeps whole-term issues on the row and position issues on their tile', () => {
@@ -82,14 +81,13 @@ describe('buildRowViews', () => {
         sharedIssue({ term: { year: 2030, number: 1 } }),
       ],
     });
-    const [row] = buildRowViews(plan, 'en', planner);
-    expect(row!.atLeast).toBe(true);
-    expect(row!.rowIssues.map((i) => i.code)).toEqual(['load_not_checked']);
+    const [row] = buildBoard(plan, 'en', planner);
+    expect(row!.load!.atLeast).toBe(true);
+    expect(row!.issues.map((i) => i.code)).toEqual(['load_not_checked']);
     expect(row!.tiles.map((t) => t.issues.map((i) => i.code))).toEqual([['not_offered'], ['placed_twice']]);
-    expect(row!.tone).toBe('has-violation');
   });
 
-  it('lists violations before flags on a tile and sets unknowns aside', () => {
+  it('lists violations before flags on a tile and leaves unknowns out', () => {
     const plan = sharedPlan({
       issues: [
         sharedIssue({ code: 'placed_twice', kind: 'flag', position: 0 }),
@@ -97,29 +95,33 @@ describe('buildRowViews', () => {
         sharedIssue({ code: 'not_offered', kind: 'violation', position: 0 }),
       ],
     });
-    const tile = buildRowViews(plan, 'en', planner)[0]!.tiles[0]!;
+    const tile = buildBoard(plan, 'en', planner)[0]!.tiles[0]!;
     expect(tile.issues.map((i) => i.kind)).toEqual(['violation', 'flag']);
-    expect(tile.unknowns.map((i) => i.code)).toEqual(['prerequisites_not_recorded']);
-    expect(tile).toMatchObject({ tone: 'has-violation', bad: true });
   });
 
-  it('does not colour a tile for an unknown alone', () => {
+  it('puts no warning on a tile for an unknown alone', () => {
     const plan = sharedPlan({ issues: [sharedIssue({ code: 'prerequisites_not_recorded', kind: 'unknown', position: 0 })] });
-    expect(buildRowViews(plan, 'en', planner)[0]!.tiles[0]).toMatchObject({ tone: '', bad: false });
+    expect(buildBoard(plan, 'en', planner)[0]!.tiles[0]!.issues).toEqual([]);
   });
 
   it('titles a course by its code and a slot by its group, in the reader language', () => {
-    const [course, slot] = buildRowViews(sharedPlan(), 'en', planner)[0]!.tiles;
-    expect(course).toMatchObject({ title: 'ZZ101', name: 'Course one', slot: false, colour: null, credits: 4 });
-    expect(slot).toMatchObject({ title: planner.slot('Tự chọn Computer Science (C)'), name: null, slot: true });
-    expect(slot!.colour).not.toBeNull();
-    expect(buildRowViews(sharedPlan(), 'vi', planner)[0]!.tiles[0]!.name).toBe('Môn một');
+    const [course, slot] = buildBoard(sharedPlan(), 'en', planner)[0]!.tiles;
+    expect(course).toMatchObject({ code: 'ZZ101', name: 'Course one', vacant: false, group: null, credits: 4 });
+    expect(slot).toMatchObject({ code: 'Electives', name: 'Tự chọn Computer Science (C)', vacant: true, group: 'elec' });
+    expect(buildBoard(sharedPlan(), 'vi', planner)[0]!.tiles[0]!.name).toBe('Môn một');
+  });
+
+  it('colours a course by the group the server names, and by none when it names none', () => {
+    const plan = sharedPlan();
+    plan.terms[0]!.placements = [{ kind: 'course', courseCode: 'ZZ300', nameVi: 'Môn ba', nameEn: null, credits: 4, requirementGroupName: 'Toán', requirementGroupNameEn: 'Mathematics' }];
+    expect(buildBoard(plan, 'en', planner)[0]!.tiles[0]!.group).toBe('math');
+    expect(buildBoard(sharedPlan(), 'en', planner)[0]!.tiles[0]!.group).toBeNull();
   });
 
   it('titles a slot with no group name as unknown', () => {
     const plan = sharedPlan();
     plan.terms[0]!.placements = [{ kind: 'slot', courseCode: null, nameVi: null, nameEn: null, credits: null, requirementGroupName: null, requirementGroupNameEn: null }];
-    expect(buildRowViews(plan, 'en', planner)[0]!.tiles[0]).toMatchObject({ title: planner.slot(planner.slotGroupUnknown), colour: null });
+    expect(buildBoard(plan, 'en', planner)[0]!.tiles[0]).toMatchObject({ code: planner.electives, name: planner.slotGroupUnknown, group: null });
   });
 });
 
@@ -159,13 +161,8 @@ describe('wordIssue', () => {
 });
 
 describe('curriculumMeta', () => {
-  it('joins program, cohort, code and the curriculum name', () => {
-    expect(curriculumMeta(curriculum(), 'en', sharing)).toBe(['Test program (ZZP)', sharing.cohort(2024), sharing.curriculumCode('ZZ2024'), 'Test bachelor'].join(' · '));
-  });
-
-  it('leaves out a curriculum name that repeats the program or the code', () => {
-    const repeating = curriculum({ nameEn: 'ZZ2024 test program edition' });
-    expect(curriculumMeta(repeating, 'en', sharing)).toBe(['Test program (ZZP)', sharing.cohort(2024), sharing.curriculumCode('ZZ2024')].join(' · '));
+  it('names the program, the cohort and the curriculum code, and nothing twice', () => {
+    expect(curriculumMeta(curriculum(), 'en', sharing)).toBe(['Test program (ZZP)', sharing.cohort(2024), sharing.curriculumCode('ZZ2024')].join(' · '));
   });
 });
 

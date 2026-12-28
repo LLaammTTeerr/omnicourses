@@ -6,7 +6,6 @@ import type { TermSummary } from '../audit/api.js';
 import { course as auditCourse, degreeAudit, group as auditGroup } from '../audit/testing/fixtures.js';
 import type { Curriculum } from '../curriculum/api.js';
 import { groupColour } from '../curriculum/present.js';
-import { groupClass } from '../groups.js';
 import { termKey, termName, type Term } from '../terms.js';
 import { mockApi, restoreMocksAfterCheckingCalls, status } from '../testing/fetch.js';
 import { signedInPinia } from '../testing/signed-in.js';
@@ -95,13 +94,13 @@ describe('usePlanView', () => {
 
     it('shows a slot with its reserved credits and its group colour, apart from a course', () => {
       const [course, slot] = planView([{ term: T1, tiles: [courseTile(1, 'ZZ101'), slotTile(2, ELECTIVE_GROUP)] }]).rowAt(T1).tiles;
-      expect(course).toMatchObject({ credits: 4, colour: 'core', slot: false, classes: ['ptile', groupClass('core'), '', ''] });
-      expect(slot).toMatchObject({ credits: SLOT_CREDITS, colour: ELECTIVE_COLOUR, slot: true, classes: ['ptile', groupClass(ELECTIVE_COLOUR), 'slot', ''] });
+      expect(course).toMatchObject({ credits: 4, colour: 'core', slot: false, classes: ['ptile', '', ''] });
+      expect(slot).toMatchObject({ credits: SLOT_CREDITS, colour: ELECTIVE_COLOUR, slot: true, classes: ['ptile', 'slot', ''] });
     });
 
     it('shows a course outside the curriculum with no colour, credits or group', () => {
       const [tile] = planView([{ term: T1, tiles: [courseTile(1, MISSING_CODE)] }]).rowAt(T1).tiles;
-      expect(tile).toMatchObject({ credits: null, colour: null, group: null, classes: ['ptile', 'g-none', '', ''] });
+      expect(tile).toMatchObject({ credits: null, colour: null, group: null, classes: ['ptile', '', ''] });
     });
 
     it('writes a grade taken before with one decimal', () => {
@@ -337,7 +336,7 @@ describe('usePlanCourses', () => {
       courses: [
         { code: 'ZZ101', name: 'Học phần thử ZZ101', colour: 'core' },
         { code: 'ZZ414', name: 'Học phần thử ZZ414', colour: ELECTIVE_COLOUR },
-        { code: 'ZZ777', name: 'Học phần thử ZZ777', colour: 'core' },
+        { code: 'ZZ777', name: 'Học phần thử ZZ777', colour: null },
       ],
     });
     expect([...passedCodes.value]).toEqual(['ZZ101', 'ZZ414', 'ZZ777', 'ZZ102']);

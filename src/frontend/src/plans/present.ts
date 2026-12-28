@@ -3,7 +3,7 @@ import { reportFailure, useAsyncLoad } from '../async-load.js';
 import { fetchAudit, type DegreeAudit } from '../audit/api.js';
 import { fetchCurriculum, type CurriculumCourse, type RequirementGroup } from '../curriculum/api.js';
 import { courseName, groupColour, localGroupName, orderGroups } from '../curriculum/present.js';
-import { groupClass, groupShort, type GroupId } from '../groups.js';
+import { groupShort, type GroupId } from '../groups.js';
 import { LANGUAGES, useLocale, useMessages } from '../locale.js';
 import { useTranscriptCodes } from '../transcript/codes.js';
 import { currentTermNow, termKey, termName, type Term, weekOneOf } from '../terms.js';
@@ -23,6 +23,7 @@ export interface CourseInfo {
 export interface TileView {
   tile: Tile;
   title: string;
+  code: string;
   label: string;
   credits: number | null;
   name: string | null;
@@ -49,6 +50,7 @@ export interface RowView {
   name: string;
   summer: boolean;
   now: boolean;
+  current: boolean;
   when: string;
   load: { atLeast: boolean; caps: string; credits: number; max: number | null; delta: number } | null;
   meter: Meter | null;
@@ -93,7 +95,7 @@ export function usePlanCourses(plan: Ref<Plan | null>) {
   const requirementGroups = computed<readonly RequirementGroup[]>(() => curriculum.data.value?.requirementGroups ?? []);
   const catalog = computed(() => courseMap(requirementGroups.value));
   const groupNames = computed(() => new Map(requirementGroups.value.map((g) => [g.id, g])));
-  const colourOf = (code: string): GroupId => catalog.value.get(code)?.colour ?? 'core';
+  const colourOf = (code: string): GroupId | null => catalog.value.get(code)?.colour ?? null;
   const slotOffers = computed(() =>
     requirementGroups.value
       .filter((g) => g.kind === 'elective' && g.courses.length > 0)
@@ -136,7 +138,9 @@ export function usePlanCourses(plan: Ref<Plan | null>) {
     });
   });
 
-  return { curriculum, requirementGroups, catalog, groupNames, slotOffers, transcriptCodes, passedCodes, gradeOf, past, inProgressNow, auditPending };
+  const earned = computed(() => audit.value?.credits.towardTotal ?? null);
+
+  return { curriculum, requirementGroups, catalog, groupNames, slotOffers, transcriptCodes, passedCodes, gradeOf, past, earned, inProgressNow, auditPending };
 }
 
 export type PlanCourses = ReturnType<typeof usePlanCourses>;
@@ -159,10 +163,11 @@ export function usePlanView({ board, issues, courses, moving, previews, lifted, 
   const nameOf = (term: Term) => termName(term, locale.lang);
   const shortName = (colour: GroupId) => groupShort(colour, locale.lang);
   const gradeText = (n: number) => n.toLocaleString(LANGUAGES[locale.lang].tag, { maximumFractionDigits: GRADE_DECIMALS });
-  const slotTitle = (groupId: string | null | undefined) => {
+  const slotGroupName = (groupId: string | null | undefined) => {
     const group = groupNames.value.get(groupId ?? '');
-    return m.value.slot(group ? localGroupName(group, locale.lang) : m.value.slotGroupUnknown);
+    return group ? localGroupName(group, locale.lang) : m.value.slotGroupUnknown;
   };
+  const slotTitle = (groupId: string | null | undefined) => m.value.slot(slotGroupName(groupId));
 
   function tileTitle(tile: Tile): string {
     const p = tile.placement;
@@ -225,15 +230,16 @@ export function usePlanView({ board, issues, courses, moving, previews, lifted, 
     return {
       tile,
       title,
+      code: p.kind === 'slot' ? (colour ? shortName(colour) : m.value.electives) : title,
       label: m.value.tileLabel(title, termName),
       credits: p.kind === 'slot' ? (p.credits ?? null) : (info?.course.credits ?? null),
-      name: info ? courseName(info.course, locale.lang) : null,
+      name: p.kind === 'slot' ? slotGroupName(p.requirementGroupId) : info ? courseName(info.course, locale.lang) : null,
       group: colour ? shortName(colour) : null,
       slot: p.kind === 'slot',
       taken: grade === undefined ? null : m.value.takenBefore(gradeText(grade)),
       colour,
       tip,
-      classes: ['ptile', colour ? groupClass(colour) : 'g-none', p.kind === 'slot' ? 'slot' : '', tone],
+      classes: ['ptile', p.kind === 'slot' ? 'slot' : '', tone],
       bad: tone === 'has-violation',
       issues: shown,
       unknowns,
@@ -293,7 +299,8 @@ export function usePlanView({ board, issues, courses, moving, previews, lifted, 
     const load = previewed ?? base;
     const baseCredits = base?.credits ?? 0;
     const capIssues = previewed ? (hoverPreview.value?.attached?.byTerm.get(key) ?? []) : rowIssues;
-    const now = compareTerms(row.term, currentTermNow()) === 0 && inProgressNow.value.length > 0;
+    const current = compareTerms(row.term, currentTermNow()) === 0;
+    const now = current && inProgressNow.value.length > 0;
     const inProgress = now ? inProgressNow.value.map((course) => {
       const tile = row.tiles.find(({ placement }) => placement.courseCode === course.code);
       return { ...course, placement: tile ? tileView(tile, name) : null };
@@ -305,6 +312,7 @@ export function usePlanView({ board, issues, courses, moving, previews, lifted, 
       name,
       summer: load?.kind === 'summer',
       now,
+      current,
       when: m.value.termWeekOne(weekOneOf(row.term)),
       load: load && {
         atLeast: rowIssues.some((i) => i.code === 'load_not_checked'),

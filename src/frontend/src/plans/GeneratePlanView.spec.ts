@@ -238,14 +238,15 @@ describe('GeneratePlanView (F6, UC-07)', () => {
     const term = w.get(`[data-test="generated-term-${termKey(ESTIMATE)}"]`);
     expect(w.get('[data-test="estimated-graduation"]').text()).toContain(termName(ESTIMATE, 'vi'));
     expect(w.text()).toContain(labels.afterTarget(2));
-    expect(term.get('.term-header').text()).toContain('7 TC · 14–24 TC');
-    expect(term.get('.cap').text()).toMatch(/14.*24/);
+    expect(term.get('.term-header').text()).toContain('7 / 24 tín chỉ · từ 14 đến 24 tín chỉ');
+    expect(term.get('.cap [role="progressbar"]').attributes('aria-valuemax')).toBe('24');
     expect(term.findAll('[data-test="generated-placement"]').map((entry) => entry.text())).toEqual([
       expect.stringContaining('ZZ101'),
       expect.stringContaining('Dành 3 tín chỉ cho nhóm Nhóm tự chọn thử'),
     ]);
     expect(term.text()).toContain('Nhập môn thử');
-    expect(term.text()).toContain('Sinh viên khoá của bạn phải đạt môn này');
+    expect(term.get('[data-test="generated-placement"]').text()).not.toContain('phải đạt');
+    expect(w.get('.figures').text()).toContain('7 tín chỉ mỗi học kỳ');
     expect(w.get('[data-test="generator-left-out"]').text()).toContain('ZZ102');
     expect(w.get('[data-test="unmet-goal"]').text()).toContain(CITATION);
     expect(w.get('[data-test="unmet-goal"]').text()).toContain('ZZ101');
@@ -283,8 +284,8 @@ describe('GeneratePlanView (F6, UC-07)', () => {
     const rows = w.findAll('[data-test^="generated-term-"]').map((row) => row.attributes('data-test'));
     expect(rows).toEqual([ESTIMATE, EMPTY, LAST].map((term) => `generated-term-${termKey(term)}`));
     const empty = w.get(`[data-test="generated-term-${termKey(EMPTY)}"]`);
-    expect(empty.get('.term-header').text()).toContain(`${PLANNER_MESSAGES[lang].credits(0)} · ${PLANNER_MESSAGES[lang].caps(14, 24)}`);
-    expect(empty.get('[data-test="empty-term"]').text()).toBe(text.emptyTerm);
+    expect(empty.get('.term-header').text()).toContain(PLANNER_MESSAGES[lang].caps(14, 24));
+    expect(empty.get('[data-test="empty-term"]').text()).toBe(PLANNER_MESSAGES[lang].emptyTerm);
     expect(empty.findAll('[data-test="generated-placement"]')).toHaveLength(0);
     expect(w.get('[data-test="empty-terms"]').text()).toBe(text.emptyTerms([termName(EMPTY, lang)]));
     expect(w.findAll('[data-test="issue-text"]').map((entry) => entry.text())).toContain(PLANNER_MESSAGES[lang].issue.load_below_minimum(emptyFlag, { requirementName: () => null }));

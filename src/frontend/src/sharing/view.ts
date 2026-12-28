@@ -1,8 +1,9 @@
 import { courseName, groupColour, localGroupName, orderGroups } from '../curriculum/present.js';
-import type { GroupId } from '../groups.js';
+import { groupShort } from '../groups.js';
 import type { Lang } from '../locale.js';
 import type { PlanIssueKind } from '../plans/api.js';
-import { capOf, ISSUE_KINDS_SHOWN, meter, toneOf, type CapState, type Meter } from '../plans/issue-view.js';
+import { capOf, ISSUE_KINDS_SHOWN, meter } from '../plans/issue-view.js';
+import type { BoardTerm, BoardTile } from '../plans/PlanBoard.vue';
 import type { PLANNER_MESSAGES } from '../plans/messages.js';
 import { termKey, termName, weekOneOf } from '../terms.js';
 import type { SharedCurriculum, SharedGroupCoverage, SharedPlacement, SharedPlan, SharedPlanCoverage, SharedPlanIssue, SharedPlanTerm } from './api.js';
@@ -10,35 +11,6 @@ import type { SHARING_MESSAGES } from './messages.js';
 
 export type PlannerText = (typeof PLANNER_MESSAGES)[Lang];
 export type SharingText = (typeof SHARING_MESSAGES)[Lang];
-
-export interface SharedTileView {
-  placement: SharedPlacement;
-  title: string;
-  name: string | null;
-  credits: number | null;
-  slot: boolean;
-  colour: GroupId | null;
-  tone: string;
-  bad: boolean;
-  issues: SharedPlanIssue[];
-  unknowns: SharedPlanIssue[];
-}
-
-export interface SharedRowView {
-  key: string;
-  name: string;
-  when: string;
-  summer: boolean;
-  credits: number;
-  atLeast: boolean;
-  maxCap: number | null;
-  capsLabel: string;
-  meter: Meter | null;
-  cap: CapState;
-  tone: string;
-  rowIssues: SharedPlanIssue[];
-  tiles: SharedTileView[];
-}
 
 export interface IssueLists {
   byKind: Record<PlanIssueKind, SharedPlanIssue[]>;
@@ -52,65 +24,50 @@ export function wordIssue(planner: PlannerText, issue: SharedPlanIssue, lang: La
   return planner.issue[issue.code](issue, { requirementName });
 }
 
-function buildTileView(placement: SharedPlacement, posIssues: SharedPlanIssue[], lang: Lang, planner: PlannerText): SharedTileView {
-  const tone = toneOf(posIssues);
+function buildTile(placement: SharedPlacement, issues: SharedPlanIssue[], lang: Lang, planner: PlannerText): BoardTile {
   const slot = placement.kind === 'slot';
-  const colour = slot && placement.requirementGroupName ? groupColour({ name: placement.requirementGroupName, kind: 'elective' }) : null;
-  const groupName = placement.requirementGroupName ? localGroupName({ name: placement.requirementGroupName, nameEn: placement.requirementGroupNameEn }, lang) : null;
-  const title = slot ? planner.slot(groupName ?? planner.slotGroupUnknown) : (placement.courseCode ?? '?');
-  const name = !slot && placement.nameVi !== null ? courseName({ nameVi: placement.nameVi, nameEn: placement.nameEn }, lang) : null;
+  const requirement = placement.requirementGroupName;
+  const group = requirement ? groupColour({ name: requirement, kind: slot ? 'elective' : 'compulsory' }) : null;
+  const groupName = requirement ? localGroupName({ name: requirement, nameEn: placement.requirementGroupNameEn }, lang) : planner.slotGroupUnknown;
+  const name = placement.nameVi === null ? null : courseName({ nameVi: placement.nameVi, nameEn: placement.nameEn }, lang);
   return {
-    placement,
-    title,
-    name,
+    hook: `placement-${placement.courseCode ?? 'slot'}`,
+    code: slot ? (group ? groupShort(group, lang) : planner.electives) : (placement.courseCode ?? '?'),
+    name: slot ? groupName : name,
     credits: placement.credits,
-    slot,
-    colour,
-    tone,
-    bad: tone === 'has-violation',
-    issues: [...posIssues.filter((i) => i.kind === 'violation'), ...posIssues.filter((i) => i.kind === 'flag')],
-    unknowns: posIssues.filter((i) => i.kind === 'unknown'),
+    group,
+    vacant: slot,
+    issues: [...issues.filter((i) => i.kind === 'violation'), ...issues.filter((i) => i.kind === 'flag')],
   };
 }
 
-function buildRowView(termEntry: SharedPlanTerm, allIssues: readonly SharedPlanIssue[], lang: Lang, planner: PlannerText): SharedRowView {
-  const key = termKey(termEntry.term);
+function buildTerm(entry: SharedPlanTerm, allIssues: readonly SharedPlanIssue[], lang: Lang, planner: PlannerText): BoardTerm {
+  const key = termKey(entry.term);
   const inTerm = allIssues.filter((i) => i.term !== null && termKey(i.term) === key);
   const wholeTerm = inTerm.filter((i) => i.position === null);
-  const load = { term: termEntry.term, kind: termEntry.kind, credits: termEntry.credits, caps: termEntry.caps };
   return {
     key,
-    name: termName(termEntry.term, lang),
-    when: planner.termWeekOne(weekOneOf(termEntry.term)),
-    summer: termEntry.kind === 'summer',
-    credits: termEntry.credits,
-    atLeast: wholeTerm.some((i) => i.code === 'load_not_checked'),
-    maxCap: termEntry.caps?.max ?? null,
-    capsLabel: termEntry.caps ? planner.caps(termEntry.caps.min, termEntry.caps.max) : planner.capsUnknown,
-    meter: meter(load, termEntry.credits),
-    cap: capOf(inTerm, termEntry.credits),
-    tone: toneOf(inTerm),
-    rowIssues: wholeTerm,
-    tiles: termEntry.placements.map((placement, index) =>
-      buildTileView(placement, inTerm.filter((i) => i.position === index), lang, planner),
-    ),
+    hook: `term-${key}`,
+    name: termName(entry.term, lang),
+    when: planner.termWeekOne(weekOneOf(entry.term)),
+    summer: entry.kind === 'summer',
+    load: {
+      atLeast: wholeTerm.some((i) => i.code === 'load_not_checked'),
+      caps: entry.caps ? planner.caps(entry.caps.min, entry.caps.max) : planner.capsUnknown,
+      credits: entry.credits,
+      max: entry.caps?.max ?? null,
+    },
+    meter: meter(entry, entry.credits),
+    cap: capOf(inTerm, entry.credits),
+    issues: wholeTerm,
+    tiles: entry.placements.map((placement, index) => buildTile(placement, inTerm.filter((i) => i.position === index), lang, planner)),
   };
 }
 
-export const buildRowViews = (plan: SharedPlan, lang: Lang, planner: PlannerText): SharedRowView[] =>
-  plan.terms.map((term) => buildRowView(term, plan.issues, lang, planner));
+export const buildBoard = (plan: SharedPlan, lang: Lang, planner: PlannerText): BoardTerm[] => plan.terms.map((term) => buildTerm(term, plan.issues, lang, planner));
 
-export function curriculumMeta(curriculum: SharedCurriculum, lang: Lang, sharing: SharingText): string {
-  const programLabel = `${courseName(curriculum.program, lang)} (${curriculum.program.code})`;
-  const curriculumName = courseName(curriculum, lang).trim();
-  const parts = [programLabel, sharing.cohort(curriculum.cohortYear), sharing.curriculumCode(curriculum.code)];
-  const lower = curriculumName.toLowerCase();
-  const repeatsProgram = [curriculum.program.nameVi, curriculum.program.nameEn, curriculum.code]
-    .filter((s): s is string => Boolean(s?.trim()))
-    .some((s) => lower.includes(s.trim().toLowerCase()));
-  if (curriculumName && !repeatsProgram) parts.push(curriculumName);
-  return parts.join(' · ');
-}
+export const curriculumMeta = ({ program, cohortYear, code }: SharedCurriculum, lang: Lang, sharing: SharingText): string =>
+  [`${courseName(program, lang)} (${program.code})`, sharing.cohort(cohortYear), sharing.curriculumCode(code)].join(' · ');
 
 export const withheldTitles = (plan: SharedPlan, planner: PlannerText): string[] => plan.issueCodesNotShown.map((code) => planner.issueTitle[code]);
 

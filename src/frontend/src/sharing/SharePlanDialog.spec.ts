@@ -97,8 +97,8 @@ describe('SharePlanDialog (F9, UC-09, ADR 0010)', () => {
     useLocale().set('en');
     await flushPromises();
     const warningEn = w.get('[data-test="transcript-checks-warning"]').text();
-    expect(warningEn).toContain('passed, failed, or are taking in progress');
-    expect(warningEn).toContain('Grades and transcript rows are never shown');
+    expect(warningEn).toContain('passed, failed or are taking now');
+    expect(warningEn).toContain('Grades stay hidden');
 
     await w.get('[data-test="save-share-options"]').trigger('click');
     await flushPromises();
@@ -124,7 +124,7 @@ describe('SharePlanDialog (F9, UC-09, ADR 0010)', () => {
     await flushPromises();
 
     await w.get('[data-test="share-show-transcript-checks"]').setValue(true);
-    expect(w.get('[data-test="transcript-checks-warning"]').text()).toContain('passed, failed, or are taking in progress');
+    expect(w.get('[data-test="transcript-checks-warning"]').text()).toContain('passed, failed or are taking now');
   });
 
   it('copies the full URL via navigator.clipboard and falls back when clipboard write fails', async () => {

@@ -67,9 +67,9 @@ test('a student on a phone holds a course and drags it to the next term, and a q
   const swipeFrom = await centreOf(tile);
   const tileTop = await topOf(tile);
   await finger.press(swipeFrom);
-  await finger.slide(swipeFrom, { x: swipeFrom.x, y: swipeFrom.y + SWIPE_PX });
+  await finger.slide(swipeFrom, { x: swipeFrom.x, y: swipeFrom.y - SWIPE_PX });
   await expect(bin).toHaveCount(0);
-  await expect.poll(() => topOf(tile)).toBeGreaterThan(tileTop + SWIPE_PX / 2);
+  await expect.poll(() => topOf(tile)).toBeLessThan(tileTop - SWIPE_PX / 2);
   await finger.lift();
   await expect(next.getByTestId('tile-CS251')).toBeVisible();
 

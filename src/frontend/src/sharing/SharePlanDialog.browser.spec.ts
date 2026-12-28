@@ -38,13 +38,13 @@ describe('SharePlanDialog in a real browser: where focus goes when the pressed b
 
   it('moves focus to "Copy link" once a link is created', async () => {
     openWith(null);
-    await pressWithKeyboard('Tạo liên kết chia sẻ');
+    await pressWithKeyboard('Tạo liên kết');
     await expect.element(page.getByRole('button', { name: 'Sao chép liên kết' })).toHaveFocus();
   });
 
-  it('moves focus to the footer\'s "Close", where "Stop sharing" was, once sharing stops', async () => {
+  it('moves focus to the footer\'s "Cancel", where "Stop sharing" was, once sharing stops', async () => {
     openWith(SHARE);
     await pressWithKeyboard('Ngừng chia sẻ');
-    await expect.element(page.getByRole('button', { name: 'Đóng' }).last()).toHaveFocus();
+    await expect.element(page.getByRole('button', { name: 'Hủy' })).toHaveFocus();
   });
 });

@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useAsyncLoad } from '../async-load.js';
 import { fetchCurriculum } from '../curriculum/api.js';
-import { courseName, localGroupName } from '../curriculum/present.js';
+import { courseName, groupColour, localGroupName } from '../curriculum/present.js';
+import { groupShort } from '../groups.js';
 import { useLocale, useMessages } from '../locale.js';
-import { termKey, termName, type Term } from '../terms.js';
-import type { GeneratedPlacement, GeneratedPlan, GeneratePlanBody, GoalNotMet, LeftOut, PlanIssue } from './api.js';
-import CapMeter from './CapMeter.vue';
+import Icon from '../shell/Icon.vue';
+import { termKey, termName, weekOneOf, type Term } from '../terms.js';
+import type { GeneratedPlacement, GeneratedPlan, GeneratePlanBody, GoalNotMet, LeftOut, PlacementReasonCode, PlanIssue } from './api.js';
 import { GENERATOR_MESSAGES } from './generator-messages.js';
 import { compareTerms } from './board.js';
 import { termsAfterTarget } from './generator.js';
@@ -14,6 +15,7 @@ import IssueCard from './IssueCard.vue';
 import IssueCounts from './IssueCounts.vue';
 import { capOf, meter } from './issue-view.js';
 import { PLANNER_MESSAGES, type IssueContext } from './messages.js';
+import PlanBoard, { type BoardTerm, type BoardTile } from './PlanBoard.vue';
 import { courseMap } from './present.js';
 import UnknownIssueList from './UnknownIssueList.vue';
 
@@ -33,27 +35,69 @@ const groupName = (id: string | null) => groupNames.value.get(id ?? '') ?? plann
 const late = computed(() => termsAfterTarget(props.goal.targetGraduationTerm, props.plan.estimatedGraduationTerm));
 
 const loads = computed(() => new Map(props.plan.check.terms.map((load) => [termKey(load.term), load])));
-const rows = computed(() => {
-  const empty = props.plan.emptyTerms.map((term) => ({ term, placements: [] }));
-  return [...props.plan.terms, ...empty].sort((a, b) => compareTerms(a.term, b.term)).map((row) => {
-    const load = loads.value.get(termKey(row.term)) ?? null;
-    const issues = props.plan.check.issues.filter((issue) => issue.term && termKey(issue.term) === termKey(row.term));
-    const placements = row.placements.map((placement) => ({ placement, course: catalog.value.get(placement.courseCode ?? '')?.course }));
-    return { term: row.term, placements, load, meter: meter(load, load?.credits ?? 0), cap: capOf(issues, load?.credits ?? 0) };
+const ROUTINE_REASONS: ReadonlySet<PlacementReasonCode> = new Set(['compulsory', 'group_elective']);
+const heading = ref<HTMLHeadingElement | null>(null);
+defineExpose({ focus: () => heading.value?.focus() });
+
+const groups = computed(() => new Map(props.plan.check.coverage.groups.map((group) => [group.id, group])));
+
+function boardTile(placement: GeneratedPlacement, position: number, term: Term): BoardTile {
+  const course = catalog.value.get(placement.courseCode ?? '');
+  const slotGroup = groups.value.get(placement.requirementGroupId ?? '');
+  const slot = placement.kind === 'slot';
+  const group = slot ? (slotGroup ? groupColour(slotGroup) : null) : (course?.colour ?? null);
+  const why = reasonText(placement);
+  const issues = props.plan.check.issues.filter((issue) => issue.kind !== 'unknown' && issue.position === position && issue.term && compareTerms(issue.term, term) === 0);
+  return {
+    hook: 'generated-placement',
+    code: slot ? (group ? groupShort(group, locale.lang) : planner.value.electives) : (placement.courseCode ?? '?'),
+    name: slot ? groupName(placement.requirementGroupId ?? null) : course ? courseName(course.course, locale.lang) : null,
+    credits: slot ? (placement.credits ?? null) : (course?.course.credits ?? null),
+    group,
+    vacant: slot,
+    issues,
+    why,
+    note: ROUTINE_REASONS.has(placement.reason.code) ? null : why,
+  };
+}
+
+const board = computed<BoardTerm[]>(() => {
+  const empty = props.plan.emptyTerms.map((term) => ({ term, placements: [] as GeneratedPlacement[] }));
+  return [...props.plan.terms, ...empty].sort((a, b) => compareTerms(a.term, b.term)).map(({ term, placements }) => {
+    const load = loads.value.get(termKey(term)) ?? null;
+    const inTerm = props.plan.check.issues.filter((issue) => issue.term && compareTerms(issue.term, term) === 0);
+    const whole = inTerm.filter((issue) => issue.position === null);
+    return {
+      key: termKey(term),
+      hook: `generated-term-${termKey(term)}`,
+      name: nameOf(term),
+      when: planner.value.termWeekOne(weekOneOf(term)),
+      summer: load?.kind === 'summer',
+      load: load && {
+        atLeast: whole.some((issue) => issue.code === 'load_not_checked'),
+        caps: load.caps ? planner.value.caps(load.caps.min, load.caps.max) : planner.value.capsUnknown,
+        credits: load.credits,
+        max: load.caps?.max ?? null,
+      },
+      meter: meter(load, load?.credits ?? 0),
+      cap: capOf(inTerm, load?.credits ?? 0),
+      issues: whole,
+      tiles: placements.map((placement, position) => boardTile(placement, position, term)),
+    };
   });
 });
+const filledLoads = computed(() => props.plan.check.terms.map(({ credits }) => credits).filter((credits) => credits > 0));
 const issues = computed(() => ({
   violation: props.plan.check.issues.filter((issue) => issue.kind === 'violation'),
   flag: props.plan.check.issues.filter((issue) => issue.kind === 'flag'),
   unknown: props.plan.check.issues.filter((issue) => issue.kind === 'unknown'),
 }));
-const visibleKinds = ['violation', 'flag'] as const;
+const listed = computed(() => [...issues.value.violation, ...issues.value.flag]);
 const issueContext: IssueContext = {
   requirementName: (issue) => groupNames.value.get(issue.requirementGroupId ?? '') ?? minimumNames.value.get(issue.combinedMinimumId ?? '') ?? null,
 };
 const issueText = (issue: PlanIssue) => planner.value.issue[issue.code](issue, issueContext);
-const issuePlace = (issue: PlanIssue) => issue.term ? nameOf(issue.term) : planner.value.wholePlan;
-const unknownItems = computed(() => issues.value.unknown.map((issue) => ({ text: issueText(issue), place: issuePlace(issue) })));
+const issuePlace = (issue: PlanIssue) => issue.term ? nameOf(issue.term) : null;
 
 function reasonText(placement: GeneratedPlacement): string {
   const { reason } = placement;
@@ -87,97 +131,78 @@ function leftOutText({ reason, courseCode, requirementGroupId }: LeftOut): strin
 
 <template>
   <div class="generated-preview" data-test="generated-preview">
-    <section class="card preview-summary">
-      <h3 data-test="estimated-graduation">{{ plan.estimatedGraduationTerm ? m.graduation(nameOf(plan.estimatedGraduationTerm)) : m.noGraduation }}</h3>
-      <p v-if="late" class="t2">{{ m.afterTarget(late) }}</p>
-      <p v-if="plan.emptyTerms.length" class="t2" data-test="empty-terms">{{ m.emptyTerms(plan.emptyTerms.map(nameOf)) }}</p>
-      <div v-if="plan.goalNotMet.length" class="goals">
-        <h4>{{ m.goals }}</h4>
-        <ul>
-          <li v-for="(entry, index) in plan.goalNotMet" :key="index" data-test="unmet-goal">
-            {{ goalText(entry) }}
-            <span v-if="entry.citation" class="t3 small">{{ entry.citation }}</span>
-          </li>
+    <header class="answer">
+      <div class="answer-text">
+        <h2 ref="heading" tabindex="-1" data-test="estimated-graduation">{{ plan.estimatedGraduationTerm ? m.graduation(nameOf(plan.estimatedGraduationTerm)) : m.noGraduation }}</h2>
+        <ul class="figures">
+          <li v-if="late">{{ m.afterTarget(late) }}</li>
+          <li>{{ m.termsLeft(board.length) }}</li>
+          <li v-if="filledLoads.length">{{ m.creditsPerTerm(Math.min(...filledLoads), Math.max(...filledLoads)) }}</li>
+        </ul>
+      </div>
+      <div class="answer-acts"><slot name="actions" /></div>
+    </header>
+
+    <section v-if="plan.goalNotMet.length" class="callout warn" aria-labelledby="goals-not-met">
+      <Icon name="alert" />
+      <div>
+        <h3 id="goals-not-met">{{ m.goals }}</h3>
+        <ul class="plain">
+          <li v-for="(entry, index) in plan.goalNotMet" :key="index" data-test="unmet-goal">{{ goalText(entry) }} <small v-if="entry.citation">{{ entry.citation }}</small></li>
         </ul>
       </div>
     </section>
 
-    <div class="preview-columns">
-      <section class="preview-column" aria-labelledby="generated-terms">
-        <h3 id="generated-terms">{{ m.terms }}</h3>
-        <p v-if="!rows.length" class="t2">{{ m.noPlacements }}</p>
-        <article v-for="row in rows" :key="termKey(row.term)" class="card generated-term" :data-test="`generated-term-${termKey(row.term)}`">
-          <header class="term-header">
-            <h4>{{ nameOf(row.term) }}</h4>
-            <p v-if="row.load" class="small t2">
-              {{ planner.credits(row.load.credits) }} · {{ row.load.caps ? planner.caps(row.load.caps.min, row.load.caps.max) : planner.capsUnknown }}
-            </p>
-          </header>
-          <CapMeter v-if="row.meter" :meter="row.meter" :cap="row.cap" variant="shared" />
-          <p v-if="!row.placements.length" class="t2 small" data-test="empty-term">{{ m.emptyTerm }}</p>
-          <ul v-else class="placements">
-            <li v-for="({ placement, course }, index) in row.placements" :key="index" data-test="generated-placement">
-              <div class="placement-label">
-                <template v-if="placement.kind === 'course'">
-                  <b class="mono">{{ placement.courseCode }}</b>
-                  <span v-if="course">{{ courseName(course, locale.lang) }}</span>
-                  <span v-if="course" class="small t2">{{ planner.credits(course.credits) }}</span>
-                </template>
-                <template v-else>
-                  <b>{{ planner.slot(groupName(placement.requirementGroupId ?? null)) }}</b>
-                  <span v-if="placement.credits != null" class="small t2">{{ planner.credits(placement.credits) }}</span>
-                </template>
-              </div>
-              <p class="t2 small">{{ reasonText(placement) }}</p>
-            </li>
-          </ul>
-        </article>
-      </section>
+    <p v-if="!board.length" class="nothing">{{ m.noPlacements }}</p>
+    <PlanBoard v-else :terms="board" id-prefix="generated" />
 
-      <div class="preview-column">
-        <section v-if="plan.leftOut.length" class="card preview-summary" aria-labelledby="generated-left-out">
-          <h3 id="generated-left-out">{{ m.leftOutHeading }}</h3>
-          <ul>
-            <li v-for="(entry, index) in plan.leftOut" :key="index" data-test="generator-left-out">{{ leftOutText(entry) }}</li>
-          </ul>
-        </section>
-        <section class="card preview-summary" aria-labelledby="generated-check">
-          <h3 id="generated-check">{{ m.checkHeading }}</h3>
-          <p class="t2" data-test="generator-verdict">{{ planner.graduation[plan.check.coverage.graduation] }}</p>
-          <IssueCounts :count="(kind) => issues[kind].length" />
-          <template v-for="kind in visibleKinds" :key="kind">
-            <div v-if="issues[kind].length" class="issue-group">
-              <h4>{{ planner.kindHeadings[kind] }}</h4>
-              <ul class="issue-list">
-                <IssueCard v-for="(issue, index) in issues[kind]" :key="index" :issue="issue" :text="issueText(issue)" :place="issuePlace(issue)" variant="shared" />
-              </ul>
-            </div>
-          </template>
-          <div v-if="unknownItems.length" class="issue-group">
-            <h4>{{ planner.kindHeadings.unknown }}</h4>
-            <UnknownIssueList :items="unknownItems" />
-          </div>
-        </section>
-      </div>
+    <div class="details">
+      <section class="card detail" aria-labelledby="generated-check">
+        <h3 id="generated-check">{{ m.checkHeading }}</h3>
+        <ul class="plain verdict">
+          <li data-test="generator-verdict">{{ planner.graduation[plan.check.coverage.graduation] }}</li>
+          <li v-if="plan.emptyTerms.length" data-test="empty-terms">{{ m.emptyTerms(plan.emptyTerms.map(nameOf)) }}</li>
+        </ul>
+        <IssueCounts v-if="listed.length" :count="(kind) => issues[kind].length" />
+        <ul v-if="listed.length" class="issue-list">
+          <IssueCard v-for="(issue, index) in listed" :key="index" :issue="issue" :text="issueText(issue)" :place="issuePlace(issue)" />
+        </ul>
+        <details v-if="issues.unknown.length">
+          <summary><Icon name="chev" size="sm" />{{ planner.kinds.unknown }} ({{ issues.unknown.length }})</summary>
+          <UnknownIssueList :issues="issues.unknown" />
+        </details>
+      </section>
+      <section v-if="plan.leftOut.length" class="card detail" aria-labelledby="generated-left-out">
+        <h3 id="generated-left-out">{{ m.leftOutHeading }}</h3>
+        <ul class="plain">
+          <li v-for="(entry, index) in plan.leftOut" :key="index" data-test="generator-left-out">{{ leftOutText(entry) }}</li>
+        </ul>
+      </section>
     </div>
   </div>
 </template>
 
 <style scoped>
-.generated-preview, .preview-column { display: grid; align-content: start; gap: 12px; min-width: 0; }
-.preview-columns { display: grid; gap: 16px; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
-.preview-summary, .generated-term { display: grid; gap: 10px; padding: 16px; min-width: 0; overflow-wrap: anywhere; }
-.preview-summary h3, .preview-summary h4, .preview-column h3, .term-header h4 { margin: 0; }
-.preview-summary ul:not(.issue-list) { margin-block: 6px 0; padding-inline-start: 20px; }
-.goals li + li { margin-top: 6px; }
-.goals li > span { display: block; }
-.term-header, .placement-label { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; }
-.term-header { justify-content: space-between; }
-.placements, .issue-list { list-style: none; padding: 0; margin: 0; }
-.placements li { border-top: 1px solid var(--edge); padding-block: 9px; }
-.placements li:last-child { padding-bottom: 0; }
-.issue-group, .issue-list { display: grid; gap: 6px; }
-@media (max-width: 900px) {
-  .preview-columns { grid-template-columns: minmax(0, 1fr); }
-}
+.generated-preview { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.answer { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; padding: 12px 0; background: var(--bg); border-bottom: 1px solid var(--line); }
+.answer-text { min-width: 0; }
+.answer h2 { font-size: var(--fs-2xl); line-height: 1.25; }
+.answer h2:focus { outline: none; }
+.answer-acts { display: flex; gap: 8px; }
+.figures { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0 16px; font-size: var(--fs-md); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.plain { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: var(--fs-md); color: var(--ink-2); overflow-wrap: anywhere; }
+.plain small { font-size: var(--fs-sm); color: var(--ink-3); }
+.callout h3, .detail h3 { margin: 0; font-size: var(--fs-md); font-weight: 600; }
+.callout .plain { margin-top: 4px; }
+.details { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: 16px; align-items: start; }
+.detail { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 16px; }
+.issue-list { list-style: none; margin: 0; padding: 0; }
+.nothing { margin: 0; color: var(--ink-2); }
+summary { display: flex; align-items: center; gap: 8px; list-style: none; cursor: pointer; font-size: var(--fs-md); font-weight: 600; }
+summary::-webkit-details-marker { display: none; }
+summary .icon { transition: transform var(--dur-small) var(--ease-out); }
+details[open] summary .icon { transform: rotate(90deg); }
+details[open] { display: grid; gap: 8px; }
+@media (max-width: 960px) { .answer { top: var(--topbar-height, 55px); } }
+@media (max-width: 620px) { .answer h2 { font-size: var(--fs-xl); } .answer-acts { width: 100%; } }
 </style>

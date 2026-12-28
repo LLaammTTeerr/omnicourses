@@ -1,15 +1,15 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { runThenFocus } from '../focus.js';
-import { localGroupName } from '../curriculum/present.js';
 import { useLocale, useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
 import { termName } from '../terms.js';
 import type { PlanIssue, PlanIssueKind } from './api.js';
 import { issueId, type AttachedIssues } from './board.js';
+import CoverageList from './CoverageList.vue';
 import IssueCard from './IssueCard.vue';
 import IssueCounts from './IssueCounts.vue';
-import { KIND_STYLE } from './issue-view.js';
+import { KIND_STYLE, placedIssues, violationsIn } from './issue-view.js';
 import { PLANNER_MESSAGES, type IssueContext } from './messages.js';
 import UnknownIssueList from './UnknownIssueList.vue';
 
@@ -17,27 +17,22 @@ const props = defineProps<{
   attached: AttachedIssues | null;
   status: 'loading' | 'failed' | 'idle';
   ctx: IssueContext;
-  collapsed: boolean;
   preview: { label: string; attached: AttachedIssues | null } | null;
 }>();
-const emit = defineEmits<{ retry: []; focusTile: [key: number]; toggle: [] }>();
+const emit = defineEmits<{ retry: []; focusTile: [key: number]; close: [] }>();
 const locale = useLocale();
 const m = useMessages(PLANNER_MESSAGES);
 const heading = ref<HTMLHeadingElement | null>(null);
 const retry = runThenFocus(() => emit('retry'), heading);
+defineExpose({ focus: () => heading.value?.focus() });
 
-const issues = computed(() => props.attached?.report.issues ?? []);
-const placed = computed(() => issues.value.filter((issue) => issue.term !== null));
-const ofKind = (kind: PlanIssueKind) => placed.value.filter((issue) => issue.kind === kind);
+const ofKind = (kind: PlanIssueKind) => placedIssues(props.attached).filter((issue) => issue.kind === kind);
+const unknowns = computed(() => ofKind('unknown'));
 const coverage = computed(() => props.attached?.report.coverage ?? null);
 const short = computed(() => [...(coverage.value?.groups ?? []), ...(coverage.value?.combinedMinimums ?? [])].filter((g) => !g.met).length);
-const unknownItems = computed(() =>
-  ofKind('unknown').map((issue) => ({ text: m.value.issue[issue.code](issue, props.ctx), place: issue.term ? termName(issue.term, locale.lang) : m.value.wholePlan })),
-);
 const tileOf = (issue: PlanIssue) => props.attached?.tileOf.get(issue);
 
-const listed = (a: AttachedIssues | null | undefined) => a?.report.issues.filter((i) => (i.kind === 'violation' || i.kind === 'flag') && i.term !== null) ?? [];
-const violationsOf = (a: AttachedIssues | null | undefined) => listed(a).filter((i) => i.kind === 'violation');
+const listed = (attached: AttachedIssues | null) => placedIssues(attached).filter((issue) => issue.kind !== 'unknown');
 
 const cards = computed(() => {
   const next = props.preview?.attached;
@@ -51,45 +46,22 @@ const cards = computed(() => {
   ];
 });
 const previewNew = computed(() => cards.value.filter((c) => c.state === 'new' && c.issue.kind === 'violation'));
-const previewDelta = computed(() => (props.preview?.attached ? violationsOf(props.preview.attached).length - violationsOf(props.attached).length : null));
-const count = computed(() => violationsOf(props.preview?.attached ?? props.attached).length);
-
-function onRailClick(e: MouseEvent): void {
-  if (props.collapsed && !(e.target as Element).closest('[data-test="issues-toggle"]')) emit('toggle');
-}
+const previewDelta = computed(() => (props.preview?.attached ? violationsIn(props.preview.attached).length - violationsIn(props.attached).length : null));
 const icon = (c: { issue: PlanIssue; state: string }) => (c.state === 'gone' ? 'check' : KIND_STYLE[c.issue.kind].icon);
 </script>
 
 <template>
-  <aside class="card issues-panel rail" :class="{ mini: collapsed, previewing: !!preview }" aria-labelledby="issues-title" :aria-busy="status === 'loading'" data-test="issues-panel" @click="onRailClick">
-    <div class="rail-head">
-      <button
-        class="rail-toggle"
-        type="button"
-        :aria-expanded="!collapsed"
-        aria-controls="issues-body"
-        :aria-label="collapsed ? m.expand : m.collapse"
-        :title="collapsed ? m.expand : m.collapse"
-        data-test="issues-toggle"
-        @click="emit('toggle')"
-      >
-        <Icon name="panel" size="sm" />
-      </button>
+  <aside id="plan-check" class="card issues-panel" aria-labelledby="issues-title" :aria-busy="status === 'loading'" data-test="issues-panel">
+    <div class="side-head">
       <h2 id="issues-title" ref="heading" tabindex="-1">{{ m.issuesTitle }}</h2>
-      <span v-if="status === 'loading' && !attached" class="chip" role="status" data-test="checking">{{ m.checking }}</span>
-      <span v-else-if="attached" :key="`count-${count}`" class="rail-n" :class="{ zero: count === 0 }" :title="m.kindsPlural.violation(count)" data-test="issues-mini-count">{{ count }}</span>
+      <button class="btn ghost sm icon-only" type="button" :aria-label="m.closePanel" :title="m.closePanel" data-test="close-check" @click="emit('close')"><Icon name="x" size="sm" /></button>
     </div>
-    <div v-show="!collapsed" id="issues-body" class="rail-body">
-      <p class="rail-sub">
-        <template v-if="preview">
-          <span class="live" aria-hidden="true" />
-          <span role="status" data-test="issues-preview">{{ preview.label }} · {{ previewDelta !== null ? m.previewDelta(previewDelta) : m.dropChecking }}<span class="sr-only"><span v-for="c in previewNew" :key="c.id" data-test="preview-new">{{ m.issueTitle[c.issue.code] }}{{ m.issue[c.issue.code](c.issue, ctx) }}</span></span></span>
-        </template>
-        <template v-else-if="status === 'loading' && attached"><span class="live" aria-hidden="true" /><span role="status" data-test="checking">{{ m.checking }}</span></template>
-        <template v-else>{{ m.issuesLead }}</template>
-      </p>
+    <div class="side-body">
+      <p v-if="preview" class="live"><Icon name="refresh" size="sm" class="spin" /><span role="status" data-test="issues-preview">{{ preview.label }} · {{ previewDelta !== null ? m.previewDelta(previewDelta) : m.dropChecking }}<span class="sr-only"><span v-for="c in previewNew" :key="c.id" data-test="preview-new">{{ m.issueTitle[c.issue.code] }}{{ m.issue[c.issue.code](c.issue, ctx) }}</span></span></span></p>
+      <p v-else-if="status === 'loading'" class="live"><Icon name="refresh" size="sm" class="spin" /><span role="status" data-test="checking">{{ m.checking }}</span></p>
+      <IssueCounts v-else-if="attached" :count="(kind) => ofKind(kind).length" />
 
-      <div v-if="status === 'failed'" class="callout bad small" role="alert" data-test="issues-failed">
+      <div v-if="status === 'failed'" class="callout bad" role="alert" data-test="issues-failed">
         <Icon name="alert" size="sm" />
         <div>
           <p>{{ m.checkFailed }} <template v-if="attached">{{ m.previousCheckShown }}</template></p>
@@ -98,126 +70,61 @@ const icon = (c: { issue: PlanIssue; state: string }) => (c.state === 'gone' ? '
       </div>
 
       <template v-if="attached">
-        <IssueCounts :count="(kind) => ofKind(kind).length" />
-
-        <TransitionGroup v-if="cards.length" tag="ul" name="v" class="rail-list">
+        <TransitionGroup v-if="cards.length" tag="ul" name="list" class="issue-list">
           <IssueCard
-            v-for="c in cards"
+            v-for="(c, i) in cards"
             :key="c.id"
             :class="c.state"
+            :style="{ '--i': i }"
             :issue="c.issue"
             :text="m.issue[c.issue.code](c.issue, ctx)"
             :place="c.issue.term ? termName(c.issue.term, locale.lang) : null"
             :icon="icon(c)"
-            variant="editor"
             :data-test="c.state === 'gone' ? 'issue-gone' : `issue-${c.issue.kind}`"
           >
-            <span v-if="c.state === 'new'" class="tag">{{ m.newTag }}</span>
-            <span v-else-if="c.state === 'gone'" class="tag ok">{{ m.goneTag }}</span>
-            <button
-              v-if="!preview && tileOf(c.issue) !== undefined"
-              class="btn sm"
-              type="button"
-              data-test="go-to"
-              @click="emit('focusTile', tileOf(c.issue)!)"
-            >
-              {{ m.goTo }}<Icon name="right" size="sm" />
-            </button>
-            <slot v-if="!preview" name="issue-action" :issue="c.issue" />
+            <template v-if="!preview && tileOf(c.issue) !== undefined" #default>
+              <button class="btn sm" type="button" data-test="go-to" @click="emit('focusTile', tileOf(c.issue)!)">{{ m.goTo }}</button>
+              <slot name="issue-action" :issue="c.issue" />
+            </template>
           </IssueCard>
         </TransitionGroup>
-        <div v-else class="rail-empty" :class="{ open: short > 0 }" data-test="no-issues">
-          <Icon :name="short ? 'info' : 'check'" />
-          <b>{{ short ? m.noTermViolations : m.noIssuesTitle }}</b>
-          <span>{{ short ? m.groupsStillShort(short) : ofKind('unknown').length ? m.unknownsLeft(ofKind('unknown').length) : m.noIssues }}</span>
+        <div v-else class="none" data-test="no-issues">
+          <Icon :name="short || unknowns.length ? 'info' : 'check'" size="sm" :class="{ ok: !short && !unknowns.length }" />
+          <span>{{ m.nothingToFix }}<small v-if="unknowns.length">{{ m.unknownsLeft(unknowns.length) }}</small></span>
         </div>
 
-        <details v-if="ofKind('unknown').length" class="unknowns" data-test="unknowns">
-          <summary>{{ m.kindHeadings.unknown }} ({{ ofKind('unknown').length }})</summary>
-          <p class="xs t2">{{ m.notRecordedYet }}</p>
-          <UnknownIssueList :items="unknownItems" />
+        <details v-if="unknowns.length" class="unknowns" data-test="unknowns">
+          <summary><Icon name="chev" size="sm" />{{ m.kinds.unknown }} ({{ unknowns.length }})</summary>
+          <UnknownIssueList :issues="unknowns" />
         </details>
 
-        <details v-if="coverage" class="coverage" data-test="coverage">
-          <summary>
-            {{ m.coverage }} · <b>{{ m.totalCredits(coverage.totalCredits, coverage.totalRequired) }}</b>
-            <span v-if="short" class="chip bad" data-test="groups-short">{{ m.groupsShort(short) }}</span>
-          </summary>
-          <p>
-            <span :class="coverage.graduation === 'done' ? 'ok' : 't2'">{{ m.graduation[coverage.graduation] }}</span>
-          </p>
-          <ul class="cov-list">
-            <li v-for="group in coverage.groups" :key="group.id" :class="{ short: !group.met }">
-              <span class="nm">
-                {{ localGroupName(group, locale.lang) }}
-                <span v-if="group.missingOptions?.length" class="option-choices">{{ m.completeOption(group.missingOptions) }}</span>
-              </span>
-              <span class="v">
-                {{ m.groupCredits(group.credits, group.requiredCredits) }}
-                <template v-if="group.met"> · {{ m.met }}</template>
-                <template v-else-if="!group.missingOptions?.length && group.remainingCredits !== null"> · {{ m.short(group.remainingCredits) }}</template>
-              </span>
-            </li>
-            <li v-for="min in coverage.combinedMinimums" :key="min.id" :class="{ short: !min.met }">
-              <span class="nm">{{ min.name }}</span>
-              <span class="v">
-                {{ m.groupCredits(min.credits, min.creditsMin) }} · {{ min.met ? m.met : m.short(min.remainingCredits) }}
-              </span>
-            </li>
-          </ul>
-        </details>
+        <section v-if="coverage" class="coverage" data-test="coverage">
+          <h3>{{ m.coverage }}<span v-if="short" class="short" data-test="groups-short">{{ m.groupsShort(short) }}</span></h3>
+          <CoverageList :groups="coverage.groups" :minimums="coverage.combinedMinimums" />
+        </section>
       </template>
-      <p v-else-if="status === 'loading'" class="t3">{{ m.checking }}</p>
     </div>
   </aside>
 </template>
 
 <style scoped>
-.rail { display: flex; flex-direction: column; overflow: hidden; min-width: 0; padding: 0; }
-.rail-head { display: flex; align-items: center; gap: 10px; padding: 14px 14px 10px; }
-.rail-head h2 { flex: 1; min-width: 0; font-size: var(--fs-lg); }
-.rail-toggle { width: 32px; height: 32px; border-radius: var(--r-sm); border: 0; background: var(--surface-2); color: var(--ink-2); display: grid; place-items: center; cursor: pointer; flex: none; }
-.rail-toggle:hover { background: var(--surface-3); color: var(--ink); }
-.rail-toggle .icon { width: 18px; height: 18px; transform: scaleX(-1); transition: transform var(--dur-small) var(--ease-move); }
-.rail.mini .rail-toggle .icon { transform: none; }
-.rail-n {
-  min-width: 26px; height: 26px; padding: 0 8px; border-radius: var(--r-pill); background: var(--bad); color: #fff; font: 700 var(--fs-sm) var(--display);
-  display: grid; place-items: center; font-variant-numeric: tabular-nums; transition: background var(--dur-small) var(--ease-out); animation: bump var(--dur-medium) var(--ease-out);
-}
-.rail-n.zero { background: var(--ok-bg, var(--ok)); }
-@keyframes bump { 40% { transform: scale(1.28); } }
-@keyframes pre-pulse { from { opacity: 0.35; } to { opacity: 0.75; } }
-.rail-body { display: grid; gap: 10px; padding: 0 14px 14px; overflow-y: auto; min-height: 0; }
-.rail-sub { font-size: var(--fs-sm); color: var(--ink-3); display: flex; align-items: center; gap: 7px; margin: 0; }
-.rail.previewing .rail-sub { color: var(--info); font-weight: 600; }
-.rail-sub .live { width: 7px; height: 7px; border-radius: var(--r-pill); background: var(--info); flex: none; animation: pre-pulse 0.7s var(--ease-move) infinite alternate; }
-.rail-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.vfoot .btn { margin-left: auto; }
-.vitem { transition: border-color var(--dur-small) var(--ease-out), background var(--dur-small) var(--ease-out), box-shadow var(--dur-small) var(--ease-out), opacity var(--dur-small) var(--ease-out); }
-.v-enter-active { transition: opacity var(--dur-medium) var(--ease-out), transform var(--dur-medium) var(--ease-move); }
-.v-enter-from { opacity: 0; transform: translateX(14px); }
-.v-move { transition: transform var(--dur-small) var(--ease-move); }
-.tag { font-size: var(--fs-xs); font-weight: 700; padding: 1px 8px; border-radius: var(--r-pill); background: var(--bad); color: #fff; }
-.tag.ok { background: var(--ok); }
-.rail-empty { display: grid; justify-items: center; gap: 4px; text-align: center; padding: 22px 10px; font-size: var(--fs-sm); color: var(--ink-3); }
-.rail-empty .icon { width: 28px; height: 28px; color: var(--ok); }
-.rail-empty b { color: var(--ink); }
-.rail.mini { cursor: pointer; }
-.rail.mini .rail-head { flex-direction: column; padding: 12px 0; gap: 12px; }
-.rail.mini .rail-head h2 { display: none; }
-.unknowns summary, .coverage summary { cursor: pointer; font-weight: 600; font-size: var(--fs-md); color: var(--ink-2); }
-.coverage summary .chip { margin-left: 6px; }
-.unknowns[open], .coverage[open] { display: grid; gap: 8px; }
-.coverage { font-size: var(--fs-md); }
-.coverage .ok { color: color-mix(in oklab, var(--ok) 80%, var(--ink)); font-weight: 600; }
-.cov-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
-.cov-list li { display: flex; justify-content: space-between; gap: 10px; font-size: var(--fs-sm); }
-.cov-list .nm { min-width: 0; overflow-wrap: anywhere; color: var(--ink-2); }
-.option-choices { display: block; }
-.cov-list .v { white-space: nowrap; font-weight: 600; }
-.cov-list li.short .v { color: color-mix(in oklab, var(--bad) 80%, var(--ink)); }
-@media (max-width: 1180px) {
-  .rail.mini .rail-head { flex-direction: row; padding: 14px 14px 12px; }
-  .rail.mini .rail-head h2 { display: block; }
-}
+.issues-panel { display: flex; flex-direction: column; min-width: 0; padding: 0; overflow: hidden; }
+.side-head { display: flex; align-items: center; gap: 8px; padding: 16px 12px 12px 16px; }
+.side-head h2 { flex: 1; min-width: 0; font-size: var(--fs-lg); }
+.side-body { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 16px; padding: 0 16px 16px; overflow-y: auto; min-height: 0; }
+.live { display: flex; align-items: center; gap: 8px; min-height: 26px; margin: 0; font-size: var(--fs-sm); color: var(--ink-2); }
+.issue-list { list-style: none; margin: 0; padding: 0; }
+.none { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: var(--fs-md); }
+.none small { display: block; font-size: var(--fs-sm); font-weight: 400; color: var(--ink-2); }
+.none .icon { flex: none; color: var(--ink-3); }
+.none .icon.ok { color: var(--ok); }
+summary { display: flex; align-items: center; gap: 8px; list-style: none; cursor: pointer; font-weight: 600; font-size: var(--fs-md); padding: 4px 0; }
+summary::-webkit-details-marker { display: none; }
+summary .icon { transition: transform var(--dur-small) var(--ease-out); }
+details[open] summary .icon { transform: rotate(90deg); }
+details[open] { display: grid; gap: 8px; }
+.unknowns, .coverage { border-top: 1px solid var(--line); padding-top: 16px; }
+.coverage { display: grid; gap: 12px; }
+.coverage h3 { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; font-size: var(--fs-md); font-weight: 600; }
+.short { font-size: var(--fs-sm); font-weight: 500; color: var(--ink-2); }
 </style>

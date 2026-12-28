@@ -10,31 +10,17 @@ const m = useMessages(PLANNER_MESSAGES);
 </script>
 
 <template>
-  <ModalDialog
-    :open="open"
-    role="alertdialog"
-    labelledby="delete-plan-title"
-    describedby="delete-plan-body"
-    :busy="busy"
-    @close="emit('close')"
-  >
-    <span class="ic" aria-hidden="true"><Icon name="trash" /></span>
-    <h2 id="delete-plan-title">{{ m.deletePlanTitle }}</h2>
-    <p class="plan-quote" :title="name" data-test="delete-name">{{ name }}</p>
-    <p id="delete-plan-body" class="t2">{{ m.deleteBody }}</p>
-    <p v-if="error" class="callout bad small" role="alert"><Icon name="alert" size="sm" /><span>{{ error }}</span></p>
+  <ModalDialog :open="open" role="alertdialog" labelledby="delete-plan-title" :title="m.deletePlanTitle" describedby="delete-plan-body" :busy="busy" @close="emit('close')">
+    <p id="delete-plan-body" class="body"><b class="plan-quote" :title="name" data-test="delete-name">{{ name }}</b> {{ m.deleteBody }}</p>
+    <p v-if="error" class="callout bad" role="alert"><Icon name="alert" size="sm" /><span>{{ error }}</span></p>
     <div class="acts">
       <button class="btn" type="button" autofocus :disabled="busy" @click="emit('close')">{{ m.keep }}</button>
-      <button class="btn danger" type="button" data-test="confirm-delete" :disabled="busy" @click="emit('confirm')">
-        <Icon name="trash" size="sm" />{{ busy ? m.deleting : m.delete }}
-      </button>
+      <button class="btn danger" type="button" data-test="confirm-delete" :disabled="busy" @click="emit('confirm')">{{ m.delete }}</button>
     </div>
   </ModalDialog>
 </template>
 
 <style scoped>
-.plan-quote {
-  padding: 10px 12px; border-radius: var(--r-sm); background: var(--surface-2); font-weight: 600; overflow-wrap: anywhere;
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden;
-}
+.body { margin: 0; color: var(--ink-2); }
+.plan-quote { display: block; margin-bottom: 4px; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
 </style>

@@ -89,7 +89,7 @@ async function confirmDelete(): Promise<void> {
           :href="href"
           :aria-current="p.id === id ? 'page' : undefined"
           :aria-disabled="busy && p.id !== id ? 'true' : undefined"
-          :class="{ on: p.id === id, disabled: busy && p.id !== id }"
+          :class="['press', { on: p.id === id, disabled: busy && p.id !== id }]"
           :title="p.name"
           data-test="plan-tab"
           @click="busy ? $event.preventDefault() : navigate($event)"
@@ -128,19 +128,19 @@ async function confirmDelete(): Promise<void> {
 </template>
 
 <style scoped>
-.plan-tabs { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-.plan-tabs a, .plan-tabs .add, .plan-tabs .del {
-  display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; border: 1px solid var(--edge); background: var(--surface); padding: 7px 14px;
-  border-radius: var(--r-sm); font: inherit; font-weight: 600; font-size: var(--fs-md); color: var(--ink); text-decoration: none; cursor: pointer; transition: background var(--dur-small) var(--ease-out), border-color var(--dur-small) var(--ease-out), color var(--dur-small) var(--ease-out);
+.plan-tabs { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; min-width: 0; }
+.plan-tabs a, .plan-tabs button {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 38px; max-width: 260px; padding: 0 12px; white-space: nowrap; border: 0; border-radius: var(--r-sm); background: none;
+  font: inherit; font-weight: 600; font-size: var(--fs-md); color: var(--ink-2); text-decoration: none; cursor: pointer;
+  transition: background-color var(--dur-small) var(--ease-out), color var(--dur-small) var(--ease-out);
 }
-.plan-tabs a { max-width: 260px; }
-.plan-tabs .tab-name { overflow: hidden; text-overflow: ellipsis; }
-.plan-tabs a:hover:not(.disabled) { border-color: var(--edge-strong); }
-.plan-tabs a.on { background: var(--acc-bg); color: var(--acc-ink); box-shadow: var(--acc-shadow, var(--shadow-sm)); border-color: transparent; }
+.tab-name { overflow: hidden; text-overflow: ellipsis; }
+.plan-tabs a.on { background: var(--surface-3); color: var(--ink); }
 .plan-tabs a.disabled, .plan-tabs button:disabled { opacity: 0.5; cursor: not-allowed; }
-.plan-tabs .add { border-style: dashed; background: transparent; color: var(--ink-2); }
-.plan-tabs .add:hover:not(:disabled) { color: var(--ink); border-color: var(--ink-3); }
-.plan-tabs .del { padding: 7px 9px; margin-left: -4px; border-color: transparent; background: transparent; color: var(--ink-3); }
-.plan-tabs .del:hover:not(:disabled) { color: var(--bad); background: color-mix(in oklab, var(--bad) 10%, var(--surface)); }
+.plan-tabs .del { padding: 0 12px; }
 .plan-tabs a:focus-visible, .plan-tabs button:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; }
+@media (hover: hover) {
+  .plan-tabs a:hover:not(.disabled), .plan-tabs button:hover:not(:disabled) { background: var(--surface-3); color: var(--ink); }
+  .plan-tabs .del:hover:not(:disabled) { color: var(--bad); }
+}
 </style>

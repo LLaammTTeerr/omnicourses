@@ -158,14 +158,14 @@ test('a student can retry adding a course after a failed save rolls it back', as
   await expect(page.getByTestId('save-error')).toHaveCount(0);
 });
 
-test('a student collapses the issue panel and jumps from a prerequisite issue to its course', async ({ page }) => {
+test('a student opens the plan check and jumps from a prerequisite issue to its course', async ({ page }) => {
   await addCourse(page, 'CS470');
   const toggle = page.getByTestId('issues-toggle');
-  await toggle.click();
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
   await page.reload();
-  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
   await settle(page);
   const issue = page.getByTestId('issue-violation').filter({ hasText: 'Prerequisite missing' });
   await issue.getByTestId('go-to').click();

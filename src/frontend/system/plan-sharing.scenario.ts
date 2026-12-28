@@ -101,6 +101,7 @@ sharingTest('a student creates a second plan and deletes it from the plan list',
 sharingTest('a student opts in to sharing transcript-derived checks without sharing grades', async ({ page, ownerEmail }) => {
   await importTranscript(page);
   await page.goto('/plans');
+  await page.getByTestId('pool-group-retake').click();
   await addCourse(page, 'CS251');
   const url = await sharePlan(page);
   await page.getByTestId('share-show-transcript-checks').check();

@@ -2,22 +2,23 @@
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch, type Ref } from 'vue';
 import { newestOnly, reportFailure, useAttempt } from '../async-load.js';
 import { useAuth } from '../auth/store.js';
+import LoadSwap from '../components/LoadSwap.vue';
 import ModalDialog from '../components/ModalDialog.vue';
+import Skeleton from '../components/Skeleton.vue';
 import StatusRegion from '../components/StatusRegion.vue';
-import { formatDateTime, useLocale, useMessages } from '../locale.js';
+import { useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
 import { useToast } from '../shell/toast.js';
-import { runThenFocus } from '../focus.js';
 import { fetchPlanShare, sharedPlanPath, sharedPlanUrl, stopPlanShare, updatePlanShare, type PlanShare } from './api.js';
 import { SHARING_MESSAGES } from './messages.js';
 
+const TITLE_ID = 'share-plan-title';
 const COPY_FEEDBACK_MS = 2_000;
 
 const props = defineProps<{ open: boolean; planId: string; planName: string }>();
 const emit = defineEmits<{ close: [] }>();
 
 const auth = useAuth();
-const locale = useLocale();
 const toast = useToast();
 const m = useMessages(SHARING_MESSAGES);
 
@@ -78,8 +79,14 @@ async function loadState(): Promise<void> {
     if (isNewest() && reportFailure('Loading the plan share', e)) status.value = 'failed';
   }
 }
-const title = ref<HTMLHeadingElement | null>(null);
-const retryLoad = runThenFocus(loadState, title);
+
+function retryLoad(): void {
+  void loadState();
+  const title = document.getElementById(TITLE_ID);
+  if (!title) return;
+  title.tabIndex = -1;
+  title.focus();
+}
 
 watch(
   [() => props.open, () => props.planId],
@@ -194,171 +201,52 @@ async function focusOnceShown(target: Readonly<Ref<HTMLButtonElement | null>>): 
 </script>
 
 <template>
-  <ModalDialog
-    class="share-modal"
-    :open="open"
-    labelledby="share-plan-title"
-    describedby="share-plan-lead"
-    :busy="busy"
-    data-test="share-dialog"
-    @close="emit('close')"
-  >
-    <div class="modal-head">
-      <div>
-        <h2 id="share-plan-title" ref="title" tabindex="-1">{{ m.dialogTitle }}</h2>
-        <p id="share-plan-lead" class="t2 small">{{ m.dialogLead(planName) }}</p>
-      </div>
-      <button
-        class="btn sm ghost icon-only"
-        type="button"
-        :disabled="busy"
-        :aria-label="m.close"
-        :title="m.close"
-        data-test="close-share-dialog"
-        @click="emit('close')"
-      >
-        <Icon name="x" size="sm" />
-      </button>
-    </div>
-
-    <p v-if="status === 'loading'" class="t3" role="status" data-test="share-loading">{{ m.loading }}</p>
-
-    <div v-else-if="status === 'failed'" class="callout bad small" role="alert" data-test="share-load-failed">
+  <ModalDialog class="share-modal" :open="open" :labelledby="TITLE_ID" :title="m.dialogTitle" :busy="busy" :dirty="hasUnsavedChoices" data-test="share-dialog" @close="emit('close')">
+    <template #subtitle>{{ planName }}</template>
+    <div v-if="status === 'failed'" class="callout bad" role="alert" data-test="share-load-failed">
       <Icon name="alert" size="sm" />
       <div class="failed-body">
         <p>{{ m.loadFailed }}</p>
         <button class="btn sm" type="button" data-test="share-retry" @click="retryLoad">{{ m.retry }}</button>
       </div>
     </div>
+    <LoadSwap v-else-if="status !== 'loaded'" status="loading" :failed-text="m.loadFailed">
+      <template #skeleton><div class="share-skeleton" data-test="share-loading"><Skeleton :lines="2" /><Skeleton shape="block" height="96px" /></div></template>
+    </LoadSwap>
 
-    <template v-else-if="status === 'loaded'">
-      <div class="box summary-box">
-        <b>{{ m.seesHeading }}</b>
-        <ul class="small t2">
-          <li v-for="(item, i) in m.seesItems" :key="i">{{ item }}</li>
-        </ul>
-        <b class="never-heading">{{ m.neverShownHeading }}</b>
-        <p class="small t2">{{ m.neverShownBody }}</p>
-      </div>
-
-      <div class="choices">
-        <label class="check">
-          <input
-            v-model="showName"
-            type="checkbox"
-            :disabled="busy"
-            data-test="share-show-name"
-          />
-          <span>{{ displayNameLabel }}</span>
-        </label>
-
-        <div class="choice-group">
-          <label class="check">
-            <input
-              v-model="showTranscriptChecks"
-              type="checkbox"
-              :disabled="busy"
-              data-test="share-show-transcript-checks"
-            />
-            <span>
-              <span class="choice-title">{{ m.showTranscriptChecks }}</span>
-              <span class="hint block-hint">{{ m.transcriptChecksHint }}</span>
-            </span>
-          </label>
-
-          <div
-            v-if="showTranscriptChecks"
-            class="callout warn small privacy-warning"
-            role="note"
-            data-test="transcript-checks-warning"
-          >
-            <Icon name="alert" size="sm" />
-            <div>
-              <b>{{ m.transcriptPrivacyWarningTitle }}</b>
-              <p>{{ m.transcriptPrivacyWarning }}</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div v-if="share" class="field link-field" data-test="active-share">
-        <div class="link-meta">
-          <label for="share-plan-url">{{ m.liveLinkLabel }}</label>
-          <span class="xs t3">{{ m.createdOn(formatDateTime(share.createdAt, locale.lang)) }}</span>
-        </div>
+    <template v-else>
+      <div v-if="share" class="field" data-test="active-share">
+        <label class="label" for="share-plan-url">{{ m.liveLinkLabel }}</label>
         <div class="url-row">
-          <input
-            id="share-plan-url"
-            ref="urlInput"
-            class="input mono"
-            type="text"
-            readonly
-            :value="shareUrl"
-            data-test="share-url"
-            @focus="($event.target as HTMLInputElement).select()"
-          />
-          <button ref="copyButton" class="btn" type="button" data-test="copy-share-link" @click="copyLink">
-            <Icon :name="copied ? 'check' : 'copy'" size="sm" />{{ copied ? m.copiedLink : m.copyLink }}
-          </button>
+          <input id="share-plan-url" ref="urlInput" class="input" type="text" readonly :value="shareUrl" data-test="share-url" @focus="($event.target as HTMLInputElement).select()" />
+          <button ref="copyButton" :class="['btn', { primary: !hasUnsavedChoices }]" type="button" data-test="copy-share-link" @click="copyLink"><Icon :name="copied ? 'check' : 'copy'" size="sm" />{{ copied ? m.copiedLink : m.copyLink }}</button>
         </div>
         <StatusRegion>
-          <p v-if="copyNotice" class="hint" data-test="copy-fallback-notice">{{ copyNotice }}</p>
+          <p v-if="copyNotice" class="note" data-test="copy-fallback-notice">{{ copyNotice }}</p>
         </StatusRegion>
-        <p class="hint">{{ m.linkAnyoneNote }}</p>
+      </div>
+      <p class="note" data-test="share-anyone-note">{{ m.linkAnyoneNote }}</p>
+
+      <div class="choices">
+        <label class="check"><input v-model="showName" type="checkbox" :disabled="busy" data-test="share-show-name" /><span>{{ displayNameLabel }}</span></label>
+        <div>
+          <label class="check"><input v-model="showTranscriptChecks" type="checkbox" :disabled="busy" aria-describedby="share-checks-note" data-test="share-show-transcript-checks" /><span>{{ m.showTranscriptChecks }}</span></label>
+          <p v-if="showTranscriptChecks" id="share-checks-note" class="note under-check" role="note" data-test="transcript-checks-warning">{{ m.transcriptPrivacyWarning }}</p>
+          <p v-else id="share-checks-note" class="note under-check" data-test="checks-withheld-note">{{ m.withheldFromLink }}</p>
+        </div>
       </div>
 
-      <div v-else class="callout info small" role="note" data-test="share-anyone-note">
-        <Icon name="info" size="sm" />
-        <p>{{ m.linkAnyoneNote }}</p>
-      </div>
+      <p v-if="actionError" class="callout bad" role="alert" data-test="share-action-error"><Icon name="alert" size="sm" /><span>{{ actionError }}</span></p>
 
-      <p v-if="actionError" class="callout bad small" role="alert" data-test="share-action-error">
-        <Icon name="alert" size="sm" />
-        <span>{{ actionError }}</span>
-      </p>
-
-      <div class="acts share-acts">
+      <div class="acts">
         <template v-if="share">
-          <button
-            class="btn danger stop-btn"
-            type="button"
-            :disabled="busy"
-            data-test="stop-sharing"
-            @click="revokeLink"
-          >
-            <Icon name="lock" size="sm" />{{ busyWith('stopping') ? m.stoppingSharing : m.stopSharing }}
-          </button>
-          <a
-            class="btn"
-            :href="shareHref"
-            target="_blank"
-            rel="noopener noreferrer"
-            data-test="open-shared-plan"
-          >
-            <Icon name="external" size="sm" />{{ m.openShared }}
-          </a>
-          <button class="btn" type="button" :disabled="busy" @click="emit('close')">{{ m.close }}</button>
-          <button
-            class="btn primary"
-            type="button"
-            :disabled="busy || !hasUnsavedChoices"
-            data-test="save-share-options"
-            @click="saveChoices"
-          >
-            {{ busyWith('updating') ? m.savingChoices : m.saveChoices }}
-          </button>
+          <button class="btn ghost stop" type="button" :disabled="busy" data-test="stop-sharing" @click="revokeLink"><Icon name="stop" size="sm" />{{ busyWith('stopping') ? m.stoppingSharing : m.stopSharing }}</button>
+          <a class="btn" :href="shareHref" target="_blank" rel="noopener noreferrer" data-test="open-shared-plan"><Icon name="external" size="sm" />{{ m.openShared }}</a>
+          <button :class="['btn', { primary: hasUnsavedChoices }]" type="button" :disabled="busy || !hasUnsavedChoices" data-test="save-share-options" @click="saveChoices">{{ busyWith('updating') ? m.savingChoices : m.saveChoices }}</button>
         </template>
         <template v-else>
-          <button ref="closeButton" class="btn" type="button" :disabled="busy" @click="emit('close')">{{ m.close }}</button>
-          <button
-            class="btn primary"
-            type="button"
-            :disabled="busy"
-            data-test="create-share-link"
-            @click="createLink"
-          >
-            <Icon name="globe" size="sm" />{{ busyWith('creating') ? m.creatingLink : m.createLink }}
-          </button>
+          <button ref="closeButton" class="btn" type="button" :disabled="busy" @click="emit('close')">{{ m.cancel }}</button>
+          <button class="btn primary" type="button" :disabled="busy" data-test="create-share-link" @click="createLink">{{ busyWith('creating') ? m.creatingLink : m.createLink }}</button>
         </template>
       </div>
     </template>
@@ -366,90 +254,15 @@ async function focusOnceShown(target: Readonly<Ref<HTMLButtonElement | null>>): 
 </template>
 
 <style scoped>
-.share-modal {
-  width: min(560px, calc(100vw - 24px));
-}
-.modal-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-}
-.modal-head p {
-  margin-top: 4px;
-}
-.failed-body {
-  display: grid;
-  gap: 8px;
-  justify-items: start;
-}
-.summary-box {
-  display: grid;
-  gap: 6px;
-}
-.summary-box ul {
-  margin: 0;
-  padding-left: 18px;
-  display: grid;
-  gap: 3px;
-}
-.never-heading {
-  margin-top: 4px;
-}
-.choices {
-  display: grid;
-  gap: 12px;
-}
-.choice-group {
-  display: grid;
-  gap: 8px;
-}
-.choice-title {
-  display: block;
-}
-.block-hint {
-  display: block;
-  margin-top: 2px;
-}
-.privacy-warning {
-  border-color: color-mix(in oklab, var(--warn) 45%, var(--edge));
-}
-.privacy-warning p {
-  margin-top: 2px;
-}
-.link-field {
-  gap: 6px;
-}
-.link-meta {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.link-meta label {
-  font-weight: 600;
-  font-size: var(--fs-md);
-}
-.url-row {
-  display: flex;
-  gap: 8px;
-  align-items: stretch;
-}
-.url-row .input {
-  flex: 1 1 auto;
-  min-width: 0;
-  font-size: var(--fs-sm);
-}
-.share-acts .stop-btn {
-  margin-right: auto;
-}
-@media (max-width: 520px) {
-  .url-row {
-    flex-direction: column;
-  }
-  .share-acts .stop-btn {
-    margin-right: 0;
-  }
-}
+.share-modal { width: min(560px, calc(100vw - 24px)); }
+.failed-body { display: grid; gap: 8px; justify-items: start; }
+.failed-body p { margin: 0; }
+.share-skeleton { display: grid; gap: 16px; min-height: 180px; }
+.url-row { display: flex; gap: 8px; }
+.url-row .input { flex: 1; min-width: 0; font-size: var(--fs-sm); }
+.note { margin: 0; font-size: var(--fs-sm); color: var(--ink-2); }
+.choices { display: grid; gap: 12px; }
+.under-check { margin: 4px 0 0 28px; min-height: 2lh; }
+.stop { margin-right: auto; color: color-mix(in oklab, var(--bad) 85%, var(--ink)); }
+@media (max-width: 520px) { .url-row { flex-direction: column; } .acts > * { flex: 1 1 100%; } .stop { margin-right: 0; order: 3; } }
 </style>

@@ -4,22 +4,24 @@ import { runThenFocus } from '../focus.js';
 import { RouterLink } from 'vue-router';
 import { statusOf } from '../api.js';
 import { useAsyncLoad } from '../async-load.js';
-import { groupColour, localGroupName } from '../curriculum/present.js';
-import { groupClass, groupGlyph, groupShort } from '../groups.js';
 import { formatDateTime, useLocale, useMessages } from '../locale.js';
+import EmptyState from '../components/EmptyState.vue';
+import LoadSwap from '../components/LoadSwap.vue';
+import ProgressBar from '../components/ProgressBar.vue';
+import Skeleton from '../components/Skeleton.vue';
 import { usePageTitle } from '../page-title.js';
 import type { PlanIssueKind } from '../plans/api.js';
 import { PLANNER_MESSAGES } from '../plans/messages.js';
-import CapMeter from '../plans/CapMeter.vue';
+import CoverageList from '../plans/CoverageList.vue';
 import IssueCard from '../plans/IssueCard.vue';
 import IssueCounts from '../plans/IssueCounts.vue';
 import UnknownIssueList from '../plans/UnknownIssueList.vue';
-import { BAR_CODES, KIND_STYLE } from '../plans/issue-view.js';
+import PlanBoard from '../plans/PlanBoard.vue';
 import Icon from '../shell/Icon.vue';
 import { termName } from '../terms.js';
 import { fetchSharedPlan, type SharedPlanIssue } from './api.js';
 import { SHARING_MESSAGES } from './messages.js';
-import { buildRowViews, curriculumMeta as curriculumMetaOf, issueLists, orderedGroups, shortCount, withheldTitles as withheldTitlesOf, wordIssue } from './view.js';
+import { buildBoard, curriculumMeta as curriculumMetaOf, issueLists, orderedGroups, shortCount, withheldTitles as withheldTitlesOf, wordIssue } from './view.js';
 
 const props = defineProps<{ token: string }>();
 
@@ -72,18 +74,15 @@ const wordSharedIssue = (issue: SharedPlanIssue) => wordIssue(planner.value, iss
 
 const curriculumMeta = computed(() => (shared.value ? curriculumMetaOf(shared.value.curriculum, locale.lang, m.value) : ''));
 const withheldTitles = computed(() => (shared.value ? withheldTitlesOf(shared.value, planner.value) : []));
-const termRows = computed(() => (shared.value ? buildRowViews(shared.value, locale.lang, planner.value) : []));
+const terms = computed(() => (shared.value ? buildBoard(shared.value, locale.lang, planner.value) : []));
 
 const lists = computed(() => issueLists(shared.value?.issues ?? []));
 const issuesOfKind = (kind: PlanIssueKind) => lists.value.byKind[kind];
 const listedIssues = computed(() => lists.value.listed);
 const unknownIssues = computed(() => lists.value.byKind.unknown);
-const unknownItems = computed(() =>
-  unknownIssues.value.map((issue) => ({ text: wordSharedIssue(issue), place: issue.term ? termName(issue.term, locale.lang) : planner.value.wholePlan })),
-);
-const violationCount = computed(() => lists.value.violationCount);
 
 const orderedCoverageGroups = computed(() => (shared.value?.coverage ? orderedGroups(shared.value.coverage) : []));
+const allShared = computed(() => withheldTitles.value.length === 0 && unknownIssues.value.length === 0 && shortGroupsCount.value === 0);
 const shortGroupsCount = computed(() => (shared.value?.coverage ? shortCount(shared.value.coverage) : 0));
 
 function printPlan(): void {
@@ -95,7 +94,9 @@ function printPlan(): void {
   <div ref="page" class="page shared-plan-page" tabindex="-1" :aria-busy="status === 'loading'">
     <template v-if="status !== 'loaded'">
       <h1>{{ m.sharedPlanTitle }}</h1>
-      <p v-if="status === 'loading'" class="t3" role="status" data-test="shared-loading">{{ m.viewLoading }}</p>
+      <LoadSwap v-if="status === 'loading'" status="loading" :failed-text="m.viewLoadFailed">
+        <template #skeleton><div class="shared-skeleton" data-test="shared-loading"><Skeleton v-for="n in 3" :key="n" shape="block" height="320px" /></div></template>
+      </LoadSwap>
       <div v-else class="callout bad" role="alert" data-test="shared-failed">
         <Icon name="alert" />
         <div class="failed-body">
@@ -105,624 +106,99 @@ function printPlan(): void {
       </div>
     </template>
 
-    <div v-else-if="notShared" class="card not-shared-card" data-test="not-shared">
-      <span class="glyph lg g-thesis" aria-hidden="true">∅</span>
+    <div v-else-if="notShared" class="card not-shared" data-test="not-shared">
+      <span class="not-shared-icon"><Icon name="lock" size="lg" /></span>
       <h1>{{ m.notSharedTitle }}</h1>
-      <p class="t2">{{ m.notSharedBody }}</p>
+      <p>{{ m.notSharedBody }}</p>
       <RouterLink class="btn" :to="{ name: 'home' }">{{ m.backHome }}</RouterLink>
     </div>
 
     <template v-else-if="shared">
-      <div class="readonly-banner" role="note" data-test="readonly-banner">
-        <Icon name="lock" size="sm" />
-        <b>{{ m.readonlyBanner }}</b>
-        <span class="small">{{ m.updatedAt(formatDateTime(shared.updatedAt, locale.lang)) }}</span>
-      </div>
-
       <header class="page-head">
         <div>
-          <p v-if="shared.ownerName" class="eyebrow" data-test="owner-name">{{ m.sharedBy(shared.ownerName) }}</p>
           <h1>{{ shared.name }}</h1>
-          <p data-test="curriculum-meta">{{ curriculumMeta }}</p>
-        </div>
-        <div class="head-actions no-print">
-          <button class="btn primary" type="button" data-test="print-pdf" @click="printPlan">
-            <Icon name="download" size="sm" />{{ m.printPdf }}
-          </button>
-        </div>
-      </header>
-
-      <div v-if="withheldTitles.length > 0" class="callout warn" role="note" data-test="withheld-checks-notice">
-        <Icon name="info" />
-        <div>
-          <b>{{ m.withheldTitle }}</b>
-          <p>{{ m.withheldBody(withheldTitles) }}</p>
-        </div>
-      </div>
-
-      <section v-if="shared.coverage" class="card coverage-card" aria-labelledby="shared-coverage-title" data-test="shared-coverage">
-        <div class="cov-head">
-          <div>
-            <h2 id="shared-coverage-title">{{ planner.coverage }}</h2>
-            <p class="small" :class="shared.coverage.graduation === 'done' ? 'grad-ok' : 't2'" data-test="graduation-verdict">
-              {{ planner.graduation[shared.coverage.graduation] }}
-            </p>
-          </div>
-          <div class="cov-badges">
-            <span class="chip ink">{{ planner.totalCredits(shared.coverage.totalCredits, shared.coverage.totalRequired) }}</span>
-            <span v-if="shortGroupsCount > 0" class="chip bad" data-test="groups-short">{{ planner.groupsShort(shortGroupsCount) }}</span>
-          </div>
-        </div>
-
-        <ul v-if="orderedCoverageGroups.length" class="cov-grid">
-          <li
-            v-for="group in orderedCoverageGroups"
-            :key="group.name"
-            :class="['cov-item', groupClass(groupColour(group)), { short: !group.met }]"
-            data-test="coverage-group"
-          >
-            <span class="glyph sm" aria-hidden="true">{{ groupGlyph(groupColour(group)) }}</span>
-            <div class="cov-body">
-              <span class="nm">{{ localGroupName(group, locale.lang) }}</span>
-              <span class="v">
-                {{ planner.groupCredits(group.credits, group.requiredCredits) }}
-                <template v-if="group.met"> · {{ planner.met }}</template>
-                <template v-else-if="!group.missingOptions?.length && group.remainingCredits !== null"> · {{ planner.short(group.remainingCredits) }}</template>
-              </span>
-              <span v-if="group.missingOptions?.length" class="small">{{ planner.completeOption(group.missingOptions) }}</span>
-            </div>
-          </li>
-        </ul>
-
-        <div v-if="shared.coverage.combinedMinimums.length" class="combined-section">
-          <h3 class="small t2">{{ m.combinedMinimumsHeading }}</h3>
-          <ul class="cov-list">
-            <li
-              v-for="min in shared.coverage.combinedMinimums"
-              :key="min.name"
-              :class="['cov-min', { short: !min.met }]"
-              data-test="coverage-combined"
-            >
-              <span class="nm">{{ min.name }}</span>
-              <span class="v">
-                {{ planner.groupCredits(min.credits, min.creditsMin) }} · {{ min.met ? planner.met : planner.short(min.remainingCredits) }}
-              </span>
-            </li>
+          <ul class="meta">
+            <li class="readonly-banner" data-test="readonly-banner"><Icon name="lock" size="sm" />{{ m.readonlyBanner }}</li>
+            <li v-if="shared.ownerName" data-test="owner-name">{{ m.sharedBy(shared.ownerName) }}</li>
+            <li data-test="curriculum-meta">{{ curriculumMeta }}</li>
+            <li data-test="updated-at">{{ m.updatedAt(formatDateTime(shared.updatedAt, locale.lang)) }}</li>
           </ul>
         </div>
+        <button class="btn no-print" type="button" data-test="print-pdf" @click="printPlan"><Icon name="download" size="sm" />{{ m.printPdf }}</button>
+      </header>
+
+      <section v-if="shared.coverage" class="card total" data-test="shared-total">
+        <p data-test="graduation-verdict"><b>{{ planner.graduation[shared.coverage.graduation] }}</b></p>
+        <ProgressBar v-if="shared.coverage.totalRequired" :label="planner.creditsLabel" :max="shared.coverage.totalRequired" :value="shared.coverage.totalCredits" size="large" />
       </section>
 
-      <div class="shared-layout">
-        <div class="shared-main" data-test="shared-terms">
-          <h2 id="shared-terms-title" class="sr-only">{{ planner.termsLabel }}</h2>
-          <div v-if="termRows.length === 0" class="card empty-terms t2" data-test="empty-terms">
-            {{ m.emptyTerms }}
-          </div>
-          <div v-else class="rows" role="list" aria-labelledby="shared-terms-title">
-            <div
-              v-for="row in termRows"
-              :key="row.key"
-              role="listitem"
-              :class="['trow', row.tone]"
-              :aria-labelledby="`shared-term-${row.key}`"
-              :data-test="`term-${row.key}`"
-            >
-              <div class="trow-l">
-                <div class="tname">
-                  <h3 :id="`shared-term-${row.key}`">{{ row.name }}</h3>
-                  <span v-if="row.summer" class="chip info">{{ planner.summer }}</span>
-                  <small class="when">{{ row.when }}</small>
-                </div>
-                <div class="tload" :title="row.capsLabel" data-test="term-load">
-                  <template v-if="row.atLeast">{{ `${planner.atLeast} ` }}</template>
-                  <b>{{ row.credits }}</b>{{ planner.ofCap(row.maxCap) }}
-                  <span class="caps-text"> · {{ row.capsLabel }}</span>
-                </div>
-                <CapMeter v-if="row.meter" :meter="row.meter" :cap="row.cap" variant="shared" />
-                <ul v-if="row.rowIssues.length" class="row-issues">
-                  <li
-                    v-for="(issue, idx) in row.rowIssues"
-                    :key="idx"
-                    :class="['ri', issue.kind, { 'sr-only': BAR_CODES.has(issue.code) }]"
-                    :data-test="`row-issue-${issue.kind}`"
-                  >
-                    <Icon :name="KIND_STYLE[issue.kind].icon" size="sm" />
-                    <span>{{ planner.issueTitle[issue.code] }}</span>
-                  </li>
-                </ul>
-              </div>
+      <div data-test="shared-terms">
+        <h2 class="sr-only">{{ planner.termsLabel }}</h2>
+        <div v-if="terms.length === 0" class="card" data-test="empty-terms"><EmptyState icon="columns" :title="m.emptyTerms" /></div>
+        <PlanBoard v-else :terms="terms" id-prefix="shared" />
+      </div>
 
-              <p v-if="row.tiles.length === 0" class="small t3 empty-row">{{ m.emptyTerm }}</p>
-              <ul v-else class="tiles">
-                <li
-                  v-for="(tile, idx) in row.tiles"
-                  :key="idx"
-                  :class="['ptile', tile.colour ? groupClass(tile.colour) : 'g-core', { slot: tile.slot }, tile.tone]"
-                  :data-test="`placement-${tile.placement.courseCode ?? 'slot'}`"
-                >
-                  <span v-if="tile.bad" class="flag-badge" aria-hidden="true">!</span>
-                  <span class="top">
-                    <span class="k">{{ tile.title }}</span>
-                    <span v-if="tile.credits !== null" class="cr">{{ planner.credits(tile.credits) }}</span>
-                  </span>
-                  <span v-if="tile.name" class="nm">{{ tile.name }}</span>
-                  <span v-else-if="tile.slot" class="nm t3">{{ planner.slotNotChosen }}</span>
-                  <small v-if="tile.colour" class="forced-colours-label" aria-hidden="true">{{ groupShort(tile.colour, locale.lang) }}</small>
-                  <ul v-if="tile.issues.length || tile.unknowns.length" class="tile-issues">
-                    <li
-                      v-for="(issue, i) in tile.issues"
-                      :key="`i-${i}`"
-                      :class="['ti', issue.kind]"
-                      :data-test="`tile-issue-${issue.kind}`"
-                    >
-                      {{ planner.issueTitle[issue.code] }}
-                    </li>
-                    <li v-if="tile.unknowns.length" class="ti unknown" data-test="tile-issue-unknown">
-                      {{ planner.unknownWhat(tile.unknowns.map((u) => u.code)) }}
-                    </li>
-                  </ul>
-                </li>
-              </ul>
-            </div>
-          </div>
-        </div>
-
-        <aside class="card issues-rail" aria-labelledby="shared-issues-title" data-test="shared-issues">
-          <div class="rail-head">
-            <h2 id="shared-issues-title">{{ planner.issuesTitle }}</h2>
-            <span class="rail-n" :class="{ zero: violationCount === 0 }" data-test="violation-count">{{ violationCount }}</span>
-          </div>
-          <p class="rail-sub">{{ m.issuesLead }}</p>
-
-          <IssueCounts :count="(kind) => issuesOfKind(kind).length" />
-
-          <ul v-if="listedIssues.length" class="rail-list">
+      <div class="details">
+        <section class="card detail" aria-labelledby="shared-issues-title" data-test="shared-issues">
+          <h2 id="shared-issues-title">{{ planner.issuesTitle }}</h2>
+          <IssueCounts v-if="listedIssues.length" :count="(kind) => issuesOfKind(kind).length" />
+          <ul v-if="listedIssues.length" class="issue-list">
             <IssueCard
               v-for="(issue, idx) in listedIssues"
               :key="idx"
               :issue="issue"
               :text="wordSharedIssue(issue)"
-              :place="issue.term ? termName(issue.term, locale.lang) : planner.wholePlan"
-              variant="shared"
+              :place="issue.term ? termName(issue.term, locale.lang) : null"
               :data-test="`issue-${issue.kind}`"
             />
           </ul>
-
-          <div v-else class="rail-empty" :class="{ partial: withheldTitles.length > 0 || shortGroupsCount > 0 }" data-test="no-issues">
-            <Icon :name="withheldTitles.length > 0 || shortGroupsCount > 0 ? 'info' : 'check'" />
-            <template v-if="withheldTitles.length > 0">
-              <b>{{ m.noIssuesPartialTitle }}</b>
-              <span>{{ m.noIssuesPartialBody }}</span>
-            </template>
-            <template v-else-if="shortGroupsCount > 0">
-              <b>{{ planner.noTermViolations }}</b>
-              <span>{{ planner.groupsStillShort(shortGroupsCount) }}</span>
-            </template>
-            <template v-else>
-              <b>{{ planner.noIssuesTitle }}</b>
-              <span>{{ unknownIssues.length ? planner.unknownsLeft(unknownIssues.length) : planner.noIssues }}</span>
-            </template>
+          <p v-else class="none" data-test="no-issues"><Icon :name="allShared ? 'check' : 'info'" size="sm" :class="{ ok: allShared }" />{{ withheldTitles.length ? m.noIssuesPartialTitle : planner.nothingToFix }}</p>
+          <div v-if="withheldTitles.length" class="withheld" role="note" data-test="withheld-checks-notice">
+            <h3>{{ m.withheldTitle }}</h3>
+            <ul><li v-for="title in [...withheldTitles, m.requirementProgress]" :key="title">{{ title }}</li></ul>
           </div>
-
-          <div v-if="unknownIssues.length" class="unknowns-block" data-test="shared-unknowns">
-            <h3 class="small">{{ planner.kindHeadings.unknown }} ({{ unknownIssues.length }})</h3>
-            <p class="xs t2">{{ planner.notRecordedYet }}</p>
-            <UnknownIssueList :items="unknownItems" />
+          <div v-if="unknownIssues.length" class="unknowns" data-test="shared-unknowns">
+            <h3>{{ planner.kinds.unknown }} ({{ unknownIssues.length }})</h3>
+            <UnknownIssueList :issues="unknownIssues" />
           </div>
-        </aside>
+        </section>
+        <section v-if="shared.coverage" class="card detail" aria-labelledby="shared-coverage-title" data-test="shared-coverage">
+          <h2 id="shared-coverage-title">{{ planner.coverage }}</h2>
+          <CoverageList :groups="orderedCoverageGroups" :minimums="shared.coverage.combinedMinimums" />
+        </section>
       </div>
 
-      <p class="small t3 privacy-note" data-test="privacy-footer">{{ m.privacyFooter }}</p>
+      <p class="privacy-note" data-test="privacy-footer">{{ m.privacyFooter }}</p>
     </template>
   </div>
 </template>
 
 <style scoped>
-.shared-plan-page {
-  max-width: 1400px;
-}
-.failed-body {
-  display: grid;
-  gap: 8px;
-  justify-items: start;
-}
-.not-shared-card {
-  max-width: 600px;
-  margin: 32px auto;
-  padding: 48px 28px;
-  display: grid;
-  gap: 12px;
-  justify-items: center;
-  text-align: center;
-}
-.readonly-banner {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  padding: 10px 16px;
-  border-radius: var(--r-sm);
-  background: color-mix(in oklab, var(--info) 12%, var(--surface));
-  border: 1px solid color-mix(in oklab, var(--info) 34%, var(--edge));
-  color: var(--ink);
-}
-.readonly-banner span {
-  margin-left: auto;
-  color: var(--ink-2);
-}
-.eyebrow {
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  color: var(--info);
-  margin-bottom: 4px;
-}
-.shared-plan-page .page-head {
-  align-items: flex-start;
-}
-.shared-plan-page .page-head h1 {
-  overflow-wrap: anywhere;
-}
-
-.coverage-card {
-  display: grid;
-  gap: 14px;
-}
-.cov-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-.cov-head p {
-  margin-top: 3px;
-}
-.grad-ok {
-  color: color-mix(in oklab, var(--ok) 80%, var(--ink));
-  font-weight: 600;
-}
-.cov-badges {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  align-items: center;
-}
-.cov-grid {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-  gap: 10px;
-}
-.cov-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  border-radius: var(--r-sm);
-  background: var(--surface-2);
-  border: 1px solid var(--edge);
-}
-.cov-item.short {
-  border-color: color-mix(in oklab, var(--bad) 38%, var(--edge));
-}
-.cov-body {
-  min-width: 0;
-  display: grid;
-  gap: 2px;
-}
-.cov-body .nm {
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-.cov-body .v {
-  font-size: var(--fs-sm);
-  color: var(--ink-2);
-}
-.cov-item.short .v {
-  color: color-mix(in oklab, var(--bad) 80%, var(--ink));
-  font-weight: 600;
-}
-.combined-section {
-  display: grid;
-  gap: 6px;
-  border-top: 1px solid var(--line);
-  padding-top: 10px;
-}
-.cov-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 4px;
-}
-.cov-min {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  font-size: var(--fs-sm);
-}
-.cov-min.short .v {
-  color: color-mix(in oklab, var(--bad) 80%, var(--ink));
-  font-weight: 600;
-}
-
-.shared-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 350px;
-  gap: 18px;
-  align-items: start;
-}
-.rows {
-  display: grid;
-  gap: 12px;
-}
-.trow {
-  display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
-  gap: 16px;
-  padding: 14px 16px;
-  border-radius: var(--r);
-  background: var(--surface);
-  border: 1px solid var(--edge);
-  box-shadow: var(--shadow);
-}
-.trow.has-violation {
-  border-color: color-mix(in oklab, var(--bad) 45%, var(--edge));
-}
-.trow.has-flag {
-  border-color: color-mix(in oklab, var(--warn) 45%, var(--edge));
-}
-.trow-l {
-  display: grid;
-  align-content: start;
-  gap: 6px;
-  padding-right: 12px;
-  border-right: 1px solid var(--line);
-}
-.tname {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-}
-.tname .when {
-  width: 100%;
-  font-size: var(--fs-xs);
-  color: var(--ink-3);
-}
-.tload {
-  font-size: var(--fs-sm);
-  color: var(--ink-2);
-  font-variant-numeric: tabular-nums;
-}
-.tload b {
-  font-size: var(--fs-lg);
-  color: var(--ink);
-}
-.caps-text {
-  font-size: var(--fs-xs);
-  color: var(--ink-3);
-}
-.row-issues {
-  list-style: none;
-  margin: 2px 0 0;
-  padding: 0;
-  display: grid;
-  gap: 4px;
-}
-.ri {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: var(--fs-xs);
-  font-weight: 600;
-  color: var(--ink-2);
-}
-.ri.violation {
-  color: color-mix(in oklab, var(--bad) 82%, var(--ink));
-}
-.ri.flag {
-  color: color-mix(in oklab, var(--warn) 80%, var(--ink));
-}
-.empty-row {
-  align-self: center;
-}
-.tiles {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
-  gap: 10px;
-  align-content: start;
-}
-.ptile {
-  position: relative;
-  display: grid;
-  gap: 4px;
-  align-content: start;
-  min-width: 0;
-  padding: 9px 11px 9px 15px;
-  border-radius: var(--r-sm);
-  background: var(--surface);
-  color: var(--ink);
-  border: 1px solid var(--edge-strong);
-}
-.ptile::before {
-  content: '';
-  position: absolute;
-  left: 4px;
-  top: 8px;
-  bottom: 8px;
-  width: 3px;
-  border-radius: var(--r-xs);
-  background: var(--c, var(--core));
-}
-.ptile.slot {
-  background: var(--surface-2);
-  color: var(--ink-2);
-  border-style: dashed;
-}
-.ptile.slot::before {
-  display: none;
-}
-.ptile.has-violation {
-  border-color: var(--bad);
-  background: color-mix(in oklab, var(--bad) 5%, var(--surface));
-}
-.ptile.has-flag {
-  border-color: var(--warn);
-}
-.flag-badge {
-  position: absolute;
-  top: -6px;
-  right: -6px;
-  width: 18px;
-  height: 18px;
-  border-radius: var(--r-pill);
-  display: grid;
-  place-items: center;
-  background: var(--bad);
-  color: #fff;
-  font: 700 var(--fs-xs) var(--display);
-}
-.ptile .top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.ptile .k {
-  font: 700 var(--fs-xs) var(--mono);
-  overflow-wrap: anywhere;
-}
-.ptile .cr {
-  font: 600 var(--fs-xs) var(--display);
-  padding: 1px 7px;
-  border-radius: var(--r-pill);
-  background: var(--c, var(--surface-3));
-  color: var(--on, var(--ink));
-  white-space: nowrap;
-}
-.ptile.slot .cr {
-  background: var(--surface-3);
-  color: var(--ink);
-}
-.ptile .nm {
-  font-weight: 600;
-  font-size: var(--fs-md);
-  line-height: 1.3;
-  overflow-wrap: anywhere;
-}
-.tile-issues {
-  list-style: none;
-  margin: 2px 0 0;
-  padding: 0;
-  display: grid;
-  gap: 2px;
-  font-size: var(--fs-xs);
-  font-weight: 600;
-}
-.ti.violation {
-  color: color-mix(in oklab, var(--bad) 82%, var(--ink));
-}
-.ti.flag {
-  color: color-mix(in oklab, var(--warn) 80%, var(--ink));
-}
-.ti.unknown {
-  color: var(--ink-3);
-  font-weight: 500;
-}
-
-.issues-rail {
-  display: grid;
-  gap: 12px;
-  padding: 16px;
-}
-.rail-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-.rail-n {
-  min-width: 26px;
-  height: 26px;
-  padding: 0 8px;
-  border-radius: var(--r-pill);
-  background: var(--bad);
-  color: #fff;
-  font: 700 var(--fs-sm) var(--display);
-  display: grid;
-  place-items: center;
-}
-.rail-n.zero {
-  background: var(--ok-bg, var(--ok));
-}
-.rail-sub {
-  font-size: var(--fs-sm);
-  color: var(--ink-3);
-}
-.rail-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 8px;
-}
-.rail-empty {
-  display: grid;
-  justify-items: center;
-  gap: 4px;
-  text-align: center;
-  padding: 20px 10px;
-  font-size: var(--fs-sm);
-  color: var(--ink-3);
-}
-.rail-empty .icon {
-  width: 28px;
-  height: 28px;
-  color: var(--ok);
-}
-.rail-empty.partial .icon {
-  color: var(--info);
-}
-.rail-empty b {
-  color: var(--ink);
-}
-.unknowns-block {
-  display: grid;
-  gap: 6px;
-  border-top: 1px solid var(--line);
-  padding-top: 10px;
-}
-.privacy-note {
-  margin-top: 4px;
-}
-
-@media (max-width: 1080px) {
-  .shared-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-@media (max-width: 720px) {
-  .trow {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .trow-l {
-    border-right: 0;
-    border-bottom: 1px solid var(--line);
-    padding-right: 0;
-    padding-bottom: 10px;
-  }
-  .readonly-banner span {
-    margin-left: 0;
-    width: 100%;
-  }
-}
+.shared-plan-page { max-width: 1400px; gap: 16px; }
+.shared-skeleton { display: grid; grid-template-columns: repeat(auto-fit, minmax(244px, 1fr)); gap: 12px; }
+.failed-body { display: grid; gap: 8px; justify-items: start; }
+.not-shared { max-width: 560px; margin: 32px auto; padding: 48px 22px; display: grid; gap: 12px; justify-items: center; text-align: center; }
+.not-shared h1 { font-size: var(--fs-2xl); }
+.not-shared p { margin: 0 0 8px; color: var(--ink-2); }
+.not-shared-icon { display: grid; place-items: center; width: 48px; height: 48px; border-radius: var(--r); background: var(--surface-2); color: var(--ink-3); }
+.page-head > div { min-width: 0; flex: 1 1 320px; }
+.page-head h1 { overflow-wrap: anywhere; }
+.meta { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: var(--fs-sm); color: var(--ink-2); }
+.readonly-banner { display: inline-flex; align-items: center; gap: 4px; }
+.total { display: grid; gap: 12px; padding: 16px; }
+.total p { margin: 0; }
+.total b { font-size: var(--fs-lg); font-weight: 600; }
+.details { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: 16px; align-items: start; }
+.detail { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 16px; }
+.detail h2 { font-size: var(--fs-lg); }
+.detail h3 { font-size: var(--fs-md); font-weight: 600; }
+.issue-list { list-style: none; margin: 0; padding: 0; }
+.none { display: flex; align-items: center; gap: 8px; margin: 0; font-size: var(--fs-md); }
+.none .icon { flex: none; color: var(--ink-3); }
+.none .icon.ok { color: var(--ok); }
+.withheld, .unknowns { display: grid; gap: 8px; padding-top: 16px; border-top: 1px solid var(--line); }
+.withheld ul { margin: 0; padding-left: 16px; display: grid; gap: 4px; font-size: var(--fs-sm); color: var(--ink-2); }
+.privacy-note { margin: 0; font-size: var(--fs-sm); color: var(--ink-3); }
 
 @media print {
   :global(body:has(.shared-plan-page)) {
@@ -749,30 +225,15 @@ function printPlan(): void {
     gap: 12px;
     color: #000;
   }
-  .shared-layout {
-    grid-template-columns: minmax(0, 1fr) !important;
-    gap: 14px;
-  }
-  .card,
-  .trow,
-  .ptile,
-  .vitem,
-  .callout,
-  .readonly-banner,
-  .cov-item {
+  .details { display: block; }
+  .detail { margin-top: 12px; }
+  .card {
     box-shadow: none !important;
     border-color: #999 !important;
     background: #fff !important;
     color: #000 !important;
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
-  }
-  .trow,
-  .vitem,
-  .cov-item,
-  .coverage-card {
-    break-inside: avoid;
-    page-break-inside: avoid;
   }
 }
 </style>

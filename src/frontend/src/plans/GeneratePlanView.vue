@@ -10,6 +10,8 @@ import { useAuth } from '../auth/store.js';
 import { formatDate, useLocale, useMessages } from '../locale.js';
 import GoalFields from '../onboarding/GoalFields.vue';
 import { usePageTitle } from '../page-title.js';
+import LoadSwap from '../components/LoadSwap.vue';
+import Skeleton from '../components/Skeleton.vue';
 import StatusRegion from '../components/StatusRegion.vue';
 import Icon from '../shell/Icon.vue';
 import { termName, vietnamDate } from '../terms.js';
@@ -34,7 +36,7 @@ const validation = computed(() => failure.value?.kind === 'validation' ? failure
 const unavailable = computed(() => failure.value?.kind === 'unavailable' ? failure.value.code : null);
 const form = ref<HTMLFormElement | null>(null);
 const errorNotice = ref<HTMLElement | null>(null);
-const previewHeading = ref<HTMLElement | null>(null);
+const previewHeading = ref<InstanceType<typeof GeneratedPlanPreview> | null>(null);
 const heading = ref<HTMLHeadingElement | null>(null);
 const cancelButton = ref<HTMLButtonElement | null>(null);
 const naming = ref(false);
@@ -109,10 +111,7 @@ async function save(name: string): Promise<void> {
 <template>
   <div class="page generator-page">
     <header class="page-head">
-      <div>
-        <h1 ref="heading" tabindex="-1">{{ m.heading }}</h1>
-        <p v-if="!preview">{{ m.lead }}</p>
-      </div>
+      <h1 ref="heading" tabindex="-1">{{ m.heading }}</h1>
     </header>
 
     <div v-if="loaded && noTranscript && !unavailable" class="callout info" role="note" data-test="generator-no-transcript">
@@ -123,7 +122,9 @@ async function save(name: string): Promise<void> {
       </div>
     </div>
 
-    <p v-if="answers.status.value === 'loading'" role="status" aria-busy="true" class="t3">{{ m.loading }}</p>
+    <LoadSwap v-if="answers.status.value === 'loading'" status="loading" :failed-text="m.loadFailed">
+      <template #skeleton><div class="form-skeleton"><Skeleton shape="block" height="320px" /></div></template>
+    </LoadSwap>
     <div v-else-if="answers.status.value === 'failed'" ref="errorNotice" class="callout bad" role="alert" tabindex="-1" data-test="generator-load-failed">
       <Icon name="alert" />
       <div>
@@ -139,17 +140,15 @@ async function save(name: string): Promise<void> {
       </div>
     </div>
     <template v-else-if="preview && submitted">
-      <header class="preview-head">
-        <h2 ref="previewHeading" tabindex="-1">{{ m.preview }}</h2>
-        <div class="head-actions">
+      <GeneratedPlanPreview ref="previewHeading" :plan="preview" :goal="submitted">
+        <template #actions>
           <RouterLink v-if="savedPlanId" class="btn primary" :to="{ name: 'plan', params: { id: savedPlanId } }">{{ m.openSaved }}</RouterLink>
           <template v-else>
             <button class="btn" type="button" :disabled="saving" @click="changeGoal">{{ m.changeGoal }}</button>
             <button class="btn primary" type="button" :disabled="saving" @click="openNameDialog">{{ m.save }}</button>
           </template>
-        </div>
-      </header>
-      <GeneratedPlanPreview :plan="preview" :goal="submitted" />
+        </template>
+      </GeneratedPlanPreview>
       <PlanNameDialog :open="naming" :title="m.saveTitle" :submit="m.save" :initial="initialName" :busy="saving" :error="saveError" @save="save" @close="naming = false" />
     </template>
     <template v-else-if="loaded">
@@ -171,12 +170,12 @@ async function save(name: string): Promise<void> {
         <fieldset :disabled="planning">
           <GoalFields id-prefix="generator" v-model:graduation="draft.graduation" v-model:credits="draft.credits" v-model:internship="draft.internship" :errors="validation?.fields" />
         </fieldset>
-        <div class="head-actions">
+        <div class="form-acts">
           <button type="submit" class="btn primary" :disabled="planning">{{ m.plan }}</button>
           <button v-if="planning" ref="cancelButton" type="button" class="btn" data-test="generator-cancel" @click="cancelPlanning">{{ m.cancel }}</button>
         </div>
         <StatusRegion>
-          <p v-if="planning" class="t3" aria-busy="true" data-test="generator-planning">{{ m.planning }}</p>
+          <p v-if="planning" class="planning" aria-busy="true" data-test="generator-planning"><Icon name="refresh" size="sm" class="spin" />{{ m.planning }}</p>
         </StatusRegion>
       </form>
     </template>
@@ -184,10 +183,11 @@ async function save(name: string): Promise<void> {
 </template>
 
 <style scoped>
-.generator-page { display: grid; gap: 16px; }
-.generator-form { width: 100%; max-width: 620px; padding: 22px; }
+.generator-page { gap: 16px; }
+.generator-form, .form-skeleton { width: 100%; max-width: 620px; }
+.generator-form { display: grid; gap: 22px; padding: 22px; }
 .generator-form fieldset { border: 0; margin: 0; padding: 0; min-inline-size: 0; }
-.generator-form .head-actions { justify-content: flex-start; }
-.callout .btn { margin-top: 10px; }
-.preview-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.form-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.planning { display: flex; align-items: center; gap: 8px; margin: 0; font-size: var(--fs-md); color: var(--ink-2); }
+.callout .btn { margin-top: 12px; }
 </style>

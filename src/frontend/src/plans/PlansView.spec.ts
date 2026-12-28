@@ -28,10 +28,11 @@ const names = (w: VueWrapper) => w.findAll('[data-test="plan"] .plan-name').map(
 const card = (w: VueWrapper, i: number) => w.findAll('[data-test="plan"]')[i]!;
 
 describe('PlansView (F5, UC-05 A6)', () => {
-  it('lists the student’s plans with their curriculum, each linking to its editor', async () => {
-    const { w } = await render();
+  it('lists the student’s plans, each linking to its editor, and names a curriculum only when it is not the student’s own', async () => {
+    const { w } = await render({ 'GET /plans': { plans: [MAIN, { ...LIGHT, curriculum: { ...LIGHT.curriculum, code: 'APCS2025', cohortYear: 2025 } }] } });
     expect(names(w)).toEqual(['Kế hoạch thử', 'Nhẹ tải thử']);
-    expect(card(w, 0).text()).toContain('CTĐT APCS2024');
+    expect(card(w, 0).find('[data-test="other-curriculum"]').exists()).toBe(false);
+    expect(card(w, 1).get('[data-test="other-curriculum"]').text()).toBe('CTĐT APCS2025');
     expect(card(w, 0).get('a').attributes('href')).toBe(`/plans/${PLAN_ID}`);
   });
 
@@ -39,7 +40,7 @@ describe('PlansView (F5, UC-05 A6)', () => {
     const { w } = await render({ [`GET /plans/${PLAN_ID}`]: plan(), [`GET /plans/${PLAN_ID}/issues`]: report(), 'GET /programs/APCS/curricula/2024': status(404) });
     vi.spyOn(console, 'error').mockImplementation(() => {});
     expect(card(w, 0).get('[data-test="plan-span"]').text()).toBe('HK1 2026–2027 → HK3 2026–2027');
-    expect(card(w, 0).get('[data-test="plan-counts"]').text()).toBe('2 học kỳ · 2 môn · 1 chỗ tự chọn');
+    expect(card(w, 0).findAll('[data-test="plan-counts"] li').map((count) => count.text())).toEqual(['2 học kỳ', '2 môn', '1 chỗ tự chọn']);
     expect(card(w, 1).find('[data-test="plan-span"]').exists()).toBe(false);
     expect(card(w, 1).get('[data-test="plan-counts"]').text()).toBe('Chưa xếp môn nào');
     await card(w, 0).get('[data-test="rename"]').trigger('click');
@@ -49,9 +50,13 @@ describe('PlansView (F5, UC-05 A6)', () => {
     await flushPromises();
   });
 
-  it('says so when there is no plan yet', async () => {
+  it('starts the first plan from the one button of an empty list', async () => {
     const { w } = await render({ 'GET /plans': { plans: [] } });
-    expect(w.get('[data-test="empty"]').text()).toContain('Bạn chưa có kế hoạch nào.');
+    expect(w.get('[data-test="empty"]').text()).toContain('Chưa có lộ trình nào');
+    expect(w.findAll('[data-test="new-plan"]')).toHaveLength(1);
+    await w.get('[data-test="empty"] [data-test="new-plan"]').trigger('click');
+    await flushPromises();
+    expect(w.get('dialog[open] h2').text()).toBe('Tạo lộ trình');
   });
 
   it('creates a plan on the student’s program and cohort, then opens it', async () => {
@@ -72,7 +77,7 @@ describe('PlansView (F5, UC-05 A6)', () => {
     const dialog = w.get('dialog[open]');
     expect(dialog.text()).toContain('APCS 2024');
     await dialog.get('form').trigger('submit');
-    expect(dialog.text()).toContain('Hãy nhập tên, tối đa 100 ký tự.');
+    expect(dialog.text()).toContain('Nhập tên, tối đa 100 ký tự.');
     await dialog.get('input').setValue('  Tốt nghiệp thử  ');
     await dialog.get('form').trigger('submit');
     await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe(`/plans/${OTHER_ID}`));
@@ -84,7 +89,7 @@ describe('PlansView (F5, UC-05 A6)', () => {
   it('asks for a program before creating a plan', async () => {
     const { w } = await render({}, { onboarded: onboarding({ program: null, cohort: null }) });
     expect(w.get('[data-test="new-plan"]').attributes('disabled')).toBeDefined();
-    expect(w.get('[data-test="no-program"]').text()).toContain('Cài đặt');
+    expect(w.get('[data-test="no-program"] a').attributes('href')).toBe('/settings');
   });
 
   it('renames a plan', async () => {
@@ -123,23 +128,29 @@ describe('PlansView (F5, UC-05 A6)', () => {
     await w.get('dialog[open] form').trigger('submit');
     await flushPromises();
     expect(body).toBeUndefined();
-    expect(w.get('dialog[open]').text()).toContain('Hãy nhập tên, tối đa 100 ký tự.');
+    expect(w.get('dialog[open]').text()).toContain('Nhập tên, tối đa 100 ký tự.');
     await input.setValue('😀'.repeat(100));
     await w.get('dialog[open] form').trigger('submit');
     await flushPromises();
     expect(body).toEqual({ name: '😀'.repeat(100) });
   });
 
-  it('keeps the rename dialog open with the error when the rename fails', async () => {
+  it('puts the old name back when a rename fails, and tries again from the notice', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    const { w } = await render({ [`PATCH /plans/${PLAN_ID}`]: status(500) });
+    let fail = true;
+    const { w } = await render({ [`PATCH /plans/${PLAN_ID}`]: () => (fail ? status(500)() : Response.json({ ...plan(), name: 'Đổi tên thử' })) });
     await card(w, 0).get('[data-test="rename"]').trigger('click');
     await flushPromises();
     await w.get('dialog[open] input').setValue('Đổi tên thử');
     await w.get('dialog[open] form').trigger('submit');
     await flushPromises();
-    expect(w.get('dialog[open] [role="alert"]').text()).toContain('Chưa thực hiện được.');
+    expect(w.find('dialog[open]').exists()).toBe(false);
     expect(names(w)).toEqual(['Kế hoạch thử', 'Nhẹ tải thử']);
+    expect(useToast().message).toBe('Chưa đổi được tên Kế hoạch thử.');
+    fail = false;
+    useToast().action!.run();
+    await flushPromises();
+    expect(names(w)).toEqual(['Đổi tên thử', 'Nhẹ tải thử']);
   });
 
   it('copies a plan under a name that says it is a copy', async () => {
@@ -160,9 +171,9 @@ describe('PlansView (F5, UC-05 A6)', () => {
     const { w, fetch } = await render({ [`DELETE /plans/${OTHER_ID}`]: status(204) });
     await card(w, 1).get('[data-test="delete"]').trigger('click');
     await flushPromises();
-    expect(w.get('dialog[open] h2').text()).toBe('Xóa kế hoạch này?');
+    expect(w.get('dialog[open] h2').text()).toBe('Xóa lộ trình này?');
     expect(w.get('dialog[open] [data-test="delete-name"]').text()).toBe('Nhẹ tải thử');
-    await w.findAll('dialog[open] button').find((b) => b.text() === 'Giữ lại')!.trigger('click');
+    await w.findAll('dialog[open] button').find((b) => b.text() === 'Giữ lộ trình')!.trigger('click');
     await flushPromises();
     expect(calls(fetch, 'DELETE')).toHaveLength(0);
     expect(names(w)).toHaveLength(2);
@@ -193,7 +204,7 @@ describe('PlansView (F5, UC-05 A6)', () => {
     await flushPromises();
     await w.get('[data-test="confirm-delete"]').trigger('click');
     await flushPromises();
-    const keep = w.findAll('dialog[open] button').find((b) => b.text() === 'Giữ lại')!;
+    const keep = w.findAll('dialog[open] button').find((b) => b.text() === 'Giữ lộ trình')!;
     expect(keep.attributes('disabled')).toBeDefined();
     expect(w.get('dialog[open] [role="status"]').text()).toBe('Đang xử lý…');
     await w.get('dialog[open]').trigger('cancel');
@@ -205,12 +216,28 @@ describe('PlansView (F5, UC-05 A6)', () => {
     expect(names(w)).toEqual(['Kế hoạch thử']);
   });
 
-  it('keeps the name dialog open until its request answers', async () => {
+  it('shows a new name before the server answers', async () => {
     let answer!: (response: Response) => void;
     const { w } = await render({ [`PATCH /plans/${PLAN_ID}`]: () => new Promise<Response>((resolve) => (answer = resolve)) });
     await card(w, 0).get('[data-test="rename"]').trigger('click');
     await flushPromises();
     await w.get('dialog[open] input').setValue('Đổi tên thử');
+    await w.get('dialog[open] form').trigger('submit');
+    await flushPromises();
+    expect(w.find('dialog[open]').exists()).toBe(false);
+    expect(names(w)).toEqual(['Đổi tên thử', 'Nhẹ tải thử']);
+    answer(Response.json({ ...plan(), name: 'Đổi tên thử' }));
+    await flushPromises();
+    expect(names(w)).toEqual(['Đổi tên thử', 'Nhẹ tải thử']);
+  });
+
+  it('keeps the name dialog open until the new plan is made', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    let answer!: (response: Response) => void;
+    const { w } = await render({ 'POST /plans': () => new Promise<Response>((resolve) => (answer = resolve)) });
+    await w.get('[data-test="new-plan"]').trigger('click');
+    await flushPromises();
+    await w.get('dialog[open] input').setValue('Tốt nghiệp thử');
     await w.get('dialog[open] form').trigger('submit');
     await flushPromises();
     const cancel = w.findAll('dialog[open] button').find((b) => b.text() === 'Hủy')!;
@@ -219,10 +246,10 @@ describe('PlansView (F5, UC-05 A6)', () => {
     await w.get('dialog[open]').trigger('cancel');
     await flushPromises();
     expect(w.find('dialog[open]').exists()).toBe(true);
-    answer(Response.json({ ...plan(), name: 'Đổi tên thử' }));
+    answer(status(503)());
     await flushPromises();
-    expect(w.find('dialog[open]').exists()).toBe(false);
-    expect(names(w)).toEqual(['Đổi tên thử', 'Nhẹ tải thử']);
+    expect(w.get('dialog[open] [role="alert"]').text()).toBe('Chưa thực hiện được. Thử lại.');
+    expect(cancel.attributes('disabled')).toBeUndefined();
   });
 
   it('brings the delete dialog back when the browser closes it during the deletion, and says there if it fails', async () => {
@@ -239,25 +266,25 @@ describe('PlansView (F5, UC-05 A6)', () => {
     answer(status(503)());
     await flushPromises();
     const dialog = w.get('dialog[open]');
-    expect(dialog.get('[role="alert"]').text()).toBe('Chưa thực hiện được. Hãy thử lại.');
+    expect(dialog.get('[role="alert"]').text()).toBe('Chưa thực hiện được. Thử lại.');
     expect(names(w)).toEqual(['Kế hoạch thử', 'Nhẹ tải thử']);
   });
 
   it('brings the name dialog back when the browser closes it during its request', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
     let answer!: (response: Response) => void;
-    const { w } = await render({ [`PATCH /plans/${PLAN_ID}`]: () => new Promise<Response>((resolve) => (answer = resolve)) });
-    await card(w, 0).get('[data-test="rename"]').trigger('click');
+    const { w } = await render({ 'POST /plans': () => new Promise<Response>((resolve) => (answer = resolve)) });
+    await w.get('[data-test="new-plan"]').trigger('click');
     await flushPromises();
-    await w.get('dialog[open] input').setValue('Đổi tên thử');
+    await w.get('dialog[open] input').setValue('Tốt nghiệp thử');
     await w.get('dialog[open] form').trigger('submit');
     await flushPromises();
     closeNatively(w.get('dialog[open]').element);
     await flushPromises();
     expect(w.find('dialog[open]').exists()).toBe(true);
-    answer(Response.json({ ...plan(), name: 'Đổi tên thử' }));
+    answer(status(503)());
     await flushPromises();
-    expect(w.find('dialog[open]').exists()).toBe(false);
-    expect(names(w)).toEqual(['Đổi tên thử', 'Nhẹ tải thử']);
+    expect(w.get('dialog[open] [role="alert"]').text()).toBe('Chưa thực hiện được. Thử lại.');
   });
 
   it('stays on the page when the student goes back during a deletion, and says its result', async () => {
@@ -281,8 +308,8 @@ describe('PlansView (F5, UC-05 A6)', () => {
 
     answer(status(503)());
     await flushPromises();
-    expect(w.get('dialog[open] [role="alert"]').text()).toBe('Chưa thực hiện được. Hãy thử lại.');
-    await w.findAll('dialog[open] button').find((b) => b.text() === 'Giữ lại')!.trigger('click');
+    expect(w.get('dialog[open] [role="alert"]').text()).toBe('Chưa thực hiện được. Thử lại.');
+    await w.findAll('dialog[open] button').find((b) => b.text() === 'Giữ lộ trình')!.trigger('click');
     router.back();
     await flushPromises();
     expect(router.currentRoute.value.fullPath).toBe('/guides');
@@ -297,12 +324,12 @@ describe('PlansView (F5, UC-05 A6)', () => {
     await flushPromises();
     await w.get('[data-test="confirm-delete"]').trigger('click');
     await flushPromises();
-    const keep = () => w.findAll('dialog[open] button').find((b) => b.text() === 'Giữ lại')!;
+    const keep = () => w.findAll('dialog[open] button').find((b) => b.text() === 'Giữ lộ trình')!;
     expect(keep().attributes('disabled')).toBeDefined();
 
     timer.abort(new DOMException('The operation timed out.', 'TimeoutError'));
     await flushPromises();
-    expect(w.get('dialog[open] [role="alert"]').text()).toBe('Chưa thực hiện được. Hãy thử lại.');
+    expect(w.get('dialog[open] [role="alert"]').text()).toBe('Chưa thực hiện được. Thử lại.');
     expect(keep().attributes('disabled')).toBeUndefined();
     await keep().trigger('click');
     await flushPromises();
@@ -335,7 +362,7 @@ describe('PlansView (F5, UC-05 A6)', () => {
     answer(status(503)());
     await flushPromises();
     expect(w.find('dialog[open]').exists()).toBe(false);
-    expect(useToast().message).toBe('Chưa thực hiện được. Hãy thử lại.');
+    expect(useToast().message).toBe('Chưa thực hiện được. Thử lại.');
     expect(calls(fetch, 'DELETE')).toHaveLength(0);
     expect(card(w, 1).get('[data-test="delete"]').attributes('disabled')).toBeUndefined();
   });
@@ -348,7 +375,7 @@ describe('PlansView (F5, UC-05 A6)', () => {
       { onboarded: null },
     );
     expect(w.find('[data-test="no-program"]').exists()).toBe(false);
-    expect(w.get('[data-test="program-failed"]').text()).toContain('Chưa tải được chương trình và khóa của bạn.');
+    expect(w.get('[data-test="program-failed"]').text()).toContain('Chưa tải được chương trình và khóa.');
     expect(w.get('[data-test="new-plan"]').attributes('disabled')).toBeDefined();
     await w.get('[data-test="program-failed"] button').trigger('click');
     await flushPromises();
@@ -375,7 +402,7 @@ describe('PlansView (F5, UC-05 A6)', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     let fail = true;
     const { w } = await render({ 'GET /plans': () => (fail ? new Response(null, { status: 503 }) : Response.json({ plans: [MAIN] })) });
-    expect(w.get('[role="alert"]').text()).toContain('Chưa tải được kế hoạch.');
+    expect(w.get('[role="alert"]').text()).toContain('Chưa tải được lộ trình.');
     fail = false;
     await w.get('[role="alert"] button').trigger('click');
     await flushPromises();
