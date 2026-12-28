@@ -14,7 +14,7 @@ import { termKey, type Term } from '../terms.js';
 import type { TranscriptResult } from './api.js';
 import { TRANSCRIPT_MESSAGES } from './messages.js';
 import { normalizeCode } from './rows.js';
-import { componentKey, type ComponentsByCourse, type SaveComponents } from './score-components.js';
+import { componentKey, sumOfPoints, type ComponentsByCourse, type SaveComponents } from './score-components.js';
 import ScoreBar from './ScoreBar.vue';
 import ScoreDetail from './ScoreDetail.vue';
 import ScoreTip, { type TipAt, type TipContent } from './ScoreTip.vue';
@@ -163,14 +163,14 @@ const bestTip = computed<TipContent | null>(() => {
       </header>
       <ul class="card-rows lined-rows">
         <li v-for="row in rows" :key="row.key" data-test="score-row">
-          <div :class="['row', { opened: open.has(row.key) }]" @click="toggle(row)">
+          <div class="row" @click="toggle(row)">
             <div class="course">
               <h3>
                 <button type="button" class="name" :aria-expanded="open.has(row.key)" :aria-controls="`score-${row.key}`" data-test="score-toggle" @focus="onRowFocus(row, $event)" @blur="tip = null" @keydown.esc="tip = null">{{ row.name }}</button>
               </h3>
               <p><span :class="['code', 'c', row.colour ? groupClass(row.colour) : 'g-none']">{{ row.code }}</span> · {{ row.credits }} {{ m.creditUnit(Number(row.credits)) }}<span v-if="group" data-test="score-row-term"> · {{ m.term(row.term.year, row.term.number) }}</span></p>
             </div>
-            <ScoreBar class="bar" :label="row.name" :grade="row.grade" :studying="row.result === 'in_progress'" :colour="row.colour" @pointermove="follow(rowTip(row), $event)" @pointerleave="tip = null" />
+            <ScoreBar class="bar" :label="row.name" :grade="row.result === 'in_progress' ? sumOfPoints(row.components ?? []) : row.grade" :studying="row.result === 'in_progress'" :colour="row.colour" @pointermove="follow(rowTip(row), $event)" @pointerleave="tip = null" />
             <p :class="['outcome', { failed: row.failed }]">
               <template v-if="row.shownGrade"><Icon v-if="row.failed" name="x" size="sm" /><span v-if="row.failed" class="sr-only">{{ m.results.fail }}</span><b>{{ row.shownGrade }}</b></template>
               <span v-else :class="['chip', CHIP_TONES[row.result]]">{{ m.results[row.result] }}</span>
@@ -199,7 +199,6 @@ h2 { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .sums b { font-weight: 600; color: var(--ink); }
 ul { list-style: none; margin: 0; }
 .row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(90px, 200px) 104px 20px; align-items: center; gap: 14px; min-height: 60px; padding: 8px var(--row-pad); border-radius: var(--r-sm); cursor: pointer; transition: background-color var(--dur-small) var(--ease-out); }
-.row.opened { background: var(--surface-2); }
 @media (hover: hover) { .row:hover { background: var(--surface-2); } }
 .row:has(.name:focus-visible) { outline: 2px solid var(--info); outline-offset: -2px; }
 .course { min-width: 0; }

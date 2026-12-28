@@ -5,6 +5,8 @@ import GroupGlyph from '../components/GroupGlyph.vue';
 import ProgressBar, { type BarSegment } from '../components/ProgressBar.vue';
 import { localGroupName } from '../curriculum/present.js';
 import { useLocale, useMessages } from '../locale.js';
+import { prefersReducedMotion } from '../motion.js';
+import { tokenEasing, tokenMs } from '../plans/flip.js';
 import Icon from '../shell/Icon.vue';
 import { barTone, blocksOf, colourClass, type RowState } from './dashboard.js';
 import GroupTable from './GroupTable.vue';
@@ -35,6 +37,26 @@ function enter(state: RowState, event: FocusEvent): void {
   if (!summary.matches('summary:focus-visible')) return;
   const { left, bottom } = (summary.querySelector('.row-bar') ?? summary).getBoundingClientRect();
   tip.value = { state, x: left, y: bottom };
+}
+function slide(panel: HTMLElement, from: number, to: number): Animation | null {
+  try {
+    return panel.animate([{ height: `${from}px`, overflow: 'clip' }, { height: `${to}px`, overflow: 'clip' }], { duration: tokenMs('--dur-medium'), easing: tokenEasing('--ease-move') });
+  } catch {
+    return null;
+  }
+}
+async function slideToggle(event: MouseEvent): Promise<void> {
+  const group = (event.currentTarget as HTMLElement).parentElement as HTMLDetailsElement;
+  const panel = group.querySelector<HTMLElement>('.db-spoil');
+  if (!panel || prefersReducedMotion() || typeof panel.animate !== 'function') return;
+  event.preventDefault();
+  if (!group.open) {
+    group.open = true;
+    slide(panel, 0, panel.offsetHeight);
+    return;
+  }
+  await slide(panel, panel.offsetHeight, 0)?.finished;
+  group.open = false;
 }
 function leave(): void {
   tip.value = null;
@@ -69,7 +91,7 @@ function leave(): void {
             @toggle="tip = null; emit('toggle', x.row.key, ($event.target as HTMLDetailsElement).open)"
             @mouseenter="emit('focus', x.row.key)"
           >
-            <summary class="figure-row">
+            <summary class="figure-row" @click="slideToggle">
               <GroupGlyph class="row-lead" :group="x.row.colour" size="sm" />
               <span class="row-title"><span class="row-name">{{ localGroupName(x.row, locale.lang) }}</span><span v-if="!x.row.compulsory" class="rule" data-test="group-rule">{{ m.elective }}</span></span>
               <ProgressBar v-if="x.row.required !== null" class="row-bar" :label="localGroupName(x.row, locale.lang)" :max="x.row.required" :value="x.d" :segments="barOf(x)" :value-text="m.barLabel(x.d, x.c, x.left, x.row.required)" amount="none" @pointermove="pointAt(x, $event)" @pointerleave="tip = null" />
@@ -112,9 +134,5 @@ function leave(): void {
 .db-block { border-radius: var(--r-sm); box-shadow: inset 0 0 0 1px var(--line); }
 .db-spoil { margin: 0 0 4px; }
 .db-g:not([open]) .db-spoil :deep(*) { transition: none; }
-@supports (interpolate-size: allow-keywords) {
-  .db-g { interpolate-size: allow-keywords; }
-  .db-g::details-content { height: 0; overflow: clip; transition: height var(--dur-medium) var(--ease-move), content-visibility var(--dur-medium) allow-discrete; }
-  .db-g[open]::details-content { height: auto; }
-}
+.db-g::details-content { height: auto; transition: none; }
 </style>
