@@ -1,6 +1,7 @@
 import { mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
+import { CONSENTED } from '../advisor/testing/fixtures.js';
 import App from '../App.vue';
 import { degreeAudit } from '../audit/testing/fixtures.js';
 import '../styles.css';
@@ -47,6 +48,7 @@ async function open(path: string, signedIn = true): Promise<void> {
     'GET /plans': { plans: [] },
     'GET /notifications': { notifications: [], nextBefore: null },
     'GET /academic-calendar': { events: [] },
+    'GET /advisor/consent': CONSENTED,
   });
   const app = await setup(path, { signedIn });
   wrapper = mount(App, { attachTo: host, global: { plugins: [app.pinia, app.router] } });
@@ -54,6 +56,7 @@ async function open(path: string, signedIn = true): Promise<void> {
 
 const skylines = () => [...document.querySelectorAll<HTMLElement>('[data-test="skyline"]')];
 const paper = () => getComputedStyle(document.querySelector('.column')!).backgroundImage;
+const paperGrid = () => getComputedStyle(document.querySelector('.column')!).backgroundSize;
 const dashboardDrawn = () => vi.waitFor(() => expect(document.querySelector('[data-test="stats"]')).not.toBeNull(), { timeout: 10_000 });
 
 it.each(VIEWPORTS)('stands once at the bottom of a short page at %i × %i', async (width, height) => {
@@ -77,12 +80,14 @@ it('stands in the picture half of sign-in, beside a plain form', async () => {
   expect(paper()).toBe('none');
 });
 
-it('leaves the advisor’s loose conversation on a plain page', async () => {
+it('puts the advisor’s loose conversation on grid paper, without the skyline', async () => {
   await page.viewport(...VIEWPORTS[0]);
   await open('/advisor');
 
   expect(skylines()).toHaveLength(0);
-  expect(paper()).toBe('none');
+  expect(paper()).toContain('linear-gradient');
+  expect(paperGrid()).toContain('56px 56px');
+  expect(paperGrid()).toContain('14px 14px');
 });
 
 it('is not printed', async () => {

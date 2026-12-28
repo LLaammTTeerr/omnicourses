@@ -26,6 +26,7 @@ const TEXT_SPACING_OVERRIDE = `
 const OVERFLOW_TOLERANCE_PX = 1;
 const DESKTOP_WIDTH = 1280;
 const PHONE_WIDTH = 360;
+const WIDE_PHONE_WIDTH = 430;
 const NARROW_PHONE_WIDTH = 320;
 const VIEWPORT_HEIGHT = 800;
 const WIDTHS = [DESKTOP_WIDTH, PHONE_WIDTH];
@@ -135,7 +136,7 @@ const all = (selector: string) => [...document.querySelectorAll(selector)];
 const NARROW_RAIL_WIDTH = 72;
 
 describe('text spaced as wide as WCAG 2.2 SC 1.4.12 lets a reader set it', () => {
-  it.each(LANGS)('keeps each phone tab label and the brand inside their controls at 360 px (%s)', async (lang) => {
+  it.each(LANGS)('keeps each phone tab label inside its control, and the brand mark clear of the buttons with its name kept for screen readers, at 360 px (%s)', async (lang) => {
     await open({ path: '/dashboard', lang, width: PHONE_WIDTH, routes: STUDENT_ROUTES });
     await expect.poll(() => all('.tabbar > :is(a, button)').length).toBeGreaterThan(0);
     await document.fonts.ready;
@@ -143,6 +144,22 @@ describe('text spaced as wide as WCAG 2.2 SC 1.4.12 lets a reader set it', () =>
     for (const tab of all('.tabbar > :is(a, button)')) expectWhole(tab.querySelector('span')!, tab);
     const brand = document.querySelector('.mobile-top .brand')!;
     const name = brand.querySelector('.name')!;
+    const mark = brand.querySelector('.logo')!.getBoundingClientRect();
+    await expect.element(page.elementLocator(brand)).toHaveAccessibleName('OmniCourse');
+    expect.soft(getComputedStyle(name).clipPath, 'the name is hidden from sight').toBe('inset(50%)');
+    expect.soft(overhang(mark, brand.getBoundingClientRect()), 'the mark runs out of its link').toBeLessThanOrEqual(OVERFLOW_TOLERANCE_PX);
+    expect.soft(overlaps(mark, document.querySelector('.mobile-top .end')!.getBoundingClientRect()), 'the mark runs under the buttons beside it').toBe(false);
+    expectNoSidewaysScroll();
+  });
+
+  it.each(LANGS)('shows the whole brand name in the phone header at 430 px (%s)', async (lang) => {
+    await open({ path: '/dashboard', lang, width: WIDE_PHONE_WIDTH, routes: STUDENT_ROUTES });
+    await expect.poll(() => all('.mobile-top .brand').length).toBe(1);
+    await document.fonts.ready;
+
+    const brand = document.querySelector('.mobile-top .brand')!;
+    const name = brand.querySelector('.name')!;
+    expect(getComputedStyle(name).clipPath).toBe('none');
     expectWhole(name, brand);
     expect.soft(overlaps(textBox(name), document.querySelector('.mobile-top .end')!.getBoundingClientRect()), 'OmniCourse runs under the buttons beside it').toBe(false);
     expectNoSidewaysScroll();

@@ -41,7 +41,7 @@ describe('TranscriptView in a real browser: where focus goes when the pressed co
   beforeEach(() => page.viewport(DESKTOP, HEIGHT));
 
   async function render(rows: TranscriptRow[], routes: Record<string, unknown> = {}): Promise<VueWrapper> {
-    mockApi({ 'GET /users/me/audit': emptyAudit(), 'GET /users/me/transcript': { rows }, 'GET /transcript/components': { components: [] }, 'GET /programs/APCS/curricula/2024': CURRICULUM, ...routes });
+    mockApi({ 'GET /users/me/audit': emptyAudit(), 'GET /users/me/transcript': { rows }, 'GET /transcript/components': { components: [] }, 'GET /programs/APCS/curricula/2024': CURRICULUM, 'GET /programs/APCS/curricula/2024/standing': { courses: [] }, ...routes });
     const app = await setup('/transcript');
     wrapper = mount(RouterView, { attachTo: document.body, global: { plugins: [app.pinia, app.router] } });
     await openEditing(wrapper);
@@ -118,7 +118,7 @@ describe('TranscriptView in a real browser: where focus goes when the pressed co
     await page.viewport(width, HEIGHT);
     const [summary] = degreeAudit().terms;
     const terms = [7.5, 8.5, 9].map((average, i) => ({ ...summary!, term: { year: 2022 + i, number: 1 as const }, average }));
-    mockApi({ 'GET /users/me/transcript': { rows: [savedRow(0)] }, 'GET /programs/APCS/curricula/2024': CURRICULUM, 'GET /users/me/audit': degreeAudit({ terms }) });
+    mockApi({ 'GET /users/me/transcript': { rows: [savedRow(0)] }, 'GET /programs/APCS/curricula/2024': CURRICULUM, 'GET /programs/APCS/curricula/2024/standing': { courses: [] }, 'GET /users/me/audit': degreeAudit({ terms }) });
     const app = await setup('/transcript');
     const w = (wrapper = mount(RouterView, { attachTo: document.body, global: { plugins: [app.pinia, app.router] } }));
     await expect.poll(() => w.findAll('[data-test="score-point"]').length, rendered).toBe(terms.length);
@@ -138,7 +138,9 @@ describe('TranscriptView in a real browser: where focus goes when the pressed co
 
   it('keeps the save bar on the screen while the student edits a row far down', async () => {
     const w = await render(FULL_TRANSCRIPT.slice(0, LONG_TRANSCRIPT_ROWS));
-    await userEvent.fill(w.get(`[data-test="row-${REMOVED_ROW}"] .code-input`).element, 'ZZ999');
+    const code = w.get(`[data-test="row-${REMOVED_ROW}"] .code-input`).element;
+    code.scrollIntoView({ block: 'center' });
+    await userEvent.fill(code, 'ZZ999');
     await expect.poll(() => w.find('.status-strip.dirty').exists()).toBe(true);
     const { top, bottom } = w.get('.status-strip').element.getBoundingClientRect();
     expect(window.scrollY).toBeGreaterThan(0);
