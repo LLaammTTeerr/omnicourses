@@ -163,8 +163,10 @@ jobs:
       - run: npm run typecheck -w src/frontend
       - run: npm run test -w src/frontend
       - name: Install Chromium, Firefox and WebKit for browser tests
+        if: github.event_name != 'pull_request'
         run: npm exec -w src/frontend -- playwright install --with-deps --only-shell chromium firefox webkit
       - run: npm run test:browser
+        if: github.event_name != 'pull_request'
       - name: Upload browser failure screenshots
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

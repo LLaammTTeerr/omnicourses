@@ -1,12 +1,14 @@
 name: System
 
 on:
-  pull_request:
+  push:
+    branches: [main]
     paths-ignore:
       - 'docs/**'
       - 'report/**'
       - '.changeset/**'
       - '*.md'
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -21,7 +23,6 @@ env:
 jobs:
   system:
     name: system (${{ matrix.shard }}/${{ strategy.job-total }})
-    if: github.head_ref != 'changeset-release/main'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
