@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils';
 import { expect, it } from 'vitest';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { NO_GRANTS } from '../admin/testing/fixtures.js';
 import App from '../App.vue';
 import { LANG_STORAGE_KEY } from '../locale.js';
@@ -14,6 +14,7 @@ const NARROWEST_SUPPORTED_WIDTH = 360;
 const PHONE_HEIGHT = 780;
 const LAPTOP_WIDTH = 1280;
 const LAPTOP_HEIGHT = 800;
+const SETTLE_CHECK_MS = 200;
 
 function groupsWiderThanTheScreen(): string[] {
   const screen = document.documentElement.clientWidth;
@@ -58,6 +59,37 @@ it.each(['vi', 'en'] as const)('keeps the header buttons beside the title on a l
   const box = (selector: string) => host.querySelector(selector)!.getBoundingClientRect();
   expect(box('.head-actions').left).toBeGreaterThan(box('.page-head h1').left);
   expect(box('.head-actions').right).toBeCloseTo(box('.page-head').right, 0);
+  wrapper.unmount();
+  host.remove();
+});
+
+it('opens what the result covers without moving the page, and gives the focus back on close', async () => {
+  await page.viewport(LAPTOP_WIDTH, LAPTOP_HEIGHT);
+  mockApi({
+    'GET /admin/grants': NO_GRANTS,
+    'GET /users/me/audit': degreeAudit(),
+    'GET /notifications/unread-count': { unread: 0 },
+    'GET /users/me/onboarding': NOT_STARTED,
+  });
+  const { pinia, router } = await setup('/audit');
+  const host = document.body.appendChild(document.createElement('div'));
+  const wrapper = mount(App, { attachTo: host, global: { plugins: [pinia, router] } });
+  await expect.poll(() => host.querySelector('[data-test="basis-open"]')).not.toBeNull();
+  await document.fonts.ready;
+
+  const button = host.querySelector<HTMLButtonElement>('[data-test="basis-open"]')!;
+  const boxes = () => [...host.querySelectorAll('.audit-page .page-head, .audit-page .card, [data-test="graduation"] *:not(dialog, dialog *)')].map((part) => {
+    const { left, top, width, height } = part.getBoundingClientRect();
+    return [left, top, width, height];
+  });
+  await expect.poll(() => host.querySelector('.audit-page')!.getAnimations({ subtree: true }).length, { interval: SETTLE_CHECK_MS }).toBe(0);
+  const before = boxes();
+  await userEvent.click(button);
+  await expect.poll(() => host.querySelector('dialog[open] [data-test="basis"]')).not.toBeNull();
+  expect(boxes()).toEqual(before);
+  await userEvent.keyboard('{Escape}');
+  await expect.poll(() => host.querySelector('dialog[open]')).toBeNull();
+  expect(document.activeElement).toBe(button);
   wrapper.unmount();
   host.remove();
 });

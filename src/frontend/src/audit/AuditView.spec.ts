@@ -28,6 +28,12 @@ const rowsOf = (w: VueWrapper, id: string) =>
     .map((row) => row.findAll('th, td').map((cell) => words(cell.text())));
 const isOpen = (w: VueWrapper, id: string) => section(w, id).get('h3 button').attributes('aria-expanded');
 
+async function openBasis(w: VueWrapper) {
+  await w.get('[data-test="basis-open"]').trigger('click');
+  await flushPromises();
+  return w.get('dialog[open]');
+}
+
 async function openCourse(w: VueWrapper, code: string) {
   await w.get(`[data-test="course-${code}"] button`).trigger('click');
   await flushPromises();
@@ -165,7 +171,7 @@ describe('AuditView (F3, ADR 0013)', () => {
     const combined = w.get(`#combined-${COMBINED}`);
     expect(words(combined.text())).toBe('Cộng chung4 TC đang học0/12');
     expect(combined.element.parentElement).toBe(elective.element.parentElement);
-    expect(w.get('[data-test="basis"]').text()).toContain('Ghi chú thử của khối tự chọn.');
+    expect((await openBasis(w)).get('[data-test="basis"]').text()).toContain('Ghi chú thử của khối tự chọn.');
   });
 
   it('never says a combined minimum not met is missing 0 credits', async () => {
@@ -210,19 +216,39 @@ describe('AuditView (F3, ADR 0013)', () => {
     const { w } = await render();
     expect(w.get('[data-test="graduation"]').text()).toContain(AUDIT_MESSAGES.vi.graduationNotYet);
     expect(w.find('[data-test="conditions-unmet"]').exists()).toBe(false);
-    const notChecked = w.get('[data-test="conditions-not-checked"]');
+    const dialog = await openBasis(w);
+    const notChecked = dialog.get('[data-test="conditions-not-checked"]');
     expect(notChecked.text()).toContain(AUDIT_MESSAGES.vi.notCheckedTitle);
     expect(notChecked.text()).toContain('Chuẩn ngoại ngữ của trường');
     expect(notChecked.text()).not.toContain('Đã đạt');
-    const basis = w.get('[data-test="basis"]');
-    expect(basis.attributes('open')).toBeUndefined();
+    const basis = dialog.get('[data-test="basis"]');
+    expect(basis.text()).toContain(AUDIT_MESSAGES.vi.basisTitle);
     for (const clause of ['17.3.b', '17.3.d', '2.7']) expect(basis.text()).toContain(`QĐ 1175/QĐ-KHTN Điều ${clause}`);
+  });
+
+  it.each(['vi', 'en'] as const)('keeps what the school checks and the method off the page, behind one info button (%s)', async (lang) => {
+    const { w } = await render();
+    useLocale().set(lang);
+    await flushPromises();
+    const text = AUDIT_MESSAGES[lang];
+    const inBasis = [text.notCheckedTitle, text.conditions.foreign_language_standard!, text.conditions.study_time_limit!, text.basisTitle, text.average, text.capBasisTitle];
+    for (const words of inBasis) expect(w.text()).not.toContain(words);
+    const button = w.get('[data-test="basis-open"]');
+    expect([button.attributes('aria-label'), button.attributes('title')]).toEqual([text.coverageTitle, text.coverageTitle]);
+    const dialog = await openBasis(w);
+    expect(dialog.get('h2').text()).toBe(text.coverageTitle);
+    expect(dialog.findAll('h3').map((title) => title.text())).toEqual([text.notCheckedTitle, text.basisTitle]);
+    for (const words of inBasis) expect(dialog.text()).toContain(words);
+    await dialog.get('.dialog-close').trigger('click');
+    await flushPromises();
+    expect(w.find('[data-test="basis"]').exists()).toBe(false);
   });
 
   it('falls back on the API’s own words for a condition it does not know', async () => {
     const base = degreeAudit();
     const notChecked = [{ id: 'zz_new_condition', kind: 'zz_new_condition' as GraduationConditionKind, subjectId: null, description: 'A synthetic new condition', citation: 'QĐ 1175/QĐ-KHTN Điều 99', status: 'not_checked' as const }];
     const { w } = await render(degreeAudit({ graduation: { ...base.graduation, notChecked } }));
+    await openBasis(w);
     expect(w.get('[data-test="conditions-not-checked"]').text()).toContain('A synthetic new condition');
     expect(w.get('[data-test="basis"]').text()).toContain('QĐ 1175/QĐ-KHTN Điều 99');
   });
@@ -234,6 +260,7 @@ describe('AuditView (F3, ADR 0013)', () => {
     expect(row.get('[data-test="cap-violation"]').text()).toBe('5 TC, dưới mức tối thiểu 10 TC');
     expect(w.get('[data-test="cap-violations"]').text()).toBe('HK1 2024–2025 · 5 TC, dưới mức tối thiểu 10 TC');
     expect(w.get('[data-test="cap-route"]').text()).toBe('Đăng ký dưới mức tối thiểu cần có văn bản chấp thuận của trường, qua đơn được khoa đồng ý và Hiệu trưởng phê duyệt.');
+    await openBasis(w);
     expect(w.get('[data-test="cap-basis"]').text()).toBe('QĐ 1175/QĐ-KHTN Điều 7.2.b');
     useLocale().set('en');
     await flushPromises();
@@ -339,6 +366,7 @@ describe('AuditView (F3, ADR 0013)', () => {
     expect(text('credits-toward-total')).toBe('8 / 20 TC');
     expect(text('credits-remaining')).toBe('Còn 12 TC');
     expect(text('credits-in-progress')).toBe('4 TC đang học');
+    await openBasis(w);
     expect(text('credits-accumulated')).toBe('9 TC');
     expect(text('credits-excluded')).toBe('1 TC ngoài tổng tốt nghiệp');
     expect(text('gpa-average')).toBe('7,75');

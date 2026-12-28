@@ -88,7 +88,7 @@ const AUDIT: Screen = {
   name: 'degree audit',
   path: '/audit',
   routes: { ...SHELL, 'GET /users/me/audit': degreeAudit() },
-  ready: '[data-test="conditions-not-checked"]',
+  ready: '[data-test="basis-open"]',
 };
 
 const SHARED_PLAN_ROUTE = { [`GET /shared-plans/${TOKEN}`]: SHARED_WITHOUT_COVERAGE };
