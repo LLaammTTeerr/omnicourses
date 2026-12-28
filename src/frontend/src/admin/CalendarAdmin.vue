@@ -200,7 +200,7 @@ watch(
           </div>
 
           <EmptyState v-if="events.length === 0" icon="calendar" :title="text.noEvents" data-test="no-events">
-            <button id="add-event" class="btn primary" type="button" :disabled="stale" data-test="add-event" @click="open({ type: 'event', event: null }, $event)"><Icon name="plus" size="sm" />{{ text.addEvent }}</button>
+            <button id="add-event" class="btn primary" type="button" :disabled="stale" data-main-action data-test="add-event" @click="open({ type: 'event', event: null }, $event)"><Icon name="plus" size="sm" />{{ text.addEvent }}</button>
           </EmptyState>
           <EmptyState v-else-if="shown.length === 0" icon="search" :title="text.noMatch(query.trim())" data-test="no-match">
             <button class="btn sm" type="button" @click="query = ''">{{ text.clearSearch }}</button>

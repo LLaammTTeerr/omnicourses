@@ -144,7 +144,7 @@ const changes = computed(() =>
       </div>
       <FormFooter :problem="problem" @reload="emit('reload')">
         <button class="btn" type="button" :disabled="busy" data-test="dialog-cancel" @click="emit('close')">{{ m.cancel }}</button>
-        <SaveButton type="submit" :busy="busy" :disabled="busy || problem?.reload" :label="course ? text.courseSave : text.add" data-test="dialog-save" />
+        <SaveButton type="submit" :busy="busy" :disabled="busy || problem?.reload" :label="course ? text.courseSave : text.add" data-main-action data-test="dialog-save" />
       </FormFooter>
     </form>
   </ModalDialog>

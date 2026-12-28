@@ -237,7 +237,7 @@ const details = computed(() => (course.value ? EDITABLE_COURSE_FIELDS.filter((fi
       <LoadSwap v-if="status !== 'idle'" :status="status === 'loading' || status === 'failed' ? status : 'loaded'" :failed-text="text.lookupFailed" :data-test="status === 'failed' ? 'catalog-failed' : undefined" @retry="retryFind">
         <template #skeleton><div class="catalog-course"><Skeleton :lines="3" /><Skeleton shape="block" height="64px" /></div></template>
         <EmptyState v-if="status === 'missing'" icon="search" :title="text.notFound(code)" data-test="catalog-not-found">
-          <button v-if="creatable" class="btn primary" type="button" :disabled="stale !== null" data-test="catalog-add" @click="open({ type: 'create' }, $event)"><Icon name="plus" size="sm" />{{ text.add }}</button>
+          <button v-if="creatable" class="btn primary" type="button" :disabled="stale !== null" data-main-action data-test="catalog-add" @click="open({ type: 'create' }, $event)"><Icon name="plus" size="sm" />{{ text.add }}</button>
           <p v-else class="small t2">{{ text.notACode }}</p>
         </EmptyState>
       <div v-if="course" class="catalog-course" data-test="catalog-course" :data-course="course.code">

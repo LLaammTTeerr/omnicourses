@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, nextTick, reactive, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { codePoints, failureKind } from '../api.js';
 import ExternalLink from '../components/ExternalLink.vue';
+import { focusFirstEmptyField } from '../components/main-action.js';
 import PasswordField from '../components/PasswordField.vue';
 import { useMessages } from '../locale.js';
 import { shake } from '../motion.js';
@@ -33,6 +34,7 @@ const failure = ref<Failure | null>(null);
 const emailTheApiRefused = ref<string | null>(null);
 const busy = ref(false);
 const form = ref<HTMLFormElement | null>(null);
+onMounted(() => focusFirstEmptyField(form.value));
 
 loadPageCodeOnceLikely(
   () => looksLikeEmail(answers.email),

@@ -188,11 +188,11 @@ async function fill(): Promise<void> {
     <template v-else-if="preview && submitted">
       <GeneratedPlanPreview ref="previewHeading" :plan="preview" :goal="submitted" :audit="readyAudit(audit.data.value)">
         <template #actions>
-          <RouterLink v-if="savedPlanId" class="btn primary" :to="{ name: 'plan', params: { id: savedPlanId } }">{{ m.openSaved }}</RouterLink>
+          <RouterLink v-if="savedPlanId" class="btn primary" data-main-action :to="{ name: 'plan', params: { id: savedPlanId } }">{{ m.openSaved }}</RouterLink>
           <template v-else>
             <button class="btn" type="button" :disabled="saving" @click="changeGoal">{{ m.changeGoal }}</button>
-            <button :class="['btn', fillable ? 'action' : 'primary']" type="button" :disabled="saving" data-test="save-generated" @click="openNameDialog">{{ fromPlanId ? m.saveAsNew : m.save }}</button>
-            <button v-if="fillable" class="btn primary" type="button" :disabled="saving" data-test="fill-plan" @click="askReplace">{{ placedInTarget ? m.replace : m.fill }}</button>
+            <button :class="['btn', fillable ? 'action' : 'primary']" type="button" :disabled="saving" :data-main-action="fillable ? undefined : ''" data-test="save-generated" @click="openNameDialog">{{ fromPlanId ? m.saveAsNew : m.save }}</button>
+            <button v-if="fillable" class="btn primary" type="button" :disabled="saving" data-main-action data-test="fill-plan" @click="askReplace">{{ placedInTarget ? m.replace : m.fill }}</button>
           </template>
         </template>
       </GeneratedPlanPreview>
@@ -228,7 +228,7 @@ async function fill(): Promise<void> {
         </fieldset>
         <div class="form-acts">
           <button v-if="planning" ref="cancelButton" type="button" class="btn" data-test="generator-cancel" @click="cancelPlanning">{{ m.cancel }}</button>
-          <button type="submit" class="btn primary" :disabled="planning"><Icon :name="planning ? 'refresh' : 'flag'" size="sm" :class="{ spin: planning }" />{{ m.plan }}</button>
+          <button type="submit" class="btn primary" data-main-action :disabled="planning"><Icon :name="planning ? 'refresh' : 'flag'" size="sm" :class="{ spin: planning }" />{{ m.plan }}</button>
         </div>
         <StatusRegion class="sr-only">
           <p v-if="planning" aria-busy="true" data-test="generator-planning">{{ m.planning }}</p>

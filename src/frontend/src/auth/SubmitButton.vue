@@ -5,7 +5,7 @@ defineProps<{ busy: boolean }>();
 </script>
 
 <template>
-  <button class="btn primary block submit" type="submit" :aria-disabled="busy ? 'true' : undefined">
+  <button class="btn primary block submit" type="submit" data-main-action :aria-disabled="busy ? 'true' : undefined">
     <slot />
     <Icon v-if="busy" name="refresh" size="sm" class="spin" />
   </button>

@@ -317,7 +317,7 @@ usePageTitle(() => m.value.title);
         </div>
       </template>
       <div v-if="!program" class="card" data-test="no-program">
-        <EmptyState icon="cap" as="h2" :title="m.noProgram"><RouterLink class="btn primary" :to="{ name: 'onboarding' }">{{ m.finishOnboarding }}</RouterLink></EmptyState>
+        <EmptyState icon="cap" as="h2" :title="m.noProgram"><RouterLink class="btn primary" data-main-action :to="{ name: 'onboarding' }">{{ m.finishOnboarding }}</RouterLink></EmptyState>
       </div>
       <div v-else-if="events.length === 0" class="card" data-test="no-dates">
         <EmptyState icon="calendar" as="h2" :title="m.noDates"><RouterLink class="btn action" :to="{ name: 'guides' }">{{ m.openGuides }}</RouterLink></EmptyState>
@@ -461,7 +461,7 @@ usePageTitle(() => m.value.title);
           <div class="fact"><dt>{{ m.updated }}</dt><dd>{{ updatedOn(selected) }}</dd></div>
         </dl>
         <div v-if="isStudentAction(selected.kind)" class="acts">
-          <RouterLink class="btn primary" :to="{ name: 'plans' }" data-test="open-plans"><Icon name="columns" size="sm" />{{ m.openPlans }}</RouterLink>
+          <RouterLink class="btn primary" :to="{ name: 'plans' }" data-main-action data-test="open-plans"><Icon name="columns" size="sm" />{{ m.openPlans }}</RouterLink>
         </div>
       </div>
     </ModalDialog>

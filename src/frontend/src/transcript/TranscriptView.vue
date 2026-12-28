@@ -332,7 +332,7 @@ usePageTitle(() => m.value.title);
           </div>
           <p v-if="full" class="full small t2">{{ m.full }}</p>
           <EmptyState v-if="rows.length === 0" icon="file" :title="m.empty">
-            <button class="btn primary" type="button" data-test="open-paste" @click="openPaste"><Icon name="copy" size="sm" />{{ m.openPaste }}</button>
+            <button class="btn primary" type="button" data-main-action data-test="open-paste" @click="openPaste"><Icon name="copy" size="sm" />{{ m.openPaste }}</button>
           </EmptyState>
         <fieldset v-else class="table-wrap rows-fieldset" :disabled="saving">
           <table class="table review" data-test="rows">
