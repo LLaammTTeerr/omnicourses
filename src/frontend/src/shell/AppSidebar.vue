@@ -12,6 +12,7 @@ import Icon from './Icon.vue';
 import LangButton from './LangButton.vue';
 import { SHELL_MESSAGES } from './messages.js';
 import { listed, NAV, useCurrentNav } from './nav.js';
+import { firstCharacter } from './initial.js';
 import { isSidebarKey, SIDEBAR_KEY, useSidebar } from './sidebar.js';
 import { useTheme } from './theme.js';
 import ThemeButton from './ThemeButton.vue';
@@ -32,7 +33,7 @@ const initials = computed(() =>
     .split(/\s+/)
     .filter(Boolean)
     .slice(-AVATAR_INITIALS)
-    .map((word) => word[0]!.toUpperCase())
+    .map((word) => firstCharacter(word).toUpperCase())
     .join(''),
 );
 const tip = (text: string) => (sidebar.mini ? text : undefined);
@@ -88,7 +89,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
 .nav { flex: 0 1 auto; min-height: 152px; margin: -4px; padding: 4px; overflow-y: auto; scrollbar-width: none; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 3px; }
 .nav a, .side :deep(.side-toggle) {
   display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 7px 10px; border-radius: var(--r-sm); text-decoration: none;
-  font-weight: 500; font-size: var(--fs-md); color: var(--ink-2); white-space: nowrap; overflow: hidden; position: relative;
+  font-weight: 500; font-size: var(--fs-md); line-height: var(--label-line); color: var(--ink-2); white-space: nowrap; overflow: hidden; position: relative;
 }
 .nav a, .collapse-toggle, .me, .side :deep(.side-toggle) { transition: background-color var(--dur-small) var(--ease-out), color var(--dur-small) var(--ease-out); }
 .side :deep(.side-toggle) { border: 0; background: none; cursor: pointer; text-align: left; width: 100%; color: var(--ink-3); }

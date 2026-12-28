@@ -1,3 +1,6 @@
+import type { TermNumber } from '../../terms/term.js';
+import type { RequirementGroupKind, TrainingType } from '../curriculum-rules.js';
+
 export type Page = number;
 
 export interface PrintedRow {
@@ -19,7 +22,7 @@ export interface PrintedRow {
 export interface PrintedGroup {
   name: string;
   name_en?: string;
-  kind: 'compulsory' | 'elective';
+  kind: RequirementGroupKind;
   credits_total: number | null;
   credits_total_min: number | null;
   official_notes: string | null;
@@ -54,7 +57,7 @@ interface SeedProgram {
   name_vi: string;
   name_en: string | null;
   faculty: string | null;
-  training_type: 'advanced' | 'joint' | 'high_quality' | 'standard';
+  training_type: TrainingType;
   page: Page;
 }
 
@@ -101,13 +104,13 @@ interface PrerequisiteException {
 
 export interface StudyTermSeed {
   year_of_study: number;
-  term_number: 1 | 2 | 3;
+  term_number: TermNumber;
 }
 
 export interface RegistrationRuleSeed {
   code: string;
   earliest?: StudyTermSeed;
-  accumulated_credits_min?: { credits: number; from: { year: number; term_number: 1 | 2 | 3 } };
+  accumulated_credits_min?: { credits: number; from: { year: number; term_number: TermNumber } };
   is_internship?: true;
   directly_after?: string;
   decided_by: string;

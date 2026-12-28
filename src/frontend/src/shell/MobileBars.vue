@@ -11,6 +11,7 @@ import UnreadBadge from '../notifications/UnreadBadge.vue';
 import SearchEntry from '../search/SearchEntry.vue';
 import BrandLink from './BrandLink.vue';
 import Icon from './Icon.vue';
+import { firstCharacter } from './initial.js';
 import LangButton from './LangButton.vue';
 import { SHELL_MESSAGES } from './messages.js';
 import { listed, PHONE_MORE, PHONE_TABS, useCurrentNav } from './nav.js';
@@ -23,7 +24,7 @@ const access = useAdminAccess();
 const locale = useLocale();
 const route = useRoute();
 const m = useMessages(SHELL_MESSAGES);
-const initial = computed(() => auth.user?.displayName.trim()[0]?.toUpperCase() ?? '');
+const initial = computed(() => firstCharacter(auth.user?.displayName.trim() ?? '').toUpperCase());
 useTopBarHeight(useTemplateRef<HTMLElement>('top'));
 
 const moreOpen = ref(false);
@@ -121,7 +122,7 @@ onBeforeUnmount(() => document.removeEventListener('keyup', liftTabbedControl));
   .tabbar [aria-current='page'] { background: var(--acc-bg); color: var(--acc-ink); }
 }
 .more-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
-.more-list a { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: var(--r-sm); text-decoration: none; color: var(--ink); font-weight: 600; }
+.more-list a { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: var(--r-sm); text-decoration: none; color: var(--ink); font-weight: 600; line-height: var(--label-line); }
 .more-list a .icon { color: var(--ink-3); }
 .more-list a .badge { margin-left: auto; }
 .more-list a[aria-current='page'] { background: var(--acc-bg); color: var(--acc-ink); }

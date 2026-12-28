@@ -1,6 +1,6 @@
 import { validate } from 'class-validator';
 import { describe, expect, it } from 'vitest';
-import { isCalendarDate, IsNumberRoundedTo, trimString, yearOf } from './field-validators.js';
+import { fieldsOf, isCalendarDate, IsNumberRoundedTo, trimString, yearOf } from './field-validators.js';
 
 describe('isCalendarDate', () => {
   it('accepts a YYYY-MM-DD date that exists, leap days included', () => {
@@ -48,5 +48,22 @@ describe('IsNumberRoundedTo', () => {
 
   it('refuses more decimal places, numbers too small to write without an exponent, NaN, Infinity and non-numbers, without throwing', async () => {
     for (const value of [7.25, 0.1 + 0.2, 1e-7, Number.MIN_VALUE, NaN, Infinity, '8.5', null]) expect(await passes(value)).toBe(false);
+  });
+});
+
+describe('fieldsOf', () => {
+  interface Body {
+    nameVi?: string;
+    offered?: boolean;
+  }
+
+  it('lists the fields in the order they are written', () => {
+    expect(fieldsOf<Body>({ nameVi: true, offered: true })).toEqual(['nameVi', 'offered']);
+    expect(fieldsOf<Body>({ offered: true, nameVi: true })).toEqual(['offered', 'nameVi']);
+  });
+
+  it('does not compile when a field of the body is left out', () => {
+    // @ts-expect-error
+    expect(fieldsOf<Body>({ nameVi: true })).toEqual(['nameVi']);
   });
 });

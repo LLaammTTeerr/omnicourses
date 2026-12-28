@@ -28,6 +28,12 @@ interface AuditMessages {
   gradesSearch: string;
   gradesNoResults: string;
   gradesAttempts: (n: number) => string;
+  whatIf: string;
+  whatIfNow: string;
+  whatIfProjected: string;
+  whatIfAverageOf: (term: string) => string;
+  whatIfBadGrade: string;
+  whatIfFailed: string;
   curriculum: (code: string, year: 1 | 2 | 3 | 4) => string;
   loadFailed: string;
   onboardingRequired: string;
@@ -120,6 +126,12 @@ export const AUDIT_MESSAGES: Record<Lang, AuditMessages> = {
     gradesSearch: 'Tìm môn học',
     gradesNoResults: 'Không tìm thấy môn nào',
     gradesAttempts: (n) => `${n} lượt học`,
+    whatIf: 'Thử điểm',
+    whatIfNow: 'Hiện tại',
+    whatIfProjected: 'Dự kiến',
+    whatIfAverageOf: (term) => `ĐTB ${term}`,
+    whatIfBadGrade: 'Nhập điểm từ 0 đến 10, tối đa một chữ số thập phân.',
+    whatIfFailed: 'Không tính được điểm dự kiến.',
     curriculum: (code, year) => `${code} · sinh viên năm ${year}`,
     loadFailed: 'Chưa tải được kết quả xét tốt nghiệp.',
     onboardingRequired: 'Chọn chương trình và khóa của bạn',
@@ -223,6 +235,12 @@ export const AUDIT_MESSAGES: Record<Lang, AuditMessages> = {
     gradesSearch: 'Find a course',
     gradesNoResults: 'No courses found',
     gradesAttempts: (n) => `${n} attempts`,
+    whatIf: 'Try grades',
+    whatIfNow: 'Now',
+    whatIfProjected: 'Projected',
+    whatIfAverageOf: (term) => `${term} average`,
+    whatIfBadGrade: 'Enter a grade from 0 to 10, with at most one decimal.',
+    whatIfFailed: 'Could not work out the projected averages.',
     curriculum: (code, year) => `${code} · year ${year}`,
     loadFailed: 'Could not load your degree audit.',
     onboardingRequired: 'Choose your program and cohort',

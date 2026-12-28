@@ -4,7 +4,7 @@ import { nextTick, type App as VueApp } from 'vue';
 import { createMemoryHistory } from 'vue-router';
 import { ACCESS_MANAGER, accessPrograms, adminPrograms, curriculum, grants, NO_GRANTS, OTHER_USER_ID, PROGRAM_ADMIN } from './admin/testing/fixtures.js';
 import { createOmniCourseApp } from './app.js';
-import { course as auditCourse, degreeAudit, group } from './audit/testing/fixtures.js';
+import { auditWithCourseInProgress, course as auditCourse, degreeAudit, group, inProgressRow } from './audit/testing/fixtures.js';
 import { ADVISOR_MESSAGES } from './advisor/messages.js';
 import { DASHBOARD_MESSAGES } from './dashboard/messages.js';
 import { CONSENTED } from './advisor/testing/fixtures.js';
@@ -193,10 +193,31 @@ describe('text spaced as wide as WCAG 2.2 SC 1.4.12 lets a reader set it', () =>
       await document.fonts.ready;
 
       for (const item of all('.db-attn a')) expectWhole(item.querySelector('.copy b')!, item);
-      for (const summary of all('[data-test="group"] summary')) expectWhole(summary.querySelector('.nm')!, summary);
-      for (const key of all('.db-key a')) expectWhole(key.querySelector('span')!, key);
+      for (const summary of all('[data-test="group"] summary')) expectWhole(summary.querySelector('.row-name')!, summary);
+      for (const key of all('.panel-foot .link')) expectWhole(key.querySelector('span')!, key);
       expectNoSidewaysScroll();
     });
+  });
+
+  it.each(LANGS)('keeps the projected averages inside their panel at 360 px (%s)', async (lang) => {
+    await open({
+      path: '/grades', lang, width: PHONE_WIDTH,
+      routes: {
+        ...STUDENT_ROUTES,
+        'GET /users/me/audit': auditWithCourseInProgress(null, { classification: 'good' }),
+        'GET /users/me/transcript': { rows: [inProgressRow()] },
+        'POST /users/me/audit/preview': auditWithCourseInProgress(9.5, { classification: 'very_good' }),
+      },
+    });
+    await userEvent.fill(page.getByRole('textbox', { name: inProgressRow().courseCode, exact: false }), '9');
+    await expect.poll(() => all('[data-test="what-if-said"]').length).toBe(1);
+    await document.fonts.ready;
+
+    const averages = document.querySelector('[data-test="what-if"] table')!;
+    expect.soft(overhang(averages.getBoundingClientRect(), averages.parentElement!.getBoundingClientRect()), 'the averages run out of their panel').toBeLessThanOrEqual(OVERFLOW_TOLERANCE_PX);
+    const grades = document.querySelector('table.grades')!;
+    expect.soft(overhang(grades.getBoundingClientRect(), grades.closest('.card')!.getBoundingClientRect()), 'the grades run out of their card').toBeLessThanOrEqual(OVERFLOW_TOLERANCE_PX);
+    expectNoSidewaysScroll();
   });
 
   it.each(LANGS)('keeps the visitor header on the screen at 360 px (%s)', async (lang) => {

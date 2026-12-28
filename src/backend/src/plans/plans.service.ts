@@ -9,7 +9,7 @@ import { courseCodesOf } from '../rules/plan-issues.js';
 import type { BoardTerm, Placement } from '../rules/types.js';
 import { compareTerms, type Term, termKey, toTerm } from '../terms/term.js';
 import { lockAccountRow, ROW_LOCK } from '../users/account-state.js';
-import { boardProblems, groupIdsOf, toBoard, toRows, withPlacement } from './plan-board.js';
+import { boardProblems, groupIdsOf, type PlacementRow, toBoard, toRows, withPlacement } from './plan-board.js';
 import { noCurriculumForPlan, planChanged, planLimitReached, planNotFound, programNotOffered, requirementGroupsNotInCurriculum, unknownCourses } from './plan-errors.js';
 import { PlanPlacement } from './plan-placement.entity.js';
 import { Plan } from './plan.entity.js';
@@ -60,7 +60,7 @@ export class PlansService {
       await this.checkBoard(curriculumId, terms, tx);
       const { identifiers } = await tx.insert(Plan, { userId, curriculumId, name: input.name });
       const planId = identifiers[0]!.id as string;
-      await insertBoard(tx, planId, userId, terms);
+      await insertPlacements(tx, toRows(planId, userId, terms));
       return planId;
     });
     return this.get(userId, id);
@@ -85,12 +85,8 @@ export class PlansService {
       if ((await tx.count(Plan, { where: { userId } })) >= MAX_PLANS_PER_USER) throw planLimitReached(MAX_PLANS_PER_USER);
       const { identifiers } = await tx.insert(Plan, { userId, curriculumId: source.curriculum_id, name: name ?? source.name });
       const copyId = identifiers[0]!.id as string;
-      await tx.query(
-        `INSERT INTO "plan_placements" ("plan_id", "user_id", "term_year", "term_number", "position", "course_code", "requirement_group_id", "slot_credits")
-         SELECT $1, "user_id", "term_year", "term_number", "position", "course_code", "requirement_group_id", "slot_credits"
-         FROM "plan_placements" WHERE "plan_id" = $2`,
-        [copyId, planId],
-      );
+      const placements = await tx.findBy(PlanPlacement, { planId });
+      await insertPlacements(tx, placements.map(({ id: _id, ...placement }) => ({ ...placement, planId: copyId })));
       return copyId;
     });
     return this.get(userId, id);
@@ -103,7 +99,7 @@ export class PlansService {
       if (expectedUpdatedAt && plan.updated_at.getTime() !== expectedUpdatedAt.getTime()) throw planChanged();
       await this.checkBoard(plan.curriculum_id, terms, tx);
       await tx.delete(PlanPlacement, { planId });
-      await insertBoard(tx, planId, userId, terms);
+      await insertPlacements(tx, toRows(planId, userId, terms));
       await tx.query('UPDATE "plans" SET "updated_at" = clock_timestamp() WHERE "id" = $1', [planId]);
       return this.get(userId, planId, tx);
     });
@@ -146,8 +142,7 @@ export class PlansService {
   }
 }
 
-async function insertBoard(tx: EntityManager, planId: string, userId: string, terms: readonly BoardTerm[]): Promise<void> {
-  const rows = toRows(planId, userId, terms);
+async function insertPlacements(tx: EntityManager, rows: PlacementRow[]): Promise<void> {
   if (rows.length) await tx.insert(PlanPlacement, rows);
 }
 

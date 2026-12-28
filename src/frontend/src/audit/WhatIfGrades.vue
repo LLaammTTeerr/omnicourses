@@ -1,0 +1,134 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue';
+import LoadFailed from '../components/LoadFailed.vue';
+import Skeleton from '../components/Skeleton.vue';
+import StatusRegion from '../components/StatusRegion.vue';
+import { courseNamesByCode } from '../curriculum/present.js';
+import { runThenFocus } from '../focus.js';
+import { useLocale, useMessages } from '../locale.js';
+import Icon from '../shell/Icon.vue';
+import { sameTerm, termKey, termName } from '../terms.js';
+import type { DegreeAudit } from './api.js';
+import { AUDIT_MESSAGES } from './messages.js';
+import { formatAverage } from './present.js';
+import { courseKey, useWhatIf } from './what-if.js';
+
+const NO_VALUE = '–';
+
+const props = defineProps<{ audit: DegreeAudit }>();
+const locale = useLocale();
+const m = useMessages(AUDIT_MESSAGES);
+const { typed, status, projected, retry, isRefused } = useWhatIf();
+const heading = ref<HTMLHeadingElement | null>(null);
+const askAgain = runThenFocus(retry, heading);
+
+const terms = computed(() => {
+  const names = courseNamesByCode(props.audit.groups, locale.lang);
+  return props.audit.terms.flatMap(({ term, attempts }) => {
+    const inProgress = new Map(attempts.filter((attempt) => attempt.inProgress).map(({ code, name }) => [code, names.get(code) ?? name]));
+    const courses = [...inProgress].map(([code, name]) => ({ key: courseKey(term, code), code, name }));
+    return courses.length ? [{ term, label: termName(term, locale.lang), courses }] : [];
+  });
+});
+const severalTerms = computed(() => terms.value.length > 1);
+
+const score = (value: number | null) => formatAverage(value, locale.lang);
+
+const figuresOf = ({ terms: summaries, gpa }: DegreeAudit): string[] => [
+  ...terms.value.map(({ term }) => score(summaries.find((summary) => sameTerm(summary.term, term))?.average ?? null)),
+  score(gpa.accumulatedAverage),
+  gpa.classification ? m.value.classifications[gpa.classification] : NO_VALUE,
+];
+
+const figures = computed(() => {
+  const termLabels = severalTerms.value ? terms.value.map(({ label }) => m.value.whatIfAverageOf(label)) : [m.value.termAverage];
+  const now = figuresOf(props.audit);
+  const then = projected.value && figuresOf(projected.value);
+  return [...termLabels, m.value.cumulativeGpa, m.value.classification].map((label, i) => ({ label, now: now[i], then: then?.[i] }));
+});
+</script>
+
+<template>
+  <section v-if="terms.length" class="card flush" aria-labelledby="what-if-title" data-test="what-if">
+    <div class="card-head"><h2 id="what-if-title" ref="heading" tabindex="-1">{{ m.whatIf }}</h2></div>
+    <div class="what-if">
+      <div class="courses">
+        <template v-for="{ term, label, courses } in terms" :key="termKey(term)">
+          <h3 v-if="severalTerms">{{ label }}</h3>
+          <ul>
+            <li v-for="{ key, code, name } in courses" :key="key">
+              <label :for="`what-if-${key}`"><span class="sr-only">{{ m.grade }}</span> <span class="code">{{ code }}</span> {{ name }}</label>
+              <input
+                :id="`what-if-${key}`"
+                v-model="typed[key]"
+                class="input"
+                inputmode="decimal"
+                autocomplete="off"
+                :aria-invalid="isRefused(key) || undefined"
+                :aria-describedby="isRefused(key) ? `what-if-problem-${key}` : undefined"
+                data-test="what-if-grade"
+              />
+              <p class="field-msg"><span v-if="isRefused(key)" :id="`what-if-problem-${key}`" role="alert"><Icon name="alert" size="sm" />{{ m.whatIfBadGrade }}</span></p>
+            </li>
+          </ul>
+        </template>
+      </div>
+
+      <div class="figures">
+        <table class="table">
+          <thead>
+            <tr>
+              <td></td>
+              <th scope="col" class="r">{{ m.whatIfNow }}</th>
+              <th scope="col" class="r">{{ m.whatIfProjected }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="{ label, now, then } in figures" :key="label" data-test="what-if-figure">
+              <th scope="row">{{ label }}</th>
+              <td class="r">{{ now }}</td>
+              <td class="r">
+                <b v-if="then">{{ then }}</b>
+                <Skeleton v-else-if="status === 'loading'" class="awaited" width="44px" />
+                <template v-else>{{ NO_VALUE }}</template>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="form-msg"><LoadFailed v-if="status === 'failed'" :text="m.whatIfFailed" @retry="askAgain" /></div>
+      </div>
+    </div>
+
+    <StatusRegion class="sr-only">
+      <span v-if="projected" data-test="what-if-said">{{ m.whatIfProjected }}: {{ figures.map(({ label, then }) => `${label} ${then}`).join('; ') }}</span>
+    </StatusRegion>
+  </section>
+</template>
+
+<style scoped>
+.what-if { display: grid; grid-template-columns: minmax(0, 1fr) min(400px, 50%); gap: 16px 48px; align-items: start; padding: 8px 22px 18px; }
+.courses h3 { padding-block: 8px; font-size: var(--fs-md); }
+.courses ul { list-style: none; margin: 0; padding: 0; }
+.courses li { display: grid; grid-template-columns: minmax(0, 1fr) 80px; gap: 4px 16px; align-items: center; padding-top: 4px; }
+.courses label { font-size: var(--fs-md); overflow-wrap: anywhere; }
+.courses .input { text-align: right; }
+.courses .field-msg { grid-column: 1 / -1; }
+.field-msg span { display: flex; justify-content: flex-end; gap: 6px; }
+.figures { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; font-variant-numeric: tabular-nums; }
+.figures :is(th, td):first-child { padding-left: 0; }
+.figures :is(th, td):last-child { padding-right: 0; }
+.figures thead td { padding-block: 0; border-bottom-color: var(--edge); }
+.figures td { white-space: nowrap; }
+.figures .form-msg { min-height: 76px; }
+.figures .form-msg :deep(.load-failed-text) { flex-basis: 100px; }
+.awaited { justify-items: end; }
+@media (max-width: 760px) {
+  .what-if { grid-template-columns: minmax(0, 1fr); padding: 8px 16px 16px; }
+  .courses .field-msg { min-height: 2lh; }
+  .figures .form-msg { min-height: 88px; }
+}
+@media (max-width: 380px) {
+  .figures .table :is(th, td) { padding-inline: 8px 0; font-size: var(--fs-sm); }
+  .figures .table :is(th, td):first-child { padding-left: 0; }
+}
+</style>
