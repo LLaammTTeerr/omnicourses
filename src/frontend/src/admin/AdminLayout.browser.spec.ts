@@ -102,6 +102,19 @@ describe('a part of an admin screen has one size in all its states', () => {
   });
 });
 
+describe('a school date on a phone', () => {
+  it('keeps its actions beside its title', async () => {
+    await open('/admin/calendar', at('event-row'));
+    await page.viewport(380, 780);
+    for (const row of all(at('event-row'))) {
+      const title = row.querySelector('.event-title')!.getBoundingClientRect();
+      const acts = row.querySelector('.row-acts')!.getBoundingClientRect();
+      expect(acts.left).toBeGreaterThanOrEqual(title.right);
+      expect(acts.top).toBeLessThan(title.bottom);
+    }
+  });
+});
+
 describe('the overview on a phone', () => {
   it('shows what each cohort lacks whole, inside its card', async () => {
     await open('/admin/overview', at('overview-cohort'));

@@ -295,6 +295,7 @@ watch(
 .search { width: 220px; }
 .admin-events { table-layout: fixed; }
 .admin-events :is(td, th):not(:first-child) { padding-inline: 8px; }
+.admin-events :is(td, th):first-child { padding-left: 22px; }
 .admin-events th:nth-child(2) { width: 186px; }
 .admin-events th:nth-child(3) { width: 172px; }
 .admin-events th:nth-child(4) { width: 196px; }
@@ -307,5 +308,12 @@ watch(
   .head-acts .btn { flex: none; }
   .admin-events [data-test="event-kind"] .chip { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
   .admin-events .dates { white-space: normal; }
+  .admin-section .admin-cards.admin-events tr > :is(th[scope='row'], td.acts) { grid-column: 1 / -1; grid-row: 1; align-self: center; }
+  .admin-section .admin-cards.admin-events tr > th[scope='row'] { padding-right: 124px; }
+  .admin-section .admin-cards.admin-events tr > td.acts { justify-self: end; }
+  .admin-section .admin-cards.admin-events tr { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .admin-section .admin-cards.admin-events td[data-kind] { grid-column: 1 / -1; }
+  .admin-section .admin-cards.admin-events td[data-kind]::before { display: none; }
+  .admin-section .admin-cards.admin-events .row-acts { flex-wrap: nowrap; }
 }
 </style>
