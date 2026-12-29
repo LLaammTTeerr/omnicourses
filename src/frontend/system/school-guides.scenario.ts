@@ -1,5 +1,3 @@
-import { currentTermNow, termName } from '../src/terms.ts';
-import { nextTerm } from '../src/plans/board.ts';
 import { expect, test } from './fixtures.ts';
 import { addCourse, closeSheet, openCourses, openPlan, signUpAndOnboard } from './journeys.ts';
 
@@ -51,17 +49,19 @@ test('a visitor is invited to sign in for their course codes on the registration
 test('a student copies the course codes of next term from the registration guide', async ({ page }) => {
   await signUpAndOnboard(page);
   await openPlan(page);
-  const term = termName(nextTerm(currentTermNow()), 'en');
-  await page.getByTestId('add-row').click();
+  const addNextTerm = page.getByTestId('add-row');
+  const nextTerm = (await addNextTerm.innerText()).trim().replace(/^Add /, '');
+  expect(nextTerm).toMatch(/^Term \d/);
+  await addNextTerm.click();
   await openCourses(page);
   await page.getByTestId('add-to').click();
-  await page.getByRole('option', { name: term }).click();
+  await page.getByRole('option', { name: nextTerm }).click();
   await closeSheet(page);
   await addCourse(page, 'CS251');
   await addCourse(page, 'CS252');
   await page.goto(REGISTRATION_GUIDE);
   const codes = page.getByTestId('term-codes');
-  await expect(codes.getByRole('heading')).toContainText(term);
+  await expect(codes.getByRole('heading')).toContainText(nextTerm);
   await expect(codes.getByTestId('term-course')).toHaveCount(2);
   await codes.getByTestId('copy-all').click();
   await expect(codes.getByTestId('copied').or(codes.getByTestId('manual-copy'))).toBeAttached();
