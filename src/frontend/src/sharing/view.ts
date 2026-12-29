@@ -68,7 +68,7 @@ function buildTerm(entry: SharedPlanTerm, allIssues: readonly SharedPlanIssue[],
 export const buildBoard = (plan: SharedPlan, lang: Lang, planner: PlannerText): BoardTerm[] => plan.terms.map((term) => buildTerm(term, plan.issues, lang, planner));
 
 export const curriculumMeta = ({ program, cohortYear }: SharedCurriculum, lang: Lang, sharing: SharingText): string =>
-  [`${courseName(program, lang)} (${program.code})`, sharing.cohort(cohortYear)].join(' · ');
+  [`${courseName(program, lang)} (${program.code})`, sharing.cohort(cohortYear)].join('\u00a0· ');
 
 export function issueLists(issues: readonly SharedPlanIssue[]): IssueLists {
   const placed = issues.filter((i) => i.term !== null);
