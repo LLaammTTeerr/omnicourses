@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { RouterView } from 'vue-router';
 import { degreeAudit, emptyAudit } from '../audit/testing/fixtures.js';
+import { LANG_STORAGE_KEY } from '../locale.js';
 import { CURRICULUM } from '../plans/testing/fixtures.js';
 import '../styles.css';
 import { mockApi, status } from '../testing/fetch.js';
@@ -28,6 +29,7 @@ const REMOVED_ROW = 79;
 const SHORT_TRANSCRIPT_ROWS = 5;
 const DESKTOP = 1280;
 const PHONE = 360;
+const ROOMY_PHONE = 412;
 const HEIGHT = 800;
 
 async function holdEnterOn(el: Element): Promise<void> {
@@ -72,6 +74,16 @@ describe('TranscriptView in a real browser: where focus goes when the pressed co
       expect(right).toBeLessThanOrEqual(width);
     }
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
+  });
+
+  it.each([ROOMY_PHONE, DESKTOP])('shows a long code, name and term whole at %i px', async (width) => {
+    await page.viewport(width, HEIGHT);
+    localStorage.setItem(LANG_STORAGE_KEY, 'en');
+    const w = await render([{ ...savedRow(1), courseCode: 'ZZZ00101', courseName: 'Computer Systems Programming' }]);
+    await document.fonts.ready;
+    for (const field of w.findAll('[data-test="row-0"] :is(.code-cell input, .name-cell input, .term-cell .ui-select-value)')) {
+      expect(field.element.scrollWidth, field.html()).toBeLessThanOrEqual(field.element.clientWidth);
+    }
   });
 
   it('keeps every column of the table on the screen on a desktop, under its own heading', async () => {

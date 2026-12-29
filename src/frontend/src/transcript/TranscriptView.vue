@@ -569,7 +569,7 @@ usePageTitle(() => m.value.title);
 .score-order { justify-self: start; }
 .head-side { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 .diff { display: flex; flex-wrap: wrap; gap: 6px; font-variant-numeric: tabular-nums; }
-.review-card { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr); --review-columns: 112px minmax(0, 1fr) 62px 142px 78px 176px 32px; }
+.review-card { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr); --review-columns: 112px minmax(0, 1fr) 62px 142px 62px 176px 32px; }
 .review-card > .callout { margin: 0 var(--inset) 18px; }
 .upload-drop {
   display: grid; place-content: center; justify-items: center; gap: 10px; min-height: 260px; margin: var(--inset) var(--inset) 18px; padding: 24px; border: 2px dashed var(--edge-strong); border-radius: var(--r-sm);
@@ -586,8 +586,8 @@ usePageTitle(() => m.value.title);
 .review thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .review :is(th, td) { min-width: 0; padding: 0; border: 0; }
 .review tbody tr {
-  display: grid; grid-template-columns: 96px 66px minmax(0, 1fr) 72px 32px; gap: 6px 8px; align-items: center; padding: 10px var(--inset);
-  grid-template-areas: 'name name name name remove' 'code credits term term term' 'result result result grade grade';
+  display: grid; grid-template-columns: 66px 38px minmax(0, 1fr) 40px 32px; gap: 6px 8px; align-items: center; padding: 10px var(--inset);
+  grid-template-areas: 'name name name name remove' 'code code term term term' 'credits result result grade grade';
 }
 .review tbody tr + tr, .review tbody + tbody { border-top: 1px solid var(--line); }
 .review tbody tr.group-head { display: block; background: var(--surface-2); }
@@ -599,7 +599,7 @@ usePageTitle(() => m.value.title);
 .review tr.err { background: color-mix(in oklab, var(--bad) 8%, var(--surface)); }
 .code-cell { grid-area: code; }
 .name-cell { grid-area: name; }
-.credits-cell { grid-area: credits; display: flex; align-items: center; color: var(--ink-2); font-size: var(--fs-md); }
+.credits-cell { grid-area: credits; display: flex; align-items: center; gap: 4px; color: var(--ink-2); font-size: var(--fs-md); }
 .credits-cell::after { content: attr(data-unit); }
 .credits-cell .input { width: 40px; color: var(--ink); }
 .result-cell { grid-area: result; }
