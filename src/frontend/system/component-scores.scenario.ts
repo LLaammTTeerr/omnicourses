@@ -46,10 +46,12 @@ test('a student records the component scores of a course and finds them after a 
 test('a student cannot save component weights that do not add up to 100', async ({ page }) => {
   const scores = await openScores(page);
   await scores.getByTestId('edit-components').click();
-  const weights = scores.getByTestId('weight');
-  for (const weight of await weights.all()) await weight.fill('10');
-  await expect(scores.getByTestId('weight-sum')).not.toContainText('100 / 100');
+  await scores.getByRole('combobox', { name: 'Component, 1' }).fill('Written exam');
+  await scores.getByTestId('weight').fill('10');
+  await expect(scores.getByTestId('weight-sum')).toContainText('10 / 100');
   await expect(scores.getByTestId('save-components')).toBeDisabled();
+  await scores.getByTestId('weight').fill('100');
+  await expect(scores.getByTestId('save-components')).toBeEnabled();
   await scores.getByTestId('cancel-components').click();
   await expect(scores.getByTestId('component')).toHaveCount(0);
 });

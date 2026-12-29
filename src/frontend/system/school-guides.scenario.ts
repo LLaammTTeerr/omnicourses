@@ -63,6 +63,8 @@ test('a student copies the course codes of next term from the registration guide
   const codes = page.getByTestId('term-codes');
   await expect(codes.getByRole('heading')).toContainText(nextTerm);
   await expect(codes.getByTestId('term-course')).toHaveCount(2);
+  await expect(codes).toContainText('CS251');
+  await expect(codes).toContainText('CS252');
   await codes.getByTestId('copy-all').click();
   await expect(codes.getByTestId('copied').or(codes.getByTestId('manual-copy'))).toBeAttached();
 });
