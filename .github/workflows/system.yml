@@ -2,6 +2,11 @@ name: System
 
 on:
   pull_request:
+    paths-ignore:
+      - 'docs/**'
+      - 'report/**'
+      - '.changeset/**'
+      - '*.md'
   push:
     branches: [main]
     paths-ignore:

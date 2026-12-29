@@ -84,7 +84,7 @@ Browser-mode component tests & Vitest 5.0.4 browser mode with Playwright 1.64.1:
 System tests & Playwright 1.64.1: Chromium, Firefox and WebKit on a desktop, Chromium as a Pixel 7, WebKit as an iPhone 15\\
 AI provider & None. The system tests answer with synthetic replies inside the test server.\\
 Test data & Synthetic only\\
-Continuous integration & Every pull request runs the unit tests and the browser-mode component tests in Chromium, Firefox and WebKit (\texttt{ci.yml}), and the system scenarios in desktop Chromium and the Chromium phone (\texttt{system.yml}, \texttt{--project=chromium --project=phone-chromium}, since \#719 of 19 December 2026; before it, desktop Chromium only). Since \#857 each push to \texttt{main} runs them too. On 28 and 29 December 2026 the browser-mode component tests and the system scenarios were off on pull requests for a short time. The five-project run of this report is made by hand.\\
+Continuous integration & Every pull request runs the unit tests and the browser-mode component tests in Chromium, Firefox and WebKit (\texttt{ci.yml}), and the system scenarios in desktop Chromium and the Chromium phone (\texttt{system.yml}, \texttt{--project=chromium --project=phone-chromium}, since \#719 of 19 December 2026; before it, desktop Chromium only). Since \#857 each push to \texttt{main} runs them too. The browser-mode component tests and the system scenarios were off on pull requests from \#857 (28 December 2026) and on \texttt{main} from \#862 (29 December 2026), both until \#868. The five-project run of this report is made by hand.\\
 \end{xltabular}}
 
 Playwright's WebKit is Safari's engine, not Safari itself, and the two phones are emulated.
