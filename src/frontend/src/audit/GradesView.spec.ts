@@ -248,6 +248,30 @@ it.each([
   expect(w.get('[data-test="what-if-said"]').text()).toBe(said);
 });
 
+it('rolls each projected average from the one before it, never from zero', async () => {
+  let asked = 0;
+  const { w } = await render(auditWithCourseInProgress(), '/grades', 'en', {
+    'GET /users/me/transcript': { rows: [inProgressRow()] },
+    'POST /users/me/audit/preview': () => Response.json(asked++ ? auditWithCourseInProgress(6, { accumulatedAverage: 7.5 }) : auditWithCourseInProgress(9.5, { accumulatedAverage: 8.38 })),
+  });
+  const projected = () => w.findAll('[data-test="what-if-figure"] .counting').map((figure) => figure.attributes());
+  const type = async (grade: string, settled: string[]) => {
+    await w.get('[data-test="what-if-grade"]').setValue(grade);
+    let first: string[] = [];
+    await expect.poll(() => {
+      const now = projected();
+      if (!first.length) first = now.map((figure) => figure['data-shown']!);
+      return now.map((figure) => figure['data-settled']);
+    }, { interval: 1 }).toEqual(settled);
+    return first.map(Number);
+  };
+  const [, gpa] = await type('9.5', ['9.50', '8.38']);
+  expect(gpa).toBeGreaterThanOrEqual(8);
+  await expect.poll(() => projected().map((figure) => figure['data-shown'])).toEqual(['9.50', '8.38']);
+  const [termAverage] = await type('6', ['6.00', '7.50']);
+  expect(termAverage).toBeGreaterThan(6);
+});
+
 it('gives each course in progress one field under its curriculum name, and tells the terms apart when several are in progress', async () => {
   const { terms, ...audit } = auditWithCourseInProgress();
   const [past, current] = terms;

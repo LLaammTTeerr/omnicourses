@@ -60,7 +60,7 @@ function pointFocused(at: Point, { currentTarget }: FocusEvent): void {
     <figcaption class="stat-label">{{ m.gpaByTerm }}</figcaption>
     <div class="plot">
       <span v-for="grade in lines" :key="grade" class="line" :style="{ top: `${heightOf(grade)}%` }" aria-hidden="true"><b>{{ grade }}</b></span>
-      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline :points="path" /></svg>
+      <svg class="revealed" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline :points="path" /></svg>
       <span
         v-for="at in points"
         :key="at.key"

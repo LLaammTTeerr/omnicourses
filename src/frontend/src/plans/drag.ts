@@ -1,4 +1,5 @@
-import { edgeScroll, LIFT_SCALE, reducedMotion, tokenEasing, tokenMs } from './flip.js';
+import { edgeScroll, LIFT_SCALE, reducedMotion } from './flip.js';
+import { tokenEasing, tokenMs } from '../motion.js';
 
 export type DropTarget = string;
 

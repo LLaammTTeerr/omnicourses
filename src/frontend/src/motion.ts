@@ -6,6 +6,23 @@ const STEP_IN_CLASS = 'step-in';
 export const prefersReducedMotion = (): boolean =>
   typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+const MS_PER_SECOND = 1000;
+const token = (name: string): string => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+export function tokenMs(name: string): number {
+  const value = token(name);
+  const amount = parseFloat(value) || 0;
+  return value.endsWith('ms') ? amount : amount * MS_PER_SECOND;
+}
+
+export const tokenEasing = (name: string): string => token(name) || 'linear';
+
+export async function slideHeight(element: HTMLElement, from: number, to: number): Promise<void> {
+  if (prefersReducedMotion() || typeof element.animate !== 'function') return;
+  const frame = (height: number): Keyframe => ({ height: `${height}px`, minHeight: 0, overflow: 'clip', opacity: height ? 1 : 0 });
+  await element.animate([frame(from), frame(to)], { duration: tokenMs('--dur-medium'), easing: tokenEasing('--ease-move') }).finished.catch(() => undefined);
+}
+
 function playOnce(element: HTMLElement | null | undefined, className: string): void {
   if (!element || prefersReducedMotion()) return;
   element.classList.remove(className);
@@ -60,25 +77,29 @@ export function useOptimistic<T>(serverValue: () => T): Optimistic<T> {
 
 const COUNT_UP_MS = 1100;
 const COUNT_UP_DELAY_MS = 100;
+const ROLL_MS = 600;
 const EXPONENT = 10;
 const easeOut = (progress: number): number => 1 - 2 ** (-EXPONENT * progress);
 
 export interface CountUpOptions {
   duration?: number | undefined;
+  from?: number | undefined;
+  rolls?: boolean | undefined;
 }
 
-export function useCountUp(target: MaybeRefOrGetter<number | null>, { duration = COUNT_UP_MS }: CountUpOptions = {}): Readonly<Ref<number>> {
+export function useCountUp(target: MaybeRefOrGetter<number | null>, { from: first = 0, rolls = false, duration = rolls ? ROLL_MS : COUNT_UP_MS }: CountUpOptions = {}): Readonly<Ref<number>> {
   const still = prefersReducedMotion();
-  const shown = ref(still ? (toValue(target) ?? 0) : 0);
+  const shown = ref(still ? (toValue(target) ?? first) : first);
   let started = still;
   let frame = 0;
 
-  function count(to: number): void {
+  function count(to: number, delay = COUNT_UP_DELAY_MS): void {
     started = true;
+    const origin = shown.value;
     const from = performance.now();
     const step = (now: number): void => {
-      const progress = Math.min(1, Math.max(0, now - from - COUNT_UP_DELAY_MS) / duration);
-      shown.value = progress === 1 ? to : to * easeOut(progress);
+      const progress = Math.min(1, Math.max(0, now - from - delay) / duration);
+      shown.value = progress === 1 ? to : origin + (to - origin) * easeOut(progress);
       if (progress < 1) frame = requestAnimationFrame(step);
     };
     frame = requestAnimationFrame(step);
@@ -91,7 +112,8 @@ export function useCountUp(target: MaybeRefOrGetter<number | null>, { duration =
       return;
     }
     cancelAnimationFrame(frame);
-    shown.value = to;
+    if (rolls && !still) count(to, 0);
+    else shown.value = to;
   }
 
   onMounted(() => {

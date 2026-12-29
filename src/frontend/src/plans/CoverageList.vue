@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 import GroupGlyph from '../components/GroupGlyph.vue';
 import ProgressBar, { type BarSegment, type BarTone } from '../components/ProgressBar.vue';
 import type { RequirementGroupKind } from '../curriculum/api.js';
@@ -81,6 +81,12 @@ const rows = computed<CoverageRow[]>(() => [
   })),
 ]);
 
+const newlyMet = ref<ReadonlySet<string>>(new Set());
+watch(rows, (now, before) => {
+  const wasShort = new Set(before.filter(({ met }) => !met).map(({ name }) => name));
+  newlyMet.value = new Set(now.filter(({ met, name }) => met && wasShort.has(name)).map(({ name }) => name));
+});
+
 const amount = (row: CoverageRow) => (row.required === null ? `${row.credits}` : `${row.credits}/${row.required}`);
 const aside = (row: CoverageRow) => [row.planned ? m.value.planned(row.planned) : '', row.required === null ? m.value.noMinimum : ''].filter(Boolean).join(' · ');
 const detail = (row: CoverageRow) => [`${amount(row)} ${m.value.creditsUnit}`, aside(row)].filter(Boolean).join(' · ');
@@ -93,7 +99,7 @@ const detail = (row: CoverageRow) => [`${amount(row)} ${m.value.creditsUnit}`, a
       <span class="nm">{{ row.name }}</span>
       <ProgressBar v-if="row.required" class="bar" :label="row.name" :max="row.required" :value="row.credits" :segments="row.bar" :value-text="detail(row)" amount="none" />
       <span class="v" :title="detail(row)">
-        <Icon v-if="row.met" name="check" size="sm" />{{ amount(row) }}<span class="sr-only">{{ ` ${m.creditsUnit}` }}<template v-if="row.met"> · {{ m.met }}</template><template v-if="aside(row)"> · {{ aside(row) }}</template></span>
+        <Icon v-if="row.met" name="check" size="sm" :class="{ drawn: newlyMet.has(row.name) }" />{{ amount(row) }}<span class="sr-only">{{ ` ${m.creditsUnit}` }}<template v-if="row.met"> · {{ m.met }}</template><template v-if="aside(row)"> · {{ aside(row) }}</template></span>
       </span>
       <span v-if="row.options.length" class="note">{{ m.optionCounts(row.options) }}</span>
     </li>

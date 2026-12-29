@@ -5,8 +5,7 @@ import GroupGlyph from '../components/GroupGlyph.vue';
 import ProgressBar, { type BarSegment } from '../components/ProgressBar.vue';
 import { localGroupName } from '../curriculum/present.js';
 import { useLocale, useMessages } from '../locale.js';
-import { prefersReducedMotion } from '../motion.js';
-import { tokenEasing, tokenMs } from '../plans/flip.js';
+import { prefersReducedMotion, slideHeight } from '../motion.js';
 import Icon from '../shell/Icon.vue';
 import { barTone, blocksOf, colourClass, type RowState } from './dashboard.js';
 import GroupTable from './GroupTable.vue';
@@ -41,13 +40,6 @@ function enter(state: RowState, event: FocusEvent): void {
   const { left, bottom } = (summary.querySelector('.row-bar') ?? summary).getBoundingClientRect();
   tip.value = { state, x: left, y: bottom };
 }
-function slide(panel: HTMLElement, from: number, to: number): Animation | null {
-  try {
-    return panel.animate([{ height: `${from}px`, overflow: 'clip' }, { height: `${to}px`, overflow: 'clip' }], { duration: tokenMs('--dur-medium'), easing: tokenEasing('--ease-move') });
-  } catch {
-    return null;
-  }
-}
 async function slideToggle(event: MouseEvent): Promise<void> {
   const group = (event.currentTarget as HTMLElement).parentElement as HTMLDetailsElement;
   const panel = group.querySelector<HTMLElement>('.db-spoil');
@@ -55,10 +47,10 @@ async function slideToggle(event: MouseEvent): Promise<void> {
   event.preventDefault();
   if (!group.open) {
     group.open = true;
-    slide(panel, 0, panel.offsetHeight);
+    void slideHeight(panel, 0, panel.offsetHeight);
     return;
   }
-  await slide(panel, panel.offsetHeight, 0)?.finished;
+  await slideHeight(panel, panel.offsetHeight, 0);
   group.open = false;
 }
 function leave(): void {

@@ -633,6 +633,9 @@ html:has(.frame-public) {
 
 .step-in { animation: step-in var(--dur-medium) var(--ease-out); }
 @keyframes step-in { from { opacity: 0; transform: translateX(calc(var(--step-from, 1) * 12px)); } }
+.revealed { animation: reveal calc(var(--dur-large) * 2) var(--ease-out); }
+@keyframes reveal { from { clip-path: inset(-10% 100% -10% 0); } to { clip-path: inset(-10% 0 -10% 0); } }
+@keyframes toast-time { to { transform: scaleX(0); } }
 .icon.drawn { stroke-dasharray: 24; animation: draw-mark var(--dur-large) var(--ease-out); }
 @keyframes draw-mark { from { stroke-dashoffset: 24; } }
 

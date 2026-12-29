@@ -14,7 +14,7 @@ import Skeleton from '../components/Skeleton.vue';
 import StatusRegion from '../components/StatusRegion.vue';
 import { courseName, groupColour, localGroupName, matches } from '../curriculum/present.js';
 import { useLocale, useMessages } from '../locale.js';
-import { shake } from '../motion.js';
+import { shake, tokenMs } from '../motion.js';
 import { usePageTitle } from '../page-title.js';
 import Icon from '../shell/Icon.vue';
 import type { IconName } from '../shell/icons.js';
@@ -40,7 +40,7 @@ import {
   type Tile,
 } from './board.js';
 import { pointerDrag, type DropTarget } from './drag.js';
-import { play, reducedMotion, snapshot, tokenMs, type Lift } from './flip.js';
+import { play, reducedMotion, snapshot, type Lift } from './flip.js';
 import IssuesPanel from './IssuesPanel.vue';
 import { isLocked, setLocked } from './lock.js';
 import { PLANNER_MESSAGES } from './messages.js';

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
 import type { AttachedIssues } from './board.js';
@@ -26,6 +26,10 @@ const SAVE_LOOK = {
   signed_out: { icon: 'alert', tone: 'warn' },
 } as const;
 const ROUTINE: readonly SaveState['status'][] = ['saving', 'saved'];
+const justSaved = ref(false);
+watch(() => props.saveState, (now, before) => {
+  justSaved.value = now === 'saved' && before === 'saving';
+});
 const saveText = computed(() => ({ saving: m.value.saving, saved: m.value.saved, failed: m.value.notSaved, signed_out: m.value.signedOutNotSaved })[props.saveState]);
 </script>
 
@@ -42,7 +46,7 @@ const saveText = computed(() => ({ saving: m.value.saving, saved: m.value.saved,
       <button class="btn sm" type="button" @click="emit('retry')">{{ m.retry }}</button>
     </div>
     <span class="save" :class="ROUTINE.includes(saveState) ? 'icon-label' : ['chip', SAVE_LOOK[saveState].tone]" role="status" data-test="save-state">
-      <Icon :name="SAVE_LOOK[saveState].icon" size="sm" />{{ saveText }}
+      <Icon :key="saveState" :name="SAVE_LOOK[saveState].icon" size="sm" :class="{ drawn: justSaved }" />{{ saveText }}
     </span>
     <CreditBar v-if="coverage" class="credits" :coverage="coverage" :earned="earned" data-test="strip-credits" />
     <div v-else-if="checkStatus === 'loading'" class="credits" aria-hidden="true" data-test="strip-placeholder">

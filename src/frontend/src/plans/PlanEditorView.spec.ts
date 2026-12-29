@@ -12,7 +12,7 @@ import { setup } from '../testing/signed-in.js';
 import { statusRegions } from '../testing/status-region.js';
 import type { Plan, PlanIssues, PlanTerm } from './api.js';
 import { askForReducedMotion } from '../testing/motion.js';
-import { tokenMs } from './flip.js';
+import { tokenMs } from '../motion.js';
 import { GENERATOR_MESSAGES } from './generator-messages.js';
 import { PLANNER_MESSAGES } from './messages.js';
 import { FIRST_CHECK_WAIT_MS } from './session.js';

@@ -67,6 +67,7 @@ describe('useToast', () => {
     await nextTick();
     const button = w.get('[data-test="toast-action"]');
     expect(button.text()).toBe('Thử lại');
+    expect(w.get<HTMLElement>('[data-test="toast-time"]').element.style.animationDuration).toBe(`${TOAST_MS}ms`);
     await button.trigger('click');
     expect(run).toHaveBeenCalledOnce();
     expect(w.find('.toast').exists()).toBe(false);
@@ -74,6 +75,7 @@ describe('useToast', () => {
     useToast().show('Đã lưu.');
     await nextTick();
     expect(w.find('[data-test="toast-action"]').exists()).toBe(false);
+    expect(w.find('[data-test="toast-time"]').exists()).toBe(false);
     w.unmount();
   });
 
