@@ -23,7 +23,7 @@ Each Playwright scenario in `src/frontend/system/*.scenario.ts` maps to the use 
 | `transcript-import.scenario.ts` › a student chooses a transcript result with the keyboard and can back out of another selection | UC-02 Import transcript | F2 |
 | `degree-audit.scenario.ts` › a student with no transcript opens the degree audit and sees what is still missing | UC-03 View degree audit | F3 |
 | `degree-audit.scenario.ts` › a student sees passed credits from the saved transcript count toward their degree | UC-03 View degree audit, UC-19 Evaluate academic rules | F3 |
-| `degree-audit.scenario.ts` › a student sees unmet graduation conditions after passing one course | UC-03 View degree audit, UC-19 Evaluate academic rules | F3 |
+| `degree-audit.scenario.ts` › a student sees how much is left to graduate after passing one course | UC-03 View degree audit, UC-19 Evaluate academic rules | F3 |
 | `degree-audit.scenario.ts` › a student views past-term results and returns to current progress | UC-03 View degree audit | F3 |
 | `degree-audit.scenario.ts` › a student sees the accumulated GPA and classification in the audit | UC-03 View degree audit, UC-19 Evaluate academic rules | F3 |
 | `degree-audit.scenario.ts` › a student follows a requirement group from the dashboard to its audit details | UC-03 View degree audit | F3 |
@@ -33,6 +33,13 @@ Each Playwright scenario in `src/frontend/system/*.scenario.ts` maps to the use 
 | `curriculum-explorer.scenario.ts` › a student filters the curriculum to one requirement group | UC-04 Explore curriculum | F4 |
 | `curriculum-explorer.scenario.ts` › a student sees CS470 unlock after saving a passing CS469 result | UC-04 Explore curriculum, UC-19 Evaluate academic rules | F4 |
 | `curriculum-explorer.scenario.ts` › a student finds courses after clearing a no-match search and choosing a cohort | UC-04 Explore curriculum | F4 |
+| `curriculum-explorer.scenario.ts` › a student closes a course drawer by clicking outside it | UC-04 Explore curriculum | F4 |
+| `curriculum-explorer.scenario.ts` › a student opens a course of any requirement group without opening the group first | UC-04 Explore curriculum | F4 |
+| `curriculum-explorer.scenario.ts` › a student filters to the courses they passed, leaves, and finds the filter again with Back | UC-04 Explore curriculum | F4 |
+| `search.scenario.ts` › a student presses Ctrl+K, types a course code, presses Enter and lands on that course | UC-04 Explore curriculum | F4 |
+| `session-restore.scenario.ts` › a reload shows the dashboard from the saved session, then renews the session | UC-13 Sign in | F1 |
+| `session-restore.scenario.ts` › signing in opens the dashboard without asking for the onboarding answers again | UC-13 Sign in | F1 |
+| `session-restore.scenario.ts` › a student whose saved session has ended is sent to sign-in after a reload | UC-13 Sign in | F1 |
 | `planner.scenario.ts` › a student gets one default plan on their first visit | UC-05 Build and edit a plan | F5 |
 | `planner.scenario.ts` › a student adds two courses and sees both after reopening the plan | UC-05 Build and edit a plan | F5 |
 | `planner.scenario.ts` › a student moves a course into a later term | UC-05 Build and edit a plan | F5 |
@@ -44,7 +51,7 @@ Each Playwright scenario in `src/frontend/system/*.scenario.ts` maps to the use 
 | `planner.scenario.ts` › a student drags a placed course to another term and drops it in the removal bin | UC-05 Build and edit a plan | F5 |
 | `planner.scenario.ts` › a student cancels an active pointer drag without moving the course | UC-05 Build and edit a plan | F5 |
 | `planner.scenario.ts` › a student can retry adding a course after a failed save rolls it back | UC-05 Build and edit a plan | F5 |
-| `planner.scenario.ts` › a student collapses the issue panel and jumps from a prerequisite issue to its course | UC-05 Build and edit a plan | F5 |
+| `planner.scenario.ts` › a student opens the plan check and jumps from a prerequisite issue to its course | UC-05 Build and edit a plan | F5 |
 | `planner.scenario.ts` › a student creates a plan from the editor tabs and switches back to their original plan | UC-05 Build and edit a plan | F5 |
 | `planner.scenario.ts` › a student sees a keyboard drop’s result before its save answers, and the save’s check agrees (#248) | UC-05 Build and edit a plan | F5 |
 | `planner-touch.scenario.ts` › a student on a phone holds a course and drags it to the next term, and a quick swipe on it scrolls the plan instead | UC-05 Build and edit a plan | F5 |
@@ -126,7 +133,7 @@ Each Playwright scenario in `src/frontend/system/*.scenario.ts` maps to the use 
 | `plan-generator-goals.scenario.ts` › a student sees the first available graduation goal is out of reach without a transcript | UC-07 Generate a plan, UC-19 Evaluate academic rules | F6 |
 | `plan-generator-goals.scenario.ts` › a student sees an in-progress course kept in the current term of a generated plan | UC-07 Generate a plan, UC-19 Evaluate academic rules | F6 |
 | `admin-registration.scenario.ts` › a program administrator validates options and saves then clears a registration rule for a synthetic course | UC-11 Maintain curriculum | F12 |
-| `plan-generator.scenario.ts` › a student generates a plan and opens the saved courses in the planner | UC-07 Generate a plan, UC-19 Evaluate academic rules | F6 |
+| `plan-generator.scenario.ts` › a student generates a plan from the plans page and opens the saved courses in the planner | UC-07 Generate a plan, UC-19 Evaluate academic rules | F6 |
 | `advisor.scenario.ts` › the advisor displays checked catalog credits from a synthetic provider turn | UC-08 Ask the advisor chat | F8 |
 | `advisor.scenario.ts` › the advisor keeps citations and a guide while dropping an unsupported credit claim | UC-08 Ask the advisor chat | F8 |
 | `advisor.scenario.ts` › after consent the advisor displays GPA computed by the rule engine | UC-08 Ask the advisor chat | F8 |
@@ -153,17 +160,15 @@ Each Playwright scenario in `src/frontend/system/*.scenario.ts` maps to the use 
 ## Functional coverage
 
 ```
-feature coverage  = features with at least one passing scenario / features built
+feature coverage  = features with at least one passing scenario / all Vision features
 use-case coverage = use cases with at least one passing scenario / use cases built
 ```
 
-The 4 December run covered all 9 features and 15 use cases built at the time. The current denominator adds the implemented workflows for F6 (UC-07, manual goals and preview) and F8 (UC-08, consent, checked replies and the unavailable-provider fallback). The advisor scenarios exercise the gateway with synthetic provider replies. [Current feature table](../../../README.md#what-is-built)
+The assignment divides by all features of the application, so F7, the what-if simulator, counts although it is not built. The advisor scenarios (F8) exercise the gateway with synthetic provider replies. [Current feature table](../../../README.md#what-is-built)
 
-The single Linux Chromium run verified in #607 passed all 135 scenarios.
+- Feature coverage = 11 / 12 = 91.7 %. Of the features that are built, 11 / 11.
+- Use-case coverage = 17 / 17 = 100 % of the use cases built.
 
-- Feature coverage = 11 / 11 = 100 %.
-- Use-case coverage = 17 / 17 = 100 %.
+The run behind these figures is in [section 2 of the README](README.md#2-verified-figures).
 
-See the [single-run PA5 verification](README.md#single-run-verification).
-
-The grade scenarios exercise `/audit` and `/dashboard` under UC-03. The dedicated `/grades` view shows recorded term averages and course attempts. UC-15 remains rescoped because planned terms, assessment weights, component results and minimum remaining scores are deferred. UC-19 is shared: its 13 scenarios are the ones whose result the deterministic engine computes (credits, graduation conditions, GPA and classification, a prerequisite unlock, a plan prerequisite issue, the official attempt after a retake, and the seven plan generator scenarios), and each also counts for its own screen's use case.
+The grade scenarios exercise `/audit` and `/dashboard` under UC-03. The dedicated `/grades` view shows recorded term averages and course attempts. UC-15 is not counted as built: the Transcript screen records component scores and their weights, but the score a student still needs to pass a course is not calculated. UC-19 is shared: its 13 scenarios are the ones whose result the deterministic engine computes (credits, graduation conditions, GPA and classification, a prerequisite unlock, a plan prerequisite issue, the official attempt after a retake, and the seven plan generator scenarios), and each also counts for its own screen's use case.

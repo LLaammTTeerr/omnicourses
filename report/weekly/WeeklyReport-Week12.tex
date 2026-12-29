@@ -1,0 +1,93 @@
+\documentclass{article}
+\usepackage{../shared/omnicourse}
+\input{../shared/meta.tex}
+
+\renewcommand{\docshortname}{Weekly Report -- Week 12}
+\hypersetup{pdftitle={OmniCourse -- Weekly Report Week 12}}
+
+\begin{document}
+
+\weeklycover{Weekly Report \textbullet{} Week 12}{21 December -- 27 December 2026 \textbullet{} PA5, testing and presentation}
+             {Phan Bình Nguyên Lâm (Project Lead)}{ESE-PA5-WR-12}
+
+\pagestyle{fancy}
+\ocompact
+
+{\footnotesize\sffamily\color{ocGray}\bfseries AFTER SPRINT 5 \textbullet{} PA5 PREPARATION \textbullet{} RELEASES V0.14.0 AND V0.14.1}\par\vspace{4pt}
+
+\noindent\hspace*{\tabcolsep}\begin{tabularx}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}XXXX@{}}
+  \kpi{152}{tasks worked on} & \kpi{132}{tasks finished} & \kpi{329}{unit/browser spec files} & \kpi{48}{issues closed}
+\end{tabularx}
+\par\vspace{0.45cm}
+
+\section{Team}
+The five members of the group, as registered in PA0. Week 12 fixed what the staging run of 21 December found, finished the
+manual test cases and released v0.14.0 and v0.14.1 to production on 27 December.
+
+\par\vspace{5pt}
+{\color{ocRule}\rule{\textwidth}{0.4pt}}\par\vspace{4pt}
+\OmniCourseTeamShort
+
+\section{Achievements since last week}
+Work from the Week 11 cutoff (20 December 17:00 UTC) to 27 December 17:00 UTC (midnight in Vietnam). Finished tasks are
+the 84 merged pull requests (2 are bot release PRs) plus 48 closed issues. 20 pull requests were open at this cutoff. The
+status of open items is as of 29 December.
+
+{\footnotesize
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}p{0.6cm}Yp{1.5cm}p{2.0cm}p{1.3cm}@{}}
+\hcell{No.} & \hcell{Task} & \hcell{Due date} & \hcell{Responsibility} & \hcell{Complete}\\\hdrline
+\endhead
+\multicolumn{5}{@{}l}{\headingfont\color{ocNavy} Phan Bình Nguyên Lâm}\\*
+1 & Refactors with no change for the student: named steps in the advisor, one place for each rule on plans, accounts, transcripts, notifications and the administration forms, API types generated from the contract (\#768, \#769, \#770, \#771, \#772, \#773, \#775, \#776, \#777, \#778, \#779, \#781) & 24/12/2026 & Lâm & 100\%\\
+2 & Tests and CI: each e2e file and each checkout gets its own database, tests fail for time only when they hang, slow browsers get 20 seconds, every check also runs on Windows, guide texts are checked before a deploy (\#762, \#764, \#765, \#774, \#780, \#805, \#818, \#836) & 27/12/2026 & Lâm & 100\%\\
+3 & Advisor: counts plans as the planner does, names the courses and credits a degree still needs, answers which courses to take next, shows quoted tables, retries an unusable answer, codes in groups are redacted (\#753, \#754, \#811, \#831, \#833, \#837, \#838, \#839, closes \#636, \#749, \#834, \#835) & 27/12/2026 & Lâm & 100\%\\
+4 & Rules and data: group names in Vietnamese and English, classification from the average rounded to two decimals, empty main terms shown in a generated plan, a note when the worse of two attempts counts (\#746, \#756, \#783, \#791, \#842, closes \#534, \#739, \#747, \#807) & 27/12/2026 & Lâm & 100\%\\
+5 & Saving and sessions: no silent overwrite of a transcript or of another administrator's change, a 400 for a broken body, passwords in either Unicode form, a clear message when a session ends (\#763, \#801, \#819, \#827, \#832, \#843, \#850, closes \#808) & 27/12/2026 & Lâm & 100\%\\
+6 & Frontend: own web fonts, sign-up spacing, long names and answers whole on a phone, calendar details, old notices kept true (\#745, \#767, \#821, \#822, \#840) & 27/12/2026 & Lâm & 100\%\\
+7 & Docs: Week 11 report, shorter agent instructions, renamed code, manual test results, team table (\#755, \#759, \#760, \#846, \#852) & 27/12/2026 & Lâm & 100\%\\
+8 & Reviewed pull requests of the other members: 29 & 27/12/2026 & Lâm & 100\%\\
+\multicolumn{5}{@{}l}{\headingfont\color{ocNavy} Võ Nguyễn Minh Triết}\\*
+9 & Plan issues cite sources that students can read (\#844, closes \#748) & 27/12/2026 & Triết & 100\%\\
+10 & Reviewed a pull request of another member (\#839) & 27/12/2026 & Triết & 100\%\\
+\multicolumn{5}{@{}l}{\headingfont\color{ocNavy} Nguyễn Hữu Quốc Thắng}\\*
+11 & A plan is not saved over changes from another device; low credit terms are announced (\#790, \#788, closes \#531, \#738) & 24/12/2026 & Thắng & 100\%\\
+12 & Curriculum edits survive the next deploy; equally bad attempts are settled by fewer credits (\#786, \#785, closes \#529, \#530, \#585) & 24/12/2026 & Thắng & 100\%\\
+13 & Advisor: passwords and ID numbers that still got through are redacted; the handbook link opens (\#787, \#789, closes \#565, \#691) & 24/12/2026 & Thắng & 100\%\\
+14 & The page keeps its place when the sidebar collapses (\#853) & 27/12/2026 & Thắng & 100\%\\
+15 & Presentation slides (closes \#361); confirmed the five manual test cases that had not passed on 4 December: all 99 cases pass now (\#846) & 27/12/2026 & Thắng & 100\%\\
+16 & Reviewed pull requests of the other members: 31 & 27/12/2026 & Thắng & 100\%\\
+\multicolumn{5}{@{}l}{\headingfont\color{ocNavy} Nguyễn Anh Dũng}\\*
+17 & Reviewed pull requests of the other members: 24 & 27/12/2026 & Dũng & 100\%\\
+\multicolumn{5}{@{}l}{\headingfont\color{ocNavy} Lê Hữu Hoà}\\*
+18 & PA5 system coverage reproducible on Windows (\#731, closes \#357) & 21/12/2026 & Hoà & 100\%\\
+19 & Planner: no suggested move into an overloaded or underloaded term, blocked moves and unfinished graduation options explained (\#722, \#737, \#758, \#797, closes \#717, \#732, \#533) & 25/12/2026 & Hoà & 100\%\\
+20 & Accessibility: live regions, headings, focus on tabs, text spacing and reflow, the Grades screen scanned in both languages (\#723, \#724, \#725, \#730, \#740, \#741, \#742, \#743, \#757) & 22/12/2026 & Hoà & 100\%\\
+21 & Guides: the search box stays in place, portal addresses shown, guide texts and portal names searchable (\#726, \#727, \#793, closes \#712, \#713, \#751) & 25/12/2026 & Hoà & 100\%\\
+22 & Sessions and loading: a new session survives a late answer, a restored account is explained, cancelled loads ignored; dashboard and transcript review (\#728, \#792, \#794, \#795, \#796, closes \#714, \#750) & 25/12/2026 & Hoà & 100\%\\
+23 & Navigation, saves and loading states repaired; a list of sessions with sign-out (\#847, \#848: work of Hoà that Lâm brought up to date) & 27/12/2026 & Hoà, Lâm & 100\%\\
+\end{xltabular}}
+
+\section{Issues and impacts}
+\begin{ocnote}{Issues of the week}
+\begin{itemize}
+    \item \textbf{Goals not met.} The polish list (\#752) and three planner and session issues (\#671, \#535, \#532) stayed open. The shapes of personal data that the advisor's filter still misses are in \#586. This report was due on 28 December and was written on 29 December.
+    \item \textbf{Advisor.} 15 questions to the real model on staging on 25 December found faults that no automatic test had shown; the largest, an explanation withheld in 6 of 15 answers (\#835), is fixed. A question on CS470 before CS469 does not get the recorded prerequisite yet (\#845).
+    \item \textbf{Review queue.} 20 pull requests waited for a review at the cutoff, two of them for a decision on a complexity limit (\#679).
+    \item \textbf{Academic rules.} How letter 1856/KHTN-ĐT applies the 2026 regulation to older cohorts is still open (\#470). The app does not guess.
+\end{itemize}
+\end{ocnote}
+
+\section{Next week's goals}
+The presentation is on Tuesday, so Week 13 has two working days before it.
+
+{\footnotesize
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}p{0.6cm}Yp{1.8cm}p{3.0cm}@{}}
+\hcell{No.} & \hcell{Goal} & \hcell{Due date} & \hcell{Responsibility}\\\hdrline
+\endhead
+1 & Review and merge the pull requests that are ready & 28/12/2026 & Triết, Dũng, Thắng, Lâm\\
+2 & A demo account with synthetic data, and every step of the demo tried on it & 28/12/2026 & Lâm, Hoà\\
+3 & Presentation and oral exam & 29/12/2026 & All\\
+4 & Last weekly report and the PA5 package (\#355, \#360) & 31/12/2026 & Lâm\\
+\end{xltabular}}
+
+\end{document}

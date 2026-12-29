@@ -1,0 +1,86 @@
+\documentclass{article}
+\usepackage{../shared/omnicourse}
+\input{../shared/meta.tex}
+
+\renewcommand{\docshortname}{Weekly Report -- Week 13}
+\hypersetup{pdftitle={OmniCourse -- Weekly Report Week 13}}
+
+\begin{document}
+
+\weeklycover{Weekly Report \textbullet{} Week 13}{28 December -- 29 December 2026 \textbullet{} PA5, testing and presentation}
+             {Phan Bình Nguyên Lâm (Project Lead)}{ESE-PA5-WR-13}
+
+\pagestyle{fancy}
+\ocompact
+
+{\footnotesize\sffamily\color{ocGray}\bfseries AFTER SPRINT 5 \textbullet{} PRESENTATION AND ORAL EXAM}\par\vspace{4pt}
+
+\noindent\hspace*{\tabcolsep}\begin{tabularx}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}XXXX@{}}
+  \kpi{37}{tasks worked on} & \kpi{28}{tasks finished} & \kpi{402}{unit/browser spec files} & \kpi{1}{issues closed}
+\end{tabularx}
+\par\vspace{0.45cm}
+
+\section{Team}
+The five members of the group, as registered in PA0. Week 13 ends with the presentation on 29 December. The new design of
+every screen went to production on the same day.
+
+\par\vspace{5pt}
+{\color{ocRule}\rule{\textwidth}{0.4pt}}\par\vspace{4pt}
+\OmniCourseTeamShort
+
+\section{Achievements since last week}
+Work from the Week 12 cutoff (27 December 17:00 UTC) to 29 December 11:00 UTC (18:00 in Vietnam). Finished tasks are the 27
+pull requests merged into \texttt{main} plus 1 closed issue. 9 pull requests were open at this cutoff, 1 of them the release
+pull request of the bot.
+
+{\footnotesize
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}p{0.6cm}Yp{1.5cm}p{2.0cm}p{1.3cm}@{}}
+\hcell{No.} & \hcell{Task} & \hcell{Due date} & \hcell{Responsibility} & \hcell{Complete}\\\hdrline
+\endhead
+\multicolumn{5}{@{}l}{\headingfont\color{ocNavy} Phan Bình Nguyên Lâm}\\*
+1 & One design on every screen, one source for each repeated part, layout faults fixed from pictures of every screen, pages open from the saved session (\#854, \#861, \#862, \#866, \#867) & 29/12/2026 & Lâm & 100\%\\
+2 & New for students: preview the average with expected grades, print the audit and plans, school dates in one's own calendar, next term's course codes, a home page that shows the app (\#815, \#817, \#820, \#825, \#855) & 28/12/2026 & Lâm & 100\%\\
+3 & Saves and wording: privacy choices of a shared plan, settings changed on another device, true statements on credits and terms, a term that works in the planner (\#802, \#803, \#804, \#812, \#813) & 28/12/2026 & Lâm & 100\%\\
+4 & Privacy and advisor: the notice names everything that is stored and sent to the AI, study questions that name no person are answered (\#824, \#829, \#858) & 28/12/2026 & Lâm & 100\%\\
+5 & Backend and contract refactors (\#806, \#809, \#810, \#814, \#816, \#828) & 29/12/2026 & Lâm & 100\%\\
+6 & CI: a manual production deploy needs a passed CI run (\#860, closes \#859); a shorter check on pull requests (\#857), replaced by \#868 a day later & 29/12/2026 & Lâm & 100\%\\
+7 & Reviewed a pull request of another member (\#868) & 29/12/2026 & Lâm & 100\%\\
+\multicolumn{5}{@{}l}{\headingfont\color{ocNavy} Võ Nguyễn Minh Triết}\\*
+8 & Reviewed pull requests of the other members: 12 & 28/12/2026 & Triết & 100\%\\
+\multicolumn{5}{@{}l}{\headingfont\color{ocNavy} Nguyễn Hữu Quốc Thắng}\\*
+9 & The API, browser and system tests run on every pull request again (\#868) & 29/12/2026 & Thắng & 100\%\\
+10 & Email verification by a link and the design of the emails (\#870, \#871) & 29/12/2026 & Thắng & In review\\
+11 & Slides kept up to date; reviewed merged pull requests of the other members: 3 & 29/12/2026 & Thắng & 100\%\\
+\multicolumn{5}{@{}l}{\headingfont\color{ocNavy} Nguyễn Anh Dũng}\\*
+12 & Reviewed pull requests of the other members: 11 & 29/12/2026 & Dũng & 100\%\\
+13 & Compared the PA5 documents with the assignment and listed the gaps & 29/12/2026 & Dũng & 100\%\\
+\multicolumn{5}{@{}l}{\headingfont\color{ocNavy} Lê Hữu Hoà}\\*
+14 & Every device fitted, Help on every page, calmer motion and shorter texts (\#863, \#864, \#875) & 29/12/2026 & Hoà & In review\\
+\multicolumn{5}{@{}l}{\headingfont\color{ocNavy} All members}\\*
+15 & Presentation and oral exam & 29/12/2026 & All & 100\%\\
+\end{xltabular}}
+
+\section{Issues and impacts}
+\begin{ocnote}{Issues of the week}
+\begin{itemize}
+    \item \textbf{Late changes.} The new design reached production in steps on the day of the presentation, the last one after it. From 12:50 until the end of the presentation nobody merged or deployed anything.
+    \item \textbf{Deploy and CI.} The production deploy of \#868 failed because GitHub could not reach the server, and went out with the next one. The browser tests on \texttt{main} stopped twice at their 15-minute limit with no failed test in the log; the cause is not known.
+    \item \textbf{Manual tests.} The plan generator (UC-07) has no manual test case yet, and the advisor (UC-08) was tested through its API only.
+    \item \textbf{Not built.} The what-if simulator (F7), and the score a student still needs in a course (UC-15).
+\end{itemize}
+\end{ocnote}
+
+\section{Next week's goals}
+These are the last tasks before the submission.
+
+{\footnotesize
+\begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}p{0.6cm}Yp{1.8cm}p{3.0cm}@{}}
+\hcell{No.} & \hcell{Goal} & \hcell{Due date} & \hcell{Responsibility}\\\hdrline
+\endhead
+1 & Manual test cases for UC-07 and for the advisor screen & 30/12/2026 & Dũng\\
+2 & Demo video: script, recording, editing & 30/12/2026 & Hoà, Thắng\\
+3 & PA5 documents, results of a new test run, and the package (\#355, \#360) & 31/12/2026 & Lâm\\
+4 & Final check of all documents, then the submission & 31/12/2026 & All\\
+\end{xltabular}}
+
+\end{document}

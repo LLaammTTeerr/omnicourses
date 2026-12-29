@@ -12,6 +12,7 @@
     .\build.ps1 -Package pa1       # Builds and packages PA1 for submission
     .\build.ps1 -Package pa2       # Builds and packages PA2 for submission
     .\build.ps1 -Package pa4       # Builds and packages PA4 for submission
+    .\build.ps1 -Package pa5       # Builds and packages PA5 for submission
     .\build.ps1 -Clean             # Cleans auxiliary LaTeX files
 #>
 
@@ -225,8 +226,49 @@ if ($Package) {
         Write-Host "  Archive:   $zipFile"
         exit 0
     }
+    elseif ($pkg -eq "pa5") {
+        $pa5GroupId = $GroupId.Replace("PA1", "PA5")
+        Write-Host "=== Packaging PA5 Submission ($pa5GroupId) ===" -ForegroundColor Magenta
+        $pa5Dir = Join-Path $ScriptDir "assignments\PA5"
+        $pa5RunDate = "2026-12-29"
+        $pa5Evidence = Join-Path $ScriptDir "..\docs\test\evidence\pa5"
+        $pa5Docs = @("ManualTestCases", "ManualTestReport", "AutomatedTestReport")
+        $pa5Weeks = @("WeeklyReport-Week09", "WeeklyReport-Week10", "WeeklyReport-Week11", "WeeklyReport-Week12", "WeeklyReport-Week13")
+        $pa5Slides = @("Slides.pdf", "Slides.pptx") | ForEach-Object { Join-Path $pa5Dir $_ } | Where-Object { Test-Path $_ } | Select-Object -First 1
+        if (-not $pa5Slides) {
+            Write-Host "Error: put the slides at report\assignments\PA5\Slides.pdf or Slides.pptx first." -ForegroundColor Red
+            exit 1
+        }
+        $pa5Compiled = @()
+        foreach ($doc in $pa5Docs) { $pa5Compiled += Compile-TexFile -TexPath (Join-Path $pa5Dir "$doc.tex") }
+        foreach ($week in $pa5Weeks) { $pa5Compiled += Compile-TexFile -TexPath (Join-Path $ScriptDir "weekly\$week.tex") }
+        if ($pa5Compiled -contains $false) { exit 1 }
+
+        $outDir = Join-Path $distDir $pa5GroupId
+        if (Test-Path $outDir) { Remove-Item -Recurse -Force $outDir }
+        New-Item -ItemType Directory -Path $outDir -Force | Out-Null
+        foreach ($doc in $pa5Docs) { Copy-Item (Join-Path $pa5Dir "$doc.pdf") $outDir }
+        foreach ($week in $pa5Weeks) { Copy-Item (Join-Path $ScriptDir "weekly\$week.pdf") $outDir }
+        foreach ($level in @("unit", "browser", "system")) { Copy-Item (Join-Path $pa5Evidence "$level-results-$pa5RunDate.csv") $outDir }
+        Copy-Item (Join-Path $pa5Dir "testing-agents.md") $outDir
+        Copy-Item $pa5Slides $outDir
+        Copy-Item (Join-Path $ScriptDir "..\README.md") $outDir
+
+        $zipFile = Join-Path $distDir "$pa5GroupId.zip"
+        if (Test-Path $zipFile) { Remove-Item -Force $zipFile }
+        Compress-Archive -Path $outDir -DestinationPath $zipFile
+
+        Clean-AuxFiles -Dir $ScriptDir
+        if ((Get-Item $zipFile).Length -gt 10000000) {
+            Write-Host "Warning: the zip is over 10 MB: submit a text file with a Google Drive link instead." -ForegroundColor Yellow
+        }
+        Write-Host "PA5 submission packaged successfully:" -ForegroundColor Green
+        Write-Host "  Directory: $outDir"
+        Write-Host "  Archive:   $zipFile"
+        exit 0
+    }
     else {
-        Write-Error "Unknown package target: $Package. Supported: pa1, pa2, pa4"
+        Write-Error "Unknown package target: $Package. Supported: pa1, pa2, pa4, pa5"
     }
 }
 
@@ -258,6 +300,10 @@ elseif ($t -eq "pa4") {
     $targets += Get-ChildItem -Path (Join-Path $ScriptDir "assignments\PA4") -Filter "*.tex" |
         Where-Object { $_.Name -notlike "_*" }
 }
+elseif ($t -eq "pa5") {
+    $targets += Get-ChildItem -Path (Join-Path $ScriptDir "assignments\PA5") -Filter "*.tex" |
+        Where-Object { $_.Name -notlike "_*" }
+}
 elseif ($t -match "^week-?0?(\d+)$") {
     $wNum = [int]$matches[1]
     $padded = "{0:D2}" -f $wNum
@@ -273,7 +319,7 @@ else {
     if (Test-Path $Target) {
         $targets += Get-Item $Target
     } else {
-        Write-Error "Unknown target: $Target. Available targets: all, weekly, pa1, pa2, pa3, pa4, week1..week11"
+        Write-Error "Unknown target: $Target. Available targets: all, weekly, pa1, pa2, pa3, pa4, pa5, week1..week13"
     }
 }
 
