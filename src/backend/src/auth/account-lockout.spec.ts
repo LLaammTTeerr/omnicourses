@@ -9,6 +9,7 @@ import { User } from '../users/user.entity.js';
 import { OnboardingService } from '../onboarding/onboarding.service.js';
 import { UsersService } from '../users/users.service.js';
 import { AccountLockout } from './account-lockout.js';
+import type { EmailVerificationService } from './email-verification.service.js';
 import { accountAttemptKey, ARGON2_OPTIONS, AuthService } from './auth.service.js';
 import { ACCOUNT_LOCKOUT } from './rate-limits.js';
 
@@ -110,6 +111,7 @@ describe('AccountLockout', () => {
       new AccountLockout(attempts as never),
       users as unknown as UsersService,
       { answersFor: vi.fn(async () => null) } as unknown as OnboardingService,
+      { isOfferedTo: () => false } as unknown as EmailVerificationService,
       { now: () => new Date(currentNow) } satisfies Clock,
     );
   };

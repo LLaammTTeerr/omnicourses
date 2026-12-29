@@ -35,6 +35,10 @@ export class UsersService {
     return this.users.findOneByOrFail({ id: userId });
   }
 
+  async markEmailVerifiedWithin(manager: EntityManager, userId: string, at: Date): Promise<void> {
+    await manager.update(User, { id: userId, emailVerifiedAt: IsNull() }, { emailVerifiedAt: at });
+  }
+
   async markDeletionRequestedWithin(manager: EntityManager, userId: string, at: Date, purgeAfter: Date): Promise<void> {
     await manager.update(User, userId, { deletionRequestedAt: at, purgeAfter });
   }

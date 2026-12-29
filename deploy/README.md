@@ -95,6 +95,26 @@ For a provider failure, `journalctl -u omnicourse@<env>` shows a `Model provider
 - To switch AI off but keep the key: set `AI_DAILY_CALLS_PER_USER=0` and restart. Every AI request then answers 503 `ai_unavailable` before reaching the provider, and nothing is counted.
 - A number setting with an invalid value stops the backend at start-up: `journalctl -u omnicourse@<env>` shows an error that names the setting, never its value, and the service does not come up until the value is fixed or left empty for the default (#28 item 8, ADR 0003 note of 9 December 2026).
 
+## Email settings
+
+Emails go over SMTP from any mail service (ADR 0027). Follow the numbered steps above, staging first, with these lines:
+
+```bash
+SMTP_HOST=<host>
+SMTP_PORT=587
+SMTP_SECURITY=starttls
+SMTP_USER='<user>'
+SMTP_PASSWORD='<password or API key>'
+MAIL_FROM='OmniCourse <no-reply@the sending domain>'
+```
+
+- **Quotes**: keep the single quotes, unlike the AI values above. The deploy script reads this file with bash, where a bare `<`, a space or a `$` breaks the deploy or changes the value.
+- **Port and encryption**: `starttls` goes with port 587 and `tls` with port 465. `none` stops the backend at start-up here.
+- **Before switching on**: set the SPF, DKIM and DMARC records of the sending domain, and check that the host may connect out: `nc -vz <host> 587`.
+- **To check it**, on staging: sign up with a mailbox you own, open the link and press the button.
+- **When an email does not arrive**, `journalctl -u omnicourse@<env>` shows a `Mail could not be sent:` line with an error code (`EAUTH` wrong user or password, `ETLS` no encryption, `ETIMEDOUT` or `ESOCKET` no connection or a certificate that is not trusted) and the SMTP status. It never shows the address.
+- **To switch email off**: empty `SMTP_HOST` and restart.
+
 ## Backups and restore rehearsal
 
 OmniCourse maintains two separate local backup pools per environment (`chmod 640`, owned by `root:omnicourse` inside `root:omnicourse 750` directories so `omnicourse` can read dumps without planting symlinks), plus an optional off-host replication hook:

@@ -1,10 +1,11 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { Equals, IsEmail, IsNotEmpty, IsString, MaxLength, MinLength } from 'class-validator';
+import { Equals, IsEmail, IsNotEmpty, IsString, Matches, MaxLength, MinLength } from 'class-validator';
 import { RequiredTextField } from '../common/field-validators.js';
 import { OnboardingDto } from '../onboarding/onboarding.dto.js';
 import { UserDto } from '../users/user.dto.js';
 import { DISPLAY_NAME_MAX_LENGTH, EMAIL_MAX_LENGTH } from '../users/user.entity.js';
+import { TOKEN } from './tokens.js';
 
 export const PASSWORD_MAX_LENGTH = 128;
 const PASSWORD_MIN_LENGTH = 10;
@@ -45,6 +46,13 @@ export class SignInDto {
   password!: string;
 }
 
+export class ConfirmEmailDto {
+  @ApiProperty({ pattern: TOKEN.source, description: 'The part of the emailed link after `#`.' })
+  @Matches(TOKEN)
+  @IsString()
+  token!: string;
+}
+
 export class AuthResultDto {
   @ApiProperty({ description: 'Bearer token. Send as `Authorization: Bearer <token>`.' })
   token!: string;
@@ -60,6 +68,9 @@ export class AuthResultDto {
 
   @ApiProperty({ type: OnboardingDto, description: 'The answers GET /users/me/onboarding returns, sent here so a page that only asks whether onboarding is finished needs no second request.' })
   onboarding!: OnboardingDto;
+
+  @ApiProperty({ description: 'True when the email is not verified and this server can send mail: offer to send the link.' })
+  emailVerificationOffered!: boolean;
 }
 
 export class SessionDto {

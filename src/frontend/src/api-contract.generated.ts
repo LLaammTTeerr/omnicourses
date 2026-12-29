@@ -139,6 +139,7 @@ export interface AuthResultDto {
   user: UserDto;
   accountRestored: boolean;
   onboarding: OnboardingDto;
+  emailVerificationOffered: boolean;
 }
 
 export interface CalendarProgramDto {
@@ -214,6 +215,10 @@ export interface ComponentScoreDto {
   name: string;
   weight: number;
   score: number | null;
+}
+
+export interface ConfirmEmailDto {
+  token: string;
 }
 
 export interface CourseCoverageDto {

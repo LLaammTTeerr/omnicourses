@@ -11,8 +11,9 @@ const PUBLIC_ROUTES = [
   'GET /api/shared-plans/{token}',
   'POST /api/auth/sign-up',
   'POST /api/auth/sign-in',
+  'POST /api/auth/email-verification/confirm',
 ];
-const PUBLIC_WRITES = ['POST /api/auth/sign-up', 'POST /api/auth/sign-in'];
+const PUBLIC_WRITES = ['POST /api/auth/sign-up', 'POST /api/auth/sign-in', 'POST /api/auth/email-verification/confirm'];
 
 const METHODS = ['get', 'put', 'post', 'delete', 'patch'] as const;
 type Method = (typeof METHODS)[number];
@@ -79,7 +80,7 @@ describe('Public routes (e2e)', () => {
     }
   });
 
-  it('lets a signed-out caller write only to sign-up and sign-in', async () => {
+  it('lets a signed-out caller write only to sign-up, sign-in and the email confirmation', async () => {
     const open: string[] = [];
     for (const { method, path, key } of routes.filter((r) => r.method !== 'get')) {
       if ((await call(method, path)).status !== 401) open.push(key);

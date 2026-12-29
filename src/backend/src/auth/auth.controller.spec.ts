@@ -4,6 +4,7 @@ import { User } from '../users/user.entity.js';
 import { AuthController } from './auth.controller.js';
 import type { AuthResultDto, SignInDto, SignUpDto } from './auth.dto.js';
 import { AuthService } from './auth.service.js';
+import { EmailVerificationService } from './email-verification.service.js';
 import { Session } from './session.entity.js';
 
 const USER_AGENT = 'synthetic-agent/1.0';
@@ -21,7 +22,8 @@ function setup() {
     listSessions: vi.fn().mockResolvedValue([]),
     revoke: vi.fn().mockResolvedValue(undefined),
   };
-  return { auth, controller: new AuthController(auth as unknown as AuthService) };
+  const emailVerification = { sendAgain: vi.fn().mockResolvedValue(undefined), confirm: vi.fn().mockResolvedValue(undefined) };
+  return { auth, emailVerification, controller: new AuthController(auth as unknown as AuthService, emailVerification as unknown as EmailVerificationService) };
 }
 
 describe('AuthController', () => {
@@ -30,6 +32,14 @@ describe('AuthController', () => {
     const dto = { email: 'a@example.com' } as SignUpDto;
     await expect(controller.signUp(dto, USER_AGENT)).resolves.toBe(result);
     expect(auth.signUp).toHaveBeenCalledWith(dto, USER_AGENT);
+  });
+
+  it('sends a new link to the signed-in user, and confirms the token of a link', async () => {
+    const { emailVerification, controller } = setup();
+    await controller.sendVerification(user);
+    await controller.confirmEmail({ token: 'synthetic-token' });
+    expect(emailVerification.sendAgain).toHaveBeenCalledWith(user);
+    expect(emailVerification.confirm).toHaveBeenCalledWith('synthetic-token');
   });
 
   it('signs up with no user agent header', async () => {

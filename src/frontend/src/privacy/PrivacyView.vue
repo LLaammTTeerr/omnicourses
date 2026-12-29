@@ -67,6 +67,10 @@ usePageTitle(() => m.value.title);
       </ul>
     </section>
 
+    <section class="card flush" aria-labelledby="privacy-mail">
+      <div class="card-head"><h2 id="privacy-mail">{{ m.mailTitle }}</h2></div>
+      <div class="body"><p>{{ m.mail }}</p></div>
+    </section>
     <section class="card flush" aria-labelledby="privacy-network">
       <div class="card-head"><h2 id="privacy-network">{{ m.networkTitle }}</h2></div>
       <div class="body"><p>{{ m.network }}</p></div>

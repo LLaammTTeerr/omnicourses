@@ -24,6 +24,7 @@ import { AddRequirementGroupEnglishTexts1796400000000 } from './1796400000000-ad
 import { AddSessionLastUsedAt1796500000000 } from './1796500000000-add-session-last-used-at.js';
 import { ClearAdvisorConsents1796600000000 } from './1796600000000-clear-advisor-consents.js';
 import { CreateTranscriptComponentScores1796700000000 } from './1796700000000-create-transcript-component-scores.js';
+import { CreateEmailLinks1796800000000 } from './1796800000000-create-email-links.js';
 
 export const MIGRATIONS = [
   CreateUsersAndSessions1761696000000,
@@ -52,4 +53,5 @@ export const MIGRATIONS = [
   AddSessionLastUsedAt1796500000000,
   ClearAdvisorConsents1796600000000,
   CreateTranscriptComponentScores1796700000000,
+  CreateEmailLinks1796800000000,
 ];

@@ -209,7 +209,7 @@ describe('auth store: a saved session opens the page before the API confirms it 
     const fetch = fetchMock().mockResolvedValueOnce(Response.json(authResult({ token: 'zz-new', onboarding: NOT_FINISHED })));
     const auth = useAuth();
     await auth.signIn({ email: 'zz@example.com', password: 'zz-password-1' });
-    expect(savedAccount()).toEqual({ user: user(), onboarding: NOT_FINISHED });
+    expect(savedAccount()).toEqual({ user: user(), onboarding: NOT_FINISHED, emailVerificationOffered: false });
     expect(JSON.stringify({ ...localStorage })).not.toContain(user().email);
 
     fetch.mockResolvedValueOnce(new Response(null, { status: 204 }));
@@ -218,14 +218,14 @@ describe('auth store: a saved session opens the page before the API confirms it 
   });
 
   it('signs the student in at once from the saved account, without calling the API', async () => {
-    saveSession('zz-saved', { user: user({ displayName: 'Saved' }), onboarding: NOT_FINISHED });
+    saveSession('zz-saved', { user: user({ displayName: 'Saved' }), onboarding: NOT_FINISHED, emailVerificationOffered: false });
     const fetch = fetchMock();
     const auth = useAuth();
     await auth.start();
     expect(auth.signedIn).toBe(true);
     expect(auth.token).toBe('zz-saved');
     expect(auth.user?.displayName).toBe('Saved');
-    expect(auth.carried).toEqual({ onboarding: NOT_FINISHED });
+    expect(auth.carried).toEqual({ onboarding: NOT_FINISHED, emailVerificationOffered: false });
     expect(fetch).not.toHaveBeenCalled();
   });
 
@@ -256,8 +256,8 @@ describe('auth store: a saved session opens the page before the API confirms it 
     expect(fetch).toHaveBeenCalledWith(`${API_URL}/auth/refresh`, expect.objectContaining({ method: 'POST', headers: { Authorization: 'Bearer zz-saved' } }));
     expect(auth.token).toBe('zz-fresh');
     expect(sessionStorage.getItem(SESSION_STORAGE_KEY)).toBe('zz-fresh');
-    expect(auth.carried).toEqual({ onboarding: FINISHED_ONBOARDING });
-    expect(savedAccount()).toEqual({ user: user(), onboarding: FINISHED_ONBOARDING });
+    expect(auth.carried).toEqual({ onboarding: FINISHED_ONBOARDING, emailVerificationOffered: false });
+    expect(savedAccount()).toEqual({ user: user(), onboarding: FINISHED_ONBOARDING, emailVerificationOffered: false });
 
     await vi.advanceTimersByTimeAsync(10 * QUIET_BEFORE_ROTATION_MS);
     expect(refreshCalls(fetch)).toHaveLength(1);
@@ -695,7 +695,7 @@ describe('useAccountCache', () => {
       const cache = useAccountCache(vi.fn().mockResolvedValue('zz-answers'));
       expect(cache.value.value).toBeNull();
       await expect(cache.load()).resolves.toBe('zz-answers');
-      expect(savedAccount()).toEqual({ user: user(), onboarding: FINISHED_ONBOARDING });
+      expect(savedAccount()).toEqual({ user: user(), onboarding: FINISHED_ONBOARDING, emailVerificationOffered: false });
     });
   });
 
