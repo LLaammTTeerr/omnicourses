@@ -7,6 +7,7 @@ import { useAuth } from '../auth/store.js';
 import type { CourseState } from '../components/course-state.js';
 import CourseTile from '../components/CourseTile.vue';
 import GroupFilter, { type FilterGroup } from '../components/GroupFilter.vue';
+import { chordHint } from '../components/key-hint.js';
 import LoadSwap from '../components/LoadSwap.vue';
 import SelectMenu from '../components/SelectMenu.vue';
 import Skeleton from '../components/Skeleton.vue';
@@ -646,10 +647,10 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
           <h1 ref="heading" tabindex="-1">{{ plan?.name ?? m.title }}</h1>
           <span v-if="locked" class="chip" role="status" data-test="locked-note"><Icon name="lock" size="sm" />{{ m.lockedNote }}</span>
         </div>
-        <p class="sr-only" data-test="keyboard-hint">{{ m.keyboardHint }}</p>
+        <p class="sr-only" data-test="keyboard-hint">{{ m.keyboardHint(chordHint('Z')) }}</p>
       </div>
       <div v-if="plan" class="head-actions">
-        <button class="btn icon-only" type="button" :disabled="history.length === 0 || locked" :aria-label="m.undo" :title="`${m.undo} (Ctrl+Z)`" data-test="undo" @click="undo"><Icon name="undo" size="sm" /></button>
+        <button class="btn icon-only" type="button" :disabled="history.length === 0 || locked" :aria-label="m.undo" :title="`${m.undo} (${chordHint('Z')})`" data-test="undo" @click="undo"><Icon name="undo" size="sm" /></button>
         <button class="btn lock" type="button" :aria-label="locked ? m.unlock : m.lock" :title="locked ? m.unlock : m.lock" data-test="lock" @click="toggleLock"><span class="lock-face" :data-other="locked ? m.lock : m.unlock"><span class="icon-label"><Icon :name="locked ? 'unlock' : 'lock'" size="sm" /><span class="lock-word">{{ locked ? m.unlock : m.lock }}</span></span></span></button>
         <button class="btn" type="button" data-test="share-plan" :aria-label="m.share" :title="m.share" @click="openSharing"><Icon name="globe" size="sm" /><span class="share-word">{{ m.share }}</span></button>
         <button :class="['btn', isEmpty ? 'primary' : 'action']" type="button" :disabled="locked" data-test="generate-into" @click="generate"><Icon name="flag" size="sm" />{{ m.generateShort }}</button>

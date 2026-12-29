@@ -72,7 +72,7 @@ function onKey(event: KeyboardEvent): void {
 </template>
 
 <style scoped>
-.names { position: fixed; z-index: 120; margin: 0; padding: 4px; list-style: none; max-height: min(300px, 50vh, var(--room, 100vh)); overflow-y: auto; background: var(--surface); border: 1px solid var(--edge); border-radius: var(--r); box-shadow: var(--shadow-lg); }
+.names { position: fixed; z-index: 120; margin: 0; padding: 4px; list-style: none; max-height: min(300px, 50dvh, var(--room, 100dvh)); overflow-y: auto; background: var(--surface); border: 1px solid var(--edge); border-radius: var(--r); box-shadow: var(--shadow-lg); }
 li { min-height: 36px; padding: 8px 12px; border-radius: var(--r-sm); font-size: var(--fs-md); line-height: var(--label-line); cursor: pointer; }
 li.active { background: var(--surface-2); outline: var(--forced-colours-ring); outline-offset: -2px; }
 @media screen {

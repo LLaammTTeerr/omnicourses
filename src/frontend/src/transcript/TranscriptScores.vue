@@ -122,7 +122,7 @@ const gpaTip = computed<TipContent | null>(() => {
 const creditsTip = computed<TipContent | null>(() => {
   if (!props.audit) return null;
   const { inProgressTowardTotal, remaining } = props.audit.credits;
-  const shown = (credits: number): string => `${credits} ${m.value.creditUnit}`;
+  const shown = (credits: number): string => `${credits} ${m.value.creditUnit(credits)}`;
   return {
     title: m.value.creditsPassed,
     lines: [{ label: words.value.statuses.in_progress, value: shown(inProgressTowardTotal) }, ...(remaining === null ? [] : [{ label: m.value.creditsLeft, value: shown(remaining) }])],
@@ -158,8 +158,8 @@ const bestTip = computed<TipContent | null>(() => {
     <section v-for="{ key, title, group, rows } in shownSections" :key="key" :class="['card', 'flush', { lit: litTerm === key }]" :aria-labelledby="`scores-${key}`" :data-test="group ? 'score-group-section' : 'score-term'">
       <header class="card-head">
         <h2 :id="`scores-${key}`"><GroupGlyph v-if="group?.colour" :group="group.colour" size="sm" />{{ title }}</h2>
-        <p v-if="group" class="meta sums">{{ group.credits }} {{ m.creditUnit }}</p>
-        <p v-else-if="summaries.has(key)" class="meta sums"><template v-if="summaries.get(key)!.average !== null">{{ m.gpa }} <b>{{ average(summaries.get(key)!.average!) }}</b> · </template>{{ summaries.get(key)!.credits }} {{ m.creditUnit }}</p>
+        <p v-if="group" class="meta sums">{{ group.credits }} {{ m.creditUnit(group.credits) }}</p>
+        <p v-else-if="summaries.has(key)" class="meta sums"><template v-if="summaries.get(key)!.average !== null">{{ m.gpa }} <b>{{ average(summaries.get(key)!.average!) }}</b> · </template>{{ summaries.get(key)!.credits }} {{ m.creditUnit(summaries.get(key)!.credits) }}</p>
       </header>
       <ul class="card-rows lined-rows">
         <li v-for="row in rows" :key="row.key" data-test="score-row">
@@ -168,7 +168,7 @@ const bestTip = computed<TipContent | null>(() => {
               <h3>
                 <button type="button" class="name" :aria-expanded="open.has(row.key)" :aria-controls="`score-${row.key}`" data-test="score-toggle" @focus="onRowFocus(row, $event)" @blur="tip = null" @keydown.esc="tip = null">{{ row.name }}</button>
               </h3>
-              <p><span :class="['code', 'c', row.colour ? groupClass(row.colour) : 'g-none']">{{ row.code }}</span> · {{ row.credits }} {{ m.creditUnit }}<span v-if="group" data-test="score-row-term"> · {{ m.term(row.term.year, row.term.number) }}</span></p>
+              <p><span :class="['code', 'c', row.colour ? groupClass(row.colour) : 'g-none']">{{ row.code }}</span> · {{ row.credits }} {{ m.creditUnit(Number(row.credits)) }}<span v-if="group" data-test="score-row-term"> · {{ m.term(row.term.year, row.term.number) }}</span></p>
             </div>
             <ScoreBar class="bar" :label="row.name" :grade="row.result === 'in_progress' ? sumOfPoints(row.components ?? []) : row.grade" :studying="row.result === 'in_progress'" :colour="row.colour" @pointermove="follow(rowTip(row), $event)" @pointerleave="tip = null" />
             <p :class="['outcome', { failed: row.failed }]">

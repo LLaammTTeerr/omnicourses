@@ -7,6 +7,7 @@ import LoadFailed from '../components/LoadFailed.vue';
 import LoadSwap from '../components/LoadSwap.vue';
 import Skeleton from '../components/Skeleton.vue';
 import StatusRegion from '../components/StatusRegion.vue';
+import { vBusy } from '../components/busy.js';
 import { runThenFocus } from '../focus.js';
 import { formatDateTime, useLocale, useMessages } from '../locale.js';
 import { shake } from '../motion.js';
@@ -162,7 +163,7 @@ async function loadOlder(): Promise<void> {
   <div class="page inbox-page">
     <header class="page-head">
       <h1 ref="heading" tabindex="-1">{{ m.title }}</h1>
-      <button v-if="status === 'loaded' && !inboxEmpty" class="btn action" type="button" :disabled="unread.markingAll || !anyUnread" data-test="read-all" @click="readAll">
+      <button v-if="status === 'loaded' && !inboxEmpty" class="btn action" type="button" :disabled="!anyUnread" v-busy="unread.markingAll" data-test="read-all" @click="readAll">
         <Icon name="check" size="sm" />{{ m.markAllRead }}
       </button>
     </header>
@@ -218,7 +219,7 @@ async function loadOlder(): Promise<void> {
             </li>
           </ul>
           <p v-if="olderStatus === 'failed'" class="callout bad" role="alert"><Icon name="alert" /><span>{{ m.olderFailed }}</span></p>
-          <button v-if="nextBefore" class="btn inbox-older" type="button" :disabled="refreshing || olderStatus === 'loading'" data-test="older" @click="loadOlder">
+          <button v-if="nextBefore" class="btn inbox-older" type="button" v-busy="refreshing || olderStatus === 'loading'" data-test="older" @click="loadOlder">
             {{ m.older }}
           </button>
         </div>
@@ -271,6 +272,8 @@ async function loadOlder(): Promise<void> {
   .note-title { grid-column: 2 / span 2; grid-row: 1; }
   .note-due { grid-column: 2; grid-row: 2; font-size: var(--fs-sm); }
   .note-time { grid-column: 3; grid-row: 2; }
+  .note-due:empty + .note-time { grid-column: 2; }
+  article:not(:has(.note-actions > *)) .note-title { grid-column: 2 / -1; }
   .note-actions { grid-column: 4; grid-template-columns: auto 32px; gap: 4px; }
   .note-actions .btn:not(.mark-read) { width: var(--control-row); }
   .link-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

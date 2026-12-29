@@ -161,7 +161,7 @@ describe('TranscriptView (F2, UC-02)', () => {
     expect(document.activeElement).toBe(row(w, 2).get('input.code-input').element);
     expect(summary(w)).toBe('3 môn · 1 môn cần sửa');
     expect(row(w, 2).classes()).toContain('err');
-    expect(w.get('[data-test="problems-2"]').text()).toBe('Cần sửa: mã môn (2–20 chữ hoặc số), tên môn (tối đa 255 ký tự), số TC (0–30), kết quả');
+    expect(w.get('[data-test="problems-2"]').text()).toBe('Cần sửa: mã môn (2–20 chữ hoặc số), tên môn (tối đa 255 ký tự), số tín chỉ (0–30), kết quả');
     const code = row(w, 2).get('input.code-input');
     expect(code.attributes('aria-invalid')).toBe('true');
     expect(document.getElementById(code.attributes('aria-describedby')!)?.textContent?.trim()).toBe(w.get('[data-test="problems-2"]').text());
@@ -591,7 +591,7 @@ describe('TranscriptView (F2, UC-02)', () => {
 
   it('keeps the columns in the order code, course, credits, result, grade, term', async () => {
     const { w } = await render();
-    expect(w.findAll('[data-test="rows"] thead th').map((head) => head.text())).toEqual(['Mã môn', 'Tên môn', 'TC', 'Kết quả', 'Điểm', 'Học kỳ', 'Xóa']);
+    expect(w.findAll('[data-test="rows"] thead th').map((head) => head.text())).toEqual(['Mã môn', 'Tên môn', 'Tín chỉ', 'Kết quả', 'Điểm', 'Học kỳ', 'Xóa']);
     expect(row(w, 0).findAll('td').map((cell) => cell.classes()[0])).toEqual(['code-cell', 'name-cell', 'credits-cell', 'result-cell', 'grade-cell', 'term-cell', 'remove-cell']);
   });
 
@@ -606,7 +606,7 @@ describe('TranscriptView (F2, UC-02)', () => {
     expect(row(w, 0).classes()).toContain('changed');
     await row(w, 0).get('input[inputmode="decimal"]').setValue('8.5');
     await row(w, 0).get('input[inputmode="numeric"]').setValue('5');
-    expect(marks(0)).toEqual(['Đã đổi: trước là 4 TC']);
+    expect(marks(0)).toEqual(['Đã đổi: trước là 4 tín chỉ']);
   });
 
   it('counts up the courses, the rows to fix and each figure of the changes', async () => {
@@ -929,9 +929,9 @@ describe('TranscriptView (F2, UC-02)', () => {
       expect(w.get('[data-test="tab-group"]').attributes('aria-pressed')).toBe('true');
       expect(colourless(w)).toEqual(['Môn khác']);
       expect(w.findAll('[data-test="group"]').map((section) => [section.get('.group-name').text(), section.get('.group-sum').text(), codesIn(section)])).toEqual([
-        ['Tin học thử', '2 môn · 6 TC', ['ZZ101', 'ZZ103']],
-        ['Toán thử', '1 môn · 3 TC', ['ZZ102']],
-        ['Môn khác', '1 môn · 2 TC', ['ZZ900']],
+        ['Tin học thử', '2 môn · 6 tín chỉ', ['ZZ101', 'ZZ103']],
+        ['Toán thử', '1 môn · 3 tín chỉ', ['ZZ102']],
+        ['Môn khác', '1 môn · 2 tín chỉ', ['ZZ900']],
       ]);
 
       useLocale().set('en');
@@ -968,9 +968,9 @@ describe('TranscriptView (F2, UC-02)', () => {
       await w.get('[data-test="tab-group"]').trigger('click');
       const shown = () => w.findAll('[data-test="score-group-section"]').map((section) => [section.get('h2').text(), section.get('.sums').text(), section.findAll('.code').map((code) => code.text()), section.find('h2 .glyph').exists()]);
       const byGroup = [
-        ['Tin học thử', '6 TC', ['ZZ103', 'ZZ101'], true],
-        ['Toán thử', '3 TC', ['ZZ102'], true],
-        ['Môn khác', '2 TC', ['ZZ900'], false],
+        ['Tin học thử', '6 tín chỉ', ['ZZ103', 'ZZ101'], true],
+        ['Toán thử', '3 tín chỉ', ['ZZ102'], true],
+        ['Môn khác', '2 tín chỉ', ['ZZ900'], false],
       ];
       expect(shown()).toEqual(byGroup);
       expect(w.findAll('[data-test="score-term"]')).toHaveLength(0);
@@ -1009,8 +1009,8 @@ describe('TranscriptView (F2, UC-02)', () => {
       expect(reading(w)).toBe(true);
       expect(w.find('[data-test="rows"]').exists()).toBe(false);
       expect(w.findAll('[data-test="score-term"]').map((term) => [term.get('h2').text(), term.get('.sums').text(), term.findAll('h3').map((name) => name.text())])).toEqual([
-        ['HK1 2025–2026', '13 TC', ['Môn thử hai']],
-        ['HK1 2024–2025', 'GPA 7,42 · 17 TC', ['Môn thử một']],
+        ['HK1 2025–2026', '13 tín chỉ', ['Môn thử hai']],
+        ['HK1 2024–2025', 'GPA 7,42 · 17 tín chỉ', ['Môn thử một']],
       ]);
       expect(w.findAll('[data-test="score-row"] .outcome').map((outcome) => outcome.text())).toEqual(['Đang học', '8,5']);
     });
@@ -1264,7 +1264,7 @@ describe('TranscriptView (F2, UC-02)', () => {
       expect(w.get('[data-test="update-transcript"]').text()).toBe(m.updateTranscript);
       expect(w.findAll('[data-test="scores"] dt').map((name) => name.text())).toEqual([m.gpa, m.creditsPassed, m.bestTerm]);
       expect(w.get('[data-test="score-trend"] figcaption').text()).toBe(m.gpaByTerm);
-      expect(w.findAll('[data-test="score-trend"] .ticks span').map((tick) => tick.text())).toEqual(lang === 'vi' ? ['HK1 23–24', 'HK1 24–25'] : ['T1 23–24', 'T1 24–25']);
+      expect(w.findAll('[data-test="score-trend"] .tick').map((tick) => tick.findAll('span').map((part) => part.text()).join(' '))).toEqual(lang === 'vi' ? ['HK1 23–24', 'HK1 24–25'] : ['T1 23–24', 'T1 24–25']);
     });
   });
 

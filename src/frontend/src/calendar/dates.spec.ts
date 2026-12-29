@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { academicYearOf } from '../terms.js';
-import { academicYearMonths, addDays, barsOver, datedTermWeeks, isWeekend, monthDays, monthStart, monthWeeks, mondayOf, termWeek, weekBars, weekDays, weekday } from './dates.js';
+import { academicYearMonths, academicYearOfMonth, addDays, barsOver, datedTermWeeks, isWeekend, monthDays, monthStart, monthWeeks, mondayOf, termWeek, weekBars, weekDays, weekday } from './dates.js';
 import { calendar, event, EXAMS, HOLIDAY, REGISTRATION, TERM_END, TERM_START } from './testing/fixtures.js';
 
 const events = calendar().events;
@@ -34,11 +34,24 @@ describe('calendar dates', () => {
     expect(monthWeeks('2026-11-01')).toEqual(['2026-10-26', '2026-11-02', '2026-11-09', '2026-11-16', '2026-11-23', '2026-11-30']);
   });
 
-  it('names the academic year from September (ADR 0009)', () => {
-    expect(academicYearOf('2026-08-31')).toBe(2025);
-    expect(academicYearOf('2026-09-01')).toBe(2026);
-    expect(academicYearMonths(2026)[0]).toBe('2026-09-01');
-    expect(academicYearMonths(2026).at(-1)).toBe('2027-08-01');
+  it('starts the academic year on the first day of term 1 (ADR 0009, #596)', () => {
+    expect(academicYearOf('2026-09-01')).toBe(2025);
+    expect(academicYearOf('2026-09-27')).toBe(2025);
+    expect(academicYearOf('2026-09-28')).toBe(2026);
+    expect(academicYearOf('2025-10-05')).toBe(2024);
+  });
+
+  it('gives a month the academic year of its last day', () => {
+    expect(academicYearOfMonth('2025-09-01')).toBe(2024);
+    expect(academicYearOfMonth('2025-10-01')).toBe(2025);
+    expect(academicYearOfMonth('2026-09-01')).toBe(2026);
+  });
+
+  it('lists every month in one academic year only, with none missing', () => {
+    const years = [2023, 2024, 2025, 2026, 2027, 2028];
+    const listed = years.flatMap(academicYearMonths);
+    expect(listed).toEqual(Array.from(listed, (_, i) => monthStart(listed[0]!, i)));
+    for (const year of years) expect(new Set(academicYearMonths(year).map(academicYearOfMonth))).toEqual(new Set([year]));
   });
 
   it('counts term weeks from the week the term starts, and only inside the term', () => {

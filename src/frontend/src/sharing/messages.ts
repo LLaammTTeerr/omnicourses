@@ -21,7 +21,7 @@ export interface SharingMessages {
   discard: string;
   planGone: string;
   copyLink: string;
-  copyFallback: string;
+  copyFallback: (keys: string) => string;
   openShared: string;
   stopSharing: string;
   createdToast: string;
@@ -62,7 +62,7 @@ export const SHARING_MESSAGES: Record<Lang, SharingMessages> = {
     discard: 'Bỏ thay đổi',
     planGone: 'Lộ trình này không còn tồn tại.',
     copyLink: 'Sao chép liên kết',
-    copyFallback: 'Đã chọn liên kết. Nhấn Ctrl+C (Cmd+C trên máy Mac) để sao chép.',
+    copyFallback: (keys) => `Đã chọn liên kết. Nhấn ${keys} để sao chép.`,
     openShared: 'Xem trang chia sẻ',
     stopSharing: 'Ngừng chia sẻ',
     createdToast: 'Đã tạo liên kết.',
@@ -101,7 +101,7 @@ export const SHARING_MESSAGES: Record<Lang, SharingMessages> = {
     discard: 'Discard',
     planGone: 'This plan no longer exists.',
     copyLink: 'Copy link',
-    copyFallback: 'Link selected. Press Ctrl+C (Cmd+C on a Mac) to copy.',
+    copyFallback: (keys) => `Link selected. Press ${keys} to copy.`,
     openShared: 'View shared page',
     stopSharing: 'Stop sharing',
     createdToast: 'Created the link.',

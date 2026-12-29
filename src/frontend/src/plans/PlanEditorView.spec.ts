@@ -160,7 +160,7 @@ describe('PlanEditorView (F5, UC-05)', () => {
     expect(w.get('h1').text()).toBe('Kế hoạch thử');
     expect(rowCodes(w)).toEqual(['HK1 2026–2027: ZZ101 ZZ102', 'HK2 2026–2027:', 'HK3 2026–2027:', 'HK1 2027–2028:', 'HK2 2027–2028:']);
     expect(tile(w, 'ZZ102').text()).toContain('Cấu trúc thử');
-    expect(tile(w, 'ZZ102').text()).toContain('4 TC');
+    expect(tile(w, 'ZZ102').text()).toContain('4 tín chỉ');
     expect(w.get('[data-test="save-state"]').text()).toBe('Đã lưu');
   });
 
@@ -329,7 +329,7 @@ describe('PlanEditorView (F5, UC-05)', () => {
 
   it.each([
     { lang: 'en', name: 'Graduation knowledge', action: 'Credits count once one option is complete: ZZT1 or ZZT2 + ZZT3', oldAction: '10 cr short' },
-    { lang: 'vi', name: 'Kiến thức tốt nghiệp', action: 'Chỉ tính tín chỉ khi đủ một phương án: ZZT1 hoặc ZZT2 + ZZT3', oldAction: 'Thiếu 10 TC' },
+    { lang: 'vi', name: 'Kiến thức tốt nghiệp', action: 'Chỉ tính tín chỉ khi đủ một phương án: ZZT1 hoặc ZZT2 + ZZT3', oldAction: 'Thiếu 10 tín chỉ' },
   ] as const)('names unfinished graduation options in $lang when a slot covers the credits', async ({ lang, name, action, oldAction }) => {
     const missingOptions = [['ZZT1'], ['ZZT2', 'ZZT3']];
     const requirementGroupId = 'tn';
@@ -2070,7 +2070,7 @@ describe('PlanEditorView (F5, UC-05)', () => {
       const past = w.get('[data-test="past"]');
       expect(past.text()).toBe('Đã học1 môn9 tín chỉ tích lũy, 8 tính vào tốt nghiệpZZ414Đã đạt 4,6');
       expect(row(w, '2026-1').get('[data-test="current"]').text()).toBe('Hiện tại');
-      expect(row(w, '2026-1').get('[data-test="now-ZZ201"]').text()).toBe('ZZ201Cốt lõi3 TCGiải thuật thửĐang học');
+      expect(row(w, '2026-1').get('[data-test="now-ZZ201"]').text()).toBe('ZZ201Cốt lõi3 tín chỉGiải thuật thửĐang học');
       expect(row(w, '2026-1').find('[data-test="now-ZZ201"]').attributes('draggable')).toBeUndefined();
       expect(row(w, '2026-2').find('[data-test="current"]').exists()).toBe(false);
       expect(w.findAll('.pcourse:not(.slot)')).toHaveLength(0);
@@ -2127,7 +2127,7 @@ describe('PlanEditorView (F5, UC-05)', () => {
 
     it('holds a slot for an elective group at the credits most of its courses carry', async () => {
       const { w, sent } = await render();
-      expect(w.findAll('[data-test="slot-offer"]').map((s) => s.text())).toEqual(['Tự chọnTự chọn4 TCTự chọn Computer Science (C)Chọn môn']);
+      expect(w.findAll('[data-test="slot-offer"]').map((s) => s.text())).toEqual(['Tự chọnTự chọn4 tín chỉTự chọn Computer Science (C)Chọn môn']);
       await w.get('[data-test="add-slot"]').trigger('click');
       await flushPromises();
       expect(sent[0]![0]).toEqual({ term: t1, placements: [course('ZZ101'), course('ZZ102'), { kind: 'slot', courseCode: null, requirementGroupId: ELECTIVE_GROUP, credits: 4 }] });
@@ -2350,9 +2350,9 @@ describe('PlanEditorView (F5, UC-05)', () => {
       await otherTab.trigger('click');
       await flushPromises();
       expect(router.currentRoute.value.fullPath).toBe(`/plans/${PLAN_ID}`);
-      expect(w.get('[data-test="new-plan"]').attributes('disabled')).toBeDefined();
-      expect(w.get('[data-test="delete-plan"]').attributes('disabled')).toBeDefined();
-      expect(w.get('[data-test="what-if"]').attributes('disabled')).toBeDefined();
+      expect(w.get('[data-test="new-plan"]').attributes('aria-disabled')).toBe('true');
+      expect(w.get('[data-test="delete-plan"]').attributes('aria-disabled')).toBe('true');
+      expect(w.get('[data-test="what-if"]').attributes('aria-disabled')).toBe('true');
 
       const savingUnload = new Event('beforeunload', { cancelable: true });
       window.dispatchEvent(savingUnload);

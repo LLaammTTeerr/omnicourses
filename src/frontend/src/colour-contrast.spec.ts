@@ -74,6 +74,16 @@ describe('dividers', () => {
   });
 });
 
+const READING_INKS = ['--ink', '--ink-2', '--ink-3'] as const;
+const READING_GROUNDS = ['--bg', '--surface', '--surface-2', '--surface-3'] as const;
+
+describe('text', () => {
+  it.each(THEMES.flatMap((theme) => READING_INKS.flatMap((ink) => READING_GROUNDS.map((on) => [theme, ink, on] as const))))('is read easily: %s theme, %s on %s', (theme, ink, on) => {
+    const vars = cascade(styles, THEME_RULES[theme]);
+    expect(contrast(`var(${ink})`, `var(${on})`, vars)).toBeGreaterThanOrEqual(TEXT_CONTRAST_MIN);
+  });
+});
+
 describe('the backdrop', () => {
   it.each(THEMES)('stays fainter than anything a student reads (%s)', (theme) => {
     const vars = cascade(styles, THEME_RULES[theme]);

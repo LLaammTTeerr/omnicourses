@@ -2,10 +2,12 @@ import type { CalendarEvent } from '../calendar/api.js';
 import type { BarTone } from '../components/ProgressBar.vue';
 import type { GroupId } from '../groups.js';
 import type { Lang } from '../locale.js';
-import type { Plan } from '../plans/api.js';
+import type { Plan, PlanTerm } from '../plans/api.js';
 import { sameTerm, type Term } from '../terms.js';
+import type { Course } from '../curriculum/api.js';
 import type { CombinedMinimumCoverage, DegreeAudit, TermAttempt, TermCombinedMinimumCoverage, TermCourseCoverage, TermGroupCoverage, TermKind, TermSummary } from '../audit/api.js';
 import { groupBlocks, type ShownGroup } from '../audit/present.js';
+import { courseName } from '../curriculum/present.js';
 
 export type Colour = GroupId | 'none';
 
@@ -103,6 +105,7 @@ export interface DashboardInput {
   audit: DegreeAudit;
   plan: Plan | null;
   today: Term;
+  catalog?: ReadonlyMap<string, Course>;
 }
 
 const compare = (a: Term, b: Term) => a.year - b.year || a.number - b.number;
@@ -157,7 +160,9 @@ export class Dashboard {
 
   name(code: string, lang: Lang): string {
     const c = coverageOf(this.input.audit, code);
-    if (c) return lang === 'en' ? (c.nameEn ?? c.nameVi) : c.nameVi;
+    if (c) return courseName(c, lang);
+    const catalogued = this.input.catalog?.get(code);
+    if (catalogued) return courseName(catalogued, lang);
     return this.input.audit.terms.flatMap((t) => t.attempts).find((a) => a.code === code)?.name ?? code;
   }
 
@@ -212,6 +217,19 @@ export class Dashboard {
     return { code: a.code, name: this.name(a.code, lang), credits: a.credits, colour: row?.colour ?? 'none', rowHash: row?.hash ?? null, result: a.result, grade: a.grade, failed: !a.passed && !a.inProgress, inProgress: a.inProgress };
   }
 
+  private termsAhead(): PlanTerm[] {
+    return (this.input.plan?.terms ?? []).filter((t) => compare(t.term, this.liveTerm) > 0).sort((a, b) => compare(a.term, b.term));
+  }
+
+  private takenOutside(code: string): boolean {
+    return this.input.audit.terms.some((t) => t.attempts.some((a) => a.code === code && (a.passed || a.inProgress)));
+  }
+
+  plannedOutsideCurriculum(): string[] {
+    const planned = this.termsAhead().flatMap((t) => t.placements.flatMap((p) => p.courseCode ?? []));
+    return [...new Set(planned)].filter((code) => !coverageOf(this.input.audit, code) && !this.takenOutside(code));
+  }
+
   strip(lang: Lang): StripTerm[] {
     const cell = (code: string, credits: number, colour: Colour, state: CellState): StripCell => ({ code, name: this.name(code, lang), credits, colour, state });
     const fromAttempt = (a: TermAttempt) => cell(a.code, a.credits, this.rowOf(a.requirementGroupId)?.colour ?? 'none', a.inProgress ? 'cur' : a.passed ? 'done' : 'fail');
@@ -221,18 +239,18 @@ export class Dashboard {
     });
     const nowCells = (this.live?.attempts ?? []).map(fromAttempt);
     const now = { term: this.liveTerm, index: this.nowIndex, now: true, cells: nowCells, credits: sum(nowCells), average: null };
-    const future = (this.input.plan?.terms ?? [])
-      .filter((t) => compare(t.term, this.liveTerm) > 0)
-      .sort((a, b) => compare(a.term, b.term))
-      .map((t) => {
-        const cells = t.placements.flatMap((p): StripCell[] => {
-          if (p.kind === 'slot') return [{ code: '', name: '', credits: p.credits ?? 0, colour: this.rowOf(p.requirementGroupId ?? null)?.colour ?? 'none', state: 'todo' }];
-          const c = p.courseCode ? coverageOf(this.input.audit, p.courseCode) : null;
-          if (!c || c.status === 'passed' || c.status === 'in_progress') return [];
-          return [cell(c.code, c.credits, this.rows.find((r) => r.codes.includes(c.code))?.colour ?? 'none', 'todo')];
-        });
-        return { term: t.term, index: null, now: false, cells, credits: sum(cells), average: null };
+    const outside = new Set(this.plannedOutsideCurriculum());
+    const future = this.termsAhead().map((t) => {
+      const cells = t.placements.flatMap((p): StripCell[] => {
+        if (p.kind === 'slot') return [{ code: '', name: '', credits: p.credits ?? 0, colour: this.rowOf(p.requirementGroupId ?? null)?.colour ?? 'none', state: 'todo' }];
+        const catalogued = p.courseCode && outside.has(p.courseCode) ? this.input.catalog?.get(p.courseCode) : undefined;
+        if (catalogued) return [cell(catalogued.code, catalogued.credits, 'none', 'todo')];
+        const c = p.courseCode ? coverageOf(this.input.audit, p.courseCode) : null;
+        if (!c || c.status === 'passed' || c.status === 'in_progress') return [];
+        return [cell(c.code, c.credits, this.rows.find((r) => r.codes.includes(c.code))?.colour ?? 'none', 'todo')];
       });
+      return { term: t.term, index: null, now: false, cells, credits: sum(cells), average: null };
+    });
     return [...past, now, ...future].filter((t) => t.now || t.cells.length > 0);
   }
 

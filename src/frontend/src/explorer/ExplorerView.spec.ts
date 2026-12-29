@@ -369,7 +369,7 @@ describe('ExplorerView (F4)', () => {
     expect(elective!.get('.credit-rule').text()).toBe('tối thiểu 12 tín chỉ');
     expect(elective!.get('.glyph').classes()).toContain('g-elec');
     expect(elective!.get('[data-test="group-figure"]').text()).toBe('0 đã đạt');
-    expect(w.get('[data-test="course-ZZ102"]').text()).toContain('3 TC');
+    expect(w.get('[data-test="course-ZZ102"]').text()).toContain('3 tín chỉ');
   });
 
   it('brings the course named by ?course= into view, focused and glowing (the planner’s Taken tags link here)', async () => {

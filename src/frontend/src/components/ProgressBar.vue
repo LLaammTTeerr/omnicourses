@@ -75,7 +75,7 @@ const partClass = (part: BarSegment) => (part.tone === 'planned' && leadTone.val
 
 <style scoped>
 .progress { display: flex; align-items: center; gap: 12px; min-width: 0; --bar-height: 8px; }
-.progress.large { --bar-height: 10px; }
+.progress.large { --bar-height: var(--bar-large); }
 .progress-rail { position: relative; flex: 1; min-width: 0; }
 .progress-track { height: var(--bar-height); overflow: hidden; border-radius: var(--r-pill); background: var(--surface-3); }
 .progress-fill { display: flex; height: 100%; transform-origin: left; transition: transform var(--dur-fill) var(--ease-fill) calc(var(--delay-fill) + min(var(--stagger-index, 0), 8) * var(--stagger-step)); }

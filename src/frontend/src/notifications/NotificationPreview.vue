@@ -7,6 +7,7 @@ import EmptyState from '../components/EmptyState.vue';
 import LoadSwap from '../components/LoadSwap.vue';
 import Skeleton from '../components/Skeleton.vue';
 import StatusRegion from '../components/StatusRegion.vue';
+import { vBusy } from '../components/busy.js';
 import { runThenFocus } from '../focus.js';
 import { useLocale, useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
@@ -134,7 +135,7 @@ async function follow(event: MouseEvent, item: Notification, navigate: () => Pro
         v-if="status === 'loaded' && (unread.count > 0 || items.some(unread.isUnread))"
         class="btn action sm"
         type="button"
-        :disabled="unread.markingAll"
+        v-busy="unread.markingAll"
         @click="readAll"
       >{{ m.markAllRead }}</button>
     </header>

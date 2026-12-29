@@ -64,7 +64,7 @@ function systemColour(keyword: 'Canvas' | 'CanvasText' | 'Highlight' | 'Highligh
 
 async function selected(current: Element, other: Element): Promise<void> {
   await expect.poll(() => getComputedStyle(current).backgroundColor).toBe(systemColour('Highlight'));
-  expect(getComputedStyle(current).color).toBe(systemColour('HighlightText'));
+  await expect.poll(() => getComputedStyle(current).color).toBe(systemColour('HighlightText'));
   expect(getComputedStyle(current).forcedColorAdjust).toBe('none');
   expect(getComputedStyle(other).backgroundColor).not.toBe(systemColour('Highlight'));
 }

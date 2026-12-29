@@ -59,7 +59,7 @@ describe('CourseTile', () => {
     const w = render({ state: { kind: 'failed', grade: 3.5 } });
     expect(w.get('[data-state="failed"]').text()).toBe('Chưa đạt3,5');
     expect(w.find('.course-line .icon').exists()).toBe(true);
-    expect(w.get('.course-credits').text()).toBe('4 TC');
+    expect(w.get('.course-credits').text()).toBe('4 tín chỉ');
     expect(w.findAll('.course-line')).toHaveLength(1);
   });
 

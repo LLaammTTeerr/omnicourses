@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, ref, shallowRef, watch } from 'vue';
 import { useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
 import { SHELL_MESSAGES } from '../shell/messages.js';
+import { vBusy } from './busy.js';
 import { leavingCopy } from './leaving-copy.js';
 
 const props = withDefaults(
@@ -129,7 +130,7 @@ function release(event: MouseEvent): void {
           <h2 :id="labelledby" class="dialog-title">{{ title }}</h2>
           <div v-if="$slots.subtitle" class="dialog-subtitle"><slot name="subtitle" /></div>
         </div>
-        <button v-if="role !== 'alertdialog'" class="btn ghost sm icon-only dialog-close" type="button" :aria-label="shell.close" :disabled="busy" @click="emit('close')">
+        <button v-if="role !== 'alertdialog'" class="btn ghost sm icon-only dialog-close" type="button" :aria-label="shell.close" v-busy="busy" @click="emit('close')">
           <Icon name="x" size="sm" />
         </button>
       </header>
@@ -202,7 +203,7 @@ function release(event: MouseEvent): void {
   .dialog-head { padding: 12px 12px 12px var(--inset); }
   .dialog-body { padding: 4px var(--inset) 16px; }
   .modal.as-drawer {
-    margin: auto 0 0; width: 100%; height: fit-content; max-height: 88dvh; padding-bottom: env(safe-area-inset-bottom, 0px);
+    margin: auto 0 0; width: 100%; height: fit-content; max-height: 88dvh; padding-bottom: var(--safe-bottom);
     border-width: 1px 0 0; border-radius: var(--r-lg) var(--r-lg) 0 0; transform: translateY(100%);
   }
   .modal.as-drawer[open] { transform: none; }

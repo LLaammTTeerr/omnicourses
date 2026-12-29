@@ -61,14 +61,14 @@ const overflow = computed(() =>
           <span v-else-if="pending" data-test="missing">{{ pending }}</span>
         </span>
       </div>
-      <span class="figure" data-test="group-amount"><b><CountUp :value="earned" /></b><span v-if="group.requiredCredits === null" class="unit">{{ ` ${m.creditUnit}` }}</span><span v-else>/{{ group.requiredCredits }}</span></span>
+      <span class="figure" data-test="group-amount"><b><CountUp :value="earned" /></b><span v-if="group.requiredCredits === null" class="unit">{{ ` ${m.creditUnit(earned)}` }}</span><span v-else>/{{ group.requiredCredits }}</span></span>
       <Icon name="down" size="sm" :class="['row-chevron', { up: open }]" />
     </div>
     <div :id="bodyId" :class="['collapse', { open }]">
       <div>
         <p v-if="options" class="au-options" data-test="options">{{ options }}.</p>
         <div class="table-panel au-panel">
-          <table class="panel-table">
+          <table class="panel-table code-under-name">
             <thead v-show="shownBands">
               <tr>
                 <th scope="col">{{ m.course }}</th>
@@ -117,7 +117,7 @@ h3 button:focus-visible::after { outline: 2px solid var(--info); outline-offset:
 .au-options { margin: 4px var(--row-pad) 8px; font-size: var(--fs-md); color: var(--ink-2); overflow-wrap: anywhere; }
 .au-panel { margin: 0 0 4px; }
 .bad { color: var(--bad-text); }
-.result-cell { width: 112px; }
+.result-cell { width: 7rem; }
 .course { cursor: pointer; }
 .name { padding: 0; border: 0; background: none; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
 .excluded { margin-left: 8px; }
@@ -125,6 +125,7 @@ h3 button:focus-visible::after { outline: 2px solid var(--info); outline-offset:
   .au-progress { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   .state { grid-column: 1; }
   .au-options { margin-inline: 4px; }
-  .result-cell { width: 84px; }
+  .result-cell { width: 5.25rem; }
+  .code-under-name { --result-col: 5.25rem; }
 }
 </style>

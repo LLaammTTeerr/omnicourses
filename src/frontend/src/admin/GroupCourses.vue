@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import EmptyState from '../components/EmptyState.vue';
 import GroupGlyph from '../components/GroupGlyph.vue';
+import { vBusy } from '../components/busy.js';
 import type { CurriculumCourse, RequirementGroup } from '../curriculum/api.js';
 import { courseName, groupColour, localGroupName } from '../curriculum/present.js';
 import { groupClass } from '../groups.js';
@@ -134,7 +135,7 @@ const noteExpanded = ref(false);
             @input="emit('code-input')"
           />
         </div>
-        <button class="btn action" type="submit" :disabled="!linkCode.trim() || linkBusy || stale" data-test="link-submit"><Icon name="plus" size="sm" />{{ text.linkSubmit }}</button>
+        <button class="btn action" type="submit" :disabled="!linkCode.trim() || stale" v-busy="linkBusy" data-test="link-submit"><Icon name="plus" size="sm" />{{ text.linkSubmit }}</button>
       </form>
     </div>
     <FieldErrors id="link-error" class="tools-msg" :problem="linkProblem && { fields: linkProblem.fields }" field="courseCode" />

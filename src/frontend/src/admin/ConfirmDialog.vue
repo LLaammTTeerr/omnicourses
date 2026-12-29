@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import ModalDialog from '../components/ModalDialog.vue';
+import { vBusy } from '../components/busy.js';
 import { useMessages } from '../locale.js';
 import { ADMIN_MESSAGES } from './messages.js';
 import type { ProblemView } from './problem.js';
@@ -17,8 +18,8 @@ const m = useMessages(ADMIN_MESSAGES);
     <p id="admin-confirm-body" class="t2">{{ body }}</p>
     <ProblemNote :problem="problem" @reload="emit('reload')" />
     <div class="acts">
-      <button class="btn" type="button" autofocus :disabled="busy" data-test="confirm-no" @click="emit('close')">{{ confirm === null ? m.close : m.cancel }}</button>
-      <button v-if="confirm !== null" class="btn danger" type="button" :disabled="busy || problem?.reload" data-test="confirm-yes" @click="emit('confirm')"><Icon :name="busy ? 'refresh' : icon" size="sm" :class="{ spin: busy }" />{{ confirm }}</button>
+      <button class="btn" type="button" autofocus v-busy="busy" data-test="confirm-no" @click="emit('close')">{{ confirm === null ? m.close : m.cancel }}</button>
+      <button v-if="confirm !== null" class="btn danger" type="button" :disabled="problem?.reload" v-busy="busy" data-test="confirm-yes" @click="emit('confirm')"><Icon :name="busy ? 'refresh' : icon" size="sm" :class="{ spin: busy }" />{{ confirm }}</button>
     </div>
   </ModalDialog>
 </template>

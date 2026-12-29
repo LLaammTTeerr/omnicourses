@@ -42,7 +42,7 @@ interface PlannerMessages {
   cancel: string;
   deleteBody: string;
   keep: string;
-  keyboardHint: string;
+  keyboardHint: (undoKeys: string) => string;
   notFound: string;
   saved: string;
   saving: string;
@@ -222,7 +222,7 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
     cancel: 'Hủy',
     deleteBody: 'Không khôi phục được sau khi xóa.',
     keep: 'Giữ lộ trình',
-    keyboardHint: 'Bàn phím: Space nhấc môn, ← → chọn học kỳ, Enter thả, Esc hủy, Delete bỏ môn, Ctrl+Z hoàn tác',
+    keyboardHint: (undoKeys) => `Bàn phím: Space nhấc môn, ← → chọn học kỳ, Enter thả, Esc hủy, Delete bỏ môn, ${undoKeys} hoàn tác`,
     notFound: 'Không tìm thấy lộ trình này.',
     saved: 'Đã lưu',
     saving: 'Đang lưu…',
@@ -436,7 +436,7 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
     cancel: 'Cancel',
     deleteBody: 'This cannot be undone.',
     keep: 'Keep plan',
-    keyboardHint: 'Keyboard: Space lifts a course, ← → picks a term, Enter drops it, Esc cancels, Delete removes it, Ctrl+Z undoes',
+    keyboardHint: (undoKeys) => `Keyboard: Space lifts a course, ← → picks a term, Enter drops it, Esc cancels, Delete removes it, ${undoKeys} undoes`,
     notFound: 'This plan was not found.',
     saved: 'Saved',
     saving: 'Saving…',

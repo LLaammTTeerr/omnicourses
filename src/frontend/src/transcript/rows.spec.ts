@@ -129,10 +129,10 @@ describe('blankRow and yearChoices in a browser outside Vietnam', () => {
     else process.env.TZ = zone;
   });
 
-  it('starts the new academic year when September has begun in Vietnam, even if not yet where the browser is', () => {
-    const today = new Date('2026-09-01T00:30:00+07:00');
+  it('starts the new academic year when its first week has begun in Vietnam, even if not yet where the browser is (#596)', () => {
+    const today = new Date('2026-09-28T00:30:00+07:00');
     expect(today.getTimezoneOffset()).not.toBe(-420);
-    expect(today.getMonth()).toBe(7);
+    expect(today.getDate()).toBe(27);
     expect(blankRow(0, [], today).year).toBe(2026);
   });
 

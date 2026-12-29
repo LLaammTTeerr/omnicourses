@@ -17,6 +17,7 @@ import { academicYearOf, termName, vietnamDate } from '../terms.js';
 import { CALENDAR_EVENT_KINDS, fetchAcademicCalendar, type CalendarEvent } from './api.js';
 import {
   academicYearMonths,
+  academicYearOfMonth,
   addDays,
   barsOver,
   datedTermWeeks,
@@ -95,7 +96,7 @@ const rangeLabel = computed(() => (mode.value === 'week' ? weekRange(week.value)
 const subtitle = computed(() => {
   const found = mode.value === 'week' ? shownTermWeek.value : null;
   if (found) return `${termName(found.term, locale.lang)} · ${m.value.weekNumber(found.week)}`;
-  return m.value.academicYear(academicYearOf(mode.value === 'week' ? thursdayOf(week.value) : month.value));
+  return m.value.academicYear(mode.value === 'week' ? academicYearOf(thursdayOf(week.value)) : academicYearOfMonth(month.value));
 });
 const atHome = computed(() => (mode.value === 'week' ? week.value === homeWeek.value : month.value === homeMonth.value));
 
@@ -160,7 +161,7 @@ function weekItem(monday: string, weekNumber?: number) {
 }
 const monthItem = (first: string) => ({ key: first, label: m.value.monthName(first), range: '', selected: first === month.value, now: first === homeMonth.value });
 const pickerItems = computed(() => {
-  if (mode.value !== 'week') return academicYearMonths(academicYearOf(month.value)).map(monthItem);
+  if (mode.value !== 'week') return academicYearMonths(academicYearOfMonth(month.value)).map(monthItem);
   const termWeeks = datedTermWeeks(shownTermWeek.value);
   return termWeeks ? termWeeks.map((monday, i) => weekItem(monday, i + 1)) : monthWeeks(monthStart(thursdayOf(week.value))).map((monday) => weekItem(monday));
 });
@@ -497,7 +498,7 @@ usePageTitle(() => m.value.title);
   display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: auto repeat(var(--lanes), auto) minmax(12px, 1fr); gap: 4px var(--week-gap);
 }
 .cal-dh { display: flex; align-items: center; gap: 8px; padding: 4px 4px 6px; font-size: var(--fs-md); color: var(--ink-2); }
-.cal-dh b { font: 600 var(--fs-xl) var(--display); color: var(--ink); width: 34px; height: 34px; display: grid; place-items: center; margin-left: -4px; border-radius: var(--r-pill); font-variant-numeric: tabular-nums; }
+.cal-dh b { font: 600 var(--fs-xl) var(--display); color: var(--ink); width: 1.7em; height: 1.7em; display: grid; place-items: center; margin-left: -4px; border-radius: var(--r-pill); font-variant-numeric: tabular-nums; }
 .cal-dh.today b { background: var(--acc-bg); color: var(--acc-ink); }
 .cal-cell { grid-column: var(--column); grid-row: 2 / -1; min-height: 200px; border-radius: var(--r-sm); background: var(--surface-2); }
 .cal-cell.weekend { background: color-mix(in oklab, var(--surface-2) 55%, var(--surface)); }
@@ -541,11 +542,11 @@ usePageTitle(() => m.value.title);
 
 .cal-month { display: grid; gap: 6px; min-width: 480px; }
 .cal-mweek { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px 6px; }
-.cal-mweek.days { grid-template-rows: 36px repeat(var(--lanes), auto) minmax(24px, 1fr); }
+.cal-mweek.days { grid-template-rows: 2.25rem repeat(var(--lanes), auto) minmax(24px, 1fr); }
 .cal-mh { font-size: var(--fs-sm); font-weight: 600; color: var(--ink-3); padding: 2px 6px 4px; }
 .cal-md { grid-column: var(--column); grid-row: 1 / -1; min-height: 96px; border-radius: var(--r-sm); background: var(--surface-2); padding: 4px; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; min-width: 0; }
 .cal-md.out { background: color-mix(in oklab, var(--surface-2) 55%, var(--surface)); }
-.cal-md .n { width: 28px; height: 28px; border: 0; border-radius: var(--r-pill); background: none; font: 600 var(--fs-md) var(--display); color: var(--ink); cursor: pointer; font-variant-numeric: tabular-nums; }
+.cal-md .n { width: 2em; height: 2em; border: 0; border-radius: var(--r-pill); background: none; font: 600 var(--fs-md) var(--display); color: var(--ink); cursor: pointer; font-variant-numeric: tabular-nums; }
 .cal-md.out .n { color: var(--ink-3); }
 .cal-md.today .n { background: var(--acc-bg); color: var(--acc-ink); }
 .cal-chip {

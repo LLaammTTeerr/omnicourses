@@ -4,6 +4,7 @@ import { page } from 'vitest/browser';
 import App from '../App.vue';
 import '../styles.css';
 import { mockApi } from '../testing/fetch.js';
+import { onScreen } from '../testing/on-screen.js';
 import { emulatePrint } from '../testing/print-media.js';
 import { setup } from '../testing/signed-in.js';
 import type { SharedPlan } from './api.js';
@@ -76,7 +77,7 @@ describe('SharedPlanView print media in a real browser', () => {
     });
     const app = await setup(`/shared/${TOKEN}`, { signedIn: false });
     wrapper = mount(App, { attachTo: host, global: { plugins: [app.pinia, app.router] } });
-    await vi.waitFor(() => expect(wrapper!.find('[data-test="shared-terms"]').exists()).toBe(true));
+    await onScreen(() => expect(wrapper!.find('[data-test="shared-terms"]').exists()).toBe(true));
 
     const owner = wrapper.get('[data-test="owner-name"]').element;
     expect(owner.scrollWidth).toBeLessThanOrEqual(owner.clientWidth);
@@ -88,7 +89,7 @@ describe('SharedPlanView print media in a real browser', () => {
     mockApi({ [`GET /shared-plans/${TOKEN}`]: SHARED_PLAN });
     const app = await setup(`/shared/${TOKEN}`, { signedIn: false });
     wrapper = mount(App, { attachTo: host, global: { plugins: [app.pinia, app.router] } });
-    await vi.waitFor(() => expect(wrapper!.find('[data-test="shared-terms"]').exists()).toBe(true));
+    await onScreen(() => expect(wrapper!.find('[data-test="shared-terms"]').exists()).toBe(true));
 
     await emulatePrint(true);
     expect(window.matchMedia('print').matches).toBe(true);
@@ -121,7 +122,7 @@ describe('SharedPlanView print media in a real browser', () => {
     });
     const app = await setup(`/shared/${TOKEN}`, { signedIn: true });
     wrapper = mount(App, { attachTo: host, global: { plugins: [app.pinia, app.router] } });
-    await vi.waitFor(() => expect(wrapper!.find('[data-test="shared-terms"]').exists()).toBe(true));
+    await onScreen(() => expect(wrapper!.find('[data-test="shared-terms"]').exists()).toBe(true));
 
     await emulatePrint(true);
 

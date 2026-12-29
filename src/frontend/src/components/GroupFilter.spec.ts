@@ -21,16 +21,16 @@ it('shows the chosen group and its count on the closed control', async () => {
   const w = render();
   const trigger = w.get('button[data-test="zz-filter"]');
   expect(trigger.attributes('aria-label')).toContain('Lọc theo nhóm');
-  expect(words(trigger.text())).toBe('Mọi nhóm50 / 163 TC');
+  expect(words(trigger.text())).toBe('Mọi nhóm50 / 163 tín chỉ');
   await w.setProps({ modelValue: 'zz-core' });
-  expect(words(trigger.text())).toBe('Khoa học máy tính (A)20 / 40 TC');
+  expect(words(trigger.text())).toBe('Khoa học máy tính (A)20 / 40 tín chỉ');
   await w.setProps({ modelValue: 'retake' });
   expect(words(trigger.text())).toBe('Học lại1 môn');
 });
 
 it('lists every group with its amount, then the extras after a line', () => {
   const w = render();
-  expect(optionsOf(w.get('button')).map(words)).toEqual(['Mọi nhóm50 / 163 TC', 'Khoa học máy tính (A)20 / 40 TC', 'Khoa học máy tính (C)chung với (B)0 / 43 TC', 'Học lại1 môn']);
+  expect(optionsOf(w.get('button')).map(words)).toEqual(['Mọi nhóm50 / 163 tín chỉ', 'Khoa học máy tính (A)20 / 40 tín chỉ', 'Khoa học máy tính (C)chung với (B)0 / 43 tín chỉ', 'Học lại1 môn']);
   expect(w.findAll('.first')).toHaveLength(1);
 });
 

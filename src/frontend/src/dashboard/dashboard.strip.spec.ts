@@ -33,6 +33,16 @@ describe('the term strip ahead of now', () => {
     expect(dashboardOf([{ term: t(2026, 1), placements: [course(NOT_IN_CURRICULUM), course('ZZ202')] }]).strip('vi').at(-1)!.cells.map((cell) => cell.code)).toContain('ZZ202');
   });
 
+  it('draws a planned course outside the curriculum with its catalog credits and name, in the no-row colour (#618)', () => {
+    const outside = { code: NOT_IN_CURRICULUM, nameVi: 'Môn ngoài', nameEn: 'Outside course', credits: 3, theoryPeriods: null, labPeriods: null, exercisePeriods: null, projectPeriods: null };
+    const planned = plan([{ term: t(2026, 1), placements: [course(NOT_IN_CURRICULUM), course('ZZ202')] }]);
+    const d = new Dashboard({ audit: degreeAudit(), plan: planned, today: TODAY, catalog: new Map([[outside.code, outside]]) });
+    const ahead = d.strip('en').at(-1)!;
+    expect(d.plannedOutsideCurriculum()).toEqual([NOT_IN_CURRICULUM]);
+    expect(ahead.cells[0]).toEqual({ code: NOT_IN_CURRICULUM, name: 'Outside course', credits: 3, colour: 'none', state: 'todo' });
+    expect(ahead.credits).toBe(3 + ahead.cells[1]!.credits);
+  });
+
   it('draws a planned course of a group without a minimum in the hue of that group', () => {
     const base = degreeAudit();
     const groups = base.groups.map((g) => (g.id === GROUP_C ? { ...g, courses: [...g.courses, covered('ZZ415')] } : g));

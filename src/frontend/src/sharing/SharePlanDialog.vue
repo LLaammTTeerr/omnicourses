@@ -5,6 +5,8 @@ import { statusOf } from '../api.js';
 import { newestOnly, reportFailure, useAttempt } from '../async-load.js';
 import { useAuth } from '../auth/store.js';
 import CopyButton from '../components/CopyButton.vue';
+import { vBusy } from '../components/busy.js';
+import { chordHint } from '../components/key-hint.js';
 import LoadFailed from '../components/LoadFailed.vue';
 import LoadSwap from '../components/LoadSwap.vue';
 import ModalDialog from '../components/ModalDialog.vue';
@@ -255,11 +257,11 @@ async function focusOnceShown(target: () => HTMLElement | null): Promise<void> {
         </div>
         <StatusRegion class="link-notice">
           <p v-if="hasUnsavedChoices" class="note" data-test="unsaved-choices-notice">{{ m.saveToUseLink }}</p>
-          <p v-else-if="copyFailed" class="note" data-test="copy-fallback-notice">{{ m.copyFallback }}</p>
+          <p v-else-if="copyFailed" class="note" data-test="copy-fallback-notice">{{ m.copyFallback(chordHint('C')) }}</p>
         </StatusRegion>
         <div class="link-acts">
           <a class="btn sm" :href="hasUnsavedChoices ? undefined : shareHref" :aria-disabled="hasUnsavedChoices || undefined" target="_blank" rel="noopener noreferrer" data-test="open-shared-plan"><Icon name="external" size="sm" />{{ m.openShared }}</a>
-          <button class="btn sm leave" type="button" :disabled="busy" data-test="stop-sharing" @click="revokeLink"><Icon :name="busyWith('stopping') ? 'refresh' : 'stop'" size="sm" :class="{ spin: busyWith('stopping') }" />{{ m.stopSharing }}</button>
+          <button class="btn sm leave" type="button" v-busy="busy" data-test="stop-sharing" @click="revokeLink"><Icon :name="busyWith('stopping') ? 'refresh' : 'stop'" size="sm" :class="{ spin: busyWith('stopping') }" />{{ m.stopSharing }}</button>
         </div>
       </div>
       <p class="note" data-test="share-anyone-note">{{ m.linkAnyoneNote }}</p>
@@ -280,9 +282,9 @@ async function focusOnceShown(target: () => HTMLElement | null): Promise<void> {
         <button class="btn danger" type="button" data-test="share-discard" @click="settleQuestion(true)">{{ m.discard }}</button>
       </div>
       <div v-else class="acts share-acts">
-        <button ref="closeButton" class="btn" type="button" :disabled="busy" @click="close">{{ share ? m.close : m.cancel }}</button>
-        <button v-if="share" :class="['btn', { primary: hasUnsavedChoices }]" type="button" :disabled="busy || !hasUnsavedChoices" data-test="save-share-options" @click="saveChoices"><Icon :name="busyWith('updating') ? 'refresh' : 'check'" size="sm" :class="{ spin: busyWith('updating') }" />{{ m.saveChoices }}</button>
-        <button v-else class="btn primary" type="button" :disabled="busy" data-test="create-share-link" @click="createLink"><Icon :name="busyWith('creating') ? 'refresh' : 'globe'" size="sm" :class="{ spin: busyWith('creating') }" />{{ m.createLink }}</button>
+        <button ref="closeButton" class="btn" type="button" v-busy="busy" @click="close">{{ share ? m.close : m.cancel }}</button>
+        <button v-if="share" :class="['btn', { primary: hasUnsavedChoices }]" type="button" :disabled="!hasUnsavedChoices" v-busy="busy" data-test="save-share-options" @click="saveChoices"><Icon :name="busyWith('updating') ? 'refresh' : 'check'" size="sm" :class="{ spin: busyWith('updating') }" />{{ m.saveChoices }}</button>
+        <button v-else class="btn primary" type="button" v-busy="busy" data-test="create-share-link" @click="createLink"><Icon :name="busyWith('creating') ? 'refresh' : 'globe'" size="sm" :class="{ spin: busyWith('creating') }" />{{ m.createLink }}</button>
       </div>
     </template>
   </ModalDialog>

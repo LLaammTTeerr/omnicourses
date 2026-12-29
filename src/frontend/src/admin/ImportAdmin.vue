@@ -6,6 +6,7 @@ import FileDrop from '../components/FileDrop.vue';
 import LoadFailed from '../components/LoadFailed.vue';
 import Skeleton from '../components/Skeleton.vue';
 import StatusRegion from '../components/StatusRegion.vue';
+import { vBusy } from '../components/busy.js';
 import { useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
 import { runThenFocus } from '../focus.js';
@@ -322,7 +323,7 @@ function pickCohort(curriculumId: string): void {
             @reject="wordFileProblem = () => text.notCsv"
           />
           <p v-if="fileProblem" id="import-file-problem" class="callout bad" role="alert" data-test="import-file-problem"><Icon name="alert" /><span>{{ fileProblem }}</span></p>
-          <button class="btn primary" type="submit" :disabled="!draft || !target || previewing || writes.busy.value" data-test="import-preview"><Icon :name="previewing ? 'refresh' : 'eye'" size="sm" :class="{ spin: previewing }" />{{ text.preview }}</button>
+          <button class="btn primary" type="submit" :disabled="!draft || !target" v-busy="previewing || writes.busy.value" data-test="import-preview"><Icon :name="previewing ? 'refresh' : 'eye'" size="sm" :class="{ spin: previewing }" />{{ text.preview }}</button>
         </form>
 
         <StatusRegion>
@@ -425,8 +426,8 @@ function pickCohort(curriculumId: string): void {
         <p v-if="preview && preview.result.errors.length === 0 && changes === 0" class="callout" role="status" data-test="import-nothing"><Icon name="info" /><span>{{ text.nothingToSave }}</span></p>
         <ProblemNote :problem="confirmProblem" @reload="recheck" />
         <div class="acts import-acts">
-          <button class="btn" type="button" :disabled="writes.busy.value" data-test="import-cancel" @click="cancel">{{ text.cancel }}</button>
-          <SaveButton type="button" :busy="writes.busy.value" :disabled="!confirmable || writes.busy.value || previewing || confirmProblem?.reload" :label="text.confirm" data-test="import-confirm" @click="confirm" />
+          <button class="btn" type="button" v-busy="writes.busy.value" data-test="import-cancel" @click="cancel">{{ text.cancel }}</button>
+          <SaveButton type="button" :busy="writes.busy.value" :disabled="!confirmable || previewing || confirmProblem?.reload" :label="text.confirm" data-test="import-confirm" @click="confirm" />
         </div>
       </section>
     </div>

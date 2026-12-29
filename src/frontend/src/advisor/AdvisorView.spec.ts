@@ -597,7 +597,7 @@ describe('AdvisorView (UC-08)', () => {
     const { w } = await render({ 'PUT /advisor/consent': hung }, NOT_CONSENTED);
     await w.get('[data-test="not-now"]').trigger('click');
     await w.get('[data-test="toggle-sharing"]').trigger('click');
-    expect(w.findAll('[data-test="example"]').every((button) => 'disabled' in button.attributes())).toBe(true);
+    expect(w.findAll('[data-test="example"]').every((button) => button.attributes('aria-disabled') === 'true')).toBe(true);
     await w.get('[data-test="example"]').trigger('click');
     expect((w.get('[data-test="question"]').element as HTMLTextAreaElement).value).toBe('');
   });
@@ -607,14 +607,15 @@ describe('AdvisorView (UC-08)', () => {
     const { w } = await render({ 'POST /advisor/ask': status(500), 'PUT /advisor/consent': () => pendingConsent.response }, NOT_CONSENTED);
     await w.get('[data-test="not-now"]').trigger('click');
     await askQuestion(w, 'Failed question');
-    expect(w.get('[data-test="ask-again"]').attributes()).not.toHaveProperty('disabled');
+    expect(w.get('[data-test="ask-again"]').attributes()).not.toHaveProperty('aria-disabled');
 
     await w.get('[data-test="toggle-sharing"]').trigger('click');
-    expect(w.get('[data-test="ask-again"]').attributes()).toHaveProperty('disabled');
+    expect(w.get('[data-test="ask-again"]').attributes()).toHaveProperty('aria-disabled', 'true');
 
     pendingConsent.finish(Response.json(CONSENTED));
     await flushPromises();
     expect(w.get('[data-test="ask-again"]').attributes()).not.toHaveProperty('disabled');
+    expect(w.get('[data-test="ask-again"]').attributes()).not.toHaveProperty('aria-disabled');
   });
 
   it('discards inactive conversations even if the original account immediately returns', async () => {
@@ -660,8 +661,8 @@ describe('AdvisorView (UC-08)', () => {
     await askQuestion(w, 'First personal question');
     await w.get('[data-test="new-conversation"]').trigger('click');
     await askQuestion(w, 'Pending personal question');
-    expect(w.get('[data-test="new-conversation"]').attributes()).toHaveProperty('disabled');
-    expect(w.findAll('[data-test="conversation"]').every((button) => 'disabled' in button.attributes())).toBe(true);
+    expect(w.get('[data-test="new-conversation"]').attributes()).toHaveProperty('aria-disabled', 'true');
+    expect(w.findAll('[data-test="conversation"]').every((button) => button.attributes('aria-disabled') === 'true')).toBe(true);
 
     await w.get('[data-test="toggle-sharing"]').trigger('click');
     await flushPromises();

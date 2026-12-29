@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { RouterLink } from 'vue-router';
+import { vBusy } from '../components/busy.js';
 import EmptyState from '../components/EmptyState.vue';
 import LoadSwap from '../components/LoadSwap.vue';
 import SelectMenu from '../components/SelectMenu.vue';
@@ -93,7 +94,7 @@ async function save(): Promise<void> {
             <p v-else-if="saveFailed" class="callout bad small" role="alert" data-test="study-save-failed"><Icon name="alert" size="sm" /><span>{{ m.saveFailed }}</span></p>
             <p v-else-if="auditWillChange" class="callout info small" role="status" data-test="audit-changes"><Icon name="info" size="sm" /><span>{{ m.auditChanges }}</span></p>
           </div>
-          <button class="btn primary" type="submit" :aria-disabled="saving ? 'true' : undefined">{{ m.save }}</button>
+          <button class="btn primary" type="submit" v-busy="saving">{{ m.save }}</button>
         </div>
       </form>
     </LoadSwap>

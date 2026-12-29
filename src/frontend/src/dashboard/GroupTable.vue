@@ -37,7 +37,7 @@ const bands = computed<Band[]>(() => {
 
 <template>
   <div class="table-panel">
-    <table v-if="bands.length" class="panel-table">
+    <table v-if="bands.length" class="panel-table code-under-name">
       <thead>
         <tr>
           <th scope="col">{{ m.course }}</th>
@@ -82,4 +82,7 @@ const bands = computed<Band[]>(() => {
 .opens { cursor: pointer; }
 .open-course { padding: 0; border: 0; background: none; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
 .retake { margin-left: 8px; color: var(--ink-2); }
+@media (max-width: 620px) {
+  .opens .course > .band-mark { display: none; }
+}
 </style>

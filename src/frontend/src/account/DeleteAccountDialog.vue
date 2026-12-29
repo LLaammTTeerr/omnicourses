@@ -6,6 +6,7 @@ import { isAccountLocked } from '../auth/api.js';
 import { useAuth } from '../auth/store.js';
 import ModalDialog from '../components/ModalDialog.vue';
 import PasswordField from '../components/PasswordField.vue';
+import { vBusy } from '../components/busy.js';
 import { formatDateTime, useLocale, useMessages } from '../locale.js';
 import { shake } from '../motion.js';
 import Icon from '../shell/Icon.vue';
@@ -91,8 +92,8 @@ async function confirm(): Promise<void> {
         </div>
       </PasswordField>
       <div class="acts">
-        <button class="btn" type="button" :disabled="busy" @click="emit('close')">{{ m.keep }}</button>
-        <button class="btn danger" type="submit" :disabled="!password || busy"><Icon name="trash" size="sm" />{{ m.delete }}</button>
+        <button class="btn" type="button" v-busy="busy" @click="emit('close')">{{ m.keep }}</button>
+        <button class="btn danger" type="submit" :disabled="!password" v-busy="busy"><Icon name="trash" size="sm" />{{ m.delete }}</button>
       </div>
     </form>
   </ModalDialog>

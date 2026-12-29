@@ -4,6 +4,7 @@ import { page, userEvent } from 'vitest/browser';
 import '../fonts.css';
 import '../styles.css';
 import { capitalsCentre, centre, loadLabelFont } from '../testing/alignment.js';
+import { onScreen } from '../testing/on-screen.js';
 import { setup } from '../testing/signed-in.js';
 import NotificationsView from './NotificationsView.vue';
 import { list, REGISTRATION_EVENT, SOON, TERM, TRANSCRIPT } from './testing/fixtures.js';
@@ -39,7 +40,7 @@ describe('NotificationsView layout in a real browser', () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json(list([LONG, TERM, TRANSCRIPT])));
     const app = await setup('/notifications');
     wrapper = mount(NotificationsView, { attachTo: host, global: { plugins: [app.pinia, app.router] } });
-    await vi.waitFor(() => expect(wrapper!.findAll('[data-test="notification"]')).toHaveLength(3));
+    await onScreen(() => expect(wrapper!.findAll('[data-test="notification"]')).toHaveLength(3));
     return wrapper;
   }
 
@@ -91,7 +92,7 @@ describe('NotificationsView layout in a real browser', () => {
     }
     const marks = w.findAll('[data-test="mark-read"]');
     await marks[0]!.trigger('click');
-    await vi.waitFor(() => expect(w.findAll('[data-test="mark-read"]')).toHaveLength(marks.length - 1));
+    await onScreen(() => expect(w.findAll('[data-test="mark-read"]')).toHaveLength(marks.length - 1));
     expect(boxes()).toEqual(still);
   });
 

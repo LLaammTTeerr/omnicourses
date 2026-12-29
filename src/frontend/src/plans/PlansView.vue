@@ -2,6 +2,7 @@
 import { computed, nextTick, ref, shallowRef, useTemplateRef } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { reportFailure, useAsyncLoad } from '../async-load.js';
+import { vBusy } from '../components/busy.js';
 import { focusDialogOpener } from '../focus.js';
 import { formatDateTime, useLocale, useMessages } from '../locale.js';
 import { termName } from '../terms.js';
@@ -147,7 +148,7 @@ usePageTitle(() => m.value.title);
     <header class="page-head">
       <h1 ref="heading" tabindex="-1">{{ m.title }}</h1>
       <div class="head-actions">
-        <button v-if="!startsHere" ref="newPlanButton" class="btn primary" type="button" :disabled="!program || status !== 'loaded' || busy" data-main-action data-test="new-plan" @click="openNaming(null, $event)">
+        <button v-if="!startsHere" ref="newPlanButton" class="btn primary" type="button" :disabled="!program || status !== 'loaded'" v-busy="busy" data-main-action data-test="new-plan" @click="openNaming(null, $event)">
           <Icon name="plus" size="sm" />{{ m.newPlan }}
         </button>
       </div>
@@ -169,7 +170,7 @@ usePageTitle(() => m.value.title);
       <StatusRegion>
         <div v-if="plans.length === 0" class="card" data-test="empty">
           <EmptyState icon="columns" :title="m.empty" as="h2">
-            <button v-if="startsHere" ref="newPlanButton" class="btn primary" type="button" :disabled="busy" data-main-action data-test="new-plan" @click="openNaming(null, $event)">{{ m.create }}</button>
+            <button v-if="startsHere" ref="newPlanButton" class="btn primary" type="button" v-busy="busy" data-main-action data-test="new-plan" @click="openNaming(null, $event)">{{ m.create }}</button>
             <RouterLink v-if="startsHere" class="btn" :to="{ name: 'plan-generate' }" data-test="generate-plan"><Icon name="flag" size="sm" />{{ m.generate }}</RouterLink>
           </EmptyState>
         </div>
@@ -187,9 +188,9 @@ usePageTitle(() => m.value.title);
             <small>{{ m.updated(formatDateTime(plan.updatedAt, locale.lang)) }}</small>
             <div class="plan-card-acts" role="group" :aria-label="m.actionsFor(plan.name)">
               <button v-if="route.query.share === '1'" class="btn sm" type="button" data-test="share-plan-from-list" @click="openSharing(plan, $event)"><Icon name="globe" size="sm" />{{ m.share }}</button>
-              <button class="btn sm ghost icon-only" type="button" :aria-label="m.rename" :title="m.rename" data-test="rename" :disabled="busy" @click="openNaming(plan, $event)"><Icon name="edit" size="sm" /></button>
-              <button class="btn sm ghost icon-only" type="button" :aria-label="m.copy" :title="m.copy" data-test="copy" :disabled="busy" @click="copy(plan)"><Icon name="copy" size="sm" /></button>
-              <button class="btn sm ghost icon-only remove" type="button" :aria-label="m.delete" :title="m.delete" data-test="delete" :disabled="busy" @click="askDelete(plan, $event)"><Icon name="trash" size="sm" /></button>
+              <button class="btn sm ghost icon-only" type="button" :aria-label="m.rename" :title="m.rename" data-test="rename" v-busy="busy" @click="openNaming(plan, $event)"><Icon name="edit" size="sm" /></button>
+              <button class="btn sm ghost icon-only" type="button" :aria-label="m.copy" :title="m.copy" data-test="copy" v-busy="busy" @click="copy(plan)"><Icon name="copy" size="sm" /></button>
+              <button class="btn sm ghost icon-only remove" type="button" :aria-label="m.delete" :title="m.delete" data-test="delete" v-busy="busy" @click="askDelete(plan, $event)"><Icon name="trash" size="sm" /></button>
             </div>
           </div>
         </li>

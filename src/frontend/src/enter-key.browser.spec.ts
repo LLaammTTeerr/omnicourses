@@ -185,14 +185,14 @@ describe('Enter starts the main action of a screen', () => {
 
   it.each(['new-plan', 'rename'])('saves the plan name after %s', async (opener) => {
     await show('/plans/all');
-    (await found<HTMLButtonElement>(`[data-test="${opener}"]:not(:disabled)`)).click();
+    (await found<HTMLButtonElement>(`[data-test="${opener}"]:not(:disabled, [aria-disabled="true"])`)).click();
     await found('#plan-name');
     expect(await matrix(`${DIALOG} button[type="submit"]`, DIALOG)).toEqual({ rest: true, 'plan-name': true });
   });
 
   it('opens the new plan dialog from the plans page', async () => {
     await show('/plans/all');
-    await found('[data-test="new-plan"]:not(:disabled)');
+    await found('[data-test="new-plan"]:not(:disabled, [aria-disabled="true"])');
     expect((await matrix('[data-test="new-plan"]')).rest).toBe(true);
   });
 

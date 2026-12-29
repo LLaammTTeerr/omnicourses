@@ -124,9 +124,10 @@ const figures = computed(() => {
 .awaited { justify-items: end; }
 @media (max-width: 760px) {
   .what-if { grid-template-columns: minmax(0, 1fr); padding: 0 var(--inset) 16px; }
-  .courses .field-msg { min-height: 2lh; }
+  .courses .field-msg:empty { min-height: 0; }
   .courses { display: contents; }
-  .courses .form-msg { order: 1; min-height: 96px; }
+  .courses .form-msg { order: 1; }
+  .courses .form-msg:not(:has(> *)) { display: none; }
 }
 @media (max-width: 380px) {
   .courses label { grid-template-columns: minmax(0, 1fr); gap: 4px; }

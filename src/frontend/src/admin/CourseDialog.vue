@@ -2,6 +2,7 @@
 import { computed, nextTick, reactive, ref, watch } from 'vue';
 import ModalDialog from '../components/ModalDialog.vue';
 import StatusRegion from '../components/StatusRegion.vue';
+import { vBusy } from '../components/busy.js';
 import type { CourseDetail } from '../curriculum/api.js';
 import { useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
@@ -100,9 +101,9 @@ const changes = computed(() =>
         </ul>
       </div>
       <FormFooter :problem="problem" @reload="emit('reload')">
-        <button class="btn" type="button" :disabled="busy" data-test="dialog-cancel" @click="emit('close')">{{ m.cancel }}</button>
-        <button class="btn" type="button" :disabled="busy" data-test="impact-back" @click="emit('back')">{{ text.reviewBack }}</button>
-        <SaveButton type="button" :busy="busy" :disabled="busy || problem?.reload" :label="text.reviewConfirm" data-test="impact-confirm" @click="emit('confirm')" />
+        <button class="btn" type="button" v-busy="busy" data-test="dialog-cancel" @click="emit('close')">{{ m.cancel }}</button>
+        <button class="btn" type="button" v-busy="busy" data-test="impact-back" @click="emit('back')">{{ text.reviewBack }}</button>
+        <SaveButton type="button" :busy="busy" :disabled="problem?.reload" :label="text.reviewConfirm" data-test="impact-confirm" @click="emit('confirm')" />
       </FormFooter>
     </div>
 
@@ -143,8 +144,8 @@ const changes = computed(() =>
         />
       </div>
       <FormFooter :problem="problem" @reload="emit('reload')">
-        <button class="btn" type="button" :disabled="busy" data-test="dialog-cancel" @click="emit('close')">{{ m.cancel }}</button>
-        <SaveButton type="submit" :busy="busy" :disabled="busy || problem?.reload" :label="course ? text.courseSave : text.add" data-main-action data-test="dialog-save" />
+        <button class="btn" type="button" v-busy="busy" data-test="dialog-cancel" @click="emit('close')">{{ m.cancel }}</button>
+        <SaveButton type="submit" :busy="busy" :disabled="problem?.reload" :label="course ? text.courseSave : text.add" data-main-action data-test="dialog-save" />
       </FormFooter>
     </form>
   </ModalDialog>

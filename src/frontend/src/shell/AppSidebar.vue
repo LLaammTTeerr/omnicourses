@@ -77,7 +77,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
 
 <style scoped>
 .side {
-  position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: 6px;
+  position: sticky; top: 0; height: 100dvh; display: flex; flex-direction: column; gap: 6px;
   padding: 20px 16px 16px; background: var(--surface); border-right: 1px solid var(--edge);
   overflow-y: auto; overflow-x: hidden; scrollbar-width: none;
 }

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue';
+import { vBusy } from '../components/busy.js';
 import { focusDialogOpener, runThenFocus } from '../focus.js';
 import { onBeforeRouteLeave, RouterLink, useRoute, useRouter } from 'vue-router';
 import { statusOf } from '../api.js';
@@ -187,9 +188,9 @@ async function fill(): Promise<void> {
         <template #actions>
           <RouterLink v-if="savedPlanId" class="btn primary" data-main-action :to="{ name: 'plan', params: { id: savedPlanId } }">{{ m.openSaved }}</RouterLink>
           <template v-else>
-            <button class="btn" type="button" :disabled="saving" @click="changeGoal">{{ m.changeGoal }}</button>
-            <button :class="['btn', fillable ? 'action' : 'primary']" type="button" :disabled="saving" :data-main-action="fillable ? undefined : ''" data-test="save-generated" @click="openNameDialog">{{ fromPlanId ? m.saveAsNew : m.save }}</button>
-            <button v-if="fillable" class="btn primary" type="button" :disabled="saving" data-main-action data-test="fill-plan" @click="askReplace">{{ placedInTarget ? m.replace : m.fill }}</button>
+            <button class="btn" type="button" v-busy="saving" @click="changeGoal">{{ m.changeGoal }}</button>
+            <button :class="['btn', fillable ? 'action' : 'primary']" type="button" v-busy="saving" :data-main-action="fillable ? undefined : ''" data-test="save-generated" @click="openNameDialog">{{ fromPlanId ? m.saveAsNew : m.save }}</button>
+            <button v-if="fillable" class="btn primary" type="button" v-busy="saving" data-main-action data-test="fill-plan" @click="askReplace">{{ placedInTarget ? m.replace : m.fill }}</button>
           </template>
         </template>
       </GeneratedPlanPreview>
@@ -199,8 +200,8 @@ async function fill(): Promise<void> {
         <p id="replace-plan-body">{{ m.replaceBody(placedInTarget) }}</p>
         <p v-if="saveError" class="callout bad" role="alert"><Icon name="alert" size="sm" /><span>{{ saveError }}</span></p>
         <div class="acts">
-          <button class="btn" type="button" autofocus :disabled="saving" @click="replacing = false">{{ m.keepPlan }}</button>
-          <button class="btn danger" type="button" :disabled="saving" data-test="confirm-replace" @click="fill">{{ m.replaceConfirm }}</button>
+          <button class="btn" type="button" autofocus v-busy="saving" @click="replacing = false">{{ m.keepPlan }}</button>
+          <button class="btn danger" type="button" v-busy="saving" data-test="confirm-replace" @click="fill">{{ m.replaceConfirm }}</button>
         </div>
       </ModalDialog>
     </template>
@@ -225,7 +226,7 @@ async function fill(): Promise<void> {
         </fieldset>
         <div class="form-acts">
           <button v-if="planning" ref="cancelButton" type="button" class="btn" data-test="generator-cancel" @click="cancelPlanning">{{ m.cancel }}</button>
-          <button type="submit" class="btn primary" data-main-action :disabled="planning"><Icon :name="planning ? 'refresh' : 'flag'" size="sm" :class="{ spin: planning }" />{{ m.plan }}</button>
+          <button type="submit" class="btn primary" data-main-action v-busy="planning"><Icon :name="planning ? 'refresh' : 'flag'" size="sm" :class="{ spin: planning }" />{{ m.plan }}</button>
         </div>
         <StatusRegion class="sr-only">
           <p v-if="planning" aria-busy="true" data-test="generator-planning">{{ m.planning }}</p>

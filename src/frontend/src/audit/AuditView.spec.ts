@@ -57,7 +57,7 @@ describe('AuditView (F3, ADR 0013)', () => {
     ]);
     expect(rowsOf(w, GROUP_MATH)).toEqual([
       ['Học phần thử ZZ101', 'ZZ101', '4', 'Miễn'],
-      ['Học phần thử ZZ090Không tính vào 20 TC', 'ZZ090', '1', 'Đã đạt'],
+      ['Học phần thử ZZ090Không tính vào 20 tín chỉ', 'ZZ090', '1', 'Đã đạt'],
     ]);
     expect(section(w, GROUP_MATH).get('[data-test="group-state"]').text()).toBe('Đã đạt');
   });
@@ -88,7 +88,7 @@ describe('AuditView (F3, ADR 0013)', () => {
 
   it('says the total is still needed only when no figure above can say how much is left', async () => {
     const { w } = await render();
-    expect(w.get('[data-test="credits-remaining"]').text()).toBe('Còn 12 TC');
+    expect(w.get('[data-test="credits-remaining"]').text()).toBe('Còn 12 tín chỉ');
     w.unmount();
     const base = degreeAudit();
     const unknown = await render(degreeAudit({ credits: { ...base.credits, totalRequired: null, remaining: null } }));
@@ -133,10 +133,10 @@ describe('AuditView (F3, ADR 0013)', () => {
     expect(detail.findAll('[data-test="course-attempt"]').map((li) => words(li.text()))).toEqual(['HK1 2024–2025Đã đạt']);
   });
 
-  it('says when what a group lacks is all in progress, never "0 TC" missing', async () => {
+  it('says when what a group lacks is all in progress, never "0 tín chỉ" missing', async () => {
     const groups = [group(GROUP_A, 'Kiến thức Computer Science (A): tự chọn', { kind: 'elective', passedCredits: 4, inProgressCredits: 4, remainingCredits: 0 })];
     const { w } = await render(degreeAudit({ groups }));
-    expect(section(w, GROUP_A).get('[data-test="missing"]').text()).toBe('Chờ kết quả 4 TC');
+    expect(section(w, GROUP_A).get('[data-test="missing"]').text()).toBe('Chờ kết quả 4 tín chỉ');
   });
 
   it('orders the courses a compulsory group still needs by urgency, never calling one in progress "chưa đạt"', async () => {
@@ -181,12 +181,12 @@ describe('AuditView (F3, ADR 0013)', () => {
   it('shows a group without a minimum of its own above its combined minimum, never as 0 / 0 and never as met', async () => {
     const { w } = await render();
     const elective = section(w, GROUP_C);
-    expect(elective.get('[data-test="group-amount"]').text()).toBe('0 TC');
+    expect(elective.get('[data-test="group-amount"]').text()).toBe('0 tín chỉ');
     expect(elective.find('[data-test="group-state"]').exists()).toBe(false);
     expect(elective.find('[role="progressbar"]').exists()).toBe(false);
     expect(rowsOf(w, GROUP_C)).toEqual([['Học phần thử ZZ414', 'ZZ414', '4', 'Đang học']]);
     const combined = w.get(`#combined-${COMBINED}`);
-    expect(words(combined.text())).toBe('Cộng chung4 TC đang học0/12');
+    expect(words(combined.text())).toBe('Cộng chung4 tín chỉ đang học0/12');
     expect(combined.element.parentElement).toBe(elective.element.parentElement);
     expect((await openBasis(w)).get('[data-test="basis"]').text()).toContain('Ghi chú thử của khối tự chọn.');
   });
@@ -195,7 +195,7 @@ describe('AuditView (F3, ADR 0013)', () => {
     const base = degreeAudit();
     const combinedMinimums = [{ ...base.combinedMinimums[0]!, credits: 0, inProgressCredits: 12, remainingCredits: 0, met: false }];
     const { w } = await render(degreeAudit({ combinedMinimums }));
-    expect(words(w.get(`#combined-${COMBINED}`).text())).toBe('Cộng chungChờ kết quả 12 TC0/12');
+    expect(words(w.get(`#combined-${COMBINED}`).text())).toBe('Cộng chungChờ kết quả 12 tín chỉ0/12');
   });
 
   it('names the group a course counts in, and the group surplus credits go to', async () => {
@@ -223,8 +223,8 @@ describe('AuditView (F3, ADR 0013)', () => {
     const met = [{ id: `group:${GROUP_A}`, kind: 'requirement_group' as const, subjectId: GROUP_A, description: 'Requirement group "Kiến thức Computer Science (A): tự chọn"', citation: 'QĐ 1175/QĐ-KHTN Điều 17.3.b', status: 'met' as const }];
     const { w } = await render(degreeAudit({ groups, graduation: { ...base.graduation, unmet: [], met } }));
     expect(section(w, GROUP_A).get('[data-test="group-state"]').text()).toBe('Đã đạt');
-    expect(section(w, GROUP_A).text()).toContain('4 TC dư tính cho Tự chọn Computer Science (C)');
-    expect(section(w, GROUP_C).text()).toContain('+4 TC dư từ nhóm khác');
+    expect(section(w, GROUP_A).text()).toContain('4 tín chỉ dư tính cho Tự chọn Computer Science (C)');
+    expect(section(w, GROUP_C).text()).toContain('+4 tín chỉ dư từ nhóm khác');
     expect(rowsOf(w, GROUP_C)[0]).toEqual(['Học phần thử ZZ303', 'ZZ303', '4', 'Tính ở nhóm khác 7,0']);
     expect((await openCourse(w, 'ZZ303')).text()).toContain('Kiến thức Computer Science (A): tự chọn');
   });
@@ -281,8 +281,8 @@ describe('AuditView (F3, ADR 0013)', () => {
     const { w } = await render();
     const row = w.get('[data-test="terms"] tbody tr');
     expect(row.text()).toContain('HK1 2024–2025');
-    expect(row.get('[data-test="cap-violation"]').text()).toBe('5 TC, dưới mức tối thiểu 10 TC');
-    expect(w.get('[data-test="cap-violations"]').text()).toBe('HK1 2024–2025 · 5 TC, dưới mức tối thiểu 10 TC');
+    expect(row.get('[data-test="cap-violation"]').text()).toBe('5 tín chỉ, dưới mức tối thiểu 10 tín chỉ');
+    expect(w.get('[data-test="cap-violations"]').text()).toBe('HK1 2024–2025 · 5 tín chỉ, dưới mức tối thiểu 10 tín chỉ');
     expect(w.get('[data-test="cap-route"]').text()).toBe('Đăng ký dưới mức tối thiểu cần có văn bản chấp thuận của trường, qua đơn được khoa đồng ý và Hiệu trưởng phê duyệt.');
     expect((await openBasis(w)).get('[data-test="cap-basis"]').text()).toBe('QĐ 1175/QĐ-KHTN Điều 7.2.b');
     useLocale().set('en');
@@ -305,7 +305,7 @@ describe('AuditView (F3, ADR 0013)', () => {
     expect(full.get('[data-test="term-cumulative-change"]').text()).toBe('−0,25');
     expect(short.find('[data-test="term-average-change"]').exists()).toBe(false);
     await full.trigger('focus');
-    expect(words(document.querySelector('.au-tip')!.textContent!)).toBe('HK2 2024–2025TC đăng ký20TC đạt15ĐTB học kỳ7,25GPA tích lũy8,00');
+    expect(words(document.querySelector('.au-tip')!.textContent!)).toBe('HK2 2024–2025Tín chỉ đăng ký20Tín chỉ đạt15ĐTB học kỳ7,25GPA tích lũy8,00');
     await full.trigger('blur');
     expect(document.querySelector('.au-tip')).toBeNull();
   });
@@ -313,7 +313,7 @@ describe('AuditView (F3, ADR 0013)', () => {
   it('counts the headline figures up, with the final value there for a screen reader', async () => {
     const { w } = await render();
     const settled = (selector: string) => w.get(`${selector} .count-up .sr-only`).text();
-    expect(settled('[data-test="credits-toward-total"]')).toBe('8 / 20 TC');
+    expect(settled('[data-test="credits-toward-total"]')).toBe('8 / 20 tín chỉ');
     expect(settled('[data-test="gpa-accumulated-average"]')).toBe('8,00');
     expect(settled(`#group-${GROUP_A} [data-test="group-amount"]`)).toBe('4');
   });
@@ -372,7 +372,7 @@ describe('AuditView (F3, ADR 0013)', () => {
       { code: 'credits_differ', courseCode: 'ZZ201', message: 'The transcript gives 3 credits and the curriculum 4; the audit counts the smaller number.', transcriptCredits: [3], curriculumCredits: 4 },
     ];
     const { w } = await render(degreeAudit({ warnings }));
-    expect(w.get('[data-test="warnings"] li').text()).toBe('ZZ201: bảng điểm ghi 3 TC, chương trình đào tạo ghi 4 TC; số nhỏ hơn được tính.');
+    expect(w.get('[data-test="warnings"] li').text()).toBe('ZZ201: bảng điểm ghi 3 tín chỉ, chương trình đào tạo ghi 4 tín chỉ; số nhỏ hơn được tính.');
     useLocale().set('en');
     await flushPromises();
     expect(w.get('[data-test="warnings"] li').text()).toBe('ZZ201: the transcript gives 3 credits and the curriculum 4; the smaller number counts.');
@@ -414,12 +414,12 @@ describe('AuditView (F3, ADR 0013)', () => {
     const text = (test: string) => w.get(`[data-test="${test}"]`).text();
     expect(w.find('[aria-busy="true"]').exists()).toBe(false);
     expect(text('graduation-status')).toBe(AUDIT_MESSAGES.vi.graduationNotYet);
-    expect(text('credits-toward-total')).toBe('8 / 20 TC');
-    expect(text('credits-remaining')).toBe('Còn 12 TC');
-    expect(text('credits-in-progress')).toBe('4 TC đang học');
+    expect(text('credits-toward-total')).toBe('8 / 20 tín chỉ');
+    expect(text('credits-remaining')).toBe('Còn 12 tín chỉ');
+    expect(text('credits-in-progress')).toBe('4 tín chỉ đang học');
     await openBasis(w);
-    expect(text('credits-accumulated')).toBe('9 TC');
-    expect(text('credits-excluded')).toBe('1 TC ngoài tổng tốt nghiệp');
+    expect(text('credits-accumulated')).toBe('9 tín chỉ');
+    expect(text('credits-excluded')).toBe('1 tín chỉ ngoài tổng tốt nghiệp');
     expect(text('gpa-average')).toBe('7,75');
     expect(text('gpa-accumulated-average')).toBe('8,00');
     expect(text('gpa-four-point')).toBe('3,50');

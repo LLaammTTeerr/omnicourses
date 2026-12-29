@@ -263,7 +263,7 @@ describe('AccessAdmin (F12, UC-11 section 8): grants and revocations of an acces
     });
     await find(w, OTHER_USER_ID);
     await click(w, 'access-grant-catalog_maintainer');
-    expect(get(w, 'access-find').attributes('disabled')).toBeDefined();
+    expect(get(w, 'access-find').attributes('aria-disabled')).toBe('true');
     await find(w, third);
     expect(calls(fetch, 'GET').map(pathOf)).not.toContain(`/admin/access/users/${third}/grants`);
     expect(get(w, 'access-shown-id').text()).toBe(OTHER_USER_ID);
@@ -273,6 +273,7 @@ describe('AccessAdmin (F12, UC-11 section 8): grants and revocations of an acces
     expect(get(w, 'access-shown-id').text()).toBe(OTHER_USER_ID);
     expect(state(w, 'catalog_maintainer')[0]).toBe('held');
     expect(get(w, 'access-find').attributes('disabled')).toBeUndefined();
+    expect(get(w, 'access-find').attributes('aria-disabled')).toBeUndefined();
     await find(w, third);
     expect(get(w, 'access-shown-id').text()).toBe(third);
     expect(state(w, 'catalog_maintainer')[0]).toBe('not-held');
@@ -346,6 +347,7 @@ describe('AccessAdmin (F12, UC-11 section 8): grants and revocations of an acces
     expect(has(w, 'access-stale')).toBe(false);
     expect(has(w, 'access-no-programs')).toBe(true);
     expect(get(w, 'access-grant-catalog_maintainer').attributes('disabled')).toBeUndefined();
+    expect(get(w, 'access-grant-catalog_maintainer').attributes('aria-disabled')).toBeUndefined();
   });
 
   describe('a grant or a revocation whose answer is lost (UC-11 A7)', () => {

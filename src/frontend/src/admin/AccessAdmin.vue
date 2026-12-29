@@ -8,6 +8,7 @@ import LoadSwap from '../components/LoadSwap.vue';
 import Skeleton from '../components/Skeleton.vue';
 import SelectMenu from '../components/SelectMenu.vue';
 import StatusRegion from '../components/StatusRegion.vue';
+import { vBusy } from '../components/busy.js';
 import { formatDateTime, useLocale, useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
 import { focusOnceRendered, runThenFocus } from '../focus.js';
@@ -276,7 +277,7 @@ async function recheckInline(): Promise<void> {
               :aria-describedby="lookupRefusal?.errors.length ? 'access-user-id-error' : undefined"
             />
           </div>
-          <button class="btn" type="submit" :disabled="!typed.trim() || status === 'loading' || writing" data-test="access-find"><Icon name="search" size="sm" />{{ text.find }}</button>
+          <button class="btn" type="submit" :disabled="!typed.trim()" v-busy="status === 'loading' || writing" data-test="access-find"><Icon name="search" size="sm" />{{ text.find }}</button>
         </form>
         <FieldErrors id="access-user-id-error" :problem="lookupRefusal && { fields: { userId: lookupRefusal.errors } }" field="userId" />
 
@@ -342,7 +343,7 @@ async function recheckInline(): Promise<void> {
                 data-test="access-program"
               />
             </div>
-            <button class="btn action grant-program" type="submit" :disabled="!programId || inlineWrites.busy.value || held" data-test="access-grant-program"><Icon name="key" size="sm" />{{ text.grantProgram }}</button>
+            <button class="btn action grant-program" type="submit" :disabled="!programId || held" v-busy="inlineWrites.busy.value" data-test="access-grant-program"><Icon name="key" size="sm" />{{ text.grantProgram }}</button>
           </form>
         </section>
 
@@ -386,7 +387,7 @@ async function recheckInline(): Promise<void> {
                       :id="`access-action-${permission}`"
                       class="btn sm action"
                       type="button"
-                      :disabled="inlineWrites.busy.value || held"
+                      :disabled="held" v-busy="inlineWrites.busy.value"
                       :aria-label="text.grantLabel(m.permissions[permission])"
                       :data-test="`access-grant-${permission}`"
                       @click="giveGlobal(permission)"
@@ -405,7 +406,7 @@ async function recheckInline(): Promise<void> {
     <section class="card flush" aria-labelledby="access-new-program-title" data-test="access-new-program">
       <div class="card-head">
         <h2 id="access-new-program-title">{{ m.programs.programsTitle }}</h2>
-        <button id="program-add" class="btn sm action" type="button" :disabled="programBusy" data-test="program-add" @click="openProgram"><Icon name="plus" size="sm" />{{ m.programs.addProgram }}</button>
+        <button id="program-add" class="btn sm action" type="button" v-busy="programBusy" data-test="program-add" @click="openProgram"><Icon name="plus" size="sm" />{{ m.programs.addProgram }}</button>
       </div>
       <div class="admin-tools program-notice">
         <StatusRegion>

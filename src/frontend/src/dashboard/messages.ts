@@ -38,8 +38,7 @@ interface DashboardMessages {
   inProgress: string;
   left: string;
   credits: (n: number) => string;
-  creditUnit: string;
-  cr: (n: number) => string;
+  creditUnit: (n: number) => string;
   cumulativeGpa: string;
   targetGraduation: string;
   targetTerm: (term: Term, kind: TermKind | null) => string;
@@ -99,13 +98,12 @@ export const DASHBOARD_MESSAGES: Record<Lang, DashboardMessages> = {
     inProgress: 'Đang học',
     left: 'Còn lại',
     credits: (n) => `${n} tín chỉ`,
-    creditUnit: 'TC',
-    cr: (n) => `${n} TC`,
+    creditUnit: () => 'tín chỉ',
     cumulativeGpa: 'GPA tích lũy',
     targetGraduation: 'Mục tiêu tốt nghiệp',
     targetTerm: (term, kind) => `${kind === 'summer' ? 'Hè' : `HK${term.number}`} ${years(term)}`,
     termGpa: 'ĐTB học kỳ',
-    inProgressCredits: (n) => `${n} TC đang học`,
+    inProgressCredits: (n) => `${n} tín chỉ đang học`,
     comparedWith: (term) => `So với cuối ${term}`,
     groupsTitle: 'Nhóm yêu cầu',
     noGroupTotals: 'Chưa ghi nhận số tín chỉ từng nhóm.',
@@ -123,7 +121,7 @@ export const DASHBOARD_MESSAGES: Record<Lang, DashboardMessages> = {
     graduation: 'Tốt nghiệp',
     planned: 'Dự kiến',
     gpaOf: (average) => `ĐTB ${average}`,
-    cellTitle: (code, name, credits) => `${code} · ${name} · ${credits} TC`,
+    cellTitle: (code, name, credits) => `${code} · ${name} · ${credits} tín chỉ`,
   },
   en: {
     viewTerm: 'View a term',
@@ -158,13 +156,12 @@ export const DASHBOARD_MESSAGES: Record<Lang, DashboardMessages> = {
     inProgress: 'In progress',
     left: 'Remaining',
     credits: (n) => plural(n, 'credit'),
-    creditUnit: 'cr',
-    cr: (n) => `${n} cr`,
+    creditUnit: (n) => (n === 1 ? 'credit' : 'credits'),
     cumulativeGpa: 'Cumulative GPA',
     targetGraduation: 'Target graduation',
     targetTerm: (term, kind) => `${kind === 'summer' ? 'Summer' : `T${term.number}`} ${years(term)}`,
     termGpa: 'Term average',
-    inProgressCredits: (n) => `${n} cr in progress`,
+    inProgressCredits: (n) => `${plural(n, 'credit')} in progress`,
     comparedWith: (term) => `Compared with the end of ${term}`,
     groupsTitle: 'Requirement groups',
     noGroupTotals: 'No credit totals recorded for the groups.',
@@ -182,6 +179,6 @@ export const DASHBOARD_MESSAGES: Record<Lang, DashboardMessages> = {
     graduation: 'Graduation',
     planned: 'Planned',
     gpaOf: (average) => `GPA ${average}`,
-    cellTitle: (code, name, credits) => `${code} · ${name} · ${credits} cr`,
+    cellTitle: (code, name, credits) => `${code} · ${name} · ${plural(credits, 'credit')}`,
   },
 };

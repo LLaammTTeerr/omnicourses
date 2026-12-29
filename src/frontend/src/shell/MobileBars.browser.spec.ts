@@ -14,9 +14,10 @@ const PHONE_WIDTH = 360;
 const PHONE_HEIGHT = 780;
 const SUBPIXEL_TOLERANCE = 0.5;
 const ONE_LINE_BAR_HEIGHT = 66;
-const TWO_LINE_BAR_HEIGHT = 84;
 const ROOMY_PHONE_WIDTH = 600;
 const SPARE_PX = 1;
+const LARGE_TEXT = '24px';
+const CLEAR_OF_THE_EDGE_PX = 3;
 const SCROLLED_Y = 200;
 const SCROLL_TOLERANCE_PX = 1;
 const BACKDROP_OFFSET_PX = 20;
@@ -34,13 +35,6 @@ function textBox(element: Element): DOMRect {
   const range = document.createRange();
   range.selectNodeContents(element);
   return range.getBoundingClientRect();
-}
-
-function oneLineWidth(label: HTMLElement): number {
-  label.style.whiteSpace = 'nowrap';
-  const { width } = textBox(label);
-  label.style.whiteSpace = '';
-  return width;
 }
 
 let wrapper: VueWrapper | undefined;
@@ -83,18 +77,14 @@ it.each(['vi', 'en'] as const)('aligns the phone tab icons and labels in %s', as
       iconTop: icon.top,
       gap: label.getBoundingClientRect().top - icon.bottom,
       lines: range.getClientRects().length,
-      fitsOneLine: oneLineWidth(label) <= box.width,
-      inside: text.left >= box.left - SUBPIXEL_TOLERANCE && text.right <= box.right + SUBPIXEL_TOLERANCE,
+      inside: text.left - box.left >= CLEAR_OF_THE_EDGE_PX && box.right - text.right >= CLEAR_OF_THE_EDGE_PX,
     };
   });
   const [first] = tabs;
-  const wrapped = tabs.some((tab) => tab.lines > 1);
-  expect(bar.height).toBeLessThanOrEqual(wrapped ? TWO_LINE_BAR_HEIGHT : ONE_LINE_BAR_HEIGHT);
-  if (lang === 'vi') expect(wrapped).toBe(true);
+  expect(bar.height).toBeLessThanOrEqual(ONE_LINE_BAR_HEIGHT);
   for (const tab of tabs) {
-    expect.soft(tab.lines, `${tab.text} wraps only when it cannot fit on one line`).toBe(tab.fitsOneLine ? 1 : 2);
-    expect.soft(tab.inside, `${tab.text} inside its tab`).toBe(true);
-    if (lang === 'en') expect.soft(tab.lines, `${tab.text} is one word, so it stays whole on one line`).toBe(1);
+    expect.soft(tab.lines, `${tab.text} stays on one line`).toBe(1);
+    expect.soft(tab.inside, `${tab.text} inside its tab, clear of its edges`).toBe(true);
   }
   const reserve = Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom);
   expect(reserve).toBeGreaterThanOrEqual(window.innerHeight - bar.top);
@@ -102,6 +92,22 @@ it.each(['vi', 'en'] as const)('aligns the phone tab icons and labels in %s', as
     expect.soft(Math.abs(tab.iconTop - first!.iconTop), tab.text).toBeLessThanOrEqual(SUBPIXEL_TOLERANCE);
     expect.soft(Math.abs(tab.gap - first!.gap), tab.text).toBeLessThanOrEqual(SUBPIXEL_TOLERANCE);
   }
+});
+
+it('keeps every tab inside the bar at a large text size, naming at least the current one', async () => {
+  await page.viewport(PHONE_WIDTH, PHONE_HEIGHT);
+  localStorage.setItem(LANG_STORAGE_KEY, 'en');
+  const view = await mountDashboard();
+  document.documentElement.style.fontSize = LARGE_TEXT;
+  const bar = view.get('.tabbar').element;
+  const edge = bar.getBoundingClientRect().right;
+  for (const tab of view.findAll('.tabbar > :is(a, button)')) {
+    expect.soft(tab.get('span').element.getBoundingClientRect().right, tab.text()).toBeLessThanOrEqual(edge);
+    expect.soft(tab.text()).not.toBe('');
+  }
+  expect(bar.scrollWidth).toBeLessThanOrEqual(bar.clientWidth);
+  expect(view.get(".tabbar [aria-current='page'] span").element.getBoundingClientRect().width).toBeGreaterThan(SPARE_PX);
+  document.documentElement.style.removeProperty('font-size');
 });
 
 it('keeps the phone top bar on one row while the brand fits beside its buttons', async () => {

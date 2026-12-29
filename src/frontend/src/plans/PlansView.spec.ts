@@ -298,7 +298,7 @@ describe('PlansView (F5, UC-05 A6)', () => {
     await w.get('[data-test="confirm-delete"]').trigger('click');
     await flushPromises();
     const keep = w.findAll('dialog[open] button').find((b) => b.text() === 'Giữ lộ trình')!;
-    expect(keep.attributes('disabled')).toBeDefined();
+    expect(keep.attributes('aria-disabled')).toBe('true');
     expect(w.get('dialog[open] [role="status"]').text()).toBe('Đang xử lý…');
     await w.get('dialog[open]').trigger('cancel');
     await flushPromises();
@@ -334,7 +334,7 @@ describe('PlansView (F5, UC-05 A6)', () => {
     await w.get('dialog[open] form').trigger('submit');
     await flushPromises();
     const cancel = w.findAll('dialog[open] button').find((b) => b.text() === 'Hủy')!;
-    expect(cancel.attributes('disabled')).toBeDefined();
+    expect(cancel.attributes('aria-disabled')).toBe('true');
     expect(w.get('dialog[open] [role="status"]').text()).toBe('Đang xử lý…');
     await w.get('dialog[open]').trigger('cancel');
     await flushPromises();
@@ -343,6 +343,7 @@ describe('PlansView (F5, UC-05 A6)', () => {
     await flushPromises();
     expect(w.get('dialog[open] [role="alert"]').text()).toBe('Chưa thực hiện được. Thử lại.');
     expect(cancel.attributes('disabled')).toBeUndefined();
+    expect(cancel.attributes('aria-disabled')).toBeUndefined();
   });
 
   it('brings the delete dialog back when the browser closes it during the deletion, and says there if it fails', async () => {
@@ -418,12 +419,13 @@ describe('PlansView (F5, UC-05 A6)', () => {
     await w.get('[data-test="confirm-delete"]').trigger('click');
     await flushPromises();
     const keep = () => w.findAll('dialog[open] button').find((b) => b.text() === 'Giữ lộ trình')!;
-    expect(keep().attributes('disabled')).toBeDefined();
+    expect(keep().attributes('aria-disabled')).toBe('true');
 
     timer.abort(new DOMException('The operation timed out.', 'TimeoutError'));
     await flushPromises();
     expect(w.get('dialog[open] [role="alert"]').text()).toBe('Chưa thực hiện được. Thử lại.');
     expect(keep().attributes('disabled')).toBeUndefined();
+    expect(keep().attributes('aria-disabled')).toBeUndefined();
     await keep().trigger('click');
     await flushPromises();
     expect(w.find('dialog[open]').exists()).toBe(false);
@@ -446,8 +448,8 @@ describe('PlansView (F5, UC-05 A6)', () => {
     const { w, fetch } = await render({ [`POST /plans/${PLAN_ID}/duplicate`]: () => new Promise<Response>((resolve) => (answer = resolve)) });
     await card(w, 0).get('[data-test="copy"]').trigger('click');
     await flushPromises();
-    for (const action of ['rename', 'copy', 'delete']) expect(card(w, 1).get(`[data-test="${action}"]`).attributes('disabled')).toBeDefined();
-    expect(w.get('[data-test="new-plan"]').attributes('disabled')).toBeDefined();
+    for (const action of ['rename', 'copy', 'delete']) expect(card(w, 1).get(`[data-test="${action}"]`).attributes('aria-disabled')).toBe('true');
+    expect(w.get('[data-test="new-plan"]').attributes('aria-disabled')).toBe('true');
     await card(w, 1).get('[data-test="delete"]').trigger('click');
     await flushPromises();
     expect(w.find('dialog[open]').exists()).toBe(false);
@@ -458,6 +460,7 @@ describe('PlansView (F5, UC-05 A6)', () => {
     expect(useToast().message).toBe('Chưa thực hiện được. Thử lại.');
     expect(calls(fetch, 'DELETE')).toHaveLength(0);
     expect(card(w, 1).get('[data-test="delete"]').attributes('disabled')).toBeUndefined();
+    expect(card(w, 1).get('[data-test="delete"]').attributes('aria-disabled')).toBeUndefined();
   });
 
   it('loads the student’s program itself, with a retry, when the answers were not loaded before', async () => {
@@ -475,6 +478,7 @@ describe('PlansView (F5, UC-05 A6)', () => {
     await flushPromises();
     expect(w.find('[data-test="program-failed"]').exists()).toBe(false);
     expect(w.get('[data-test="new-plan"]').attributes('disabled')).toBeUndefined();
+    expect(w.get('[data-test="new-plan"]').attributes('aria-disabled')).toBeUndefined();
   });
 
   it('cuts a long copy name between characters, never inside one', async () => {

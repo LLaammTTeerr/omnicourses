@@ -65,7 +65,7 @@ export const IMPORT_MESSAGES: Record<Lang, ImportMessages> = {
     errorColumns: { record: 'Bản ghi', field: 'Cột', message: 'Lỗi' },
     wholeRecord: 'Cả bản ghi',
     rowsTitle: (count) => `${count} bản ghi hợp lệ`,
-    columns: { record: 'Bản ghi', action: 'Sẽ làm', code: 'Mã', name: 'Tên', credits: 'TC', changes: 'Thay đổi', group: 'Nhóm', course: 'Học phần' },
+    columns: { record: 'Bản ghi', action: 'Sẽ làm', code: 'Mã', name: 'Tên', credits: 'Tín chỉ', changes: 'Thay đổi', group: 'Nhóm', course: 'Học phần' },
     actions: { insert: 'Thêm mới', update: 'Cập nhật', no_op: 'Không đổi' },
     change: (field, from, to) => `${field}: ${from} → ${to}`,
     affectedTitle: (count) => `${count} chương trình đào tạo sẽ đổi theo`,

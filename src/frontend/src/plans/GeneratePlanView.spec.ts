@@ -326,7 +326,7 @@ describe('GeneratePlanView (F6, UC-07)', () => {
     const planning = w.get('[data-test="generator-planning"]');
     expect(planning.attributes('aria-busy')).toBe('true');
     expect(regions).toContain(statusRegionOf(planning));
-    expect(w.get('button[type="submit"]').attributes('disabled')).toBeDefined();
+    expect(w.get('button[type="submit"]').attributes('aria-disabled')).toBe('true');
     const signal = generationCalls(fetch)[0]![1]!.signal!;
     await click(w, labels.cancel);
     expect(signal.aborted).toBe(true);

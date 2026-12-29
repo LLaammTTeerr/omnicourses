@@ -116,8 +116,8 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
     expect(get(w, 'admin-cohort').element.closest('label')).toBeNull();
     expect(get(w, 'groups-title').text()).toBe('2 nhóm');
     expect(w.findAll('[data-test="group-row"]').map((row) => row.findAll('th, td').slice(0, 3).map((cell) => cell.text()))).toEqual([
-      ['Kiến thức cơ sở thử', '12 TC', '3 học phần'],
-      ['Tự chọn thử', 'Tối thiểu 8 TC', '0 học phần'],
+      ['Kiến thức cơ sở thử', '12 tín chỉ', '3 học phần'],
+      ['Tự chọn thử', 'Tối thiểu 8 tín chỉ', '0 học phần'],
     ]);
     expect(get(w, 'group-panel').get('h3').text()).toBe('Kiến thức cơ sở thử · 3 học phần');
     expect(get(w, 'group-kind').text()).toBe('Bắt buộc');
@@ -863,9 +863,9 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
       const cell = (code: string) => get(courseRow(w, code), 'registration-rule');
       expect([cell('ZZ101').attributes('data-state'), cell('ZZ101').text()]).toEqual(['none', 'Không có']);
       expect(cell('ZZ103').attributes('data-state')).toBe('recorded');
-      expect(cell('ZZ103').findAll('.rule-word').map((chip) => chip.text())).toEqual(['Năm 4 HK2', '≥ 140 TC']);
+      expect(cell('ZZ103').findAll('.rule-word').map((chip) => chip.text())).toEqual(['Năm 4 HK2', '≥ 140 tín chỉ']);
       await get(courseRow(w, 'ZZ103'), 'course-open').trigger('click');
-      expect(get(w, 'detail-registration').findAll('.chip').map((chip) => chip.text())).toEqual(['Sớm nhất năm 4 HK2', 'Tối thiểu 140 TC tích lũy, từ HK1 2026–2027']);
+      expect(get(w, 'detail-registration').findAll('.chip').map((chip) => chip.text())).toEqual(['Sớm nhất năm 4 HK2', 'Tối thiểu 140 tín chỉ tích lũy, từ HK1 2026–2027']);
     });
 
     it('opens on the recorded rule, sends the whole rule, and clears it when nothing is chosen', async () => {
@@ -1428,6 +1428,7 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
       expect(groupRow(w, 'Tự chọn thử B').exists()).toBe(true);
       expect(get(w, 'add-group').attributes('disabled')).toBeUndefined();
       expect(get(w, 'link-submit').attributes('disabled')).toBeUndefined();
+      expect(get(w, 'link-submit').attributes('aria-disabled')).toBeUndefined();
     });
   });
 
@@ -1550,7 +1551,7 @@ describe('CurriculumAdmin (F12, UC-11): the curriculum editor of a program admin
     useLocale().set('en');
     await flushPromises();
     expect(get(w, 'groups-title').text()).toBe('2 groups');
-    expect(groupRow(w, ELECTIVE_GROUP.name).findAll('td').slice(0, 2).map((cell) => cell.text())).toEqual(['At least 8 cr', '0 courses']);
+    expect(groupRow(w, ELECTIVE_GROUP.name).findAll('td').slice(0, 2).map((cell) => cell.text())).toEqual(['At least 8 credits', '0 courses']);
     expect(get(w, 'add-group').text()).toBe(ADMIN_MESSAGES.en.curriculum.addGroup);
     expect(get(w, 'link-submit').text()).toBe(ADMIN_MESSAGES.en.curriculum.linkSubmit);
     expect((await ruleButton(w, 'ZZ101', 'edit-prerequisites')).attributes('aria-label')).toBe('Edit the prerequisites of ZZ101');
