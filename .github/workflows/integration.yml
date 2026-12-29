@@ -71,7 +71,7 @@ jobs:
       - run: npm ci
       - name: Install Chromium, Firefox and WebKit for browser tests
         run: npm exec -w src/frontend -- playwright install --with-deps --only-shell chromium firefox webkit
-      - run: npm run test:browser
+      - run: npm run test:browser -w src/frontend -- --reporter=verbose
       - name: Upload browser failure screenshots
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
