@@ -1,0 +1,18 @@
+extends ../layout
+
+block title
+  title Xác nhận email / Confirm your email
+
+block vietnamese
+  h1.heading Xác nhận email
+  p.text Bấm nút để mở OmniCourse và xác nhận email này là của bạn.
+  +action('Xác nhận email')
+  p.note Liên kết dùng được một lần, trong #{hours} giờ. Nếu bạn không tạo tài khoản, hãy bỏ qua email này.
+  +address('Nút không mở được? Chép địa chỉ này vào trình duyệt:')
+
+block english
+  h2.heading Confirm your email
+  p.text Press the button to open OmniCourse and confirm that this email is yours.
+  +action('Confirm email')
+  p.note The link works once, for #{hours} hours. If you did not create an account, ignore this email.
+  +address('Button not working? Copy this address into your browser:')

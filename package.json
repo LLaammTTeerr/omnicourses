@@ -24,12 +24,15 @@
     "db:seed": "npm run db:seed -w src/backend",
     "dev:backend": "npm run start:dev -w src/backend",
     "dev:frontend": "npm run dev -w src/frontend",
+    "emails": "node scripts/emails.mjs",
+    "emails:preview": "node scripts/emails.mjs --preview",
     "changeset": "changeset",
     "version-packages": "changeset version && npm install --package-lock-only --ignore-scripts"
   },
   "devDependencies": {
     "@changesets/changelog-github": "1.0.1",
-    "@changesets/cli": "3.0.3"
+    "@changesets/cli": "3.0.3",
+    "email-templates": "13.0.1"
   },
   "allowScripts": {
     "@scarf/scarf": false,

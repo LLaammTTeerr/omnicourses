@@ -20,8 +20,13 @@
 | **An unverified email blocks nothing.** Sign-up does not wait for the mail, and a failed send never fails the sign-up. | Requiring verification to sign in | Every existing account is unverified, and the demo accounts use `@example.com`, which receives no mail. |
 | **One email a minute and five a day for each account**, counted in the same statement that replaces the link. Failed sends count too. | A limit per address of the caller only | A student who signs up with someone else's address could otherwise fill that mailbox. One statement leaves no gap between two requests. |
 | **The mail holds no name**, only fixed text in Vietnamese and English and the link. | Greeting the student by display name | Whoever signs up picks the display name, so it could carry a message to a stranger's mailbox. |
+| **Every mail has an HTML and a text version, rendered while developing, not while sending.** `email-templates` 13.0.1 renders the Pug files in `src/backend/emails` and puts the styles on the elements. The result is the committed file `mail-templates.generated.ts`; the backend only fills in the link and the hours. | Rendering with `email-templates` at each send; writing HTML by hand | At run time the library would bring its own old `nodemailer` 7, which has known SMTP injection advisories, and about 160 packages. As a development tool it never handles a student's data. `scripts/emails.test.mjs` fails when the generated file is out of date. |
+| **The mail takes its colours, sizes and font from the light `:root` of the app's `styles.css`**, in one column of 400 px, like the form of the sign-in page. | A second palette for mail | One source keeps both alike. The logo and the squares are table cells, since many mail apps block images and drop SVG. |
 
 ## Consequences
+
+- After a change to a mail or to a colour of the app: `npm run emails`, then commit the generated file. `npm run emails:preview` opens each mail in the browser with example values.
+- The mail has no dark version of its own; a mail app may darken it by itself.
 
 - No queue and no retry: when a send fails, the student asks for a new link.
 - A log line for a failed send holds the error code and the SMTP status only. The server's own words often repeat the address.

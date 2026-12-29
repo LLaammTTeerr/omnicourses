@@ -1,0 +1,53 @@
+mixin action(label)
+  table.action(role='presentation' cellpadding='0' cellspacing='0' width='100%')
+    tr
+      td.button(align='center')
+        a.button-link(href=link)= label
+
+mixin address(intro)
+  p.note
+    = intro
+    br
+    a.address(href=link)= link
+
+mixin squares
+  - const TONES = ['white', 'eng', 'white', 'phys', 'white', 'pol', 'white', 'white']
+  - const toneOf = (index) => TONES[(index * 7 + (index % 11) * 13) % 37] || 'quiet'
+  table.squares(role='presentation' aria-hidden='true' cellpadding='0' cellspacing='5' width='100%')
+    each row in [0, 1, 2]
+      tr
+        each column in [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+          td.square(class=toneOf(row * 17 + column)) &nbsp;
+
+doctype html
+html(lang='vi')
+  head
+    meta(charset='utf-8')
+    meta(name='viewport' content='width=device-width, initial-scale=1')
+    meta(name='color-scheme' content='light')
+    block title
+    style!= css
+  body
+    table.page(role='presentation' cellpadding='0' cellspacing='0' width='100%')
+      tr
+        td.around(align='center')
+          table.column(role='presentation' cellpadding='0' cellspacing='0' width='400')
+            tr
+              td.part.brand
+                table.logo(role='presentation' aria-hidden='true' cellpadding='0' cellspacing='2')
+                  tr
+                    td.dot.core &nbsp;
+                    td.dot.phys.round &nbsp;
+                  tr
+                    td.dot.pol.round &nbsp;
+                    td.dot.elec &nbsp;
+                span.name OmniCourse
+            tr
+              td.part(lang='vi')
+                block vietnamese
+            tr
+              td.part.second(lang='en')
+                block english
+            tr
+              td.part
+                +squares

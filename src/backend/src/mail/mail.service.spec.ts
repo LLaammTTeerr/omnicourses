@@ -4,7 +4,7 @@ import type { MailConfig } from '../config/env.js';
 import { MailService, transportOptions } from './mail.service.js';
 import { startSmtpServer, textOf, type FakeSmtpServer } from './testing/smtp-server.js';
 
-const MAIL = { to: 'student@example.com', subject: 'Xác nhận email', text: 'Mở liên kết này' };
+const MAIL = { to: 'student@example.com', subject: 'Xác nhận email', text: 'Mở liên kết này', html: '<p>Bấm nút này</p>' };
 
 describe('MailService', () => {
   let server: FakeSmtpServer;
@@ -35,6 +35,7 @@ describe('MailService', () => {
     expect(server.mails.map(({ to }) => to)).toEqual([MAIL.to]);
     expect(server.mails[0]!.source).toContain('From: OmniCourse <no-reply@example.com>');
     expect(textOf(server.mails[0]!)).toContain(MAIL.text);
+    expect(server.mails[0]!.source).toMatch(/multipart\/alternative[\s\S]*text\/plain[\s\S]*text\/html/);
   });
 
   it('sends nothing without a configuration', async () => {

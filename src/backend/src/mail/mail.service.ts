@@ -10,6 +10,7 @@ export interface Mail {
   to: string;
   subject: string;
   text: string;
+  html: string;
 }
 
 export function transportOptions({ host, port, security, credentials }: MailConfig) {
@@ -48,10 +49,10 @@ export class MailService {
     return new URL(path, this.config?.linkOrigin).toString();
   }
 
-  async send({ to, subject, text }: Mail): Promise<boolean> {
+  async send({ to, subject, text, html }: Mail): Promise<boolean> {
     if (!this.transport || !this.config) return false;
     try {
-      await this.transport.sendMail({ from: this.config.from, to: { name: '', address: to }, subject, text });
+      await this.transport.sendMail({ from: this.config.from, to: { name: '', address: to }, subject, text, html });
       return true;
     } catch (error) {
       this.logger.error(`Mail could not be sent: ${refusalOf(error)}`);
