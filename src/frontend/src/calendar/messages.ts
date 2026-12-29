@@ -163,7 +163,7 @@ export const CALENDAR_MESSAGES: Record<Lang, CalendarMessages> = {
     noDates: 'No school dates yet',
     openGuides: 'Open guides',
     noUpcoming: 'Nothing else coming up',
-    noProgram: 'Pick a program to see its school dates',
+    noProgram: 'Choose a program to see its school dates',
     finishOnboarding: 'Choose program',
     more: (n) => `+${n}`,
     moreLabel: (n, iso) => `${n} more ${n === 1 ? 'date' : 'dates'} on ${enLongDay(iso)}, open that week`,
