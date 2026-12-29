@@ -1,18 +1,13 @@
 #!/usr/bin/env node
-import { spawnSync } from 'node:child_process';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { summaryLine } from './coverage-summary.mjs';
-
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const NPM_CLI = process.env.npm_execpath;
+import { npmRun, ROOT, runAlone } from './steps.mjs';
 
 const STEPS = [
-  { name: 'Unit tests with coverage, backend', args: ['run', 'test', '-w', 'src/backend'] },
-  { name: 'Unit tests with coverage, frontend', args: ['run', 'test', '-w', 'src/frontend'] },
-  { name: 'Backend build for the system tests', args: ['run', 'build', '-w', 'src/backend'] },
-  { name: 'System tests (Playwright)', args: ['run', 'test:system', '-w', 'src/frontend'] },
-  { name: 'System coverage reports', args: ['run', 'coverage:system', '-w', 'src/frontend'] },
+  { name: 'Unit tests with coverage, backend', step: npmRun('test', 'src/backend') },
+  { name: 'Unit tests with coverage, frontend', step: npmRun('test', 'src/frontend') },
+  { name: 'Backend build for the system tests', step: npmRun('build', 'src/backend') },
+  { name: 'System tests (Playwright)', step: npmRun('test:system', 'src/frontend') },
+  { name: 'System coverage reports', step: npmRun('coverage:system', 'src/frontend') },
 ];
 
 const REPORTS = [
@@ -22,11 +17,9 @@ const REPORTS = [
   { name: 'System, frontend', dir: 'coverage/system/frontend' },
 ];
 
-function runStep({ name, args }) {
+function runStep({ name, step }) {
   console.log(`\n=== ${name} ===`);
-  const [command, prefix] = NPM_CLI ? [process.execPath, [NPM_CLI]] : ['npm', []];
-  const { status } = spawnSync(command, [...prefix, ...args], { cwd: ROOT, stdio: 'inherit', shell: !NPM_CLI });
-  return { name, ok: status === 0 };
+  return { name, ok: runAlone(step) };
 }
 
 const results = STEPS.map(runStep);
