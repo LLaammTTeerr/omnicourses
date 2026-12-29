@@ -86,6 +86,17 @@ describe('TranscriptView in a real browser: where focus goes when the pressed co
     }
   });
 
+  it('keeps the remove button of a phone beside the course name, also above a note', async () => {
+    await page.viewport(PHONE, HEIGHT);
+    const w = await render([{ ...savedRow(1), result: 'fail' }]);
+    const middle = (selector: string) => {
+      const { top, height } = w.get(selector).element.getBoundingClientRect();
+      return top + height / 2;
+    };
+    expect(w.find('[data-test="failed"]').exists()).toBe(true);
+    expect(middle('[data-test="row-0"] .remove-cell button')).toBeCloseTo(middle('[data-test="row-0"] .name-cell input'), 0);
+  });
+
   it('keeps every column of the table on the screen on a desktop, under its own heading', async () => {
     const w = await render(FULL_TRANSCRIPT.slice(0, SHORT_TRANSCRIPT_ROWS));
     const frame = w.get('.table-wrap').element;

@@ -605,7 +605,7 @@ usePageTitle(() => m.value.title);
 .result-cell { grid-area: result; }
 .grade-cell { grid-area: grade; }
 .term-cell { grid-area: term; }
-.remove-cell { grid-area: remove; }
+.remove-cell { grid-area: remove; align-self: start; }
 .review .input { min-width: 0; font-size: var(--fs-md); font-variant-numeric: tabular-nums; text-overflow: ellipsis; scroll-margin-block: 96px; }
 .review .code-input { font-weight: 600; }
 .review .code-input:not(:placeholder-shown) { text-transform: uppercase; }
