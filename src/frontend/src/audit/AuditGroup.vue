@@ -10,9 +10,9 @@ import Icon from '../shell/Icon.vue';
 import type { CourseCoverage, CourseStatus, DegreeAudit } from './api.js';
 import CourseOutcome from './CourseOutcome.vue';
 import { AUDIT_MESSAGES } from './messages.js';
-import { codeLook, coursesOf, groupName, pendingNote, unfinishedOptions, withoutOwnCondition, type ShownGroup } from './present.js';
+import { codeLook, coursesOf, groupName, isFound, pendingNote, unfinishedOptions, withoutOwnCondition, type ShownGroup } from './present.js';
 
-const props = defineProps<{ audit: DegreeAudit; shown: ShownGroup; open: boolean }>();
+const props = defineProps<{ audit: DegreeAudit; shown: ShownGroup; open: boolean; query: string }>();
 const emit = defineEmits<{ toggle: []; course: [course: CourseCoverage] }>();
 const locale = useLocale();
 const m = useMessages(AUDIT_MESSAGES);
@@ -23,6 +23,8 @@ const name = computed(() => localGroupName(group.value, locale.lang));
 const earned = computed(() => group.value.passedCredits + group.value.overflowInCredits);
 const lists = computed(() => coursesOf(group.value));
 const showsAll = ref(false);
+const searching = computed(() => props.query.trim() !== '');
+const found = (course: CourseCoverage): boolean => isFound(props.query, course);
 const bar = computed<BarSegment[]>(() => [
   { key: 'passed', value: earned.value, tone: props.shown.colour },
   { key: 'in-progress', value: group.value.inProgressCredits, tone: 'planned' },
@@ -40,7 +42,8 @@ const CREDITS_OF_BAND: Partial<Record<CourseStatus, () => number>> = { passed: (
 const bandsOf = (courses: readonly CourseCoverage[], extra: boolean): Band[] =>
   [...new Set(courses.map(({ status }) => status))].map((status) => ({ status, extra, credits: CREDITS_OF_BAND[status]?.() ?? null, courses: courses.filter((course) => course.status === status) }));
 const bands = computed(() => [...bandsOf(lists.value.open, false), ...bandsOf(lists.value.rest, true)]);
-const shownBands = computed(() => bands.value.filter(({ extra }) => !extra || showsAll.value).length);
+const isListed = ({ extra }: Band): boolean => !extra || showsAll.value || searching.value;
+const shownBands = computed(() => bands.value.filter(isListed).length);
 const overflow = computed(() =>
   [
     group.value.overflowInCredits ? m.value.overflowIn(group.value.overflowInCredits) : null,
@@ -66,7 +69,7 @@ const overflow = computed(() =>
     </div>
     <div :id="bodyId" :class="['collapse', { open }]">
       <div>
-        <p v-if="options" class="au-options" data-test="options">{{ options }}.</p>
+        <p v-if="options" :class="['au-options', { 'print-only': searching }]" data-test="options">{{ options }}.</p>
         <div class="table-panel au-panel">
           <table class="panel-table code-under-name">
             <thead v-show="shownBands">
@@ -77,13 +80,13 @@ const overflow = computed(() =>
                 <th scope="col" class="num result-cell">{{ m.status }}</th>
               </tr>
             </thead>
-            <tbody v-for="band in bands" v-show="!band.extra || showsAll" :key="`${band.extra}-${band.status}`" data-test="band">
+            <tbody v-for="band in bands" v-show="isListed(band)" :key="`${band.extra}-${band.status}`" :class="{ 'print-only': !band.courses.some(found) }" data-test="band">
               <tr class="band">
                 <th scope="rowgroup" colspan="2"><span :class="['icon-label', { bad: band.status === 'failed' }]"><Icon v-if="band.status === 'failed'" name="x" size="sm" /><i v-else :class="['band-mark', codeLook(band.status)]"></i>{{ m.statuses[band.status] }}</span></th>
-                <td class="num">{{ band.credits }}</td>
+                <td class="num"><span :class="{ 'print-only': searching }">{{ band.credits }}</span></td>
                 <td></td>
               </tr>
-              <tr v-for="course in band.courses" :key="course.code" class="course" :data-test="`course-${course.code}`" @click="emit('course', course)">
+              <tr v-for="course in band.courses" :key="course.code" :class="['course', { 'print-only': !found(course) }]" :data-test="`course-${course.code}`" @click="emit('course', course)">
                 <th scope="row"><button type="button" class="name" @click.stop="emit('course', course)">{{ courseName(course, locale.lang) }}</button><span v-if="!course.countsTowardTotal" class="excluded small t2">{{ m.notInTotal(audit.credits.totalRequired) }}</span></th>
                 <td class="code-cell"><span :class="['code', 'c', groupClass(shown.colour), codeLook(course.status)]">{{ course.code }}</span></td>
                 <td class="num cr">{{ course.credits }}</td>
@@ -91,7 +94,7 @@ const overflow = computed(() =>
               </tr>
             </tbody>
           </table>
-          <div v-if="overflow.length || lists.rest.length" class="panel-foot">
+          <div v-if="overflow.length || lists.rest.length" :class="['panel-foot', { 'print-only': searching }]">
             <button v-if="lists.rest.length" type="button" class="btn sm" data-test="show-all" :aria-expanded="showsAll" @click="showsAll = !showsAll">{{ showsAll ? m.showFewer : m.showAll(group.courses.length) }}</button>
             <span v-for="line in overflow" :key="line" class="small t2">{{ line }}</span>
           </div>

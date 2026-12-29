@@ -28,6 +28,7 @@ interface AuditMessages {
   gradesAllTerms: string;
   gradesSearch: string;
   gradesNoResults: string;
+  foundOutsideOnly: string;
   gradesAttempts: (n: number) => string;
   attemptsOf: (code: string) => string;
   whatIf: string;
@@ -130,6 +131,7 @@ export const AUDIT_MESSAGES: Record<Lang, AuditMessages> = {
     gradesAllTerms: 'Tất cả học kỳ',
     gradesSearch: 'Tìm môn học',
     gradesNoResults: 'Không tìm thấy môn nào',
+    foundOutsideOnly: 'Chỉ có ngoài chương trình, xem bên dưới',
     gradesAttempts: (n) => `${n} lượt học`,
     attemptsOf: (code) => `Các lần học ${code}`,
     whatIf: 'Thử điểm',
@@ -243,6 +245,7 @@ export const AUDIT_MESSAGES: Record<Lang, AuditMessages> = {
     gradesAllTerms: 'All terms',
     gradesSearch: 'Find a course',
     gradesNoResults: 'No course matches.',
+    foundOutsideOnly: 'Only outside your curriculum, see below.',
     gradesAttempts: (n) => `${n} attempts`,
     attemptsOf: (code) => `Attempts at ${code}`,
     whatIf: 'Try grades',
