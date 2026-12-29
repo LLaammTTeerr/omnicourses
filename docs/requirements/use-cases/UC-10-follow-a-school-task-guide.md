@@ -81,4 +81,4 @@ No sign-in is needed to read guides (ADR 0010). Only the parts that use the stud
 
 **Proposed here, to confirm:** every guide is checked again before each main term's registration.
 
-**Open:** each guide's portal address, account and steps must be checked on the real portal by a team member before it is published. Verified on 15 November 2026 (Dũng): G01 and G07 to the end, and published; G02 and G06 in part, so they stay drafts until their remaining steps are followed in the next registration and tuition periods. No B3 guide is verified yet.
+**Open:** each guide's portal address, account and steps must be checked on the real portal by a team member before it is published. Verified on 15 November 2026 (Dũng): G01 and G07 to the end, and published; G02 and G06 in part; their remaining steps are followed in the next registration and tuition periods. No B3 guide is verified yet. Since #862 (29 December 2026) all nine guides are published, and the seven not verified to the end say so on their page. Dũng checks them after 31 December.
