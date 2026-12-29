@@ -183,7 +183,7 @@ usePageTitle(() => m.value.title);
         <li v-for="plan in shownPlans" :key="plan.id" class="card plan-card" data-test="plan" @click="openCard($event, plan)">
           <div class="plan-card-head">
             <RouterLink class="plan-name" :to="{ name: 'plan', params: { id: plan.id } }" :title="plan.name">{{ plan.name }}</RouterLink>
-            <Icon name="right" size="sm" />
+            <Icon name="chev" size="sm" />
           </div>
           <span v-if="program && !followsProgram(plan)" class="chip" data-test="other-curriculum">{{ m.curriculum(plan.curriculum.code) }}</span>
           <p v-if="previewOf(plan).span" class="plan-span" data-test="plan-span">{{ previewOf(plan).span }}</p>
