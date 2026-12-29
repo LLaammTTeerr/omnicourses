@@ -1,115 +1,32 @@
+import type {
+  PlanShareDto,
+  PlanShareStateDto,
+  SharedCombinedMinimumCoverageDto,
+  SharedCurriculumDto,
+  SharedGroupCoverageDto,
+  SharedPlacementDto,
+  SharedPlanCoverageDto,
+  SharedPlanDto,
+  SharedPlanIssueDto,
+  SharedPlanTermDto,
+  SharedProgramDto,
+  SharePlanDto,
+} from '../api-contract.generated.js';
 import { HttpError, request, segment } from '../api.js';
 import { requestAsUser } from '../auth/store.js';
-import type { RequirementGroupKind } from '../curriculum/api.js';
-import type { CreditCaps, PlacementKind, PlanIssueCode, PlanIssueKind, TermKind } from '../plans/api.js';
-import type { Term } from '../terms.js';
 
-export interface SharePlanBody {
-  showName?: boolean;
-  showTranscriptChecks?: boolean;
-}
-
-export interface PlanShare {
-  token: string;
-  showName: boolean;
-  showTranscriptChecks: boolean;
-  createdAt: string;
-}
-
-export interface PlanShareState {
-  share: PlanShare | null;
-}
-
-export interface SharedProgram {
-  code: string;
-  nameVi: string;
-  nameEn: string | null;
-}
-
-export interface SharedCurriculum {
-  code: string;
-  cohortYear: number;
-  nameVi: string;
-  nameEn: string | null;
-  program: SharedProgram;
-}
-
-export interface SharedPlacement {
-  kind: PlacementKind;
-  courseCode: string | null;
-  nameVi: string | null;
-  nameEn: string | null;
-  credits: number | null;
-  requirementGroupName: string | null;
-  requirementGroupNameEn: string | null;
-}
-
-export interface SharedPlanTerm {
-  term: Term;
-  kind: TermKind | null;
-  credits: number;
-  caps: CreditCaps | null;
-  placements: SharedPlacement[];
-}
-
-export interface SharedPlanIssue {
-  code: PlanIssueCode;
-  kind: PlanIssueKind;
-  term: Term | null;
-  position: number | null;
-  courseCode: string | null;
-  offeredTermNumbers: number[];
-  credits: number | null;
-  limit: number | null;
-  requiredTerm: Term | null;
-  afterCourseCode: string | null;
-  citation: string;
-  message: string;
-  missingCourseCodes?: string[];
-  missingOptions?: string[][];
-  requirementGroupName?: string | null;
-  requirementGroupNameEn?: string | null;
-  combinedMinimumName?: string | null;
-}
-
-export interface SharedGroupCoverage {
-  name: string;
-  nameEn: string | null;
-  kind: RequirementGroupKind;
-  requiredCredits: number | null;
-  credits: number;
-  remainingCredits: number | null;
-  missingOptions?: string[][];
-  met: boolean;
-}
-
-export interface SharedCombinedMinimumCoverage {
-  name: string;
-  creditsMin: number;
-  credits: number;
-  remainingCredits: number;
-  met: boolean;
-}
-
-export interface SharedPlanCoverage {
-  groups: SharedGroupCoverage[];
-  combinedMinimums: SharedCombinedMinimumCoverage[];
-  totalRequired: number | null;
-  totalCredits: number;
-  totalRemaining: number | null;
-  graduation: 'done' | 'not_yet';
-}
-
-export interface SharedPlan {
-  name: string;
-  ownerName: string | null;
-  curriculum: SharedCurriculum;
-  updatedAt: string;
-  terms: SharedPlanTerm[];
-  issues: SharedPlanIssue[];
-  issueCodesNotShown: PlanIssueCode[];
-  coverage?: SharedPlanCoverage;
-}
+export type SharePlanBody = SharePlanDto;
+export type PlanShare = PlanShareDto;
+export type PlanShareState = PlanShareStateDto;
+export type SharedProgram = SharedProgramDto;
+export type SharedCurriculum = SharedCurriculumDto;
+export type SharedPlacement = SharedPlacementDto;
+export type SharedPlanTerm = SharedPlanTermDto;
+export type SharedPlanIssue = SharedPlanIssueDto;
+export type SharedGroupCoverage = SharedGroupCoverageDto;
+export type SharedCombinedMinimumCoverage = SharedCombinedMinimumCoverageDto;
+export type SharedPlanCoverage = SharedPlanCoverageDto;
+export type SharedPlan = SharedPlanDto;
 
 const sharePath = (planId: string) => `/plans/${segment(planId)}/share`;
 

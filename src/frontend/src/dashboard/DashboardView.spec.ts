@@ -416,6 +416,11 @@ describe('DashboardView (F3, UC-03)', () => {
     expect(items[3]!.attributes('href')).toBe('/audit');
   });
 
+  it('keeps the dashboard up when a newer server sends a notification kind this tab does not know', async () => {
+    const { w } = await render(dashboardAudit(), { 'GET /notifications': { notifications: [{ ...unread, kind: 'zz_new_kind' }], nextBefore: null } });
+    expect(text(w, 'attention')).toContain('Chọn môn tự chọn');
+  });
+
   it('counts no whole-plan requirement as a violation, and says in the planner\'s words what is still short and in which plan', async () => {
     const { w } = await render(dashboardAudit(), { [`GET /plans/${PLAN_ID}/issues`]: newPlanIssues() });
     const card = w.get('[data-test="attention"]');
