@@ -46,6 +46,7 @@ it('keeps the Settings user ID visible above the phone tabs on forward Tab', asy
   w.get<HTMLDetailsElement>('[data-test="staff-access"]').element.open = true;
   const beforeField = w.get<HTMLElement>('[data-test="staff-access"] summary').element;
   const tabBar = w.get('.tabbar').element;
+  await expect.poll(() => document.getAnimations().filter((animation) => animation.playState === 'running')).toEqual([]);
   const field = input.getBoundingClientRect();
   const bar = tabBar.getBoundingClientRect();
   beforeField.focus({ preventScroll: true });
