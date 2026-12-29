@@ -304,7 +304,7 @@ export const AUDIT_MESSAGES: Record<Lang, AuditMessages> = {
       below_minimum: BELOW_MINIMUM_ROUTE_EN,
       above_maximum: PETITION_ROUTE_EN,
     },
-    capBasisTitle: 'Registering outside the term credit limits',
+    capBasisTitle: 'Registering outside the term credit caps',
     capPetitionCitation: CAP_PETITION_CITATION,
     notInTotal: (total) => (total === null ? 'Not in the total' : `Not in the ${total}`),
     gradesNoTranscript: 'Add your transcript to see your grades',
