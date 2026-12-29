@@ -48,6 +48,6 @@ function toggle(event: Event, panel: 'courses' | 'check'): void {
 @media (hover: hover) { .panel-toggles button:hover { color: var(--ink); } }
 @media (max-width: 620px) {
   .panel-toggles { flex: 1; }
-  .panel-toggles button { flex: 1 1 auto; min-height: 40px; padding-inline: 8px; }
+  .panel-toggles button { flex: 1 1 auto; padding-inline: 8px; }
 }
 </style>

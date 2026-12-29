@@ -369,6 +369,7 @@ describe('PlanEditorView and StatusStrip in a real browser', () => {
     const box = (selector: string) => w.get(selector).element.getBoundingClientRect();
     const middles = ['plan-switch', 'courses-toggle', 'issues-toggle'].map((name) => box(`[data-test="${name}"]`)).map(({ top, height }) => top + height / 2);
     expect(Math.max(...middles) - Math.min(...middles)).toBeLessThanOrEqual(PIXEL_TOLERANCE);
+    expect(box('.panel-toggles').height).toBe(box('[data-test="plan-switch"]').height);
     expect(box('[data-test="undo"]').top).toBeLessThan(middles[0]!);
     expect(box('.trow').top).toBeLessThan(HEIGHT);
     expect(w.get('[data-test="plan-tabs"]').isVisible()).toBe(false);
