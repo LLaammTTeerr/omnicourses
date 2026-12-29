@@ -1,0 +1,46 @@
+mixin action(label)
+  table.action(role='presentation' cellpadding='0' cellspacing='0' width='100%')
+    tr
+      td.button(align='center')
+        a.button-link(href=link)= label
+
+mixin address(intro)
+  p.note
+    = intro
+    br
+    a.address(href=link)!= breakableLink
+
+doctype html
+html(lang='vi')
+  head
+    meta(charset='utf-8')
+    meta(name='viewport' content='width=device-width, initial-scale=1')
+    meta(name='color-scheme' content='light')
+    block title
+    style!= css
+  body
+    table.page(role='presentation' cellpadding='0' cellspacing='0' width='100%')
+      tr
+        td.around(align='center')
+          <!--[if mso]><table role="presentation" align="center" width="400" cellpadding="0" cellspacing="0"><tr><td width="400"><![endif]-->
+          table.column(role='presentation' cellpadding='0' cellspacing='0' width='400')
+            tr
+              td.part.brand
+                table.logo(role='presentation' aria-hidden='true' cellpadding='0' cellspacing='2')
+                  tr
+                    td.dot.core &nbsp;
+                    td.dot.phys.round &nbsp;
+                  tr
+                    td.dot.pol.round &nbsp;
+                    td.dot.elec &nbsp;
+                span.name OmniCourse
+            tr
+              td.part(lang='vi')
+                block vietnamese
+            tr
+              td.part.second(lang='en')
+                block english
+            tr
+              td
+                img.skyline(src='cid:skyline' alt='' width='400' height='189')
+          <!--[if mso]></td></tr></table><![endif]-->

@@ -1,0 +1,20 @@
+extends ../layout
+
+block title
+  title Xác nhận email / Confirm your email
+
+block vietnamese
+  h1.heading XÁC NHẬN EMAIL
+  p.text Mến chào bạn!
+  p.text Để xác nhận email này là của bạn, hãy nhấn nút dưới đây:
+  +action('Xác nhận email')
+  p.note Liên kết dùng được một lần, trong #{hours} giờ. Nếu bạn không tạo tài khoản, hãy bỏ qua email này.
+  +address('Nút không mở được? Chép địa chỉ này vào trình duyệt:')
+
+block english
+  h2.heading Confirm your email
+  p.text Hello!
+  p.text To confirm that this email belongs to you, please press the button below:
+  +action('Confirm email')
+  p.note The link works once, for #{hours} hours. If you did not create an account, ignore this email.
+  +address('Button not working? Copy this address into your browser:')

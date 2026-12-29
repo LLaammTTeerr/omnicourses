@@ -4,6 +4,8 @@ import { MoreThan, Repository } from 'typeorm';
 import { logFailure } from '../common/failure-kind.js';
 import { Clock } from '../config/clock.js';
 import { HOUR_MS } from '../config/time.js';
+import { fillTemplate } from '../mail/mail-template.js';
+import { MAIL_TEMPLATES } from '../mail/mail-templates.generated.js';
 import { MailService } from '../mail/mail.service.js';
 import type { User } from '../users/user.entity.js';
 import { UsersService } from '../users/users.service.js';
@@ -11,7 +13,6 @@ import { emailAlreadyVerified, emailLinkInvalid, mailUnavailable, tooManyEmails 
 import { EmailLink, type EmailLinkPurpose } from './email-link.entity.js';
 import { EMAIL_LINK_LIMIT } from './rate-limits.js';
 import { hashToken, newToken } from './tokens.js';
-import { verificationMail } from './verification-mail.js';
 
 const PURPOSE: EmailLinkPurpose = 'verify_email';
 export const VERIFICATION_LINK_HOURS = 24;
@@ -60,7 +61,8 @@ export class EmailVerificationService {
   private async sendLink(user: User): Promise<boolean> {
     const token = newToken();
     await this.replaceLink(user.id, hashToken(token), this.clock.now());
-    return this.mail.send({ to: user.email, ...verificationMail(this.mail.linkTo(`${CONFIRM_PATH}#${token}`), VERIFICATION_LINK_HOURS) });
+    const values = { link: this.mail.linkTo(`${CONFIRM_PATH}#${token}`), hours: String(VERIFICATION_LINK_HOURS) };
+    return this.mail.send({ to: user.email, ...fillTemplate(MAIL_TEMPLATES.verifyEmail, values) });
   }
 
   private async replaceLink(userId: string, tokenHash: string, now: Date): Promise<void> {
