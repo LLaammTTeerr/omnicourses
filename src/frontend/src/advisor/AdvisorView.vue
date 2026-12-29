@@ -481,7 +481,6 @@ const courseAskedAbout = (question: string): string | undefined => COURSE_CODE.e
 }
 .mode span { min-width: 0; overflow-wrap: anywhere; }
 .mode .link { min-height: 24px; }
-.mode .link:disabled { opacity: 0.5; cursor: not-allowed; }
 
 .head-actions { flex: none; flex-wrap: nowrap; margin-left: auto; }
 .new-short { display: none; }

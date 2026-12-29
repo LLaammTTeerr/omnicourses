@@ -137,7 +137,7 @@ const badgeClass = computed(() => (props.group && !props.vacant ? ['c', groupCla
   background: var(--surface-3); color: var(--ink); cursor: pointer; transition: background-color var(--dur-small) var(--ease-out), transform var(--dur-small) var(--ease-spring);
 }
 .course-controls :deep(.tile-control:active:not(:disabled)) { transform: scale(var(--press-scale)); transition-duration: var(--dur-press); }
-.course-controls :deep(.tile-control:disabled) { opacity: 0.4; cursor: not-allowed; }
+.course-controls :deep(.tile-control:disabled) { opacity: 0.5; cursor: not-allowed; }
 .stated[aria-pressed='true'] { background: color-mix(in oklab, var(--info) 6%, var(--surface)); }
 .stated.lifted { transform: scale(1.03); border-color: var(--edge-strong); box-shadow: var(--shadow-lg); cursor: grabbing; }
 .stated.source { opacity: 0.35; box-shadow: none; }

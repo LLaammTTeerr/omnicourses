@@ -239,6 +239,7 @@ button.code { border: 0; min-height: 24px; cursor: pointer; }
 @media (hover: hover) { .link:hover { text-decoration: underline; text-underline-offset: 3px; } }
 .icon-label, .link:has(> .icon) { display: inline-flex; align-items: center; gap: 8px; line-height: var(--label-line); }
 button.link { background: none; border: 0; padding: 0; cursor: pointer; }
+.link:disabled { opacity: 0.5; cursor: not-allowed; }
 
 .card {
   background: var(--surface); border: 1px solid var(--edge); border-radius: var(--r);

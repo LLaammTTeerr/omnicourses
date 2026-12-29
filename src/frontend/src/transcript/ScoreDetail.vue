@@ -173,7 +173,6 @@ async function send(): Promise<void> {
 .start { padding: 12px; }
 .detail > .callout { margin: 0 12px 12px; }
 .head-actions { align-items: center; }
-.panel-foot .link:disabled { opacity: 0.5; cursor: not-allowed; }
 @media (max-width: 760px) {
   .bar-cell { display: none; }
   .weight { width: 78px; }
