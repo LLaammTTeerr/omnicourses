@@ -120,7 +120,7 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .app-tooltip {
-  position: fixed; z-index: 130; pointer-events: none; max-width: min(320px, calc(100vw - 16px));
+  position: fixed; z-index: 130; pointer-events: none; width: max-content; max-width: min(320px, calc(100vw - 16px));
   padding: 7px 10px; border-radius: var(--r-sm); background: #fff; color: #14161c; border: 1px solid rgba(16, 24, 40, 0.22);
   font: 600 var(--fs-sm)/1.4 var(--font); letter-spacing: 0; white-space: pre-line; text-align: left;
   box-shadow: var(--shadow-lg); transform: translate(-50%, -100%); animation: tip-in var(--dur-small) var(--ease-out);
