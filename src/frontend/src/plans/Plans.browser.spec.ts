@@ -556,6 +556,15 @@ describe('PlansView in a real browser: where focus goes after a plan is deleted 
     await expect.element(page.getByRole('link', { name: next.name })).toHaveFocus();
   });
 
+  it.each([PHONE, DESKTOP])('sets the two ways to a first plan apart, on one line where they fit, at %i px', async (width) => {
+    await page.viewport(width, HEIGHT);
+    const w = await renderList([]);
+    await expect.poll(() => w.find('[data-test="generate-plan"]').exists()).toBe(true);
+    const [empty, generated] = ['new-plan', 'generate-plan'].map((name) => w.get(`[data-test="${name}"]`).element.getBoundingClientRect());
+    if (width === DESKTOP) expect(generated!.top).toBe(empty!.top);
+    expect(Math.max(generated!.left - empty!.right, generated!.top - empty!.bottom)).toBeGreaterThan(0);
+  });
+
   it('moves focus to the button that makes a first plan when no plan is left', async () => {
     const w = await renderList([FIRST]);
     await deleteWithKeyboard(w, FIRST.name);
