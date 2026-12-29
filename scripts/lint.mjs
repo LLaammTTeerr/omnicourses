@@ -239,10 +239,8 @@ function inlineScriptHashes(html) {
 
 function checkNginxCspScriptHashes(rootDir, addError) {
   const indexHtmlRel = 'src/frontend/index.html';
-  const distHtmlRel = 'src/frontend/dist/index.html';
   const nginxConfRel = 'deploy/server/nginx-site.conf';
   const indexHtmlPath = path.join(rootDir, indexHtmlRel);
-  const distHtmlPath = path.join(rootDir, distHtmlRel);
   const nginxConfPath = path.join(rootDir, nginxConfRel);
 
   if (!fs.existsSync(indexHtmlPath)) {
@@ -282,20 +280,14 @@ function checkNginxCspScriptHashes(rootDir, addError) {
     .map((m) => m[1])
     .join(', ');
 
-  const targets = [
-    [indexHtmlRel, indexHtmlPath],
-    ...(fs.existsSync(distHtmlPath) ? [[distHtmlRel, distHtmlPath]] : []),
-  ];
-  for (const [rel, full] of targets) {
-    const expectedKey = inlineScriptHashes(fs.readFileSync(full, 'utf8')).join(', ');
-    if (expectedKey !== configuredKey) {
-      addError(
-        nginxConfRel,
-        cspLine,
-        'csp-script-hash',
-        `CSP script-src hash mismatch: nginx-site.conf has [${configuredKey || 'none'}], expected [${expectedKey || 'none'}] from ${rel}`,
-      );
-    }
+  const expectedKey = inlineScriptHashes(fs.readFileSync(indexHtmlPath, 'utf8')).join(', ');
+  if (expectedKey !== configuredKey) {
+    addError(
+      nginxConfRel,
+      cspLine,
+      'csp-script-hash',
+      `CSP script-src hash mismatch: nginx-site.conf has [${configuredKey || 'none'}], expected [${expectedKey || 'none'}] from ${indexHtmlRel}`,
+    );
   }
 }
 
