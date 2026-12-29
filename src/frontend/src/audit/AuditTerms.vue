@@ -105,10 +105,10 @@ const hideTip = (): void => void (tipKey.value = null);
                   <i v-if="minimum !== null" class="minimum" :style="{ left: widthOf(minimum) }" data-test="minimum-tick"></i>
                 </span>
                 <span class="amount">
-                  <span v-if="hasPassedCreditsLeftOut(t)" class="mark" :title="m.passedHint"><Icon name="info" size="sm" /><span class="sr-only" data-test="term-passed-note">{{ m.passedHint }}</span></span>
                   <b data-test="term-passed">{{ t.passedCredits }}</b>
                   <span class="t3"> / </span>
                   <span data-test="term-credits">{{ t.loadCredits }}</span>
+                  <span v-if="hasPassedCreditsLeftOut(t)" class="mark after" :title="m.passedHint"><Icon name="info" size="sm" /><span class="sr-only" data-test="term-passed-note">{{ m.passedHint }}</span></span>
                   <span v-if="hasCreditsLeftOutOfLoad(t)" class="mark after" :title="m.exemptNotCounted"><Icon name="info" size="sm" /><span class="sr-only" data-test="term-exempt-note">{{ m.exemptNotCounted }}</span></span>
                 </span>
               </span>
@@ -157,7 +157,7 @@ const hideTip = (): void => void (tipKey.value = null);
 .short .load-bar .done { background: var(--warn); }
 .short .load-bar .rest { background: color-mix(in oklab, var(--warn) 30%, var(--surface)); }
 .load-bar .minimum { position: absolute; top: -5px; bottom: -5px; height: auto; width: 2px; margin-left: -1px; background: repeating-linear-gradient(var(--ink) 0 4px, transparent 4px 7px); }
-.amount { flex: none; min-width: 64px; white-space: nowrap; }
+.amount { flex: none; min-width: 80px; white-space: nowrap; }
 .au-score { display: grid; gap: 6px; justify-items: end; }
 .value { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
 .change { display: inline-flex; align-items: center; justify-content: flex-end; gap: 2px; min-width: 60px; font-size: var(--fs-xs); font-weight: 600; color: var(--ink-2); }
