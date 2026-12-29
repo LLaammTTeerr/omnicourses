@@ -64,6 +64,7 @@ function selectFilter(value: NotificationFilterKey): void {
   if (value === filter.value) return;
   olderRequests.drop();
   newerRequests.drop();
+  sliding.clear();
   filter.value = value;
 }
 

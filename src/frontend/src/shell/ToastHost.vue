@@ -11,7 +11,7 @@ const toast = useToast();
       <div v-if="toast.message" class="toast" @pointerenter="toast.hold" @pointerleave="toast.letGo" @focusin="toast.hold" @focusout="toast.letGo">
         <span>{{ toast.message }}</span>
         <button v-if="toast.action" class="btn sm" type="button" data-test="toast-action" @click="toast.act">{{ toast.action.label }}</button>
-        <span v-if="toast.action" :key="toast.message" class="toast-time" :style="TIME_LEFT" aria-hidden="true" data-test="toast-time"></span>
+        <span v-if="toast.action" :key="toast.timesShown" class="toast-time" :style="TIME_LEFT" aria-hidden="true" data-test="toast-time"></span>
       </div>
     </Transition>
   </div>

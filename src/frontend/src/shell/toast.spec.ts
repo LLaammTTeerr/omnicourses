@@ -87,6 +87,17 @@ describe('useToast', () => {
     expect([toast.message, toast.action]).toEqual(['Vẫn không lưu được.', again]);
   });
 
+  it('starts the time line again when the same message is shown again', async () => {
+    const w = mount(ToastHost);
+    const line = () => w.get('[data-test="toast-time"]').element;
+    useToast().show('Không lưu được.', { label: 'Thử lại', run: vi.fn() });
+    await nextTick();
+    const first = line();
+    useToast().show('Không lưu được.', { label: 'Thử lại', run: vi.fn() });
+    await nextTick();
+    expect(line()).not.toBe(first);
+  });
+
   it('stays while the pointer or the focus is on it', async () => {
     const w = mount(ToastHost);
     const toast = useToast();
