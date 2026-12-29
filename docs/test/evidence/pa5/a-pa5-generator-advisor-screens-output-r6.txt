@@ -1,0 +1,49 @@
+2026-12-29T10:34:12.225Z Chrome 144.0.7559.110 (headless, playwright-core 1.64.1)
+2026-12-29T10:34:12.226Z --- generator
+  POST /api/auth/sign-up (no token) → 201 {"token":"…","expiresAt":"2027-01-05T10:34:12.876Z","user":{"id":"8ced5616-2d38-468c-b970-ea174478af41","email":"pa5-r6-gen1@example.com","displayName":"Test Student","studentId":null,"className":null,"emailVerifiedAt":null,"createdAt":"2026-12-29T10:34:12.876Z"},"onboarding":{"program":null,"cohort":null,"targetGraduationTerm":null,"creditsPerTerm":null,"internshipTerm":null,"finished":false},"accountRestored":false}
+  PUT /api/users/me/onboarding → 200 {"program":"APCS","cohort":2024,"targetGraduationTerm":null,"creditsPerTerm":null,"internshipTerm":null,"finished":true}
+  PUT /api/users/me/transcript → 200
+  UI sign-in pa5-r6-gen1@example.com → 200
+  POST /api/plans → 201
+  GET /api/plans → 200
+  GET /api/users/me/export → 200
+  GET /api/users/me/export → 200
+PASS TC-PA5-UC07-1: "Graduate in Term 1 2029–2030"; 42 placements in 9 terms, each with a reason (first: "Students in your cohort must pass this course for Computer Science (A): compulsory."); credits per term 22, 21, 19, 20, 20, 20, 20, 8, 10; rule violations: none; the second run gives the same plan; requests POST /api/plans/generate 200; POST /api/auth/refresh 200; POST /api/plans/generate 200; AI usage rows 0
+  GET /api/plans → 200
+PASS TC-PA5-UC07-2: left the preview for /plans/all: 1 plan as before; plan writes: none
+  GET /api/plans/410d54be-927e-4aa3-ab92-f3b508576d0e → 200
+  GET /api/plans → 200
+PASS TC-PA5-UC07-3: opened "PA5 generated plan" at /plans/…; 42 placements, the same courses in the same terms as the preview; plans 1 → 2
+PASS TC-PA5-UC07-5: "Your goal of 99 credits exceeds the 22-credit cap for Term 2 2026–2027. The plan uses that cap. QĐ 1175/QĐ-KHTN Điều 7.2"; credits per term 22, 21, 19, 20, 20, 20, 20, 8, 10; the form still holds 99
+PASS TC-PA5-UC07-6: target Term 1 2026–2027: "Graduating by Term 1 2026–2027 is out of reach at 22 credits per term. Courses placed after your target: CS163, CS201, CS202, CS250, CS300, BAA00003, CS323, CS333, CS486, ECE341, BAA00004, BAA00021, BAA00022, BAA00030, BAA00101, BAA00102, BAA00103, BAA00104, SC203, WR227, MTH252, MTH261, STAT451, CS251, CS252, CS311, CS320, MTH253, MTH344, PH211, CS404, CS405, CS407, CS408, PH212, CS409, CS411, CS412, CS414, PH213, CS415, CS468. QĐ 1175/QĐ-KHTN Điều 7.2"; "Graduate in Term 1 2029–2030"; rule violations: none
+PASS TC-PA5-UC07-7: Term 1 2026–2027: "The earliest you can take the internship course CS404 is Term 3 2026–2027."; Term 3 2026–2027: CS404 in Term 3 2026–2027, "This is your curriculum’s internship course, placed in Term 3 2026–2027, the internship term you chose."
+  POST /api/plans/generate → 200
+PASS TC-PA5-UC07-8: avoid CS163: placed in Term 2 2026–2027, reason compulsory
+  POST /api/plans/generate → 200
+PASS TC-PA5-UC07-9: CS469 in Term 1 2029–2030, CS470 in Term 2 2029–2030
+2026-12-29T10:34:38.900Z --- emptyTranscript
+  POST /api/auth/sign-up (no token) → 201 {"token":"…","expiresAt":"2027-01-05T10:34:39.271Z","user":{"id":"86bb2c1b-23ad-4ff1-b5ca-078fa651c39d","email":"pa5-r6-gen2@example.com","displayName":"Test Student","studentId":null,"className":null,"emailVerifiedAt":null,"createdAt":"2026-12-29T10:34:39.271Z"},"onboarding":{"program":null,"cohort":null,"targetGraduationTerm":null,"creditsPerTerm":null,"internshipTerm":null,"finished":false},"accountRestored":false}
+  PUT /api/users/me/onboarding → 200 {"program":"APCS","cohort":2024,"targetGraduationTerm":null,"creditsPerTerm":null,"internshipTerm":null,"finished":true}
+  UI sign-in pa5-r6-gen2@example.com → 200
+PASS TC-PA5-UC07-4: "No transcript yet, so the plan counts no course as passed. Add transcript" → /transcript; the plan still generates, 45 placements
+2026-12-29T10:34:49.535Z --- inProgress
+  POST /api/auth/sign-up (no token) → 201 {"token":"…","expiresAt":"2027-01-05T10:34:53.447Z","user":{"id":"3d5ed947-c83d-4c8e-8744-5da4b29bdc53","email":"pa5-r6-gen3@example.com","displayName":"Test Student","studentId":null,"className":null,"emailVerifiedAt":null,"createdAt":"2026-12-29T10:34:53.448Z"},"onboarding":{"program":null,"cohort":null,"targetGraduationTerm":null,"creditsPerTerm":null,"internshipTerm":null,"finished":false},"accountRestored":false}
+  PUT /api/users/me/onboarding → 200 {"program":"APCS","cohort":2024,"targetGraduationTerm":null,"creditsPerTerm":null,"internshipTerm":null,"finished":true}
+  UI sign-in pa5-r6-gen3@example.com → 200
+  PUT /api/users/me/transcript → 200
+PASS TC-PA5-UC07-10: on 2026-12-29, CS251 in progress in Term 1 2026–2027: 1 placement, in Term 1 2026–2027, "You are taking this course now. The plan assumes you will pass it."
+2026-12-29T10:35:05.793Z --- advisor
+  POST /api/auth/sign-up (no token) → 201 {"token":"…","expiresAt":"2027-01-05T10:35:07.466Z","user":{"id":"9b7620a5-9321-4cef-b3f2-debf7345613c","email":"pa5-r6-adv2@example.com","displayName":"Test Student","studentId":null,"className":null,"emailVerifiedAt":null,"createdAt":"2026-12-29T10:35:07.466Z"},"onboarding":{"program":null,"cohort":null,"targetGraduationTerm":null,"creditsPerTerm":null,"internshipTerm":null,"finished":false},"accountRestored":false}
+  PUT /api/users/me/onboarding → 200 {"program":"APCS","cohort":2024,"targetGraduationTerm":null,"creditsPerTerm":null,"internshipTerm":null,"finished":true}
+  PUT /api/users/me/transcript → 200
+  UI sign-in pa5-r6-adv2@example.com → 200
+  GET /api/advisor/consent → 200
+PASS TC-PA5-UC08-10: the card lists what is and is never sent; Ask without sharing → "Your record is not used Share my record", 4 example questions, the caution shown; consent false
+  GET /api/advisor/consent → 200
+PASS TC-PA5-UC08-11: outcome needs_consent: "To answer questions about your own record, the assistant needs your consent to send your pseudonymous record (program, cohort, course codes, credits, results, grades, terms, your degree audit, your plans and the problems in them) to the AI provider. Until you give it, I answer questions about the regulations only. Share my record"; Share my record → consented true; after a reload "Using your record, without your name Stop sharing my record"
+  GET /api/advisor/consent → 200
+PASS TC-PA5-UC08-12: Stop sharing my record → general mode, consent {"consented":false,"consentedAt":null}; the GPA question → needs_consent
+PASS TC-PA5-UC08-13: outcome off_topic: "I only answer questions about the HCMUS regulations and student handbook, and about your own record and study plan. This question is outside that scope."
+  GET /api/users/me/export → 200
+PASS TC-PA5-UC08-14: request blocked in the browser: "This question was not answered Ask again, or look it up yourself. Ask again Open guides Open curriculum", the question kept; Ask again → an answer in the same turn (1 turn); AI usage rows 0
+2026-12-29T10:35:25.923Z 15 passed, 0 failed

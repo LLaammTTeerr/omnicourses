@@ -117,10 +117,15 @@ During the #607 review, all 135 scenarios passed in one Linux Chromium run again
 
 ## 5. Manual test cases (#359)
 
-- [ManualTestCases.tex](ManualTestCases.tex): 99 manual system test cases for the 15 use cases that the [use-case index](../../../docs/requirements/use-cases/README.md) marked Built on 4 December 2026, plus the advisor API (UC-08, which had no screen then). Each case lists its Actual result, Status, Tester and Date tested.
-- [ManualTestReport.tex](ManualTestReport.tex): the summary sheet (15 of the 15 use cases built then, plus UC-08's API, 99 cases, 94 passed, 1 failed, 4 blocked, defects #375 and #376), the environment, the defect list and screenshots ([shots/](shots/)).
-- Run on staging (v0.11.1, `4ecb524`) on 4 December 2026 with synthetic `@example.com` accounts. The runner scripts, their output and the run's notes are in [docs/test/evidence/pa5/](../../../docs/test/evidence/pa5/results-2026-12-04.md).
-- The four blocked advisor cases (TC-PA5-UC08-5 to 8) need an AI key on staging (#68). Run `RUN=r3 node docs/test/evidence/pa5/a-pa5-advisor.mjs` again once it is set. Those four questions spend AI credit.
+- [ManualTestCases.tex](ManualTestCases.tex): 117 manual system test cases for the 17 use cases that the [use-case index](../../../docs/requirements/use-cases/README.md) marks Built, at least four for each. Each case lists its Actual result, Status, Tester and Date tested.
+- [ManualTestReport.tex](ManualTestReport.tex): the summary sheet (17 of 17 built use cases, 117 cases, 117 passed, 0 failed, 0 blocked, 3 defects found: #375 and #376 fixed, #845 open), the environment, the defect list and screenshots ([shots/](shots/)).
+- All runs were on staging with synthetic `@example.com` accounts. The scripts, their output and the notes of each run are in `docs/test/evidence/pa5/`:
+
+| Run | Build | Cases | Result |
+| --- | --- | --- | --- |
+| [4 December](../../../docs/test/evidence/pa5/results-2026-12-04.md) | v0.11.1, `4ecb524` | the first 99 | 94 passed, 1 failed (#375), 4 blocked (no AI key on staging) |
+| [26 and 27 December](../../../docs/test/evidence/pa5/results-2026-12-27.md) | `c36f82d`, `280e90a` | the 5 that had not passed | 5 passed |
+| [29 December](../../../docs/test/evidence/pa5/results-2026-12-29.md) | `1bb3d0c` | 18 new: UC-07 and the screen of UC-08 | 18 passed |
 
 ## 6. Automated test report (c.4, #361)
 

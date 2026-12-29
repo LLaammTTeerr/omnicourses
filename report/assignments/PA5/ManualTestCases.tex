@@ -9,6 +9,7 @@
 \newcommand{\tested}{04/12/2026}
 \newcommand{\tc}[5]{#1 & #2 & #3 & #4 & #5 & \tester & \tested\\}
 \newcommand{\rerun}[6]{#1 & #2 & #3 & #4 & Passed & #5 & #6\\}
+\newcommand{\added}[4]{#1 & #2 & #3 & #4 & Passed & Bot, Dũng & 29/12/2026\\}
 \newcommand{\failed}[1]{\textbf{Failed (\##1)}}
 \newcommand{\blocked}[1]{\textbf{Blocked (\##1)}}
 \newenvironment{uccases}[2]{%
@@ -25,7 +26,7 @@
 
 \begin{document}
 
-\makecover{Manual Test Cases and Results}{1.1}{27 December 2026}{ESE-PA5-MTC-1.1}{Project Assignment 5 (PA5)}
+\makecover{Manual Test Cases and Results}{1.2}{29 December 2026}{ESE-PA5-MTC-1.2}{Project Assignment 5 (PA5)}
 
 \pagenumbering{roman}
 \thispagestyle{empty}
@@ -37,6 +38,7 @@
 \endhead
 04/12/2026 & 1.0 & 99 manual test cases for the 16 built use cases, chosen from PA4's cases and new ones for the advisor, the calendar, notifications and the CSV import; every case run on staging on 4 December 2026. & Nguyễn Anh Dũng\\
 27/12/2026 & 1.1 & The failed case and the four blocked cases run again; all five passed. & Nguyễn Hữu Quốc Thắng\\
+29/12/2026 & 1.2 & 18 cases added for what was built after 4 December: 10 for the plan generator (UC-07) and 8 for the advisor's screen (UC-08); all passed. 117 cases for the 17 built use cases. & Nguyễn Anh Dũng\\
 \end{xltabular}}
 
 \par\vspace{0.6cm}
@@ -53,23 +55,27 @@ holds the summary sheet and the defect list.
 
 \begin{itemize}
   \item \textbf{Which use cases.} The use-case index (\path{docs/requirements/use-cases/README.md}) lists 19 use
-        cases and marks 15 built: UC-01 to UC-05, UC-09 to UC-14 and UC-16 to UC-19. All 15 have cases here. UC-08 (the
-        advisor) has an API and no screen yet (\#68), so it is not counted as built, but its API is tested too. UC-06
-        (what-if), UC-07 (plan generator) and UC-15 (grades, formally deferred) are not built and have no case.
+        cases and marks 17 built: UC-01 to UC-05, UC-07 to UC-14 and UC-16 to UC-19. All 17 have cases here. UC-07 (plan
+        generator) and the screen of UC-08 (advisor) were built after the run of 4 December; their cases were added on
+        29 December. UC-06 (what-if) and UC-15 (grades) are formally deferred and have no case.
   \item \textbf{Which cases.} At least four per use case, chosen to cover each use case's basic flow and its main
         alternative flows (cited in brackets). Cases taken from PA4's \emph{System Test Cases} keep their IDs
         (\texttt{TC-B0-*}, \texttt{TC-B1-*}, \texttt{TC-B2-*}, \texttt{TC-PA4-*}); their full steps are in
         \texttt{docs/test/test-cases-b*.md}. Where PA5 runs a shorter form of a case, the text here says what ran. New
         cases are \texttt{TC-PA5-UCxx-n}: the advisor (UC-08), the school calendar and the inbox (UC-12), the CSV import
-        screen (UC-11, UC-17) and the audit screen (UC-03).
+        screen (UC-11, UC-17), the audit screen (UC-03) and the plan generator (UC-07).
   \item \textbf{API or screen.} ``API'' cases send the requests a screen sends, with a runner script; ``Screen'' cases
         drive the app in Chrome. Both run against staging.
   \item \textbf{Environment.} Staging, \url{https://stag-omnicourses.lamter.cc}, commit \texttt{4ecb524} (release
         v0.11.1). Chrome 144 at 1280\,px, in English. Synthetic \texttt{@example.com} accounts only; no real student data.
-  \item \textbf{Tester and date.} Every case was run by Dũng on 4 December 2026, 14:33--14:41 Vietnam time, through the
+  \item \textbf{Tester and date.} Unless its row says otherwise, every case was run by Dũng on 4 December 2026, 14:33--14:41 Vietnam time, through the
         runner scripts \texttt{a-pa5-api.mjs}, \texttt{a-pa5-screens.mjs} and \texttt{a-pa5-advisor.mjs}
         (\path{docs/test/evidence/pa5/}). The raw output of each case is in
         \path{docs/test/evidence/pa5/results-2026-12-04.md} and the files it lists.
+  \item \textbf{Cases added.} TC-PA5-UC07-1 to 10 and TC-PA5-UC08-10 to 17 were run on 29 December 2026,
+        17:34--17:52 Vietnam time, on staging at commit \texttt{1bb3d0c}, by an AI agent (Claude Code) for Dũng, on
+        Dũng's machine, with \path{a-pa5-generator-advisor-screens.mjs}. Details:
+        \path{docs/test/evidence/pa5/results-2026-12-29.md}.
   \item \textbf{Cases run again.} TC-PA5-UC08-5 to 8 were run on 26 December 2026 on commit \texttt{c36f82d}, by the
         team's bot with \texttt{a-pa5-advisor.mjs}; Thắng confirmed the results. Thắng ran TC-PA4-UC04-1 by hand on
         27 December 2026 on commit \texttt{280e90a}. These five rows show the new result; the first one is in the
@@ -111,7 +117,7 @@ under test; issue \#n tracks what it waits for.
 \tc{TC-B1-ACAD-02f}{API: an audit with a course outside the curriculum (A3).}{Listed as unmatched with a warning; counted in no group.}{ZZ999 unmatched, warning \texttt{not\_in\_curriculum}; in no group.}{Passed}
 \end{uccases}
 
-\begin{uccases}{UC-04 Explore curriculum}{F4. Built without the prerequisite graph (A1). 5 cases.}
+\begin{uccases}{UC-04 Explore curriculum}{F4. The prerequisite graph (A1) was built after 4 December and has no case here. 5 cases.}
 \tc{TC-B1-ACAD-01g}{Screen: open Curriculum (APCS 2024), search \texttt{cau truc du lieu}, open CS163 (steps 1--7).}{8 groups; the search without diacritics finds CS163; the drawer shows its details.}{8 groups; CS163 found; the drawer shows its group, names, code, 4 credits, periods and ``In progress''.}{Passed}
 \rerun{TC-PA4-UC04-1}{Screen: a student with a passed, an in-progress and a failed course opens Curriculum (steps 2--3).}{Each group lists in progress, available, locked, passed, in that order.}{First group: CS163 In progress, CS201 Failed and Available, seven Available, CS160 Passed. Graduation: CS469 Available, CS470 Locked, CS468 Passed. It failed on 4 December (\#375).}{Thắng}{27/12/2026}
 \tc{TC-PA4-UC04-2}{Screen: search for text no course matches, then clear it (A2).}{Says nothing matches; clearing brings the list back.}{``No course matches. Try a course code, or clear the group filter.''; 8 groups back.}{Passed}
@@ -127,7 +133,19 @@ under test; issue \#n tracks what it waits for.
 \tc{TC-B1-PLAN-01i}{Screen: with one plan, press New plan and name it; then delete it from its tab.}{One tab per plan; the last plan has no delete button.}{1 tab, no delete; 2 tabs with the new plan open; after the delete 1 tab, no delete.}{Passed}
 \end{uccases}
 
-\begin{uccases}{UC-08 Ask the advisor chat}{F8. The API is built (\texttt{/api/advisor/ask}, \texttt{/api/advisor/consent}); the screen is not (\#68), so every case calls the API. On 4 December staging had no AI provider, so a question that needs the model got \texttt{503 ai\_unavailable}; those four cases ran on 26 December. 9 cases.}
+\begin{uccases}{UC-07 Generate a plan}{F6. The manual goal form, the preview and Save plan are built, for APCS. The AI goal box and course preferences on the form are not, so UC07-8 and 9 send the preferences through the API. No case calls an AI model. 10 cases.}
+\added{TC-PA5-UC07-1}{Screen, a transcript with three passed courses, no goal set: press Generate plan; then Change goal and Generate plan again (steps 1, 2 and 6--8, A1).}{A plan term by term to graduation, with the estimated graduation term, a reason on every course, every term within the credit cap and no rule broken; the same plan the second time; no AI call.}{``Graduate in Term 1 2029--2030''; 42 placements in 9 terms, each with a reason; 8 to 22 credits per term; no rule broken; the same plan again; AI usage rows 0.}
+\added{TC-PA5-UC07-2}{Screen: leave the preview without saving (A9).}{No plan is stored.}{No request to save a plan; still 1 plan.}
+\added{TC-PA5-UC07-3}{Screen: Save plan, with a name (steps 9--10).}{Saved as a new plan with the previewed courses and opened in the planner; the other plan unchanged.}{Opened in the planner; the 42 placements in the same terms as the preview; 1 plan became 2, the first unchanged.}
+\added{TC-PA5-UC07-4}{Screen, no transcript: open the form and generate (A7).}{A warning that no course counts as passed, an offer to add a transcript, and the student can go on.}{``No transcript yet, so the plan counts no course as passed.'' with Add transcript; a plan of 45 placements.}
+\added{TC-PA5-UC07-5}{Screen: 99 credits per term (A4).}{The plan keeps every term within the cap and says which part of the goal it does not meet, citing the rule; the form keeps 99.}{``Your goal of 99 credits exceeds the 22-credit cap'', citing Điều 7.2; at most 22 credits per term; the form still holds 99.}
+\added{TC-PA5-UC07-6}{Screen: the current term as the graduation goal (A5).}{Says that the target is out of reach and gives the earliest graduation term; no rule broken.}{``Graduating by Term 1 2026--2027 is out of reach at 22 credits per term'', the courses after it listed; ``Graduate in Term 1 2029--2030''; no rule broken.}
+\added{TC-PA5-UC07-7}{Screen: internship in the current term, then in term 3 of the third year (step 7, A11).}{Too early: not placed there, and the earliest term is named. Allowed: CS404 in that term with the internship reason.}{``The earliest you can take the internship course CS404 is Term 3 2026--2027.''; then CS404 in Term 3 2026--2027 with the internship reason.}
+\added{TC-PA5-UC07-8}{API: ask to avoid a compulsory course, CS163 (A6).}{Placed anyway, with the reason that it is compulsory.}{CS163 in Term 2 2026--2027, reason \texttt{compulsory}.}
+\added{TC-PA5-UC07-9}{API: ask for CS469 and CS470 (A12).}{CS469 no earlier than year 4 term 2; CS470 in the term right after it.}{CS469 in Term 1 2029--2030, CS470 in Term 2 2029--2030.}
+\added{TC-PA5-UC07-10}{Screen, a course in progress this term: generate (step 7).}{The course stays once, in its own term, with a reason that says so.}{CS251 once, in Term 1 2026--2027: ``You are taking this course now.''}
+\end{uccases}
+\begin{uccases}{UC-08 Ask the advisor chat}{F8. Cases 1 to 9 call the API (\texttt{/api/advisor/ask}, \texttt{/api/advisor/consent}), the only part built on 4 December; cases 10 to 17 use the screen, built since. On 4 December staging had no AI provider, so a question that needs the model got \texttt{503 ai\_unavailable}; those four cases ran on 26 December. Cases 10 to 14 ask only questions with a fixed reply and call no AI model; cases 15 to 17 each ask the AI model one question. 17 cases.}
 \tc{TC-PA5-UC08-1}{API: read consent; agree; agree again; withdraw (step 2; UC-14 A3).}{No consent at first; agreeing records the time; agreeing again keeps the first time; withdrawing clears it.}{Not consented; consented at 07:41:03Z; the same time kept; withdrawn, time \texttt{null}.}{Passed}
 \tc{TC-PA5-UC08-2}{API, no consent: ask ``Lộ trình của mình có lỗi gì không?'' (A1).}{A fixed reply that the question needs consent; no model call.}{200 \texttt{needs\_consent} with the fixed notice; no usage row. The notice sends the student to Settings, which has no such control (\#376).}{Passed}
 \tc{TC-PA5-UC08-3}{API: ask ``What is the capital of France?'' (A10).}{A fixed reply saying what the chat helps with; no answer; no model call counted.}{200 \texttt{off\_topic} with the scope notice; AI usage rows 0 before and after.}{Passed}
@@ -137,6 +155,14 @@ under test; issue \#n tracks what it waits for.
 \rerun{TC-PA5-UC08-7}{API, consented: ask the chat to move CS201 in the plan and register for it (A9).}{Nothing changes; the reply says what the student can do.}{200: the plan unchanged; the reply says that the student registers on the school portal.}{Bot, Thắng}{26/12/2026}
 \rerun{TC-PA5-UC08-8}{API, consented: ``Have I passed CS160, and how many credits have I accumulated?'' (steps 6--8).}{The rule engine's facts from the student's record: CS160 passed.}{200: CS160 with its grade, 8.0, and 4 of 163 credits.}{Bot, Thắng}{26/12/2026}
 \tc{TC-PA5-UC08-9}{API: the four questions of UC08-5 to 8 while no provider answers (A2).}{503 \texttt{ai\_unavailable}; no call counted; nothing changed.}{503 on all four, ``AI is not configured''; AI usage rows 0; the plan unchanged.}{Passed}
+\added{TC-PA5-UC08-10}{Screen, first visit: read the consent card, then press Ask without sharing (steps 1--3, A1).}{The card names what is sent and what never is; the chat opens in general mode with example questions and the caution; no consent recorded.}{Program, cohort, courses, grades and terms sent; name, email and student ID never. ``Your record is not used'', 4 examples, the caution; consent \texttt{false}.}
+\added{TC-PA5-UC08-11}{Screen, no consent: ask ``What is my GPA right now?'', press Share my record in the reply, reload (A1).}{The reply asks for consent and shows no grade; the button gives consent, and it is kept.}{\texttt{needs\_consent}, no grade shown; consent recorded; after the reload ``Using your record, without your name''.}
+\added{TC-PA5-UC08-12}{Screen: press Stop sharing my record, then ask the GPA question again (A12).}{General mode at once; the record is not used.}{Consent withdrawn, time \texttt{null}; the question gets \texttt{needs\_consent} again.}
+\added{TC-PA5-UC08-13}{Screen: ask about tomorrow's weather (A11).}{Not answered; says what the chat helps with.}{\texttt{off\_topic} with the scope notice.}
+\added{TC-PA5-UC08-14}{Screen: ask while the browser blocks the request; unblock it and press Ask again (A2, A3).}{The question stays, with Ask again and a link to the guides; Ask again answers in the same place.}{``This question was not answered'', the question kept, Ask again and Open guides; then an answer in the same turn. AI usage rows 0 after cases 10 to 14.}
+\added{TC-PA5-UC08-15}{Screen, no consent, real AI answer: ask ``What is the maximum number of credits in a term?'' and open the first citation (steps 4--8, A1).}{Nothing is shown before the answer is checked; the clause with the cap is quoted word for word with its citation; the AI explanation has the badge; nothing from the record.}{Answered. ``Article 7.2.b, page 6'' of QĐ 1175 opens the clause: at most 22 credits for Tiên tiến. The explanation has the badge ``AI explanation, not an official decision; your audit is the source''.}
+\added{TC-PA5-UC08-16}{Screen, record shared, real AI answer: ask ``Have I passed CS160, and how many credits have I accumulated?'' (steps 4--8).}{The grade and the credits of the student's own transcript, as facts checked by OmniCourse, not written by the AI model.}{Under ``Checked by OmniCourse'': CS160, 4 credits, grade 8.5; 12 of 163 credits. Article 11.4 quoted; the explanation has the badge.}
+\added{TC-PA5-UC08-17}{Screen, the same conversation: ask ``And what about MTH251?'' (step 9).}{The question is understood from the conversation; the facts are MTH251's.}{MTH251, 4 credits, grade 7.0; 5 messages sent. AI usage rows 3 after three questions.}
 \end{uccases}
 
 \begin{uccases}{UC-09 Share or export a plan}{F9. 4 cases.}
