@@ -38,6 +38,11 @@ describe('MailService', () => {
     expect(server.mails[0]!.source).toMatch(/multipart\/alternative[\s\S]*text\/plain[\s\S]*text\/html/);
   });
 
+  it('carries the picture of the city inside the mail', async () => {
+    await new MailService(config()).send({ ...MAIL, html: '<img src="cid:skyline" alt="">' });
+    expect(server.mails[0]!.source).toMatch(/multipart\/related[\s\S]*Content-Type: image\/png[\s\S]*Content-Id: <skyline>/i);
+  });
+
   it('sends nothing without a configuration', async () => {
     const mail = new MailService(null);
     expect(mail.enabled).toBe(false);

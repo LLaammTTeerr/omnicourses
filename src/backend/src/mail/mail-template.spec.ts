@@ -26,7 +26,10 @@ describe.each(Object.entries(MAIL_TEMPLATES))('the %s mail', (_, template) => {
   });
 
   it('carries its styles on the elements and loads nothing from the network', () => {
-    expect(html).not.toMatch(/var\(|<link|<img|<script|url\(/);
+    expect(html).not.toMatch(/var\(|<link|<script|url\(/);
+    const pictures = html.match(/<img[^>]*>/g);
+    expect(pictures).toHaveLength(1);
+    expect(pictures![0]).toMatch(/ src="cid:skyline" alt(="")? width="400" height="189" /);
     expect(html).toMatch(/<h1[^>]* style="/);
     expect([...html.matchAll(/https?:\/\/[^"<\s]+/g)].every(([address]) => address === LINK)).toBe(true);
   });

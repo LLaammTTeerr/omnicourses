@@ -10,15 +10,6 @@ mixin address(intro)
     br
     a.address(href=link)= link
 
-mixin squares
-  - const TONES = ['white', 'eng', 'white', 'phys', 'white', 'pol', 'white', 'white']
-  - const toneOf = (index) => TONES[(index * 7 + (index % 11) * 13) % 37] || 'quiet'
-  table.squares(role='presentation' aria-hidden='true' cellpadding='0' cellspacing='5' width='100%')
-    each row in [0, 1, 2]
-      tr
-        each column in [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
-          td.square(class=toneOf(row * 17 + column)) &nbsp;
-
 doctype html
 html(lang='vi')
   head
@@ -49,5 +40,5 @@ html(lang='vi')
               td.part.second(lang='en')
                 block english
             tr
-              td.part
-                +squares
+              td
+                img.skyline(src='cid:skyline' alt='' width='400' height='189')

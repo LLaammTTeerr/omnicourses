@@ -2,9 +2,12 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { createTransport, type Transporter } from 'nodemailer';
 import { MAIL_CONFIG, type MailConfig } from '../config/env.js';
 import { SECOND_MS } from '../config/time.js';
+import { SKYLINE_PNG } from './mail-templates.generated.js';
 
 const CONNECTION_TIMEOUT_MS = 10 * SECOND_MS;
 const SILENCE_TIMEOUT_MS = 10 * SECOND_MS;
+
+const SKYLINE = { filename: 'skyline.png', cid: 'skyline', content: Buffer.from(SKYLINE_PNG, 'base64'), contentDisposition: 'inline' as const };
 
 export interface Mail {
   to: string;
@@ -52,7 +55,7 @@ export class MailService {
   async send({ to, subject, text, html }: Mail): Promise<boolean> {
     if (!this.transport || !this.config) return false;
     try {
-      await this.transport.sendMail({ from: this.config.from, to: { name: '', address: to }, subject, text, html });
+      await this.transport.sendMail({ from: this.config.from, to: { name: '', address: to }, subject, text, html, attachments: [SKYLINE] });
       return true;
     } catch (error) {
       this.logger.error(`Mail could not be sent: ${refusalOf(error)}`);

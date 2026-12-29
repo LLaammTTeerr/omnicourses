@@ -25,6 +25,7 @@
     "dev:backend": "npm run start:dev -w src/backend",
     "dev:frontend": "npm run dev -w src/frontend",
     "emails": "node scripts/emails.mjs",
+    "emails:skyline": "node scripts/emails.mjs --skyline",
     "emails:preview": "node scripts/emails.mjs --preview",
     "changeset": "changeset",
     "version-packages": "changeset version && npm install --package-lock-only --ignore-scripts"
