@@ -25,6 +25,7 @@ npm 10 crashes on this tree: use `npx --yes npm@11.21.1`. Add a dependency with 
 
 ## Commands
 
+- `npm run check` while you work: lint, types and the unit specs that import what you changed since `origin/main`. It prints only what failed.
 - `npm run verify` before every push: what CI runs without the database and browser jobs.
 - `npm run test:e2e` when you touch the backend (it needs `DATABASE_URL`) and `npm run test:browser` when you touch the frontend. CI runs both on every pull request, and a red one blocks the merge. The `System` workflow runs the system scenarios there too, but a red one does not block.
 - After an API change: `npm run build && npm run openapi -w src/backend`, then commit `src/backend/openapi.json`.
