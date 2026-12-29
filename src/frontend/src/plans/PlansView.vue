@@ -228,7 +228,7 @@ usePageTitle(() => m.value.title);
 .plan-card-foot small { font-size: var(--fs-sm); color: var(--ink-3); }
 .plan-card-acts { display: flex; gap: 4px; }
 @media (hover: hover) {
-  .plan-card:hover { border-color: var(--edge-strong); box-shadow: var(--shadow); }
+  .plan-card:hover { border-color: var(--info); box-shadow: var(--shadow-raised); }
   .plan-card:hover .plan-card-head .icon { transform: translateX(4px); }
 }
 </style>
