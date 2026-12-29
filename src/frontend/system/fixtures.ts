@@ -6,6 +6,7 @@ import { FRONTEND_RAW_COVERAGE_DIR } from './environment.mjs';
 
 export { expect };
 
+const WEBKIT_REPORT_OF_A_RENEWAL_THE_NEXT_PAGE_CUT_OFF = /^Fetch API cannot load http: \S+\/auth\/refresh due to access control checks\.$/;
 const SAVE_COVERAGE_BINDING = 'saveSystemCoverage';
 
 declare global {
@@ -23,7 +24,7 @@ function saveCoverage(coverage: unknown): void {
 export function uncaughtErrorsIn(context: BrowserContext): () => string[] {
   const errors: string[] = [];
   context.on('weberror', (webError) => errors.push(`${webError.error().name}: ${webError.error().message}`));
-  return () => errors;
+  return () => errors.filter((error) => !WEBKIT_REPORT_OF_A_RENEWAL_THE_NEXT_PAGE_CUT_OFF.test(error));
 }
 
 export const test = base.extend<{ uncaughtPageErrors: void; frontendCoverage: void }>({
