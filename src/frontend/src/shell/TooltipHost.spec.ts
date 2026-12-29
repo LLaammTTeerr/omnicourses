@@ -110,4 +110,19 @@ describe('TooltipHost', () => {
       dialog.remove();
     }
   });
+
+  it.each([
+    { when: 'before its tooltip shows', wait: 0 },
+    { when: 'while its tooltip shows', wait: 400 },
+  ])('leaves no tooltip behind when the control is removed $when', async ({ wait }) => {
+    button.dispatchEvent(new Event('pointerover', { bubbles: true }));
+    vi.advanceTimersByTime(wait);
+    await wrapper!.vm.$nextTick();
+    expect(tip()?.hidden).toBe(wait === 0);
+    button.remove();
+    await setImmediate();
+    vi.advanceTimersByTime(400);
+    await wrapper!.vm.$nextTick();
+    expect(tip()?.hidden).toBe(true);
+  });
 });
