@@ -348,7 +348,8 @@ describe('SharedPlanView (F9, UC-09 & UC-16, ADR 0010)', () => {
     });
     const second = await renderShared(`/shared/${TOKEN}`);
     expect(second.w.find('[data-test="shared-failed"]').exists()).toBe(true);
-    await second.w.get('[data-test="retry"]').trigger('click');
+    expect(second.w.get('[data-test="shared-failed"]').classes()).toContain('load-failed');
+    await second.w.get('[data-test="shared-failed"] button').trigger('click');
     await flushPromises();
     expect(second.w.get('h1').text()).toBe('Kế hoạch tốt nghiệp đúng hạn');
   });

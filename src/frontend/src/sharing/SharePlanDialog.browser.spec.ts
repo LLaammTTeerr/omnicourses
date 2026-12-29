@@ -49,7 +49,7 @@ describe('SharePlanDialog in a real browser: where focus goes when the pressed b
     openWith(SHARE);
     await page.getByRole('checkbox', { name: /Hiện tên của tôi/ }).click();
 
-    const footer = () => document.querySelector('.share-acts')!.getBoundingClientRect().height;
+    const footer = () => document.querySelector<HTMLElement>('.share-acts')!.offsetHeight;
     const height = footer();
     const keep = page.getByRole('button', { name: 'Sửa tiếp' });
 

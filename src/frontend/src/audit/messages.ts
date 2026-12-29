@@ -1,5 +1,5 @@
 import type { Lang } from '../locale.js';
-import type { AuditWarning, AuditWarningCode, CapRule, Classification, CourseStatus, TermKind } from './api.js';
+import type { AuditWarning, AuditWarningCode, CapRule, Classification, CourseStatus, GraduationConditionKind, TermKind } from './api.js';
 
 const credits = (n: number) => `${n} credit${n === 1 ? '' : 's'}`;
 
@@ -93,7 +93,7 @@ interface AuditMessages {
   warnings: Record<AuditWarningCode, (warning: AuditWarning) => string>;
   totalCondition: (n: number | null) => string;
   combinedCondition: (name: string, min: number) => string;
-  conditions: Record<string, string>;
+  conditions: Record<Exclude<GraduationConditionKind, 'requirement_group' | 'combined_minimum' | 'total_credits'>, string>;
   citation: string;
   openTranscript: string;
 }
@@ -242,7 +242,7 @@ export const AUDIT_MESSAGES: Record<Lang, AuditMessages> = {
     accumulated: 'Credits earned',
     gradesAllTerms: 'All terms',
     gradesSearch: 'Find a course',
-    gradesNoResults: 'No courses found',
+    gradesNoResults: 'No course matches.',
     gradesAttempts: (n) => `${n} attempts`,
     attemptsOf: (code) => `Attempts at ${code}`,
     whatIf: 'Try grades',
@@ -304,7 +304,7 @@ export const AUDIT_MESSAGES: Record<Lang, AuditMessages> = {
       below_minimum: BELOW_MINIMUM_ROUTE_EN,
       above_maximum: PETITION_ROUTE_EN,
     },
-    capBasisTitle: 'Registering outside the term credit limits',
+    capBasisTitle: 'Registering outside the term credit caps',
     capPetitionCitation: CAP_PETITION_CITATION,
     notInTotal: (total) => (total === null ? 'Not in the total' : `Not in the ${total}`),
     gradesNoTranscript: 'Add your transcript to see your grades',

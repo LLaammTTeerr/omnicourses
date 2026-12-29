@@ -171,7 +171,6 @@ async function confirmDelete(): Promise<void> {
 .plan-tabs a.on { background: var(--surface-3); color: var(--ink); }
 .plan-tabs a.disabled, .plan-tabs button:disabled { opacity: 0.5; cursor: not-allowed; }
 .plan-tabs .del { padding: 0 12px; }
-.plan-tabs a:focus-visible, .plan-tabs button:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; }
 @media (hover: hover) {
   .plan-tabs a:hover:not(.disabled), .plan-tabs button:hover:not(:disabled) { background: var(--surface-3); color: var(--ink); }
   .plan-tabs .del:hover:not(:disabled) { color: var(--bad); }

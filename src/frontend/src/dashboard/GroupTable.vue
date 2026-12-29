@@ -71,7 +71,7 @@ const bands = computed<Band[]>(() => {
 </template>
 
 <style scoped>
-.band-name.bad { color: color-mix(in oklab, var(--bad) 80%, var(--ink)); }
+.band-name.bad { color: var(--bad-text); }
 .course { display: flex; align-items: center; gap: 16px; min-width: 0; }
 @media (max-width: 620px) { .course { gap: 10px; } }
 .course > span { min-width: 0; }

@@ -116,7 +116,7 @@ h3 button:focus-visible::after { outline: 2px solid var(--info); outline-offset:
 .up { transform: rotate(180deg); }
 .au-options { margin: 4px var(--row-pad) 8px; font-size: var(--fs-md); color: var(--ink-2); overflow-wrap: anywhere; }
 .au-panel { margin: 0 0 4px; }
-.bad { color: color-mix(in oklab, var(--bad) 80%, var(--ink)); }
+.bad { color: var(--bad-text); }
 .result-cell { width: 112px; }
 .course { cursor: pointer; }
 .name { padding: 0; border: 0; background: none; text-align: left; overflow-wrap: anywhere; cursor: pointer; }

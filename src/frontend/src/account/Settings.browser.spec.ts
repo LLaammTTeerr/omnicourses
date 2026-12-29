@@ -43,7 +43,9 @@ afterEach(() => {
 it('keeps the Settings user ID visible above the phone tabs on forward Tab', async () => {
   const { w } = await mountSettings([], PHONE_HEIGHT);
   const input = w.get<HTMLInputElement>('#user-id').element;
-  w.get<HTMLDetailsElement>('[data-test="staff-access"]').element.open = true;
+  const staffAccess = w.get<HTMLDetailsElement>('[data-test="staff-access"]').element;
+  staffAccess.open = true;
+  await Promise.all(staffAccess.getAnimations({ subtree: true }).map((opening) => opening.finished));
   const beforeField = w.get<HTMLElement>('[data-test="staff-access"] summary').element;
   const tabBar = w.get('.tabbar').element;
   const field = input.getBoundingClientRect();

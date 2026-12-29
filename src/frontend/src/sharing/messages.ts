@@ -4,7 +4,6 @@ export interface SharingMessages {
   dialogTitle: string;
   loadFailed: string;
   actionFailed: string;
-  retry: string;
   cancel: string;
   close: string;
   showName: string;
@@ -46,7 +45,6 @@ export const SHARING_MESSAGES: Record<Lang, SharingMessages> = {
     dialogTitle: 'Chia sẻ lộ trình',
     loadFailed: 'Chưa tải được phần chia sẻ.',
     actionFailed: 'Chưa cập nhật được liên kết. Thử lại.',
-    retry: 'Thử lại',
     cancel: 'Hủy',
     close: 'Đóng',
     showName: 'Hiện tên của tôi',
@@ -84,9 +82,8 @@ export const SHARING_MESSAGES: Record<Lang, SharingMessages> = {
   },
   en: {
     dialogTitle: 'Share plan',
-    loadFailed: 'Sharing did not load.',
+    loadFailed: 'Could not load sharing.',
     actionFailed: 'The link was not updated. Try again.',
-    retry: 'Try again',
     cancel: 'Cancel',
     close: 'Close',
     showName: 'Show my name',
@@ -114,7 +111,7 @@ export const SHARING_MESSAGES: Record<Lang, SharingMessages> = {
     updatedAt: (when) => `Changed ${when}`,
     sharedBy: (name) => `Shared by ${name}`,
     cohort: (year) => `Cohort ${year}`,
-    viewLoadFailed: 'This plan did not load.',
+    viewLoadFailed: 'Could not load this plan.',
     rateLimited: 'Too many visits right now. Wait a moment and try again.',
     notSharedTitle: 'This plan is not shared',
     notSharedBody: 'The link was stopped or mistyped. Ask the sender for a new one.',

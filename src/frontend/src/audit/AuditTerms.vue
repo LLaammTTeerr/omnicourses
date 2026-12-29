@@ -162,14 +162,14 @@ const hideTip = (): void => void (tipKey.value = null);
 .value { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
 .change { display: inline-flex; align-items: center; justify-content: flex-end; gap: 2px; min-width: 60px; font-size: var(--fs-xs); font-weight: 600; color: var(--ink-2); }
 .change.rise { color: color-mix(in oklab, var(--ok) 80%, var(--ink)); }
-.change.fall { color: color-mix(in oklab, var(--bad) 80%, var(--ink)); }
+.change.fall { color: var(--bad-text); }
 .value b { min-width: 4ch; text-align: right; }
 .scale { position: relative; width: 88px; height: 4px; border-radius: var(--r-pill); background: var(--surface-3); }
 .scale i { position: absolute; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: var(--ink); }
 .mark { display: inline-flex; margin-right: 8px; vertical-align: middle; color: var(--ink-3); }
 .mark.after { margin: 0 0 0 8px; }
 .au-term-name .mark { margin: 0 0 0 8px; }
-.mark.warn, .au-violations .icon { color: color-mix(in oklab, var(--warn) 72%, var(--ink)); }
+.mark.warn, .au-violations .icon { color: var(--warn-text); }
 .au-violations { list-style: none; margin: 0; padding: 12px var(--inset); display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: var(--fs-md); }
 .au-violations li { display: flex; align-items: center; gap: 8px; }
 .au-route { padding: 0 var(--inset) 12px; }
@@ -189,7 +189,7 @@ const hideTip = (): void => void (tipKey.value = null);
   .au-terms tbody tr > * { display: block; padding: 0; border: 0; text-align: left; min-width: 0; background: none; }
   .au-terms tbody tr:is(:hover, :focus-visible) { background: var(--surface-2); }
   .au-terms tbody tr:is(:hover, :focus-visible) > * { background: none; }
-  .au-terms td[data-label]::before { content: attr(data-label); display: block; color: var(--ink-2); font-size: var(--fs-sm); }
+  .au-terms td[data-label]::before { content: attr(data-label); display: block; color: var(--ink-2); font-size: var(--fs-xs); font-weight: 600; }
   .au-terms tbody th.au-term-name, .au-terms td.au-credits-cell { grid-column: 1 / -1; }
   .au-score { justify-items: start; }
 }

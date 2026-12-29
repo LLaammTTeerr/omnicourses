@@ -201,7 +201,6 @@ function leftOutText({ reason, courseCode, requirementGroupId }: LeftOut): strin
 .answer h2:focus { outline: none; }
 .answer-acts { display: flex; gap: 8px; }
 .attention { margin-top: 8px; padding: 0; border: 0; border-radius: var(--r-pill); background: none; font: inherit; cursor: pointer; }
-.attention:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; }
 .detail h3 { scroll-margin-top: 140px; }
 .detail h3:focus { outline: none; }
 .figures { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0 16px; font-size: var(--fs-md); color: var(--ink-2); font-variant-numeric: tabular-nums; }

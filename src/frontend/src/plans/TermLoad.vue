@@ -34,7 +34,7 @@ const outside = computed(() => (props.cap === 'under' ? m.value.issueTitle.load_
 .tload p { flex: 1; }
 .tload { font-size: var(--fs-sm); color: var(--ink-3); font-variant-numeric: tabular-nums; }
 .term-load > .cap { opacity: var(--meter-opacity, 1); }
-.under .tload .icon { color: color-mix(in oklab, var(--warn) 72%, var(--ink)); }
+.under .tload .icon { color: var(--warn-text); }
 .over .tload .icon { color: var(--bad); }
 .tload :deep(.delta) { margin-left: auto; }
 </style>

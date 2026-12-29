@@ -7,6 +7,7 @@ import { useAsyncLoad } from '../async-load.js';
 import PrintButton from '../components/PrintButton.vue';
 import { formatDateTime, useLocale, useMessages } from '../locale.js';
 import EmptyState from '../components/EmptyState.vue';
+import LoadFailed from '../components/LoadFailed.vue';
 import LoadSwap from '../components/LoadSwap.vue';
 import Skeleton from '../components/Skeleton.vue';
 import { usePageTitle } from '../page-title.js';
@@ -96,13 +97,7 @@ const shortGroupsCount = computed(() => (shared.value?.coverage ? shortCount(sha
       <LoadSwap v-if="status === 'loading'" status="loading" :failed-text="m.viewLoadFailed">
         <template #skeleton><div class="shared-skeleton" data-test="shared-loading"><Skeleton v-for="n in 3" :key="n" shape="block" height="320px" /></div></template>
       </LoadSwap>
-      <div v-else class="callout bad" role="alert" data-test="shared-failed">
-        <Icon name="alert" />
-        <div class="failed-body">
-          <p>{{ statusOf(error) === 429 ? m.rateLimited : m.viewLoadFailed }}</p>
-          <button class="btn sm" type="button" data-test="retry" @click="retry">{{ m.retry }}</button>
-        </div>
-      </div>
+      <LoadFailed v-else :text="statusOf(error) === 429 ? m.rateLimited : m.viewLoadFailed" data-test="shared-failed" @retry="retry" />
     </template>
 
     <div v-else-if="notShared" class="card not-shared" data-test="not-shared">
@@ -172,7 +167,6 @@ const shortGroupsCount = computed(() => (shared.value?.coverage ? shortCount(sha
 <style scoped>
 .shared-plan-page { max-width: 1400px; }
 .shared-skeleton { display: grid; grid-template-columns: repeat(auto-fit, minmax(244px, 1fr)); gap: 12px; }
-.failed-body { display: grid; gap: 8px; justify-items: start; }
 .not-shared { max-width: 560px; margin: 32px auto; padding: 48px var(--inset); display: grid; gap: 12px; justify-items: center; text-align: center; }
 .not-shared h1 { font-size: var(--fs-2xl); }
 .not-shared p { margin: 0 0 8px; color: var(--ink-2); }
@@ -185,7 +179,7 @@ const shortGroupsCount = computed(() => (shared.value?.coverage ? shortCount(sha
 .total p { margin: 0; }
 .total b { font-size: var(--fs-lg); font-weight: 600; }
 .plan-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
-@media (min-width: 901px) { .plan-body.beside { grid-template-columns: minmax(0, 1fr) minmax(320px, 400px); } }
+@media (min-width: 900px) { .plan-body.beside { grid-template-columns: minmax(0, 1fr) minmax(320px, 400px); } }
 .details { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: 16px; align-items: start; }
 .detail { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 16px; }
 .detail h2 { font-size: var(--fs-lg); }

@@ -25,8 +25,8 @@ npm 10 crashes on this tree: use `npx --yes npm@11.21.1`. Add a dependency with 
 
 ## Commands
 
-- `npm run verify` before every push: it is what CI runs.
-- CI runs unit tests only, on a pull request and on `main`. Nothing runs the e2e tests, the browser tests or the system scenarios for you. Run `npm run test:e2e` for a backend change (it needs `DATABASE_URL`) and `npm run test:browser` for a frontend change, and put the result under "Evidence it works".
+- `npm run verify` before every push: what CI runs without the database and browser jobs.
+- `npm run test:e2e` when you touch the backend (it needs `DATABASE_URL`) and `npm run test:browser` when you touch the frontend. CI runs both on every pull request, and a red one blocks the merge. The `System` workflow runs the system scenarios there too, but a red one does not block.
 - After an API change: `npm run build && npm run openapi -w src/backend`, then commit `src/backend/openapi.json`.
 
 ## What the code does not show

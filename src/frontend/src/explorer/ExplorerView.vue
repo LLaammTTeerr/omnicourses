@@ -442,8 +442,6 @@ usePageTitle(() => m.value.title);
 .pick-program { flex: 0 1 auto; min-width: 200px; }
 .pick-cohort { flex: 0 0 150px; }
 .ex-tabs { margin-left: auto; }
-.ex-tabs button[aria-selected='true'] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-sm); outline: 1px solid var(--edge); }
-.ex-tabs button:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; }
 .ex-views, .ex-swap { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; }
 .ex-views > *, .ex-swap > * { grid-area: 1 / 1; min-width: 0; }
 .ex-panel, .ex-groups { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; }

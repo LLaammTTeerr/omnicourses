@@ -26,6 +26,6 @@ const quiet = computed(() => graded.value || (props.quietNotTaken && props.statu
 <style scoped>
 .outcome { display: flex; align-items: center; justify-content: flex-end; gap: 4px; text-align: right; font-variant-numeric: tabular-nums; }
 .word { font-size: var(--fs-sm); color: var(--ink-2); }
-.failed, .failed .word { color: color-mix(in oklab, var(--bad) 80%, var(--ink)); }
+.failed, .failed .word { color: var(--bad-text); }
 b { font-weight: 600; white-space: nowrap; }
 </style>
