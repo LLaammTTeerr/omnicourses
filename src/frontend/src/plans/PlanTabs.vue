@@ -170,12 +170,12 @@ async function confirmDelete(): Promise<void> {
 }
 .tab-name { overflow: hidden; text-overflow: ellipsis; }
 .plan-tabs a.on { background: var(--surface-3); color: var(--ink); }
-.plan-tabs a.disabled, .plan-tabs button:disabled { opacity: 0.5; cursor: not-allowed; }
+.plan-tabs a.disabled, .plan-tabs button:is(:disabled, [aria-disabled='true']) { opacity: 0.5; cursor: not-allowed; }
 .plan-tabs .del { padding: 0 12px; }
 .plan-tabs a:focus-visible, .plan-tabs button:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; }
 @media (hover: hover) {
-  .plan-tabs a:hover:not(.disabled), .plan-tabs button:hover:not(:disabled) { background: var(--surface-3); color: var(--ink); }
-  .plan-tabs .del:hover:not(:disabled) { color: var(--bad); }
+  .plan-tabs a:hover:not(.disabled), .plan-tabs button:hover:not(:disabled, [aria-disabled='true']) { background: var(--surface-3); color: var(--ink); }
+  .plan-tabs .del:hover:not(:disabled, [aria-disabled='true']) { color: var(--bad); }
 }
 @media (max-width: 620px) {
   .plan-switch .switch-trigger { display: inline-flex; gap: 4px; width: auto; padding: 0 10px; }
