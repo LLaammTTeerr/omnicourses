@@ -5,7 +5,7 @@ name: Integration
 # so a failure here shows on the commit and stops nothing.
 on:
   push:
-    branches: [main, ci/restore-integration-runs]
+    branches: [main]
     paths-ignore:
       - 'docs/**'
       - 'report/**'
