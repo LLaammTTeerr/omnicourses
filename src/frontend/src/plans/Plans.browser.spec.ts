@@ -312,6 +312,22 @@ describe('PlanEditorView and StatusStrip in a real browser', () => {
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
   });
 
+  it('shows the whole name of every requirement group in the plan check', async () => {
+    const w = await render(DESKTOP);
+    await openPanel(w, 'issues');
+    const names = w.findAll('[data-test="coverage-group"] .nm').map((name) => name.element);
+    expect(names).toHaveLength(2);
+    for (const name of names) expect(name.scrollWidth).toBeLessThanOrEqual(name.clientWidth);
+  });
+
+  it('makes the plan tabs and the panel toggles as tall as a button', async () => {
+    const w = await render(DESKTOP);
+    const control = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--control'));
+    const height = (selector: string) => w.get(selector).element.getBoundingClientRect().height;
+    expect(height('[data-test="plan-tabs"] a')).toBe(control);
+    expect(height('.panel-toggles')).toBe(control);
+  });
+
   it.each([PHONE, DESKTOP])('shows a long source of an issue whole and inside its card at %i px (#748)', async (width) => {
     const cited = issue({ code: 'not_directly_after', kind: 'violation', term: { year: 2026, number: 2 }, position: 0, courseCode: 'ZZ201', missingCourseCodes: ['ZZ101'], citation: LONG_CITATION });
     localStorage.setItem('oc-planner-rail', 'check');
