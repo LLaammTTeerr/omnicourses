@@ -53,7 +53,7 @@ pull request of the bot.
 11 & Slides kept up to date; reviewed merged pull requests of the other members: 3 & 29/12/2026 & Thắng & 100\%\\
 \multicolumn{5}{@{}l}{\headingfont\color{ocNavy} Nguyễn Anh Dũng}\\*
 12 & Reviewed pull requests of the other members: 11 & 29/12/2026 & Dũng & 100\%\\
-13 & Compared the PA5 documents with the assignment and listed the gaps & 29/12/2026 & Dũng & 100\%\\
+13 & Compared the PA5 documents with the assignment; wrote and ran 18 manual test cases for the plan generator (UC-07) and the advisor's screen (UC-08), all passed (\#877) & 29/12/2026 & Dũng & 100\%\\
 \multicolumn{5}{@{}l}{\headingfont\color{ocNavy} Lê Hữu Hoà}\\*
 14 & Every device fitted, Help on every page, calmer motion and shorter texts (\#863, \#864, \#875) & 29/12/2026 & Hoà & In review\\
 \multicolumn{5}{@{}l}{\headingfont\color{ocNavy} All members}\\*
@@ -65,7 +65,7 @@ pull request of the bot.
 \begin{itemize}
     \item \textbf{Late changes.} The new design reached production in steps on the day of the presentation, the last one after it. From 12:50 until the end of the presentation nobody merged or deployed anything.
     \item \textbf{Deploy and CI.} The production deploy of \#868 failed because GitHub could not reach the server, and went out with the next one. The browser tests on \texttt{main} stopped twice at their 15-minute limit with no failed test in the log; the cause is not known.
-    \item \textbf{Manual tests.} The plan generator (UC-07) has no manual test case yet, and the advisor (UC-08) was tested through its API only.
+    \item \textbf{Manual tests.} The 94 cases that passed on 4 December were not run again on the newer build. The prerequisite graph (UC-04) has no manual case.
     \item \textbf{Not built.} The what-if simulator (F7), and the score a student still needs in a course (UC-15).
 \end{itemize}
 \end{ocnote}
@@ -77,10 +77,9 @@ These are the last tasks before the submission.
 \begin{xltabular}{\dimexpr\textwidth-2\tabcolsep\relax}{@{}p{0.6cm}Yp{1.8cm}p{3.0cm}@{}}
 \hcell{No.} & \hcell{Goal} & \hcell{Due date} & \hcell{Responsibility}\\\hdrline
 \endhead
-1 & Manual test cases for UC-07 and for the advisor screen & 30/12/2026 & Dũng\\
-2 & Demo video: script, recording, editing & 30/12/2026 & Hoà, Thắng\\
-3 & PA5 documents, results of a new test run, and the package (\#355, \#360) & 31/12/2026 & Lâm\\
-4 & Final check of all documents, then the submission & 31/12/2026 & All\\
+1 & Demo video: script, recording, editing & 30/12/2026 & Hoà, Thắng\\
+2 & PA5 documents, results of a new test run, and the package (\#355, \#360) & 31/12/2026 & Lâm\\
+3 & Final check of all documents, then the submission & 31/12/2026 & All\\
 \end{xltabular}}
 
 \end{document}

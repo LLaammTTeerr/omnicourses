@@ -5,9 +5,45 @@
 - **Submission:** 31/12/2026
 - **Tracking issue:** [#356](https://github.com/LLaammTTeerr/omnicourses/issues/356)
 
+## Deliverables checklist
+
+| Part | What the assignment asks for | Pts | Where it is |
+| :---: | --- | :---: | --- |
+| **a** | **Implementation**: every feature working before the tests | graded in f | [What is built](../../../README.md#what-is-built), the live app at https://omnicourses.lamter.cc |
+| **b** | **Test cases, execution and test report**: at least 3 cases per use case | 15 | [ManualTestCases.tex](ManualTestCases.tex), [ManualTestReport.tex](ManualTestReport.tex) (section 5) |
+| **c** | **Automated testing**: testing agents, system scenarios, coverage, one report | 30 | [AutomatedTestReport.tex](AutomatedTestReport.tex) (section 6), [testing-agents.md](testing-agents.md), [feature-map.md](feature-map.md), commands in section 1 |
+| **d** | **Project execution and tracking** | 20 | GitHub pull requests, issues and CI, the Discord task board, [weekly reports](../../weekly/README.md) |
+| **e** | **Weekly reports** up to the presentation | 5 | [Week 9](../../weekly/WeeklyReport-Week09.tex), [10](../../weekly/WeeklyReport-Week10.tex), [11](../../weekly/WeeklyReport-Week11.tex), [12](../../weekly/WeeklyReport-Week12.tex), [13](../../weekly/WeeklyReport-Week13.tex) |
+| **f** | **Presentation and oral exam** | 100 | Given on 29 December 2026; the slides go into the package |
+
+### Submission package
+
+`./build.sh pa5-package` in `report/` (Windows: `.\build.ps1 -Package pa5`) builds `report/dist/PA5-Group<ID>.zip`. It needs the real `report/shared/meta.tex` and the slides at `report/assignments/PA5/Slides.pdf` or `Slides.pptx`; both are git-ignored. Over 10 MB, the assignment asks for a text file with a Google Drive link instead, and the script warns about it.
+
+```text
+PA5-Group<ID>/
+├── ManualTestCases.pdf              # b
+├── ManualTestReport.pdf             # b
+├── AutomatedTestReport.pdf          # c
+├── unit-results-2026-12-29.csv      # c: every unit case with its script and result
+├── browser-results-2026-12-29.csv   # c: every browser-mode case
+├── system-results-2026-12-29.csv    # c: every system scenario
+├── testing-agents.md                # c.1
+├── WeeklyReport-Week09.pdf to WeeklyReport-Week13.pdf   # e
+├── Slides.pdf or Slides.pptx        # f
+└── README.md                        # features, install and run
+```
+
 ## 1. Run every test and every coverage report
 
-One command, from the repository root:
+The unit tests alone, backend and frontend, need no database and no browser:
+
+```bash
+npm install
+npm test
+```
+
+Everything, from the repository root:
 
 ```bash
 npm install
@@ -30,7 +66,7 @@ The system tests boot their own backend and frontend on two ports that belong to
 
 To run only the system tests and their reports: `npm run build -w src/backend && npm run test:system && npm run coverage:system -w src/frontend`.
 
-Every scenario runs in five projects, for the Vision's compatibility requirement, which names desktop and mobile browsers ([#400](https://github.com/LLaammTTeerr/omnicourses/issues/400)): three desktop browsers, `chromium` (Playwright's Chromium with the Desktop Chrome device, which also covers Edge's engine), `firefox` (Playwright's Firefox) and `webkit` (Playwright's WebKit with the Desktop Safari device: Safari's engine, not Safari itself), and two phones, `phone-chromium` (Chromium with the Pixel 7 device) and `phone-webkit` (WebKit with the iPhone 15 device). The phones run in Chromium and WebKit, so the install command above covers them. Playwright cannot emulate a phone in Firefox. The suite now lists 137 scenarios and 685 runs. On 14 December 2026, `npm run test:all` took 41.8 minutes on a 10-core Linux machine, against 26.5 with the three desktop projects ([ADR 0021](../../../docs/analysis-and-design/adr/0021-system-tests-and-coverage-of-the-running-app.md), note of 2026-12-14). For a quick pass in one browser, run `npm run test:system -w src/frontend -- --project=chromium`.
+Every scenario runs in five projects, for the Vision's compatibility requirement, which names desktop and mobile browsers ([#400](https://github.com/LLaammTTeerr/omnicourses/issues/400)): three desktop browsers, `chromium` (Playwright's Chromium with the Desktop Chrome device, which also covers Edge's engine), `firefox` (Playwright's Firefox) and `webkit` (Playwright's WebKit with the Desktop Safari device: Safari's engine, not Safari itself), and two phones, `phone-chromium` (Chromium with the Pixel 7 device) and `phone-webkit` (WebKit with the iPhone 15 device). The phones run in Chromium and WebKit, so the install command above covers them. Playwright cannot emulate a phone in Firefox. The suite lists 144 scenarios and 720 runs. On 14 December 2026, `npm run test:all` took 41.8 minutes on a 10-core Linux machine, against 26.5 with the three desktop projects ([ADR 0021](../../../docs/analysis-and-design/adr/0021-system-tests-and-coverage-of-the-running-app.md), note of 2026-12-14). For a quick pass in one browser, run `npm run test:system -w src/frontend -- --project=chromium`.
 
 `accessibility.scenario.ts` scans every screen and dialog with axe-core against the WCAG 2.0 and 2.1 A and AA rules and eight best-practice rules on headings, roles and landmarks, in the two Chromium projects only (`chromium` and `phone-chromium`), and fails on any violation ([ADR 0024](../../../docs/analysis-and-design/adr/0024-accessibility-checks-in-the-system-scenarios.md)).
 
@@ -133,4 +169,4 @@ During the #607 review, all 135 scenarios passed in one Linux Chromium run again
 - The 19 December report records 137 scenarios with at least five for each of the 17 built use cases. It reports 91.7% functional coverage across the Vision and 80.46% scoped backend and 80.06% frontend system statement coverage.
 - The report preserves four original phone failures in the notification scenarios and records the successful five-project notification rerun after [#719](https://github.com/LLaammTTeerr/omnicourses/pull/719). On 21 December, all seven notification scenarios passed again in each phone project on `d2b6dc85`. Reproduce with `npm run test:system -w src/frontend -- notifications.scenario.ts --project=phone-chromium --project=phone-webkit` after building the backend.
 - [The planner prerequisite scenario](../../../src/frontend/system/planner.scenario.ts) gives the demo a reproducible starting point. Onboard a synthetic APCS 2024 student, place CS470 without CS469, and show the rule engine's prerequisite issue in Plan check.
-- [#361](https://github.com/LLaammTTeerr/omnicourses/issues/361) tracks the 15–20 slides, the demo rehearsal, and at least two speaking minutes per team member.
+- The presentation was given on 29 December 2026 ([#361](https://github.com/LLaammTTeerr/omnicourses/issues/361), closed).
