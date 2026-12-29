@@ -12,7 +12,7 @@ import { setup } from '../testing/signed-in.js';
 import { statusRegions } from '../testing/status-region.js';
 import type { Plan, PlanIssues, PlanTerm } from './api.js';
 import { askForReducedMotion } from '../testing/motion.js';
-import { tokenMs } from './flip.js';
+import { tokenMs } from '../motion.js';
 import { GENERATOR_MESSAGES } from './generator-messages.js';
 import { PLANNER_MESSAGES } from './messages.js';
 import { FIRST_CHECK_WAIT_MS } from './session.js';
@@ -202,14 +202,14 @@ describe('PlanEditorView (F5, UC-05)', () => {
     expect(term.get('[data-test="load"]').text()).toBe('8 / 22 tín chỉ · từ 10 đến 22 tín chỉ');
     expect(term.get('[data-test="when"]').text()).toBe('Từ 28/09/2026');
     expect(term.get('[data-test="term-status"]').text()).toBe('Dưới mức tối thiểu');
-    expect(term.get('[data-test="row-issue-flag"]').text()).toContain('8 tín chỉ, dưới mức tối thiểu 10 tín chỉ. Đăng ký dưới mức tối thiểu cần có văn bản chấp thuận của trường. QĐ 1175/QĐ-KHTN Điều 7.2.a');
+    expect(term.get('[data-test="row-issue-flag"]').text()).toContain('8 tín chỉ, dưới mức tối thiểu 10 tín chỉ. Cần văn bản chấp thuận của trường. QĐ 1175/QĐ-KHTN Điều 7.2.a');
 
     const panel = w.get('[data-test="issues-panel"]');
     expect(panel.find('[data-test="issue-counts"]').exists()).toBe(false);
     const [violations, flags] = panel.findAll('[data-test="issue-block"]');
     expect(flags!.get('h3').text()).toBe('Nên xem lại: Dưới mức tín chỉ tối thiểu');
     expect(flags!.get('[data-test="issue-fact"]').text()).toBe('8 / 10');
-    expect(flags!.get('.line').attributes('title')).toContain('cần có văn bản chấp thuận của trường');
+    expect(flags!.get('.line').attributes('title')).toContain('Cần văn bản chấp thuận của trường');
     const card = panel.get('[data-test="issue-violation"]');
     expect(panel.findAll('[data-test="issue-violation"]')).toHaveLength(1);
     expect(violations!.get('h3').text()).toBe('Cần sửa: Thiếu môn tiên quyết');
@@ -227,7 +227,7 @@ describe('PlanEditorView (F5, UC-05)', () => {
     expect(strip.get('.legend').text()).toBe('Tín chỉ tính vào tốt nghiệp8 đã đạt hoặc đã xếp12 còn thiếu');
     expect(w.get('[data-test="issues-mini-count"]').text()).toBe('1');
     expect(panel.get('[data-test="unknowns"] summary').text()).toBe('Chưa có dữ liệu (1)');
-    expect(panel.get('[data-test="unknowns"]').text()).toContain('Bạn hỏi lại trường trước khi đăng ký');
+    expect(panel.get('[data-test="unknowns"]').text()).toContain('Hỏi lại trường về các mục này trước khi đăng ký');
     expect(panel.get('[data-test="coverage"] h3').text()).toBe('Tiến độ theo nhóm1 nhóm còn thiếutín chỉ');
     expect(panel.get('[data-test="coverage-group"]').text()).toContain('0/4 tín chỉ');
   });
@@ -249,10 +249,10 @@ describe('PlanEditorView (F5, UC-05)', () => {
     const term = row(w, '2026-1');
     expect(term.get('[data-test="load"]').text()).toBe('Ít nhất 4 / 22 tín chỉ · từ 10 đến 22 tín chỉ');
     expect(term.get('[data-test="row-issue-unknown"]').text()).toBe(
-      'Chưa có dữ liệu: Có môn chưa rõ số tín chỉ, nên học kỳ này có ít nhất 4 tín chỉ; chưa kiểm tra giới hạn tín chỉ. QĐ 1175/QĐ-KHTN Điều 7.2',
+      'Chưa có dữ liệu: Có môn chưa rõ số tín chỉ: ít nhất 4 tín chỉ, chưa kiểm tra giới hạn. QĐ 1175/QĐ-KHTN Điều 7.2',
     );
     expect(tile(w, 'ZZ101').get('[data-test="tile-issue-flag"]').text()).toContain(
-      'ZZ101 đang học ở học kỳ trước và lộ trình coi như sẽ đạt: học lại để cải thiện điểm, hoặc học lại nếu trượt.',
+      'ZZ101 đang học ở học kỳ trước và được coi như sẽ đạt. Học lại để cải thiện điểm hoặc nếu trượt.',
     );
   });
 
@@ -266,7 +266,7 @@ describe('PlanEditorView (F5, UC-05)', () => {
         }),
       ],
     });
-    expect(tile(w, 'ZZ101').get('[data-test="tile-issue-flag"]').text()).toContain('ZZ101 xếp ở học kỳ đã qua nhưng bảng điểm không có lần học nào từ học kỳ đó trở đi, nên lần xếp này không được tính là đã đạt.');
+    expect(tile(w, 'ZZ101').get('[data-test="tile-issue-flag"]').text()).toContain('ZZ101 xếp ở học kỳ đã qua, nhưng bảng điểm không có lần học nào từ đó tới nay, nên chưa tính là đạt.');
     expect(w.get('[data-test="issues-panel"]').text()).toContain('Học kỳ đã qua, chưa có kết quả');
   });
 
@@ -1726,7 +1726,7 @@ describe('PlanEditorView (F5, UC-05)', () => {
         ],
       });
       const strip = w.get('[data-test="status-strip"]');
-      expect(strip.get('[data-test="estimate"]').text()).toBe('Đủ các yêu cầu đã kiểm tra được1 mục chưa có dữ liệu để kiểm tra');
+      expect(strip.get('[data-test="estimate"]').text()).toBe('Đủ các yêu cầu đã kiểm tra được1 mục chưa kiểm tra được');
       expect(w.get('[data-test="coverage-group"] .v').text()).toBe('8/8 tín chỉ · Đủ');
       expect(strip.get('[data-test="save-state"]').text()).toBe('Đã lưu');
       expect(strip.get('[data-test="estimate"]').classes()).not.toContain('bad');

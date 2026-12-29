@@ -35,7 +35,7 @@ const line = computed(() => plotted.value.map(({ x, y }) => `${x},${y}`).join(' 
     <figcaption class="stat-label">{{ m.gradesByTerm }}</figcaption>
     <div class="scroll">
       <div class="chart" :style="{ '--points': points.length }">
-        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline :points="line" /></svg>
+        <svg class="revealed" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline :points="line" /></svg>
         <ol>
         <li v-for="point in plotted" :key="point.key" tabindex="0" :title="`${point.tick} · ${point.value}`" data-test="grade-point">
           <span class="plot"><span :class="['point', { valley: point.valley }]" :style="{ top: `${point.y}%` }"><b>{{ point.value }}</b></span></span>

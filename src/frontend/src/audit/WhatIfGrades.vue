@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, shallowRef, watch } from 'vue';
+import CountUp from '../components/CountUp.vue';
 import LoadFailed from '../components/LoadFailed.vue';
 import Skeleton from '../components/Skeleton.vue';
 import StatusRegion from '../components/StatusRegion.vue';
@@ -15,6 +16,7 @@ import { formatAverage, shownGroups } from './present.js';
 import { courseKey, useWhatIf } from './what-if.js';
 
 const NO_VALUE = '–';
+const GRADE_RANGE = '0–10';
 
 const props = defineProps<{ audit: DegreeAudit }>();
 const locale = useLocale();
@@ -36,17 +38,27 @@ const severalTerms = computed(() => terms.value.length > 1);
 
 const score = (value: number | null) => formatAverage(value, locale.lang);
 
-const figuresOf = ({ terms: summaries, gpa }: DegreeAudit): string[] => [
-  ...terms.value.map(({ term }) => score(summaries.find((summary) => sameTerm(summary.term, term))?.average ?? null)),
-  score(gpa.accumulatedAverage),
-  gpa.classification ? m.value.classifications[gpa.classification] : NO_VALUE,
+interface Figure {
+  text: string;
+  value: number | null;
+}
+const scored = (value: number | null): Figure => ({ text: score(value), value });
+const figuresOf = ({ terms: summaries, gpa }: DegreeAudit): Figure[] => [
+  ...terms.value.map(({ term }) => scored(summaries.find((summary) => sameTerm(summary.term, term))?.average ?? null)),
+  scored(gpa.accumulatedAverage),
+  { text: gpa.classification ? m.value.classifications[gpa.classification] : NO_VALUE, value: null },
 ];
+
+const lastProjected = shallowRef<Figure[] | null>(null);
+watch(projected, (_now, before) => {
+  if (before) lastProjected.value = figuresOf(before);
+});
 
 const figures = computed(() => {
   const termLabels = severalTerms.value ? terms.value.map(({ label }) => m.value.whatIfAverageOf(label)) : [m.value.termAverage];
   const now = figuresOf(props.audit);
   const then = projected.value && figuresOf(projected.value);
-  return [...termLabels, m.value.cumulativeGpa, m.value.classification].map((label, i) => ({ label, now: now[i], then: then?.[i] }));
+  return [...termLabels, m.value.cumulativeGpa, m.value.classification].map((label, i) => ({ label, now: now[i], then: then?.[i], from: lastProjected.value?.[i]?.value ?? now[i]?.value ?? then?.[i]?.value ?? undefined }));
 });
 </script>
 
@@ -66,6 +78,7 @@ const figures = computed(() => {
                 class="input"
                 inputmode="decimal"
                 autocomplete="off"
+                :placeholder="GRADE_RANGE"
                 :aria-invalid="isRefused(key) || undefined"
                 :aria-describedby="isRefused(key) ? `what-if-problem-${key}` : undefined"
                 data-test="what-if-grade"
@@ -87,11 +100,11 @@ const figures = computed(() => {
             </tr>
           </thead>
           <tbody>
-            <tr v-for="{ label, now, then } in figures" :key="label" data-test="what-if-figure">
+            <tr v-for="{ label, now, then, from } in figures" :key="label" data-test="what-if-figure">
               <th scope="row">{{ label }}</th>
-              <td class="num">{{ now }}</td>
+              <td class="num">{{ now!.text }}</td>
               <td class="num">
-                <b v-if="then">{{ then }}</b>
+                <b v-if="then"><CountUp v-if="then.value !== null" :value="then.value" :from="from" :format="score" rolls /><template v-else>{{ then.text }}</template></b>
                 <Skeleton v-else-if="status === 'loading'" class="awaited" width="44px" />
                 <template v-else>{{ NO_VALUE }}</template>
               </td>
@@ -102,7 +115,7 @@ const figures = computed(() => {
     </div>
 
     <StatusRegion class="sr-only">
-      <span v-if="projected" data-test="what-if-said">{{ m.whatIfProjected }}: {{ figures.map(({ label, then }) => `${label} ${then}`).join('; ') }}</span>
+      <span v-if="projected" data-test="what-if-said">{{ m.whatIfProjected }}: {{ figures.map(({ label, then }) => `${label} ${then!.text}`).join('; ') }}</span>
     </StatusRegion>
   </section>
 </template>

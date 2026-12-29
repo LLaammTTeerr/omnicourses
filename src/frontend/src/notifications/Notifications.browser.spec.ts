@@ -39,7 +39,7 @@ describe('NotificationsView layout in a real browser', () => {
     await page.viewport(width, HEIGHT);
     vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json(list([LONG, TERM, TRANSCRIPT])));
     const app = await setup('/notifications');
-    wrapper = mount(NotificationsView, { attachTo: host, global: { plugins: [app.pinia, app.router] } });
+    wrapper = mount(NotificationsView, { attachTo: host, global: { plugins: [app.pinia, app.router], stubs: { 'transition-group': false } } });
     await onScreen(() => expect(wrapper!.findAll('[data-test="notification"]')).toHaveLength(3));
     return wrapper;
   }
@@ -96,6 +96,20 @@ describe('NotificationsView layout in a real browser', () => {
     expect(boxes()).toEqual(still);
   });
 
+  it('folds a notification away once it is read among the unread ones, and keeps the focus on the page', async () => {
+    const w = await render(PHONE);
+    await w.get('[data-test="filter-unread"]').trigger('click');
+    await onScreen(() => expect(w.findAll('[data-test="notification"]')).toHaveLength(2));
+    const row = w.get('[data-test="notification"]').element as HTMLElement;
+    const height = box(row).height;
+    await w.get('[data-test="mark-read"]').trigger('click');
+    expect(row.inert).toBe(true);
+    await expect.poll(() => row.isConnected && box(row).height > 0 && box(row).height < height, { interval: 5 }).toBe(true);
+    await expect.poll(() => row.isConnected).toBe(false);
+    expect(focused()).toBe('filter-unread');
+    expect(w.findAll('[data-test="notification"]')).toHaveLength(1);
+  });
+
   it('puts the icon, the title, the due day and the time of a row on one axis on a desktop', async () => {
     await loadLabelFont();
     const row = (await render(DESKTOP)).findAll('[data-test="notification"]')[1]!;
@@ -120,7 +134,7 @@ describe('NotificationsView in a real browser: where focus goes once the last ol
     let page = 0;
     mockApi({ 'GET /notifications/unread-count': { unread: 0 }, 'GET /notifications': () => Response.json(page++ ? list([TRANSCRIPT]) : list([SOON, TERM], TERM.createdAt)) });
     const app = await setup('/notifications');
-    wrapper = mount(NotificationsView, { attachTo: document.body, global: { plugins: [app.pinia, app.router] } });
+    wrapper = mount(NotificationsView, { attachTo: document.body, global: { plugins: [app.pinia, app.router], stubs: { 'transition-group': false } } });
     await expect.poll(() => wrapper!.find('[data-test="older"]').exists()).toBe(true);
     await pressEnterOn(wrapper.get('[data-test="older"]').element);
     await expect.poll(() => wrapper!.findAll('[data-test="notification"]')).toHaveLength(3);

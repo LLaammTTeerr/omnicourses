@@ -379,10 +379,10 @@ describe('OnboardingView (UC-01 steps 6–9)', () => {
   it('says the plan puts the internship course in the internship term, in both languages', async () => {
     const { w } = await render(onboarding({ finished: false }));
     const hint = () => w.get('#onboarding-internship-hint').text();
-    expect(hint()).toBe('Lộ trình xếp môn thực tập vào học kỳ này, có thể kèm môn khác.');
+    expect(hint()).toBe('Môn thực tập nằm ở học kỳ này, có thể kèm môn khác.');
     useLocale().set('en');
     await nextTick();
-    expect(hint()).toBe('Your plan puts the internship course in this term, possibly with other courses.');
+    expect(hint()).toBe('The internship goes here, possibly with other courses.');
   });
 
   it('lets the student leave and come back later (A7, A8)', async () => {

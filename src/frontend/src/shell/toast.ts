@@ -11,6 +11,7 @@ export interface ToastAction {
 export const useToast = defineStore('toast', () => {
   const message = ref('');
   const action = shallowRef<ToastAction | null>(null);
+  const timesShown = ref(0);
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   function dismiss(): void {
@@ -31,6 +32,7 @@ export const useToast = defineStore('toast', () => {
   function show(text: string, offered: ToastAction | null = null): void {
     message.value = text;
     action.value = offered;
+    timesShown.value += 1;
     letGo();
   }
 
@@ -40,5 +42,5 @@ export const useToast = defineStore('toast', () => {
     chosen?.run();
   }
 
-  return { message, action, show, dismiss, hold, letGo, act };
+  return { message, action, timesShown, show, dismiss, hold, letGo, act };
 });

@@ -297,7 +297,8 @@ describe('DashboardView in a real browser', () => {
   });
 
   it('puts the elective mark under the name of every group that has one', async () => {
-    const w = await render(CHANGES[0]!);
+    const audit = auditWithChange(CHANGES[0]!);
+    const w = await render(CHANGES[0]!, { ...audit, groups: audit.groups.map((group) => ({ ...group, name: 'Giáo dục đại cương' })) });
     const marks = w.findAll('[data-test="group-rule"]').map(({ element }) => element);
     expect(marks.length).toBeGreaterThan(0);
     for (const mark of marks) expect(mark.getBoundingClientRect().top).toBeGreaterThanOrEqual(mark.previousElementSibling!.getBoundingClientRect().bottom);

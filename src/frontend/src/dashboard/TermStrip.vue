@@ -3,6 +3,7 @@ import { nextTick, ref, useId, watch } from 'vue';
 import { RouterLink, type RouteLocationRaw } from 'vue-router';
 import type { TermKind } from '../audit/api.js';
 import { formatAverage } from '../audit/present.js';
+import { vEdgeFade } from '../components/edge-fade.js';
 import { useLocale, useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
 import { termKey, type Term } from '../terms.js';
@@ -42,7 +43,7 @@ watch([box, () => props.terms.length], async ([strip]) => {
   <section class="card flush db-terms-card" :aria-labelledby="id">
     <div class="card-head"><h2 :id="id">{{ m.byTerm }}</h2></div>
     <div class="db-terms-wrap">
-      <div ref="box" class="db-terms" data-test="terms">
+      <div ref="box" v-edge-fade class="db-terms" data-test="terms">
         <component
           :is="opensPlanner(term) ? RouterLink : 'button'"
           v-for="term in terms"

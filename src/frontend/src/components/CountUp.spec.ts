@@ -38,6 +38,20 @@ it('shows a later value at once, also in the middle of the count', async () => {
   expect(shown(w)).toBe('52');
 });
 
+it('rolls from the value it had to the next one when asked, starting where it is told', async () => {
+  const w = render({ value: 8, from: 6, rolls: true });
+  expect(shown(w)).toBe('6');
+  await vi.advanceTimersByTimeAsync(LONG_ENOUGH_MS);
+  expect(shown(w)).toBe('8');
+  await w.setProps({ value: 90 });
+  await vi.advanceTimersByTimeAsync(SETTLING_MS);
+  expect(Number(shown(w))).toBeGreaterThan(8);
+  expect(Number(shown(w))).toBeLessThan(90);
+  expect(w.get('.sr-only').text()).toBe('90');
+  await vi.advanceTimersByTimeAsync(LONG_ENOUGH_MS);
+  expect(shown(w)).toBe('90');
+});
+
 it('counts again each time it comes on screen', async () => {
   const first = render();
   await vi.advanceTimersByTimeAsync(LONG_ENOUGH_MS);
@@ -46,7 +60,10 @@ it('counts again each time it comes on screen', async () => {
   expect(shown(render())).toBe('0');
 });
 
-it('does not count for a reader who asked for less motion', () => {
+it('does not count for a reader who asked for less motion', async () => {
   askForReducedMotion();
-  expect(shown(render({ format: (value: number) => value.toFixed(2) }))).toBe('48.00');
+  const w = render({ format: (value: number) => value.toFixed(2), rolls: true });
+  expect(shown(w)).toBe('48.00');
+  await w.setProps({ value: 52 });
+  expect(shown(w)).toBe('52.00');
 });

@@ -128,7 +128,7 @@ export const CALENDAR_MESSAGES: Record<Lang, CalendarMessages> = {
     sourceLink: 'Thông báo của trường',
     updated: 'Cập nhật',
     loadFailed: 'Không tải được lịch.',
-    addToMyCalendar: 'Thêm vào lịch của tôi',
+    addToMyCalendar: 'Thêm vào lịch',
     saved: (file) => `Đã tải về ${file}. Mở tệp để thêm các mốc vào lịch.`,
   },
   en: {
@@ -174,7 +174,7 @@ export const CALENDAR_MESSAGES: Record<Lang, CalendarMessages> = {
     sourceLink: 'School announcement',
     updated: 'Updated',
     loadFailed: 'Could not load the calendar.',
-    addToMyCalendar: 'Add to my calendar',
+    addToMyCalendar: 'Add to calendar',
     saved: (file) => `Downloaded ${file}. Open it to add the dates.`,
   },
 };

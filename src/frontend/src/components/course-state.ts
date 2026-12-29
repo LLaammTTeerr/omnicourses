@@ -36,6 +36,9 @@ export type CourseStateLook = 'done' | 'now' | 'quiet' | 'locked' | 'bad';
 
 const DISTINCT_LOOKS: Partial<Record<CourseStateKind, CourseStateLook>> = { passed: 'done', retaken: 'done', exempt: 'done', inProgress: 'now', locked: 'locked' };
 
+const UNREMARKABLE: ReadonlySet<CourseStateKind> = new Set(['notTaken', 'planned']);
+export const isUnremarkable = (kind: CourseStateKind): boolean => UNREMARKABLE.has(kind);
+
 export const lookOfState = (kind: CourseStateKind): CourseStateLook => DISTINCT_LOOKS[kind] ?? (LOOK[kind].tone === 'bad' || LOOK[kind].tone === 'failed' ? 'bad' : 'quiet');
 
 export interface CourseState {

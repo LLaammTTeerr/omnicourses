@@ -8,7 +8,7 @@ test('a student sees that the generator caps an oversized credit goal', async ({
   await page.goto('/plans/new');
   await page.getByLabel('Credits per term', { exact: true }).fill('99');
   await page.getByRole('button', { name: 'Generate plan', exact: true }).click();
-  await expect(page.getByTestId('unmet-goal').filter({ hasText: 'Your goal of 99 credits exceeds' })).toBeVisible();
+  await expect(page.getByTestId('unmet-goal').filter({ hasText: 'You chose 99 credits, but' })).toBeVisible();
 });
 
 test('a student sees a warning when the generator keeps a goal below the minimum load', async ({ page }) => {
@@ -16,7 +16,7 @@ test('a student sees a warning when the generator keeps a goal below the minimum
   await page.goto('/plans/new');
   await page.getByLabel('Credits per term', { exact: true }).fill('8');
   await page.getByRole('button', { name: 'Generate plan', exact: true }).click();
-  await expect(page.getByTestId('unmet-goal').filter({ hasText: 'Your goal of 8 credits is below' })).toBeVisible();
+  await expect(page.getByTestId('unmet-goal').filter({ hasText: 'You chose 8 credits, but the minimum' })).toBeVisible();
 });
 
 test('a student sees the first available graduation goal is out of reach without a transcript', async ({ page }) => {
@@ -36,7 +36,7 @@ test('a student sees an in-progress course kept in the current term of a generat
   await page.getByRole('button', { name: 'Generate plan', exact: true }).click();
   const course = page.getByTestId(`generated-term-${year}-${number}`).getByTestId('generated-placement').filter({ hasText: 'CS251' });
   await expect(course).toHaveCount(1);
-  await expect(course).toContainText('You are taking this course now');
+  await expect(course).toContainText('The plan assumes you will pass it');
 });
 
 

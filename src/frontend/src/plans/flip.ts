@@ -1,20 +1,9 @@
-import { prefersReducedMotion } from '../motion.js';
+import { prefersReducedMotion, tokenEasing, tokenMs } from '../motion.js';
 
 export type Snapshot = Map<string, DOMRect>;
 
 const EDGE_DEPTH_PER_SCROLL_PX = 5;
-const MS_PER_SECOND = 1000;
 export const LIFT_SCALE = 1.03;
-
-const token = (name: string): string => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-
-export function tokenMs(name: string): number {
-  const value = token(name);
-  const amount = parseFloat(value) || 0;
-  return value.endsWith('ms') ? amount : amount * MS_PER_SECOND;
-}
-
-export const tokenEasing = (name: string): string => token(name) || 'linear';
 
 export const reducedMotion = prefersReducedMotion;
 

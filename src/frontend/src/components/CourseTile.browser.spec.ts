@@ -11,7 +11,7 @@ import type { Theme } from '../shell/theme.js';
 import { capitalsCentre, centre, loadLabelFont } from '../testing/alignment.js';
 import { textContrast } from '../testing/contrast.js';
 import CourseTile from './CourseTile.vue';
-import { COURSE_STATE_KINDS, type CourseState } from './course-state.js';
+import { COURSE_STATE_KINDS, isUnremarkable, type CourseState } from './course-state.js';
 
 const WIDTHS = [1280, 390];
 const HEIGHT = 900;
@@ -70,10 +70,22 @@ describe.each(WIDTHS)('a course tile at %i px', (width) => {
     }
   });
 
+  it('shows no word for a state that asks for nothing, and still says it to a screen reader', () => {
+    for (const state of STATES.filter(({ kind }) => isUnremarkable(kind))) {
+      const tile = show({ state, name: NAMES[1] });
+      const word = tile.querySelector<HTMLElement>('.course-word')!;
+      expect(word.textContent).not.toBe('');
+      expect(box(tile.querySelector('.course-say')!).width).toBeLessThanOrEqual(1);
+      const name = tile.querySelector<HTMLElement>('.course-name')!;
+      expect(name.scrollHeight).toBeLessThanOrEqual(name.clientHeight);
+      expect(box(name).bottom).toBeLessThanOrEqual(box(tile).bottom);
+    }
+  });
+
   it('fits every state word in the grid, uncut', () => {
     for (const lang of LANGS) {
       useLocale().set(lang);
-      for (const state of STATES) {
+      for (const state of STATES.filter(({ kind }) => !isUnremarkable(kind))) {
         const tile = show({ state });
         const gradeSaysIt = tile.matches('.is-done') ? tile.querySelector<HTMLElement>('.course-grade') : null;
         const word = gradeSaysIt ?? tile.querySelector<HTMLElement>('.course-word')!;

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 import GroupGlyph from '../components/GroupGlyph.vue';
 import ProgressBar, { type BarSegment, type BarTone } from '../components/ProgressBar.vue';
 import type { RequirementGroupKind } from '../curriculum/api.js';
@@ -81,6 +81,12 @@ const rows = computed<CoverageRow[]>(() => [
   })),
 ]);
 
+const newlyMet = ref<ReadonlySet<string>>(new Set());
+watch(rows, (now, before) => {
+  const wasShort = new Set(before.filter(({ met }) => !met).map(({ name }) => name));
+  newlyMet.value = new Set(now.filter(({ met, name }) => met && wasShort.has(name)).map(({ name }) => name));
+});
+
 const amount = (row: CoverageRow) => (row.required === null ? `${row.credits}` : `${row.credits}/${row.required}`);
 const aside = (row: CoverageRow) => [row.planned ? m.value.planned(row.planned) : '', row.required === null ? m.value.noMinimum : ''].filter(Boolean).join(' · ');
 const detail = (row: CoverageRow) => [`${amount(row)} ${m.value.creditsUnit}`, aside(row)].filter(Boolean).join(' · ');
@@ -90,10 +96,10 @@ const detail = (row: CoverageRow) => [`${amount(row)} ${m.value.creditsUnit}`, a
   <ul class="cov-list">
     <li v-for="(row, i) in rows" :key="i" :class="row.colour && groupClass(row.colour)" :data-test="row.hook">
       <GroupGlyph v-if="row.colour" class="mark" :group="row.colour" size="xs" />
-      <span class="nm" :title="row.name">{{ row.name }}</span>
+      <span class="nm">{{ row.name }}</span>
       <ProgressBar v-if="row.required" class="bar" :label="row.name" :max="row.required" :value="row.credits" :segments="row.bar" :value-text="detail(row)" amount="none" />
       <span class="v" :title="detail(row)">
-        <Icon v-if="row.met" name="check" size="sm" />{{ amount(row) }}<span class="sr-only">{{ ` ${m.creditsUnit}` }}<template v-if="row.met"> · {{ m.met }}</template><template v-if="aside(row)"> · {{ aside(row) }}</template></span>
+        <Icon v-if="row.met" name="check" size="sm" :class="{ drawn: newlyMet.has(row.name) }" />{{ amount(row) }}<span class="sr-only">{{ ` ${m.creditsUnit}` }}<template v-if="row.met"> · {{ m.met }}</template><template v-if="aside(row)"> · {{ aside(row) }}</template></span>
       </span>
       <span v-if="row.options.length" class="note">{{ m.optionCounts(row.options) }}</span>
     </li>
@@ -102,12 +108,12 @@ const detail = (row: CoverageRow) => [`${amount(row)} ${m.value.creditsUnit}`, a
 
 <style scoped src="./progress-hues.css"></style>
 <style scoped>
-.cov-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.cov-list li { --row-colour: var(--c, var(--acc)); display: grid; grid-template-columns: 20px minmax(0, 1fr) minmax(40px, 16%) minmax(8ch, auto); gap: 4px 8px; align-items: center; min-width: 0; font-size: var(--fs-sm); break-inside: avoid; }
+.cov-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.cov-list li { --row-colour: var(--c, var(--acc)); display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; min-width: 0; font-size: var(--fs-sm); break-inside: avoid; }
 .mark { grid-column: 1; justify-self: center; }
-.nm { grid-column: 2; min-width: 0; overflow-wrap: anywhere; font-weight: 500; }
-.bar { grid-column: 3; }
-.v { position: relative; grid-column: 4; display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.nm { grid-column: 2; min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
+.bar { grid-column: 2 / -1; grid-row: 2; }
+.v { position: relative; grid-column: 3; display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .v .icon { color: var(--ok); }
 .note { grid-column: 2 / -1; color: var(--ink-2); }
 </style>

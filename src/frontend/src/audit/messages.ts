@@ -201,9 +201,9 @@ export const AUDIT_MESSAGES: Record<Lang, AuditMessages> = {
     warnings: {
       credits_differ: ({ courseCode, transcriptCredits, curriculumCredits }) =>
         transcriptCredits && curriculumCredits !== null
-          ? `${courseCode}: bảng điểm ghi ${transcriptCredits.join(', ')} tín chỉ, chương trình đào tạo ghi ${curriculumCredits} tín chỉ; số nhỏ hơn được tính.`
-          : `${courseCode}: số tín chỉ trong bảng điểm khác chương trình đào tạo; số nhỏ hơn được tính.`,
-      same_term_attempts: ({ courseCode }) => `${courseCode}: học nhiều lần trong một học kỳ; tính kết quả thấp hơn.`,
+          ? `${courseCode}: bảng điểm ghi ${transcriptCredits.join(', ')} tín chỉ, chương trình ghi ${curriculumCredits} tín chỉ. Tính số nhỏ hơn.`
+          : `${courseCode}: số tín chỉ trong bảng điểm khác chương trình. Tính số nhỏ hơn.`,
+      same_term_attempts: ({ courseCode }) => `${courseCode}: học nhiều lần trong một học kỳ. Tính kết quả thấp hơn.`,
       not_in_curriculum: ({ courseCode }) => `${courseCode}: không có trong chương trình nên không được tính.`,
     },
     totalCondition: (n) => (n === null ? 'Chưa rõ tổng tín chỉ của khóa' : `Đủ ${n} tín chỉ của chương trình`),
@@ -314,9 +314,9 @@ export const AUDIT_MESSAGES: Record<Lang, AuditMessages> = {
     warnings: {
       credits_differ: ({ courseCode, transcriptCredits, curriculumCredits }) =>
         transcriptCredits && curriculumCredits !== null
-          ? `${courseCode}: the transcript gives ${transcriptCredits.length === 1 ? credits(transcriptCredits[0]!) : `${transcriptCredits.join(', ')} credits`} and the curriculum ${curriculumCredits}; the smaller number counts.`
-          : `${courseCode}: the transcript and the curriculum give different credits; the smaller number counts.`,
-      same_term_attempts: ({ courseCode }) => `${courseCode}: taken more than once in one term; the lower result counts.`,
+          ? `${courseCode}: the transcript gives ${transcriptCredits.length === 1 ? credits(transcriptCredits[0]!) : `${transcriptCredits.join(', ')} credits`} and the curriculum ${curriculumCredits}. The smaller number counts.`
+          : `${courseCode}: the transcript and the curriculum give different credits. The smaller number counts.`,
+      same_term_attempts: ({ courseCode }) => `${courseCode}: taken more than once in one term. The lower result counts.`,
       not_in_curriculum: ({ courseCode }) => `${courseCode}: not in your curriculum, so it does not count.`,
     },
     totalCondition: (n) => (n === null ? 'Total credits not known for your cohort' : `All ${credits(n)} of the curriculum`),

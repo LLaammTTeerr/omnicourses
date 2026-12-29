@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, nextTick, onScopeDispose, ref, useTemplateRef, watch } from 'vue';
+import { computed, nextTick, onScopeDispose, ref, useTemplateRef, watch, type ComponentPublicInstance } from 'vue';
 import { onBeforeRouteLeave, RouterLink, useRouter } from 'vue-router';
 import { newestOnly, useAsyncLoad } from '../async-load.js';
+import { vEdgeFade } from '../components/edge-fade.js';
 import { vGlide } from '../components/glide.js';
 import EmptyState from '../components/EmptyState.vue';
 import LoadFailed from '../components/LoadFailed.vue';
@@ -11,7 +12,7 @@ import StatusRegion from '../components/StatusRegion.vue';
 import { vBusy } from '../components/busy.js';
 import { runThenFocus } from '../focus.js';
 import { formatDateTime, useLocale, useMessages } from '../locale.js';
-import { shake } from '../motion.js';
+import { shake, slideHeight } from '../motion.js';
 import { usePageTitle } from '../page-title.js';
 import Icon from '../shell/Icon.vue';
 import { fetchNotifications, type Notification } from './api.js';
@@ -40,7 +41,8 @@ const nextBefore = ref<string | null>(null);
 const olderStatus = ref<'idle' | 'loading' | 'failed'>('idle');
 const filters = useTemplateRef<HTMLDivElement>('filters');
 const heading = useTemplateRef<HTMLHeadingElement>('heading');
-const list = useTemplateRef<HTMLUListElement>('list');
+const list = useTemplateRef<ComponentPublicInstance>('list');
+const sliding = new Set<string>();
 
 const retry = runThenFocus(reload, heading);
 
@@ -62,6 +64,7 @@ function selectFilter(value: NotificationFilterKey): void {
   if (value === filter.value) return;
   olderRequests.drop();
   newerRequests.drop();
+  sliding.clear();
   filter.value = value;
 }
 
@@ -85,7 +88,18 @@ async function readAndCount(item: Notification): Promise<boolean> {
   return read;
 }
 
-const articleOf = (item: Notification) => list.value?.querySelector<HTMLElement>(`[aria-labelledby="${titleId(item)}"]`);
+async function slideRow(row: Element, done: () => void, share: (height: number) => [from: number, to: number]): Promise<void> {
+  const item = row as HTMLElement;
+  if (sliding.delete(item.dataset.id!)) await slideHeight(item, ...share(item.offsetHeight));
+  done();
+}
+const unfold = (row: Element, done: () => void): void => void slideRow(row, done, (height) => [0, height]);
+function foldAway(row: Element, done: () => void): void {
+  (row as HTMLElement).inert = true;
+  void slideRow(row, done, (height) => [height, 0]);
+}
+
+const articleOf = (item: Notification) => (list.value?.$el as HTMLElement | undefined)?.querySelector<HTMLElement>(`li:not([inert]) > [aria-labelledby="${titleId(item)}"]`);
 
 async function focusItem(item: Notification): Promise<void> {
   await nextTick();
@@ -94,6 +108,7 @@ async function focusItem(item: Notification): Promise<void> {
 }
 
 async function readWithButton(item: Notification): Promise<void> {
+  if (filter.value === 'unread') sliding.add(item.id);
   const saved = readAndCount(item);
   await focusItem(item);
   if (await saved) return;
@@ -127,7 +142,9 @@ async function addNewer(): Promise<void> {
     const page = await fetchNotifications(PAGE_SIZE, null, INBOX_FILTERS[filter.value]);
     if (!isNewest()) return;
     const known = new Set(items.value.map((item) => item.id));
-    items.value = [...page.notifications.filter((item) => !known.has(item.id)), ...items.value];
+    const arrived = page.notifications.filter((item) => !known.has(item.id));
+    for (const { id } of arrived) sliding.add(id);
+    items.value = [...arrived, ...items.value];
   } catch (e) {
     console.error('Loading new notifications failed:', e);
   }
@@ -169,7 +186,7 @@ async function loadOlder(): Promise<void> {
       </button>
     </header>
 
-    <div v-if="!inboxEmpty" v-glide ref="filters" class="seg inbox-filters" role="group" :aria-label="m.filter">
+    <div v-if="!inboxEmpty" v-glide v-edge-fade ref="filters" class="seg inbox-filters" role="group" :aria-label="m.filter">
       <button
         v-for="(_, key) in INBOX_FILTERS"
         :key="key"
@@ -189,8 +206,8 @@ async function loadOlder(): Promise<void> {
         <template #skeleton><div class="card"><Skeleton shape="row" :count="SKELETON_ROWS" /></div></template>
         <div class="inbox-content">
           <div v-if="inboxEmpty" class="card" data-test="empty"><EmptyState icon="bell" as="h2" :title="m.empty" /></div>
-          <ul v-else-if="visibleItems.length > 0" ref="list" class="card flush inbox-list" :aria-label="m.title">
-            <li v-for="item in visibleItems" :key="item.id" :class="['note', { unread: unread.isUnread(item) }]" data-test="notification">
+          <TransitionGroup v-else-if="visibleItems.length > 0" ref="list" tag="ul" class="card flush inbox-list" :aria-label="m.title" :css="false" @enter="unfold" @leave="foldAway">
+            <li v-for="item in visibleItems" :key="item.id" :class="['note', { unread: unread.isUnread(item) }]" :data-id="item.id" data-test="notification">
               <article :aria-labelledby="titleId(item)">
                 <span class="note-icon" aria-hidden="true"><Icon :name="KIND_ICONS[item.kind]" /></span>
                 <h2 :id="titleId(item)" class="note-title" tabindex="-1">
@@ -218,7 +235,7 @@ async function loadOlder(): Promise<void> {
                 </div>
               </article>
             </li>
-          </ul>
+          </TransitionGroup>
           <p v-if="olderStatus === 'failed'" class="callout bad" role="alert"><Icon name="alert" /><span>{{ m.olderFailed }}</span></p>
           <button v-if="nextBefore" class="btn inbox-older" type="button" v-busy="refreshing || olderStatus === 'loading'" data-test="older" @click="loadOlder">
             {{ m.older }}
@@ -242,9 +259,11 @@ async function loadOlder(): Promise<void> {
 }
 .inbox-list .note.unread { background: color-mix(in oklab, var(--acc) 5%, var(--surface)); }
 .note-icon { position: relative; display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--r-sm); background: var(--surface-3); color: var(--ink-2); }
-.note.unread .note-icon::after {
+.note-icon::after {
   content: ''; position: absolute; top: -4px; right: -4px; width: 12px; height: 12px; border: 2px solid var(--surface); border-radius: var(--r-pill); background: var(--info);
+  opacity: 0; transform: scale(0); transition: opacity var(--dur-small) var(--ease-out), transform var(--dur-small) var(--ease-out);
 }
+.note.unread .note-icon::after { opacity: 1; transform: none; transition-timing-function: var(--ease-out), var(--ease-spring); }
 .note-title { font-size: var(--fs-body); font-weight: 600; line-height: var(--label-line); overflow-wrap: anywhere; }
 .note:not(.unread) .note-title { color: var(--ink-2); }
 .note-title a { text-decoration: none; }

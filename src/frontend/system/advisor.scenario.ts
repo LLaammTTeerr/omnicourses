@@ -25,7 +25,7 @@ test('a student can grant record sharing and finds it still enabled after reopen
 test('a student can withdraw record sharing and the advisor asks again after reopening', async ({ page }) => {
   await openAdvisor(page);
   await page.getByTestId('agree').click();
-  await page.getByRole('button', { name: 'Stop sharing my record' }).click();
+  await page.getByRole('button', { name: 'Stop sharing' }).click();
   await expect(page.getByTestId('general-mode')).toBeVisible();
   await page.reload();
   await expect(page.getByTestId('consent')).toBeVisible();

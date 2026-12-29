@@ -24,7 +24,6 @@ const KEPT_COLOURS: Readonly<Record<string, readonly string[]>> = {
   'auth/EntryFrame.vue': ['#000'],
   'components/CourseTile.vue': ['#000', '#fff'],
   'dashboard/CreditRing.vue': ['#fff'],
-  'guides/GuidesView.vue': ['#000'],
   'landing/AppWindow.vue': ['#000'],
   'shell/SkylineEnd.vue': ['#000'],
   'shell/TooltipHost.vue': ['#fff', '#14161c'],

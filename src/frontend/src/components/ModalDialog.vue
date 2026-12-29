@@ -5,6 +5,7 @@ import Icon from '../shell/Icon.vue';
 import { SHELL_MESSAGES } from '../shell/messages.js';
 import { vBusy } from './busy.js';
 import { leavingCopy } from './leaving-copy.js';
+import { useSheetDrag } from './sheet-drag.js';
 
 const props = withDefaults(
   defineProps<{
@@ -97,6 +98,8 @@ function isOnBackdrop(event: MouseEvent): boolean {
   return event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom;
 }
 
+const drag = useSheetDrag({ sheet: () => (props.variant === 'drawer' ? dialog.value : undefined), canClose: () => !props.busy && !props.dirty, close: () => emit('close') });
+
 let pressedOnBackdrop = false;
 function press(event: PointerEvent): void {
   pressedOnBackdrop = isOnBackdrop(event);
@@ -124,7 +127,7 @@ function release(event: MouseEvent): void {
     @click="release"
   >
     <template v-if="open">
-      <header v-if="title !== undefined" class="dialog-head">
+      <header v-if="title !== undefined" class="dialog-head" @pointerdown="drag.start" @pointermove="drag.move" @pointerup="drag.end" @pointercancel="drag.cancel">
         <slot name="lead" />
         <div class="dialog-heading">
           <h2 :id="labelledby" class="dialog-title">{{ title }}</h2>
@@ -206,7 +209,12 @@ function release(event: MouseEvent): void {
     margin: auto 0 0; width: 100%; height: fit-content; max-height: 88dvh; padding-bottom: var(--safe-bottom);
     border-width: 1px 0 0; border-radius: var(--r-lg) var(--r-lg) 0 0; transform: translateY(100%);
   }
-  .modal.as-drawer[open] { transform: none; }
+  .modal.as-drawer[open] { transform: translateY(var(--sheet-drag, 0)); }
+  .modal.as-drawer[open]::backdrop { opacity: calc(1 - var(--sheet-gone, 0)); }
+  .modal.as-drawer[data-dragging], .modal.as-drawer[data-dragging]::backdrop { transition: none; }
+  .as-drawer .dialog-head { padding-top: 20px; touch-action: none; cursor: grab; }
+  .as-drawer[data-dragging] .dialog-head { cursor: grabbing; }
+  .as-drawer .dialog-head::before { content: ''; position: absolute; top: 8px; left: 50%; width: 36px; height: 4px; margin-left: -18px; border-radius: var(--r-pill); background: var(--edge-strong); }
   @starting-style {
     .modal.as-drawer[open] { transform: translateY(100%); }
   }

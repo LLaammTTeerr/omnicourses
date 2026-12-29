@@ -1,6 +1,5 @@
 import { leavingCopy } from '../components/leaving-copy.js';
-import { prefersReducedMotion } from '../motion.js';
-import { tokenEasing, tokenMs } from '../plans/flip.js';
+import { prefersReducedMotion, tokenEasing, tokenMs } from '../motion.js';
 
 const canAnimate = (element: HTMLElement): boolean => typeof element.animate === 'function' && !prefersReducedMotion();
 

@@ -7,5 +7,5 @@ const print = () => window.print();
 </script>
 
 <template>
-  <button class="btn" type="button" data-test="print-pdf" @click="print"><Icon name="download" size="sm" />{{ m.print }}</button>
+  <button class="btn icon-on-phone" type="button" data-test="print-pdf" @click="print"><Icon name="download" size="sm" /><span>{{ m.print }}</span></button>
 </template>

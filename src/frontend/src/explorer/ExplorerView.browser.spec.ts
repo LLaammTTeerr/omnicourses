@@ -182,7 +182,14 @@ it.each([[1280, 'vi'], [1280, 'en'], [390, 'vi'], [390, 'en']] as const)('draws 
   const tiles = all('.ex-group .course-tile');
   expect(new Set(tiles.map((tile) => tile.querySelector('[data-state]')!.getAttribute('data-state')))).toEqual(new Set(['passed', 'notTaken', 'inProgress', 'failed', 'locked']));
   expect([...new Set(tiles.map((tile) => Math.round(tile.getBoundingClientRect().height)))]).toEqual([width === 390 ? 160 : 141]);
-  for (const word of all('.ex-group .course-word')) expect(word.scrollWidth, word.textContent!).toBeLessThanOrEqual(word.clientWidth);
+  for (const tile of tiles) {
+    const word = tile.querySelector<HTMLElement>('.course-word')!;
+    const name = tile.querySelector<HTMLElement>('.course-name')!;
+    expect(word.textContent).not.toBe('');
+    if (tile.matches('.unsaid')) expect(name.scrollHeight, name.textContent!).toBeLessThanOrEqual(name.clientHeight);
+    else expect(word.scrollWidth, word.textContent!).toBeLessThanOrEqual(word.clientWidth);
+  }
+  expect(new Set(tiles.filter((tile) => tile.matches('.unsaid')).map((tile) => tile.querySelector('[data-state]')!.getAttribute('data-state')))).toEqual(new Set(['notTaken']));
   expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
 });
 

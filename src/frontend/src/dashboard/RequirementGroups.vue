@@ -5,8 +5,7 @@ import GroupGlyph from '../components/GroupGlyph.vue';
 import ProgressBar, { type BarSegment } from '../components/ProgressBar.vue';
 import { localGroupName } from '../curriculum/present.js';
 import { useLocale, useMessages } from '../locale.js';
-import { prefersReducedMotion } from '../motion.js';
-import { tokenEasing, tokenMs } from '../plans/flip.js';
+import { prefersReducedMotion, slideHeight } from '../motion.js';
 import Icon from '../shell/Icon.vue';
 import { barTone, blocksOf, colourClass, type RowState } from './dashboard.js';
 import GroupTable from './GroupTable.vue';
@@ -27,6 +26,9 @@ const barOf = ({ row, d, c }: RowState): BarSegment[] => [
 ];
 const orderOf = computed(() => new Map(blocks.value.flat().map(({ row }, index) => [row.key, index])));
 
+const nameSaysElective = (state: RowState): boolean => localGroupName(state.row, locale.lang).toLowerCase().includes(m.value.elective.toLowerCase());
+const needsElectiveMark = (state: RowState): boolean => !state.row.compulsory && !nameSaysElective(state);
+
 const tip = ref<{ state: RowState; x: number; y: number } | null>(null);
 const pointAt = (state: RowState, { clientX, clientY }: PointerEvent): void => {
   tip.value = { state, x: clientX, y: clientY };
@@ -38,13 +40,6 @@ function enter(state: RowState, event: FocusEvent): void {
   const { left, bottom } = (summary.querySelector('.row-bar') ?? summary).getBoundingClientRect();
   tip.value = { state, x: left, y: bottom };
 }
-function slide(panel: HTMLElement, from: number, to: number): Animation | null {
-  try {
-    return panel.animate([{ height: `${from}px`, overflow: 'clip' }, { height: `${to}px`, overflow: 'clip' }], { duration: tokenMs('--dur-medium'), easing: tokenEasing('--ease-move') });
-  } catch {
-    return null;
-  }
-}
 async function slideToggle(event: MouseEvent): Promise<void> {
   const group = (event.currentTarget as HTMLElement).parentElement as HTMLDetailsElement;
   const panel = group.querySelector<HTMLElement>('.db-spoil');
@@ -52,10 +47,10 @@ async function slideToggle(event: MouseEvent): Promise<void> {
   event.preventDefault();
   if (!group.open) {
     group.open = true;
-    slide(panel, 0, panel.offsetHeight);
+    void slideHeight(panel, 0, panel.offsetHeight);
     return;
   }
-  await slide(panel, panel.offsetHeight, 0)?.finished;
+  await slideHeight(panel, panel.offsetHeight, 0);
   group.open = false;
 }
 function leave(): void {
@@ -93,7 +88,7 @@ function leave(): void {
           >
             <summary class="figure-row" @click="slideToggle">
               <GroupGlyph class="row-lead" :group="x.row.colour" size="sm" />
-              <span class="row-title"><span class="row-name">{{ localGroupName(x.row, locale.lang) }}</span><span v-if="!x.row.compulsory" class="rule" data-test="group-rule">{{ m.elective }}</span></span>
+              <span class="row-title"><span class="row-name">{{ localGroupName(x.row, locale.lang) }}</span><span v-if="needsElectiveMark(x)" class="rule" data-test="group-rule">{{ m.elective }}</span></span>
               <ProgressBar v-if="x.row.required !== null" class="row-bar" :label="localGroupName(x.row, locale.lang)" :max="x.row.required" :value="x.d" :segments="barOf(x)" :value-text="m.barLabel(x.d, x.c, x.left, x.row.required)" amount="none" @pointermove="pointAt(x, $event)" @pointerleave="tip = null" />
               <span class="figure" data-test="group-credits"><b>{{ x.d }}</b><span v-if="x.row.required === null" class="unit">{{ ` ${m.creditUnit(x.d)}` }}</span><span v-else>/{{ x.row.required }}</span></span>
               <Icon name="down" size="sm" class="row-chevron" />
