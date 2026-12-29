@@ -28,12 +28,10 @@ usePageTitle(() => m.value.title);
 
 <template>
   <article class="page privacy">
-    <header class="page-head">
-      <div>
-        <h1>{{ m.title }}</h1>
-        <p class="lead">{{ m.lead }}</p>
-        <p class="updated">{{ m.updated(formatDate(PRIVACY_UPDATED_ON, locale.lang)) }}</p>
-      </div>
+    <header>
+      <h1>{{ m.title }}</h1>
+      <p class="lead">{{ m.lead }}</p>
+      <p class="updated">{{ m.updated(formatDate(PRIVACY_UPDATED_ON, locale.lang)) }}</p>
     </header>
 
     <section class="card flush" aria-labelledby="privacy-stored">
