@@ -579,6 +579,7 @@ usePageTitle(() => m.value.title);
 .upload-title { font-size: var(--fs-xl); font-weight: 600; }
 .upload-note { font-size: var(--fs-md); color: var(--ink-2); }
 .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; padding: 12px var(--inset); }
+.tools:last-child { padding-bottom: var(--inset); }
 .tools > .link:disabled { opacity: 0.5; cursor: not-allowed; }
 .rows-fieldset { margin: 0; padding: 0; min-width: 0; border: 0; }
 .review { display: block; }
