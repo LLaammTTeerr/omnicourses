@@ -240,7 +240,5 @@ async function fill(): Promise<void> {
 .generator-form { display: grid; gap: 22px; padding: 22px; }
 .generator-form fieldset { border: 0; margin: 0; padding: 0; min-inline-size: 0; }
 .form-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
-.back-link { display: inline-flex; align-items: center; gap: 4px; margin-bottom: 4px; font-weight: 600; font-size: var(--fs-sm); color: var(--ink-2); text-decoration: none; }
-@media (hover: hover) { .back-link:hover { color: var(--ink); } }
 .callout .btn { margin-top: 12px; }
 </style>

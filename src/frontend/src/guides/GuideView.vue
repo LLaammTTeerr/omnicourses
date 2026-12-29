@@ -47,7 +47,7 @@ usePageTitle(() => t.value?.title ?? (missing.value ? m.value.notFoundTitle : m.
 
 <template>
   <section ref="page" class="page guide-page" tabindex="-1" :aria-busy="status === 'loading'">
-    <RouterLink v-if="!missing" class="link back" :to="{ name: 'guides' }">{{ m.allGuides }}</RouterLink>
+    <RouterLink v-if="!missing" class="back-link" :to="{ name: 'guides' }"><Icon name="left" size="sm" />{{ m.allGuides }}</RouterLink>
 
     <div v-if="missing" class="not-found" data-test="not-found">
       <h1>{{ m.notFoundTitle }}</h1>
@@ -197,8 +197,7 @@ usePageTitle(() => t.value?.title ?? (missing.value ? m.value.notFoundTitle : m.
 
 <style scoped>
 .guide-page { --measure: 68ch; max-width: 1020px; gap: 14px; }
-.back, .not-found > .btn { justify-self: start; }
-.back { font-size: var(--fs-md); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.back-link, .not-found > .btn { justify-self: start; }
 .guide-page:focus { outline: none; }
 .not-found, .guide { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
 .head { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }

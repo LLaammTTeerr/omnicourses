@@ -404,6 +404,8 @@ label:is(.check, .radio, .switch):has(:disabled) { cursor: not-allowed; }
 .page-head { display: flex; align-items: center; min-height: var(--control); justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .page-head p { color: var(--ink-2); margin-top: 6px; max-width: 70ch; }
 .head-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.back-link { display: inline-flex; align-items: center; gap: 4px; margin-bottom: 4px; font-weight: 600; font-size: var(--fs-sm); color: var(--ink-2); text-decoration: none; }
+@media (hover: hover) { .back-link:hover { color: var(--ink); } }
 .crumbs { font-size: var(--fs-sm); color: var(--ink-3); margin-bottom: 8px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .crumbs a { text-decoration: none; font-weight: 600; }
 @media (hover: hover) { .crumbs a:hover { color: var(--ink); } }
