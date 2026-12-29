@@ -303,7 +303,10 @@ function summaryRows(figures) {
   return [
     row(['Unit test cases, backend', thousands(figures.unitBackend)]),
     row(['Unit test cases, frontend', thousands(figures.unitFrontend)]),
-    row(['Browser-mode component test cases, each in three browsers', `${figures.browserCases} (${thousands(figures.browserPassed)} of ${thousands(figures.browserPassed + figures.browserFailed)} runs passed, ${figures.browserSkipped} skipped)`]),
+    row(['Browser-mode component test cases', figures.browserCases]),
+    row(['Browser-mode runs in three browsers, skipped runs left out', thousands(figures.browserPassed + figures.browserFailed)]),
+    row(['\\quad passed', thousands(figures.browserPassed)]),
+    row(['\\quad failed', figures.browserFailed]),
     row(['System scenarios', figures.scenarios]),
     row(['System scenario runs in five browser projects, skipped runs left out', figures.executed]),
     row(['\\quad passed', figures.passed]),
