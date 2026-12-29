@@ -558,6 +558,8 @@ usePageTitle(() => m.value.title);
 
 .cal-key { list-style: none; margin: 0; padding: 0; min-height: 24px; display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: var(--fs-sm); color: var(--ink-2); }
 
+.alone .cal-key { display: none; }
+
 .cal-up { display: grid; gap: 8px; }
 .cal-up-list { list-style: none; margin: 0 -8px; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 0 16px; }
 .cal-up-list li { display: grid; min-width: 0; }
