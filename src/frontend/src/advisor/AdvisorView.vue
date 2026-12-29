@@ -553,7 +553,7 @@ const courseAskedAbout = (question: string): string | undefined => COURSE_CODE.e
   .chat .btn, .mode .link { min-height: var(--tap-height); }
 }
 @media (max-width: 620px) {
-  .advisor { --head-height: 100px; }
+  .advisor:not(:has(.consent-stage)) { --head-height: 100px; }
   .new-label, .history-label { display: none; }
   .new-short { display: inline; }
   .page-head .btn { min-height: var(--tap-height); }
