@@ -394,8 +394,10 @@ dd { margin: 4px 0 0; font-weight: 600; overflow-wrap: anywhere; }
 .staff[open] summary .icon { transform: rotate(90deg); }
 
 .refresh-failed { margin: 8px 22px; }
-.sessions :is(th, td):first-child { padding-left: 22px; }
-.sessions :is(th, td):last-child { padding-right: 22px; }
+@media (min-width: 621px) {
+  .sessions :is(th, td):first-child { padding-left: var(--inset); }
+  .sessions :is(th, td):last-child { padding-right: var(--inset); }
+}
 .sessions td { height: 56px; padding-block: 0; }
 .sessions td.r { width: 1%; white-space: nowrap; }
 .last-used time { display: inline-block; }

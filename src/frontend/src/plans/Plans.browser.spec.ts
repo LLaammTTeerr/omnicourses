@@ -317,6 +317,7 @@ describe('PlanEditorView and StatusStrip in a real browser', () => {
     await openPanel(w, 'issues');
     const names = w.findAll('[data-test="coverage-group"] .nm').map((name) => name.element);
     expect(names).toHaveLength(2);
+    for (const name of names) expect(getComputedStyle(name).whiteSpace).toBe('normal');
     for (const name of names) expect(name.scrollWidth).toBeLessThanOrEqual(name.clientWidth);
   });
 
