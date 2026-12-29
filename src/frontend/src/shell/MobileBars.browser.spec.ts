@@ -90,7 +90,7 @@ it.each(['vi', 'en'] as const)('aligns the phone tab icons and labels in %s', as
   const [first] = tabs;
   const wrapped = tabs.some((tab) => tab.lines > 1);
   expect(bar.height).toBeLessThanOrEqual(wrapped ? TWO_LINE_BAR_HEIGHT : ONE_LINE_BAR_HEIGHT);
-  if (lang === 'vi') expect(wrapped).toBe(true);
+  expect(wrapped).toBe(false);
   for (const tab of tabs) {
     expect.soft(tab.lines, `${tab.text} wraps only when it cannot fit on one line`).toBe(tab.fitsOneLine ? 1 : 2);
     expect.soft(tab.inside, `${tab.text} inside its tab`).toBe(true);
