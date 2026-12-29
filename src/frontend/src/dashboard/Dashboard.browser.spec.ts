@@ -296,6 +296,13 @@ describe('DashboardView in a real browser', () => {
     expect(visited).toEqual([]);
   });
 
+  it('puts the elective mark under the name of every group that has one', async () => {
+    const w = await render(CHANGES[0]!);
+    const marks = w.findAll('[data-test="group-rule"]').map(({ element }) => element);
+    expect(marks.length).toBeGreaterThan(0);
+    for (const mark of marks) expect(mark.getBoundingClientRect().top).toBeGreaterThanOrEqual(mark.previousElementSibling!.getBoundingClientRect().bottom);
+  });
+
   it('hatches the cells of a course in progress in the strip', async () => {
     const w = await render(CHANGES[0]!, inProgress());
     await vi.waitFor(() => expect(w.find('[data-test="terms"] .cells i.cur').exists()).toBe(true), { timeout: DRAWN_TIMEOUT_MS });

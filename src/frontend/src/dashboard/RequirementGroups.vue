@@ -117,7 +117,7 @@ function leave(): void {
 .db-no-totals { padding: 0 var(--inset) 8px; color: var(--ink-2); }
 .db-groups { gap: 4px; --row-lead: 14px; }
 .db-g, .db-together { --row-colour: var(--c); }
-.row-title { grid-area: name; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
+.row-title { grid-area: name; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
 .rule { padding: 1px 8px; border-radius: var(--r-xs); background: color-mix(in oklab, var(--info) 12%, var(--surface)); color: color-mix(in oklab, var(--info) 78%, var(--ink)); font-size: var(--fs-xs); font-weight: 600; white-space: nowrap; }
 .db-groups .figure { display: block; text-align: right; }
 .db-groups .figure > b { font: 700 var(--fs-2xl)/1 var(--display); letter-spacing: -0.02em; }
