@@ -529,6 +529,7 @@ html:has(.frame-public) {
   .card-head { padding-top: 16px; }
   .form-foot { grid-template-columns: minmax(0, 1fr); }
   .form-foot > .form-msg { order: 1; }
+  .form-foot > .form-msg:empty { display: none; }
   .form-foot > .btn { justify-self: end; }
 }
 .pop-enter-active { transition: opacity var(--dur-small) var(--ease-out), transform var(--dur-small) var(--ease-spring); }
