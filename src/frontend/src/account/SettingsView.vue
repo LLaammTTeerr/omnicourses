@@ -393,7 +393,7 @@ dd { margin: 4px 0 0; font-weight: 600; overflow-wrap: anywhere; }
 .staff summary .icon { color: var(--ink-3); transition: transform var(--dur-small) var(--ease-move); }
 .staff[open] summary .icon { transform: rotate(90deg); }
 
-.refresh-failed { margin: 8px 22px; }
+.refresh-failed { margin: 8px var(--inset); }
 @media (min-width: 621px) {
   .sessions :is(th, td):first-child { padding-left: var(--inset); }
   .sessions :is(th, td):last-child { padding-right: var(--inset); }

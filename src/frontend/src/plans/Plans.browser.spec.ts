@@ -323,9 +323,9 @@ describe('PlanEditorView and StatusStrip in a real browser', () => {
 
   it('makes the plan tabs and the panel toggles as tall as a button', async () => {
     const w = await render(DESKTOP);
-    const control = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--control'));
     const height = (selector: string) => w.get(selector).element.getBoundingClientRect().height;
     await expect.poll(() => w.find('[data-test="plan-tabs"] a').exists()).toBe(true);
+    const control = height('[data-test="lock"]');
     expect(height('[data-test="plan-tabs"] a')).toBe(control);
     expect(height('.panel-toggles')).toBe(control);
   });
