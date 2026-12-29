@@ -118,6 +118,7 @@ describe('pinned runtimes', () => {
     expectOneVersion({
       '.github/workflows/ci.yml': versionIn('.github/workflows/ci.yml', /^\s*NPM_VERSION:\s*(\S+)$/m),
       '.github/workflows/release.yml': versionIn('.github/workflows/release.yml', /^\s*NPM_VERSION:\s*(\S+)$/m),
+      '.github/workflows/system.yml': versionIn('.github/workflows/system.yml', /^\s*NPM_VERSION:\s*(\S+)$/m),
       '.github/workflows/windows.yml': versionIn('.github/workflows/windows.yml', /^\s*NPM_VERSION:\s*(\S+)$/m),
       'deploy/server/setup.sh': versionIn('deploy/server/setup.sh', /^NPM_VERSION=(\S+)$/m),
       ...versionsIn('AGENTS.md', /\bnpm (\d+\.\d+\.\d+)\b/),
@@ -128,6 +129,8 @@ describe('pinned runtimes', () => {
   it('states one PostgreSQL version in compose.yaml, the workflows, the server setup script and AGENTS.md', () => {
     expectOneVersion({
       'compose.yaml': versionIn('compose.yaml', /image:\s*\S*postgres:(\S+)/),
+      '.github/workflows/ci.yml': versionIn('.github/workflows/ci.yml', /image:\s*postgres:(\S+)/),
+      '.github/workflows/system.yml': versionIn('.github/workflows/system.yml', /image:\s*postgres:(\S+)/),
       'deploy/server/setup.sh': versionIn('deploy/server/setup.sh', /^PG_IMAGE=\S*postgres:(\S+)$/m),
       ...versionsIn('AGENTS.md', /PostgreSQL (\d+\.\d+)/),
       ...versionsIn('README.md', /PostgreSQL (\d+\.\d+)/),
@@ -253,6 +256,14 @@ describe('GitHub workflows', () => {
     }, []);
   const jobsOf = (file: string): string[][] => groupsStartingAt((read(join(WORKFLOW_FOLDER, file)).split(/^jobs:\s*$/m)[1] ?? '').split('\n'), JOB_KEY);
   const jobName = (file: string, job: string[]): string => `${file}: ${JOB_KEY.exec(job[0]!)![1]}`;
+  const CI_FILE = 'ci.yml';
+  const SYSTEM_FILE = 'system.yml';
+  const TRIGGERS_BLOCK = /^on:\n((?: .*\n)+)/m;
+  const TRIGGER = /^ {2}(\w+):/gm;
+  const SKIPS_AN_EVENT = /^ {4}if:.*github\.event_name/m;
+  const captures = (text: string, pattern: RegExp): string[] => [...text.matchAll(pattern)].map((m) => m[1]!);
+  const jobOf = (file: string, key: string): string => jobsOf(file).find((job) => jobName(file, job) === `${file}: ${key}`)!.join('\n');
+  const triggersOf = (file: string): string[] => captures(TRIGGERS_BLOCK.exec(read(join(WORKFLOW_FOLDER, file)))![1]!, TRIGGER);
   const checkoutsOf = (job: string[]): string[][] => groupsStartingAt(job, STEP_START).filter((step) => step.some((line) => CHECKOUT_USE.test(line)));
   const mayKeepCheckoutToken = (job: string[]): boolean =>
     job.some((line) => PUSHES_WITH_GIT.test(line)) && !job.some((line) => INSTALLS_DEPENDENCIES.test(line));
@@ -298,19 +309,29 @@ describe('GitHub workflows', () => {
     expect(exposed).toEqual([]);
   });
 
+  it.each([
+    [CI_FILE, 'e2e'],
+    [CI_FILE, 'browser'],
+    [SYSTEM_FILE, 'system'],
+  ])('%s runs the %s job on a pull request', (file, job) => {
+    expect(triggersOf(file)).toContain('pull_request');
+    expect(jobOf(file, job)).not.toMatch(SKIPS_AN_EVENT);
+  });
+
+  it.each([
+    ['backend', 'e2e'],
+    ['frontend', 'browser'],
+  ])('the required %s check waits for the %s job, or a pull request can merge with it red', (check, job) => {
+    expect(jobOf(CI_FILE, 'required')).toMatch(new RegExp(`check: ${check}\\n.*needs\\.${job}\\.result`));
+  });
+
   describe('manual production deploy', () => {
-    const CI_FILE = 'ci.yml';
     const DEPLOY_FILE = 'deploy.yml';
-    const TRIGGERS_BLOCK = /^on:\n((?: .*\n)+)/m;
-    const TRIGGER = /^ {2}(\w+):/gm;
     const PRODUCTION_GUARD = /^ {14}if \[ "\$INPUT_ENVIRONMENT" = production \]; then\n([\s\S]*?)^ {14}fi\n\s*environment="\$INPUT_ENVIRONMENT"/m;
     const ACCEPTED_EVENT = /\.event == "(\w+)"/g;
     const ACCEPTED_BRANCH = /\.head_branch == "([\w-]+)"/g;
     const PRODUCTION_BRANCH = /production:refs\/heads\/([\w-]+)/;
     const JOB_PERMISSIONS = /^ {4}permissions:\n((?: {6}.*\n)+)/m;
-    const captures = (text: string, pattern: RegExp): string[] => [...text.matchAll(pattern)].map((m) => m[1]!);
-    const jobOf = (file: string, key: string): string => jobsOf(file).find((job) => jobName(file, job) === `${file}: ${key}`)!.join('\n');
-    const ciTriggers = (): string[] => captures(TRIGGERS_BLOCK.exec(read(join(WORKFLOW_FOLDER, CI_FILE)))![1]!, TRIGGER);
     const deployWorkflow = (): string => read(join(WORKFLOW_FOLDER, DEPLOY_FILE));
     const productionBranch = (): string => PRODUCTION_BRANCH.exec(deployWorkflow())![1]!;
     const productionGuard = (): string => PRODUCTION_GUARD.exec(deployWorkflow())?.[1] ?? '';
@@ -326,7 +347,7 @@ describe('GitHub workflows', () => {
     });
 
     it('accepts a CI run only from a push or a manual run, never from a pull request', () => {
-      expect(ciTriggers()).toContain('pull_request');
+      expect(triggersOf(CI_FILE)).toContain('pull_request');
       expect(captures(productionGuard(), ACCEPTED_EVENT).sort()).toEqual(['push', 'workflow_dispatch']);
     });
 
