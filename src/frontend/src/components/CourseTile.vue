@@ -3,7 +3,7 @@ import { computed, useSlots } from 'vue';
 import { groupClass, groupShort, type GroupId } from '../groups.js';
 import { useLocale, useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
-import { lookOfState, shownState, type CourseState } from './course-state.js';
+import { isUnremarkable, lookOfState, shownState, type CourseState } from './course-state.js';
 import { COMPONENT_MESSAGES } from './messages.js';
 
 const props = withDefaults(
@@ -28,6 +28,7 @@ const m = useMessages(COMPONENT_MESSAGES);
 const slots = useSlots();
 const shown = computed(() => (props.state ? shownState(props.state, locale.lang) : null));
 const stated = computed(() => shown.value !== null && props.density === 'regular');
+const unsaid = computed(() => props.state !== null && isUnremarkable(props.state.kind));
 const creditsText = computed(() => (props.state?.kind === 'creditsUnknown' || props.credits === null ? m.value.creditsUnknown : m.value.credits(props.credits)));
 const look = computed(() => (props.state ? `is-${lookOfState(props.state.kind)}` : null));
 const groupColour = computed(() => (props.group ? { '--c': `var(--${props.group})` } : undefined));
@@ -39,7 +40,7 @@ const badgeClass = computed(() => (props.group && !props.vacant ? ['c', groupCla
     <span class="code course-code" :class="badgeClass">{{ code }}</span>
     <span class="course-say"><Icon v-if="shown.icon" :name="state!.kind === 'retaken' ? 'refresh' : shown.icon" /><span :class="{ 'sr-only': shown.grade }">{{ shown.text }}</span><template v-if="shown.grade">{{ ' ' }}{{ shown.grade }}</template></span>
   </component>
-  <component :is="as" v-else-if="shown && stated" :type="as === 'button' ? 'button' : undefined" class="course-tile stated" :style="groupColour" :class="[`in-${context}`, look, drag, { pressable: as !== 'div', vacant, 'whole-name': wholeName }]">
+  <component :is="as" v-else-if="shown && stated" :type="as === 'button' ? 'button' : undefined" class="course-tile stated" :style="groupColour" :class="[`in-${context}`, look, drag, { pressable: as !== 'div', vacant, unsaid, 'whole-name': wholeName }]">
     <span class="course-top">
       <span class="code course-code" :class="badgeClass">{{ code }}</span>
     <small v-if="group" class="forced-colours-label" aria-hidden="true">{{ groupShort(group, locale.lang) }}</small>
@@ -139,6 +140,9 @@ const badgeClass = computed(() => (props.group && !props.vacant ? ['c', groupCla
 .course-controls :deep(.tile-control:active:not(:disabled)) { transform: scale(var(--press-scale)); transition-duration: var(--dur-press); }
 .course-controls :deep(.tile-control:disabled) { opacity: 0.4; cursor: not-allowed; }
 .stated[aria-pressed='true'] { background: color-mix(in oklab, var(--info) 6%, var(--surface)); }
+.unsaid .course-say, .unsaid .course-line:not(:has(.course-controls)) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.unsaid:not(:has(.course-controls)) .course-name { grid-row: 2 / -1; align-self: start; -webkit-line-clamp: 3; line-clamp: 3; }
+.unsaid.whole-name .course-name { -webkit-line-clamp: none; line-clamp: none; }
 .stated.lifted { transform: scale(1.03); border-color: var(--edge-strong); box-shadow: var(--shadow-lg); cursor: grabbing; }
 .stated.source { opacity: 0.35; box-shadow: none; }
 

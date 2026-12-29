@@ -3,6 +3,7 @@ import { computed, nextTick, ref, watch } from 'vue';
 import { runThenFocus } from '../focus.js';
 import { RouterLink } from 'vue-router';
 import { useAsyncLoad } from '../async-load.js';
+import { vEdgeFade } from '../components/edge-fade.js';
 import ExternalLink from '../components/ExternalLink.vue';
 import { isSafeLink } from '../components/external-link.js';
 import EmptyState from '../components/EmptyState.vue';
@@ -23,7 +24,6 @@ const SKELETON_CARDS = 3;
 const SKELETON_TOP_CARDS = 2;
 const FEATURED_GUIDE_ID = 'register-courses';
 const BOARD_PORTALS_NAMED = 2;
-const SCROLL_ROUNDING = 1;
 
 const locale = useLocale();
 const m = useMessages(GUIDE_MESSAGES);
@@ -77,22 +77,6 @@ const linkable = (portal: GuidePortal, outOfDate: boolean) => !outOfDate && /^ht
 
 const groupsWithGuides = computed(() => GUIDE_GROUPS.filter((group) => guides.value?.some((g) => g.group === group)));
 
-const taskRow = ref<HTMLElement | null>(null);
-const more = ref({ left: false, right: false });
-function measureTaskRow(): void {
-  const row = taskRow.value;
-  if (!row) return;
-  const hidden = row.scrollWidth - row.clientWidth;
-  more.value = { left: row.scrollLeft > SCROLL_ROUNDING, right: hidden - row.scrollLeft > SCROLL_ROUNDING };
-}
-watch([taskRow, () => locale.lang], ([row], _previous, onCleanup) => {
-  if (!row || typeof ResizeObserver === 'undefined') return;
-  const observer = new ResizeObserver(measureTaskRow);
-  observer.observe(row);
-  for (const button of row.children) observer.observe(button);
-  onCleanup(() => observer.disconnect());
-}, { flush: 'post' });
-
 const taskId = (group: GuideGroup) => `task-${group}`;
 
 function revealSearch(event: FocusEvent): void {
@@ -134,7 +118,7 @@ usePageTitle(() => m.value.guides);
           @focus="revealSearch"
         />
       </div>
-      <div v-if="groupsWithGuides.length" ref="taskRow" class="tasks" :class="{ 'more-left': more.left, 'more-right': more.right }" role="group" :aria-label="m.tasks" data-test="tasks" @scroll.passive="measureTaskRow">
+      <div v-if="groupsWithGuides.length" v-edge-fade class="tasks" role="group" :aria-label="m.tasks" data-test="tasks">
         <button class="task" type="button" :aria-pressed="task === null" @click="browse(null)">{{ m.allTasks }}</button>
         <button v-for="group in groupsWithGuides" :id="taskId(group)" :key="group" class="task" type="button" :aria-pressed="task === group" @click="browse(group)">
           <Icon :name="GUIDE_GROUP_ICONS[group]" size="sm" />{{ m.groups[group] }}
@@ -219,10 +203,7 @@ usePageTitle(() => m.value.guides);
 .guides { max-width: 1020px; gap: 24px; }
 .finder, .tile, .featured { min-width: 0; }
 .finder { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
-.tasks { display: flex; gap: 6px; margin: -4px; padding: 4px; overflow-x: auto; scroll-padding-inline: 56px; scrollbar-width: none; }
-.tasks.more-left { --fade-left: 56px; }
-.tasks.more-right { --fade-right: 56px; }
-.tasks:is(.more-left, .more-right) { mask-image: linear-gradient(90deg, transparent, #000 var(--fade-left, 0px), #000 calc(100% - var(--fade-right, 0px)), transparent); }
+.tasks { display: flex; gap: 6px; margin: -4px; padding: 4px; overflow-x: auto; scroll-padding-inline: 56px; scrollbar-width: none; --edge-fade: 56px; }
 .task {
   flex: none; display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 14px; border: 1px solid var(--edge-strong); border-radius: var(--r-sm); background: none;
   color: var(--ink-2); font-size: var(--fs-md); font-weight: 600; line-height: var(--label-line); white-space: nowrap; cursor: pointer; transition: background-color var(--dur-small) var(--ease-out), color var(--dur-small) var(--ease-out);

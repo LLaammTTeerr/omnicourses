@@ -2,6 +2,7 @@
 import { computed, nextTick, onScopeDispose, ref, useTemplateRef, watch } from 'vue';
 import { onBeforeRouteLeave, RouterLink, useRouter } from 'vue-router';
 import { newestOnly, useAsyncLoad } from '../async-load.js';
+import { vEdgeFade } from '../components/edge-fade.js';
 import { vGlide } from '../components/glide.js';
 import EmptyState from '../components/EmptyState.vue';
 import LoadFailed from '../components/LoadFailed.vue';
@@ -169,7 +170,7 @@ async function loadOlder(): Promise<void> {
       </button>
     </header>
 
-    <div v-if="!inboxEmpty" v-glide ref="filters" class="seg inbox-filters" role="group" :aria-label="m.filter">
+    <div v-if="!inboxEmpty" v-glide v-edge-fade ref="filters" class="seg inbox-filters" role="group" :aria-label="m.filter">
       <button
         v-for="(_, key) in INBOX_FILTERS"
         :key="key"

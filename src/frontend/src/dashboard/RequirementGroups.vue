@@ -27,6 +27,9 @@ const barOf = ({ row, d, c }: RowState): BarSegment[] => [
 ];
 const orderOf = computed(() => new Map(blocks.value.flat().map(({ row }, index) => [row.key, index])));
 
+const nameSaysElective = (state: RowState): boolean => localGroupName(state.row, locale.lang).toLowerCase().includes(m.value.elective.toLowerCase());
+const needsElectiveMark = (state: RowState): boolean => !state.row.compulsory && !nameSaysElective(state);
+
 const tip = ref<{ state: RowState; x: number; y: number } | null>(null);
 const pointAt = (state: RowState, { clientX, clientY }: PointerEvent): void => {
   tip.value = { state, x: clientX, y: clientY };
@@ -93,7 +96,7 @@ function leave(): void {
           >
             <summary class="figure-row" @click="slideToggle">
               <GroupGlyph class="row-lead" :group="x.row.colour" size="sm" />
-              <span class="row-title"><span class="row-name">{{ localGroupName(x.row, locale.lang) }}</span><span v-if="!x.row.compulsory" class="rule" data-test="group-rule">{{ m.elective }}</span></span>
+              <span class="row-title"><span class="row-name">{{ localGroupName(x.row, locale.lang) }}</span><span v-if="needsElectiveMark(x)" class="rule" data-test="group-rule">{{ m.elective }}</span></span>
               <ProgressBar v-if="x.row.required !== null" class="row-bar" :label="localGroupName(x.row, locale.lang)" :max="x.row.required" :value="x.d" :segments="barOf(x)" :value-text="m.barLabel(x.d, x.c, x.left, x.row.required)" amount="none" @pointermove="pointAt(x, $event)" @pointerleave="tip = null" />
               <span class="figure" data-test="group-credits"><b>{{ x.d }}</b><span v-if="x.row.required === null" class="unit">{{ ` ${m.creditUnit(x.d)}` }}</span><span v-else>/{{ x.row.required }}</span></span>
               <Icon name="down" size="sm" class="row-chevron" />

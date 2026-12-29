@@ -188,7 +188,7 @@ const target = computed(() => extras.value?.targetGraduationTerm ?? null);
 const termFigure = computed<TermFigure>(() => {
   const summary = snap.value?.summary;
   if (summary) return { test: 'term-gpa', label: m.value.termGpa, value: average(summary.average), unit: '/10', note: m.value.yearNumber(summary.cumulativeYearLevel) };
-  if (!target.value) return { test: 'term-gpa-pending', label: m.value.termGpa, value: '–' };
+  if (!target.value) return { test: 'term-gpa-pending', label: m.value.termGpa, value: m.value.noTermGrades, pending: true };
   return {
     test: 'target-graduation',
     label: m.value.targetGraduation,

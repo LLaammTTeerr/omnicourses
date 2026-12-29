@@ -53,7 +53,7 @@ const m = useMessages(PLANNER_MESSAGES);
       <p v-if="term.tiles.length === 0" class="empty" data-test="empty-term">{{ m.emptyTerm }}</p>
       <ul v-else class="tiles">
         <li v-for="(tile, i) in term.tiles" :key="i" :title="tile.why" :data-test="tile.hook">
-          <CourseTile :code="tile.code" :name="tile.name ?? undefined" :credits="tile.credits" :group="tile.group" :vacant="tile.vacant" :state="tile.state">
+          <CourseTile context="board" :code="tile.code" :name="tile.name ?? undefined" :credits="tile.credits" :group="tile.group" :vacant="tile.vacant" :state="tile.state">
             <span v-if="tile.note" class="sr-only">{{ tile.note }}</span>
           </CourseTile>
         </li>

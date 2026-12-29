@@ -46,7 +46,7 @@ export const NOTIFICATION_MESSAGES: Record<Lang, NotificationMessages> = {
     unread: 'Chưa đọc',
     markRead: 'Đánh dấu đã đọc',
     markReadOf: (title) => `Đánh dấu đã đọc: ${title}`,
-    markAllRead: 'Đánh dấu tất cả đã đọc',
+    markAllRead: 'Đọc tất cả',
     allRead: 'Đã đọc hết thông báo.',
     markFailed: 'Không đánh dấu được là đã đọc.',
     older: 'Xem thông báo cũ hơn',

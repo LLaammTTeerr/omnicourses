@@ -12,6 +12,7 @@ export interface TermFigure {
   unit?: string;
   note?: string | null;
   hint?: string;
+  pending?: boolean;
   test: string;
 }
 </script>
@@ -59,7 +60,7 @@ const tone = computed(() => ((props.gpa.change?.points ?? 0) > 0 ? 'ok' : 'bad')
         </template>
       </FigureTile>
       <FigureTile v-if="term" class="db-stat" :label="term.label" :title="term.hint" :data-test="term.test">
-        {{ term.value }}<small v-if="term.unit">{{ term.unit }}</small>
+        <span v-if="term.pending" class="pending">{{ term.value }}</span><template v-else>{{ term.value }}</template><small v-if="term.unit">{{ term.unit }}</small>
         <template v-if="term.note" #end>{{ term.note }}</template>
       </FigureTile>
       <div v-if="$slots.default" class="db-beside"><slot /></div>
@@ -75,6 +76,7 @@ const tone = computed(() => ((props.gpa.change?.points ?? 0) > 0 ? 'ok' : 'bad')
 .db-beside { grid-area: 1 / 2; min-width: 0; }
 .db-stats:has(> .db-stat:not(.gpa)) > .db-beside { grid-row: 1 / span 2; }
 .db-stat :deep(.stat-value) { font-weight: 700; }
+.pending { font-size: var(--fs-body); font-weight: 500; letter-spacing: 0; color: var(--ink-2); }
 .change { display: flex; justify-content: flex-end; min-width: 76px; }
 @media screen and (max-width: 1160px) {
   .db-stats { grid-template-columns: minmax(0, 1fr); }

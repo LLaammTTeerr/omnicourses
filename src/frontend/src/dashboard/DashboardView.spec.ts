@@ -225,9 +225,10 @@ describe('DashboardView (F3, UC-03)', () => {
     expect(w.get('[data-test="donut"]').classes()).not.toContain('focus');
   });
 
-  it('marks the elective groups with their rule', async () => {
-    const { w } = await render();
-    expect(w.findAll('[data-test="group-rule"]').map((rule) => rule.text())).toEqual(['Tự chọn']);
+  it.each([['Tự chọn Computer Science (C)', []], ['Giáo dục đại cương', ['Tự chọn']]])('marks an elective group only when its name does not say so (%s)', async (name, marks) => {
+    const audit = dashboardAudit();
+    const { w } = await render({ ...audit, groups: audit.groups.map((group) => (group.id === GROUP_C ? { ...group, name } : group)) });
+    expect(w.findAll('[data-test="group-rule"]').map((rule) => rule.text())).toEqual(marks);
   });
 
   it('chooses the term now by a click like any other term, and any term under the mouse', async () => {
@@ -597,7 +598,7 @@ describe('DashboardView (F3, UC-03)', () => {
 
   it('hides the graduation target when onboarding has no target even if a plan exists', async () => {
     const { w } = await render(dashboardAudit(), {}, onboarding({ targetGraduationTerm: null }));
-    expect(text(w, 'term-gpa-pending')).toBe('ĐTB học kỳ–');
+    expect(text(w, 'term-gpa-pending')).toBe('ĐTB học kỳChưa có điểm');
     expect(w.find('[data-test="target-graduation"]').exists()).toBe(false);
     expect(text(w, 'gpa-accumulated-average')).toBe('8,00/10');
   });

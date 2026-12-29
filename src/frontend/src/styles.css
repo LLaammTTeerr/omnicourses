@@ -439,6 +439,11 @@ label:is(.check, .radio, .switch):has(:disabled) { cursor: not-allowed; }
 .table tr:last-child :is(td, th[scope='row']) { border-bottom: 0; }
 .table .r { text-align: right; }
 
+@media screen {
+  .more-left { --fade-left: var(--edge-fade, 32px); }
+  .more-right { --fade-right: var(--edge-fade, 32px); }
+  :is(.more-left, .more-right) { mask-image: linear-gradient(90deg, transparent, #000 var(--fade-left, 0px), #000 calc(100% - var(--fade-right, 0px)), transparent); }
+}
 
 .card-rows { display: grid; grid-template-columns: minmax(0, 1fr); padding: 0 calc(var(--inset) - var(--row-pad)) 12px; }
 .lined-rows > * + * { padding-top: 1px; background: linear-gradient(var(--line), var(--line)) top / calc(100% - 2 * var(--row-pad)) 1px no-repeat; }
