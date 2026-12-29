@@ -325,6 +325,7 @@ describe('PlanEditorView and StatusStrip in a real browser', () => {
     const w = await render(DESKTOP);
     const control = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--control'));
     const height = (selector: string) => w.get(selector).element.getBoundingClientRect().height;
+    await expect.poll(() => w.find('[data-test="plan-tabs"] a').exists()).toBe(true);
     expect(height('[data-test="plan-tabs"] a')).toBe(control);
     expect(height('.panel-toggles')).toBe(control);
   });
