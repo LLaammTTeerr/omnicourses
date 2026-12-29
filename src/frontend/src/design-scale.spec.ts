@@ -46,7 +46,7 @@ const NEUTRAL_BORDER = /var\(--(?:edge|edge-strong|line|field-edge|surface[\w-]*
 
 const COMMENT = /\/\*[\s\S]*?\*\//g;
 const STYLE_BLOCK = /<style[^>]*>([\s\S]*?)<\/style>/g;
-const DECLARATION = /(?<=^|[;{\s])([a-z-]+)\s*:\s*([^;{}]+?)\s*(?:!important\s*)?(?=[;}])/g;
+const DECLARATION = /(?<=^|[;{\s])([a-z\d-]+)\s*:\s*([^;{}]+?)\s*(?:!important\s*)?(?=[;}])/g;
 const INNERMOST_RULE = /([^{};]+)\{([^{}]*)\}/g;
 const RAW_TIME = /(?<![\w.-])\d*\.?\d+m?s\b/g;
 const EASING_KEYWORD = /(?<![\w-])(?:ease|ease-in|ease-out|ease-in-out|linear)(?![\w-])|cubic-bezier\(|(?<![\w-])steps?\(/;
@@ -206,6 +206,7 @@ describe('what the scale refuses', () => {
     ['buttonSize', '.btn.next { padding: 0 8px; }'],
     ['buttonSize', '.row > .btn:hover, .a { padding-inline: 8px; }'],
     ['rawColour', '.a { color: #fff }'],
+    ['rawColour', '.a { --ink-2: #123456 }'],
     ['rawColour', '.a { background: color-mix(in oklab, var(--bad) 60%, #000000); }'],
     ['nativeControl', '', '<select class="select"></select>'],
     ['nativeControl', '', '<input type="date" />'],
