@@ -153,7 +153,7 @@ export const GENERATOR_MESSAGES: Record<Lang, GeneratorMessages> = {
   },
   en: {
     heading: 'Generate a plan',
-    loadFailed: 'Your saved goals did not load.',
+    loadFailed: 'Could not load your saved goals.',
     retry: 'Try again',
     plan: 'Generate plan',
     planning: 'Generating your plan…',

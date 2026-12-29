@@ -84,7 +84,7 @@ export const SHARING_MESSAGES: Record<Lang, SharingMessages> = {
   },
   en: {
     dialogTitle: 'Share plan',
-    loadFailed: 'Sharing did not load.',
+    loadFailed: 'Could not load sharing.',
     actionFailed: 'The link was not updated. Try again.',
     retry: 'Try again',
     cancel: 'Cancel',
@@ -114,7 +114,7 @@ export const SHARING_MESSAGES: Record<Lang, SharingMessages> = {
     updatedAt: (when) => `Changed ${when}`,
     sharedBy: (name) => `Shared by ${name}`,
     cohort: (year) => `Cohort ${year}`,
-    viewLoadFailed: 'This plan did not load.',
+    viewLoadFailed: 'Could not load this plan.',
     rateLimited: 'Too many visits right now. Wait a moment and try again.',
     notSharedTitle: 'This plan is not shared',
     notSharedBody: 'The link was stopped or mistyped. Ask the sender for a new one.',
