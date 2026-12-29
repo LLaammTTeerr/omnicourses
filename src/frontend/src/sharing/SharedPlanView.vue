@@ -179,7 +179,7 @@ const shortGroupsCount = computed(() => (shared.value?.coverage ? shortCount(sha
 .total p { margin: 0; }
 .total b { font-size: var(--fs-lg); font-weight: 600; }
 .plan-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
-@media (min-width: 901px) { .plan-body.beside { grid-template-columns: minmax(0, 1fr) minmax(320px, 400px); } }
+@media (min-width: 900px) { .plan-body.beside { grid-template-columns: minmax(0, 1fr) minmax(320px, 400px); } }
 .details { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: 16px; align-items: start; }
 .detail { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 16px; }
 .detail h2 { font-size: var(--fs-lg); }
