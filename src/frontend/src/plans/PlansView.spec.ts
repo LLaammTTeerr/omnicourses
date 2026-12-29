@@ -112,6 +112,7 @@ describe('PlansView (F5, UC-05 A6)', () => {
     expect(w.get('[data-test="program-failed"]').text()).toContain('Chưa tải được chương trình và khóa.');
     expect(w.get('[data-test="new-plan"]').attributes('disabled')).toBeDefined();
     down = false;
+    expect(w.get('[data-test="program-failed"]').classes()).toContain('load-failed');
     await w.get('[data-test="program-failed"] button').trigger('click');
     await flushPromises();
     await w.get('[data-test="new-plan"]').trigger('click');
@@ -469,6 +470,7 @@ describe('PlansView (F5, UC-05 A6)', () => {
     expect(w.find('[data-test="no-program"]').exists()).toBe(false);
     expect(w.get('[data-test="program-failed"]').text()).toContain('Chưa tải được chương trình và khóa.');
     expect(w.get('[data-test="new-plan"]').attributes('disabled')).toBeDefined();
+    expect(w.get('[data-test="program-failed"]').classes()).toContain('load-failed');
     await w.get('[data-test="program-failed"] button').trigger('click');
     await flushPromises();
     expect(w.find('[data-test="program-failed"]').exists()).toBe(false);

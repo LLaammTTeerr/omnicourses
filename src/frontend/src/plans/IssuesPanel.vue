@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import LoadFailed from '../components/LoadFailed.vue';
 import { runThenFocus } from '../focus.js';
 import { useLocale, useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
@@ -78,13 +79,7 @@ function fact(issue: PlanIssue): string {
       </template>
     </div>
 
-    <div v-if="status === 'failed'" class="callout bad" role="alert" data-test="issues-failed">
-      <Icon name="alert" size="sm" />
-      <div>
-        <p>{{ m.checkFailed }} <template v-if="attached">{{ m.previousCheckShown }}</template></p>
-        <button class="btn sm" type="button" @click="retry">{{ m.retry }}</button>
-      </div>
-    </div>
+    <LoadFailed v-if="status === 'failed'" :text="attached ? `${m.checkFailed} ${m.previousCheckShown}` : m.checkFailed" data-test="issues-failed" @retry="retry" />
 
     <template v-if="attached">
       <section v-for="block in blocks" :key="block.id" :class="['block', block.kind, { gone: !remaining(block) }]" data-test="issue-block">

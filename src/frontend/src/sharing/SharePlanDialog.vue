@@ -5,6 +5,7 @@ import { statusOf } from '../api.js';
 import { newestOnly, reportFailure, useAttempt } from '../async-load.js';
 import { useAuth } from '../auth/store.js';
 import CopyButton from '../components/CopyButton.vue';
+import LoadFailed from '../components/LoadFailed.vue';
 import LoadSwap from '../components/LoadSwap.vue';
 import ModalDialog from '../components/ModalDialog.vue';
 import Skeleton from '../components/Skeleton.vue';
@@ -239,13 +240,7 @@ async function focusOnceShown(target: () => HTMLElement | null): Promise<void> {
 <template>
   <ModalDialog class="share-modal" :open="open" :labelledby="TITLE_ID" :title="m.dialogTitle" :describedby="status === 'gone' ? undefined : LEAD_ID" :busy="busy" :dirty="hasUnsavedChoices" data-test="share-dialog" @close="close">
     <template v-if="status !== 'gone'" #subtitle><span :id="LEAD_ID">{{ planName }}</span></template>
-    <div v-if="status === 'failed'" class="callout bad" role="alert" data-test="share-load-failed">
-      <Icon name="alert" size="sm" />
-      <div class="failed-body">
-        <p>{{ m.loadFailed }}</p>
-        <button class="btn sm" type="button" data-test="share-retry" @click="retryLoad">{{ m.retry }}</button>
-      </div>
-    </div>
+    <LoadFailed v-if="status === 'failed'" :text="m.loadFailed" data-test="share-load-failed" @retry="retryLoad" />
     <p v-else-if="status === 'gone'" class="callout bad" role="alert" data-test="share-plan-gone"><Icon name="alert" size="sm" /><span>{{ m.planGone }}</span></p>
     <LoadSwap v-else-if="status !== 'loaded'" status="loading" :failed-text="m.loadFailed">
       <template #skeleton><div class="share-skeleton" data-test="share-loading"><Skeleton :lines="2" /><Skeleton shape="block" height="96px" /></div></template>
@@ -297,8 +292,6 @@ async function focusOnceShown(target: () => HTMLElement | null): Promise<void> {
 .share-modal { --side: 22px; width: min(560px, calc(100vw - 24px)); scroll-padding: 80px 0 104px; }
 .share-modal :deep(.dialog-body) { display: flex; flex-direction: column; }
 .share-modal:has(.share-acts) :deep(.dialog-body) { padding-bottom: 0; }
-.failed-body { display: grid; gap: 8px; justify-items: start; }
-.failed-body p { margin: 0; }
 .share-skeleton { display: grid; gap: 16px; min-height: 180px; }
 .url-row { display: flex; gap: 8px; }
 .url-row .input { flex: 1; min-width: 0; }

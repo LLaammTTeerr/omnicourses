@@ -8,6 +8,7 @@ import { termName } from '../terms.js';
 import { useOnboarding } from '../onboarding/store.js';
 import { usePageTitle } from '../page-title.js';
 import EmptyState from '../components/EmptyState.vue';
+import LoadFailed from '../components/LoadFailed.vue';
 import LoadSwap from '../components/LoadSwap.vue';
 import Skeleton from '../components/Skeleton.vue';
 import StatusRegion from '../components/StatusRegion.vue';
@@ -152,13 +153,7 @@ usePageTitle(() => m.value.title);
       </div>
     </header>
 
-    <div v-if="answers.status.value === 'failed'" class="callout warn" role="alert" data-test="program-failed">
-      <Icon name="alert" />
-      <div>
-        <p>{{ m.programFailed }}</p>
-        <button class="btn sm" type="button" @click="answers.reload">{{ m.retry }}</button>
-      </div>
-    </div>
+    <LoadFailed v-if="answers.status.value === 'failed'" :text="m.programFailed" data-test="program-failed" @retry="answers.reload" />
     <div v-else-if="answers.status.value === 'loaded' && !program" class="callout info" data-test="no-program">
       <Icon name="info" />
       <div>
