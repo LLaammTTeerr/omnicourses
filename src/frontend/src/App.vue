@@ -4,6 +4,7 @@ import { RouterView, useRoute, useRouter } from 'vue-router';
 import { useAdminAccess, useGrantsFollowSession } from './admin/access.js';
 import { useAuth } from './auth/store.js';
 import RestoredAccountNotice from './auth/RestoredAccountNotice.vue';
+import VerifyEmailNotice from './auth/VerifyEmailNotice.vue';
 import { useMainAction } from './components/main-action.js';
 import StatusRegion from './components/StatusRegion.vue';
 import { useMessages } from './locale.js';
@@ -73,6 +74,7 @@ useSearchShortcut(() => auth.signedIn && layout.value !== 'bare');
         <StatusRegion class="sr-only">{{ routeOnItsWay ? m.pageLoading : '' }}</StatusRegion>
         <RouteSkeleton v-if="routeOnItsWay && layout === 'app'" />
         <RestoredAccountNotice />
+        <VerifyEmailNotice v-if="layout === 'app'" />
         <RouterView v-slot="{ Component, route: shown }">
           <KeepAlive><component :is="Component" v-if="shown.meta.keepAlive" :key="shown.name ?? shown.path" /></KeepAlive>
           <component :is="Component" v-if="!shown.meta.keepAlive" />

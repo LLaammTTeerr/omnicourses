@@ -8,8 +8,10 @@ import { OnboardingDto } from '../onboarding/onboarding.dto.js';
 import { OnboardingService } from '../onboarding/onboarding.service.js';
 import { User } from '../users/user.entity.js';
 import { UsersService } from '../users/users.service.js';
-import { ARGON2_OPTIONS, AuthService, hashToken, REFRESH_GRACE_MS } from './auth.service.js';
+import { ARGON2_OPTIONS, AuthService, REFRESH_GRACE_MS } from './auth.service.js';
+import type { EmailVerificationService } from './email-verification.service.js';
 import { Session, USER_AGENT_MAX_LENGTH } from './session.entity.js';
+import { hashToken } from './tokens.js';
 
 vi.mock('@node-rs/argon2', { spy: true });
 
@@ -71,6 +73,7 @@ describe('AuthService', () => {
     cancelDeletion: ReturnType<typeof vi.fn>;
   };
   let onboarding: { answersFor: ReturnType<typeof vi.fn> };
+  let emailVerification: { isOfferedTo: ReturnType<typeof vi.fn>; sendAfterSignUp: ReturnType<typeof vi.fn> };
   let currentNow: Date;
   let clock: Clock;
   let service: AuthService;
@@ -96,11 +99,13 @@ describe('AuthService', () => {
       cancelDeletion: vi.fn(async () => true),
     };
     onboarding = { answersFor: vi.fn(async () => SAVED_ANSWERS) };
+    emailVerification = { isOfferedTo: vi.fn(() => false), sendAfterSignUp: vi.fn(async () => undefined) };
     service = new AuthService(
       sessions as never,
       accountLockout as unknown as never,
       users as unknown as UsersService,
       onboarding as unknown as OnboardingService,
+      emailVerification as unknown as EmailVerificationService,
       clock,
     );
   });
@@ -132,6 +137,14 @@ describe('AuthService', () => {
       expect(saved.tokenHash).toBe(hashToken(result.token));
       expect(saved.createdAt).toEqual(currentNow);
       expect(sessions.delete).toHaveBeenCalledExactlyOnceWith({ userId: result.user.id, expiresAt: LessThanOrEqual(currentNow) });
+    });
+
+    it('starts the verification email without waiting for it', async () => {
+      emailVerification.isOfferedTo.mockReturnValue(true);
+      emailVerification.sendAfterSignUp.mockReturnValue(new Promise(() => undefined));
+      const result = await service.signUp({ email: 'student@example.com', password: 'correct horse battery', displayName: 'X', acceptedTerms: true });
+      expect(result.emailVerificationOffered).toBe(true);
+      expect(emailVerification.sendAfterSignUp).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ email: 'student@example.com' }));
     });
 
     it('rejects an email that is already registered', async () => {
@@ -189,6 +202,7 @@ describe('AuthService', () => {
         accountLockout as unknown as never,
         users as unknown as UsersService,
         onboarding as unknown as OnboardingService,
+        emailVerification as unknown as EmailVerificationService,
         { now: () => new Date(issuedAt) } as Clock,
       ).signUp({
         email: 'student@example.com',
@@ -214,7 +228,7 @@ describe('AuthService', () => {
 
     it.each(['abc', '0'])('reads SESSION_TTL_DAYS when it is built, so %j stops the boot and never reaches a sign-in (#28 item 8)', (value) => {
       vi.stubEnv('SESSION_TTL_DAYS', value);
-      expect(() => new AuthService(sessions as never, accountLockout as unknown as never, users as unknown as UsersService, onboarding as unknown as OnboardingService, clock)).toThrow(/SESSION_TTL_DAYS/);
+      expect(() => new AuthService(sessions as never, accountLockout as unknown as never, users as unknown as UsersService, onboarding as unknown as OnboardingService, emailVerification as unknown as EmailVerificationService, clock)).toThrow(/SESSION_TTL_DAYS/);
     });
   });
 
@@ -403,7 +417,7 @@ describe('AuthService', () => {
 
     beforeEach(() => {
       vi.stubEnv('SESSION_TTL_DAYS', '45');
-      service = new AuthService(sessions as never, accountLockout as unknown as never, users as unknown as UsersService, onboarding as unknown as OnboardingService, clock);
+      service = new AuthService(sessions as never, accountLockout as unknown as never, users as unknown as UsersService, onboarding as unknown as OnboardingService, emailVerification as unknown as EmailVerificationService, clock);
     });
     afterEach(() => vi.unstubAllEnvs());
 

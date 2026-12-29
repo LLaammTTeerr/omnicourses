@@ -1,4 +1,4 @@
-import { createHash, createHmac, hkdfSync, randomBytes } from 'node:crypto';
+import { createHmac, hkdfSync } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Algorithm, hash, verify } from '@node-rs/argon2';
@@ -13,12 +13,13 @@ import { isWaitingForDeletion, lockAccountRow, ROW_LOCK } from '../users/account
 import { UserDto } from '../users/user.dto.js';
 import { User } from '../users/user.entity.js';
 import { UsersService } from '../users/users.service.js';
+import { EmailVerificationService } from './email-verification.service.js';
 import { emailTaken, invalidCredentials, sessionNotFound, signInRequired } from './auth-errors.js';
 import { AuthResultDto, SessionDto, SignInDto, SignUpDto } from './auth.dto.js';
 import { Session, USER_AGENT_MAX_LENGTH } from './session.entity.js';
 import { AccountLockout } from './account-lockout.js';
+import { hashToken, newToken } from './tokens.js';
 
-const SESSION_TOKEN_BYTES = 32;
 const RECORD_SESSION_USE_EVERY_MS = 5 * MINUTE_MS;
 const lastSessionUse = (session: Session) => session.lastUsedAt ?? session.rotatedAt ?? session.createdAt;
 export const MAX_SESSION_LIFETIME_DAYS = 30;
@@ -35,8 +36,6 @@ const hashPassword = (password: string): Promise<string> => hash(composed(passwo
 
 const matchesPassword = async (passwordHash: string, typed: string): Promise<boolean> =>
   (await verify(passwordHash, composed(typed))) || (typed !== composed(typed) && (await verify(passwordHash, typed)));
-
-export const hashToken = (token: string): string => createHash('sha256').update(token).digest('hex');
 
 const ATTEMPT_KEY_LABEL = 'omnicourse sign-in attempt key v1';
 const ATTEMPT_KEY_BYTES = 32;
@@ -57,6 +56,7 @@ export class AuthService {
     private readonly accountLockout: AccountLockout,
     private readonly users: UsersService,
     private readonly onboarding: OnboardingService,
+    private readonly emailVerification: EmailVerificationService,
     private readonly clock: Clock,
   ) {}
 
@@ -74,7 +74,9 @@ export class AuthService {
       .catch((error: unknown) => {
         throw isEmailTaken(error) ? emailTaken() : error;
       });
-    return { ...(await this.issue(user, userAgent, now)), accountRestored: false };
+    const session = await this.issue(user, userAgent, now);
+    void this.emailVerification.sendAfterSignUp(user);
+    return { ...session, accountRestored: false };
   }
 
   async signIn(dto: SignInDto, userAgent?: string): Promise<AuthResultDto> {
@@ -134,7 +136,7 @@ export class AuthService {
     const onboarding = await this.onboarding.answersFor(session.user.id);
     const result = await this.sessions.update(unchangedSinceRead, { tokenHash: hashToken(token), expiresAt, ...rotation });
     if (!result.affected) throw signInRequired();
-    return { token, expiresAt, user: UserDto.from(session.user), accountRestored: false, onboarding };
+    return { token, expiresAt, user: UserDto.from(session.user), accountRestored: false, onboarding, emailVerificationOffered: this.emailVerification.isOfferedTo(session.user) };
   }
 
   async signOut(session: Session): Promise<void> {
@@ -211,7 +213,7 @@ export class AuthService {
         }),
       );
     });
-    return { token, expiresAt, user: UserDto.from(user), onboarding };
+    return { token, expiresAt, user: UserDto.from(user), onboarding, emailVerificationOffered: this.emailVerification.isOfferedTo(user) };
   }
 }
 
@@ -238,8 +240,4 @@ function lifetimeEndMs(session: Session): number {
 
 function cappedExpiry(session: Session): Date {
   return new Date(Math.min(session.expiresAt.getTime(), lifetimeEndMs(session)));
-}
-
-function newToken(): string {
-  return randomBytes(SESSION_TOKEN_BYTES).toString('base64url');
 }

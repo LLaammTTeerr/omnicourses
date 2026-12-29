@@ -34,6 +34,18 @@ interface AuthMessages {
   emailTaken: string;
   checkFields: string;
   haveAccount: string;
+  verifyTitle: string;
+  verifyWhy: (email: string) => string;
+  verifySend: string;
+  verifySent: (email: string) => string;
+  verifyWait: string;
+  verifyFailed: string;
+  verifyPageTitle: string;
+  verifyPrompt: string;
+  verifyConfirm: string;
+  verifyDone: string;
+  verifyLinkInvalid: string;
+  verifyOpenApp: string;
 }
 
 export const AUTH_MESSAGES: Record<Lang, AuthMessages> = {
@@ -69,6 +81,18 @@ export const AUTH_MESSAGES: Record<Lang, AuthMessages> = {
     emailTaken: 'Email này đã có tài khoản.',
     checkFields: 'Có ô chưa đúng. Kiểm tra lại.',
     haveAccount: 'Đã có tài khoản?',
+    verifyTitle: 'Email chưa được xác nhận.',
+    verifyWhy: (email) => `Mở liên kết đã gửi tới ${email}, hoặc gửi liên kết mới.`,
+    verifySend: 'Gửi liên kết mới',
+    verifySent: (email) => `Đã gửi tới ${email}. Xem cả mục thư rác.`,
+    verifyWait: 'Vừa gửi rồi. Xem mục thư rác hoặc thử lại sau.',
+    verifyFailed: 'Chưa gửi được. Thử lại sau.',
+    verifyPageTitle: 'Xác nhận email',
+    verifyPrompt: 'Bấm nút để xác nhận email này là của bạn.',
+    verifyConfirm: 'Xác nhận email',
+    verifyDone: 'Email đã được xác nhận.',
+    verifyLinkInvalid: 'Liên kết đã dùng, đã hết hạn hoặc đã được thay. Đăng nhập để gửi liên kết mới.',
+    verifyOpenApp: 'Mở OmniCourse',
   },
   en: {
     email: 'Email',
@@ -102,6 +126,18 @@ export const AUTH_MESSAGES: Record<Lang, AuthMessages> = {
     emailTaken: 'This email already has an account.',
     checkFields: 'A field is not valid. Check them all.',
     haveAccount: 'Already have an account?',
+    verifyTitle: 'Your email is not confirmed.',
+    verifyWhy: (email) => `Open the link sent to ${email}, or send a new one.`,
+    verifySend: 'Send a new link',
+    verifySent: (email) => `Sent to ${email}. Check your spam folder too.`,
+    verifyWait: 'One was just sent. Check your spam folder or try later.',
+    verifyFailed: 'Could not send it. Try again later.',
+    verifyPageTitle: 'Confirm your email',
+    verifyPrompt: 'Press the button to confirm that this email is yours.',
+    verifyConfirm: 'Confirm email',
+    verifyDone: 'Your email is confirmed.',
+    verifyLinkInvalid: 'This link was used, replaced or has expired. Sign in to send a new one.',
+    verifyOpenApp: 'Open OmniCourse',
   },
 };
 

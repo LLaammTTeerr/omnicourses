@@ -15,7 +15,7 @@ const RETRY_BACKOFF_FACTOR = 2;
 
 const UNAUTHORIZED = 401;
 
-export type Carried = Pick<AuthResult, 'onboarding'>;
+export type Carried = Pick<AuthResult, 'onboarding' | 'emailVerificationOffered'>;
 type SavedAccount = Carried & Pick<AuthResult, 'user'>;
 
 interface ExchangeFailure {
@@ -74,7 +74,7 @@ export const useAuth = defineStore('auth', () => {
     unconfirmed.value = false;
     token.value = result.token;
     user.value = result.user;
-    carried.value = { onboarding: result.onboarding };
+    carried.value = { onboarding: result.onboarding, emailVerificationOffered: result.emailVerificationOffered };
     restoredNotice.value = result.accountRestored;
     failedExchanges = 0;
     lastFailure = null;
@@ -148,7 +148,7 @@ export const useAuth = defineStore('auth', () => {
     unconfirmed.value = true;
     token.value = saved;
     user.value = account.user;
-    carried.value = { onboarding: account.onboarding };
+    carried.value = { onboarding: account.onboarding, emailVerificationOffered: account.emailVerificationOffered };
     rotationDue = true;
     rotateWhenQuiet();
   }

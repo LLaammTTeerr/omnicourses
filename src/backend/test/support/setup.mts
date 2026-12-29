@@ -6,6 +6,7 @@ import { createCopy } from './database.js';
 loadEnvFiles();
 const database = await createCopy(inject('migratedTemplate'));
 process.env.DATABASE_URL = database.url;
+process.env.SMTP_HOST = '';
 afterAll(database.drop);
 
 afterEach(() => {

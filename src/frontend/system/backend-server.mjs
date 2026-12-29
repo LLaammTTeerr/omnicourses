@@ -64,6 +64,7 @@ const env = {
   AI_API_KEY: 'system-fixture-only',
   AI_MODEL_CHAT: 'pa5-system-model',
   OPENROUTER_API_KEY: '',
+  SMTP_HOST: '',
 };
 
 for (const step of PREPARE_STEPS) {

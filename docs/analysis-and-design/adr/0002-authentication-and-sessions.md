@@ -78,6 +78,6 @@ F1 (Vision §5) needs sign-up and sign-in. The security NFR (Vision §6) require
 ## Deferred
 
 - **Google OAuth**: needs an OAuth client ID and secret from Google Cloud. `google_sub` is already in the table.
-- **Email verification**: needs a mail sender. `email_verified_at` is already in the table.
+- **Email verification**: done in [ADR 0027](0027-email-over-smtp-and-verification.md). Password reset (#869) is still to come.
 - **Trust proxy**: the rate limit keys on `req.ip`. Behind the staging host's proxy every request shares one IP, so set Express `trust proxy` when the host is chosen, or one person's typos lock everyone out of sign-in.
 - **Account export and delete**: Sprint 3. Deleting a user cascades to their sessions.

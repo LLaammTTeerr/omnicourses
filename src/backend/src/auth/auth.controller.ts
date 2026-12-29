@@ -9,6 +9,7 @@ import {
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiParam,
+  ApiServiceUnavailableResponse,
   ApiTags,
   ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
@@ -17,10 +18,11 @@ import { Throttle } from '@nestjs/throttler';
 import { ApiErrorDto, validationFailed, ValidationFailedDto } from '../common/api-errors.js';
 import { SECOND_MS } from '../config/time.js';
 import { User } from '../users/user.entity.js';
-import { PASSWORD_REFUSALS } from './auth-errors.js';
+import { EMAIL_LIMIT_TEXT, PASSWORD_REFUSALS } from './auth-errors.js';
 import { AcceptsPreviousToken, Authenticated, CurrentSession, CurrentUser, Public } from './auth.decorators.js';
-import { AuthResultDto, SessionDto, SignInDto, SignUpDto } from './auth.dto.js';
+import { AuthResultDto, ConfirmEmailDto, SessionDto, SignInDto, SignUpDto } from './auth.dto.js';
 import { AuthService, REFRESH_GRACE_MS } from './auth.service.js';
+import { EmailVerificationService } from './email-verification.service.js';
 import { PASSWORD_LIMIT } from './rate-limits.js';
 import { Session } from './session.entity.js';
 
@@ -30,7 +32,10 @@ const OPTIONAL_USER_AGENT = { name: 'user-agent', required: false, description: 
 @ApiTooManyRequestsResponse({ type: ApiErrorDto, description: '`too_many_requests`: rate limit exceeded' })
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly auth: AuthService) {}
+  constructor(
+    private readonly auth: AuthService,
+    private readonly emailVerification: EmailVerificationService,
+  ) {}
 
   @Public()
   @Throttle(PASSWORD_LIMIT)
@@ -75,6 +80,27 @@ export class AuthController {
   @ApiNoContentResponse({ description: 'The current session is revoked.' })
   signOut(@CurrentSession() session: Session): Promise<void> {
     return this.auth.signOut(session);
+  }
+
+  @Post('email-verification')
+  @HttpCode(204)
+  @Authenticated()
+  @ApiNoContentResponse({ description: 'The mail service accepted an email with a new link. Earlier links stop working.' })
+  @ApiConflictResponse({ type: ApiErrorDto, description: '`email_already_verified`' })
+  @ApiTooManyRequestsResponse({ type: ApiErrorDto, description: `\`too_many_requests\`: rate limit exceeded. \`too_many_emails\`: ${EMAIL_LIMIT_TEXT}` })
+  @ApiServiceUnavailableResponse({ description: 'This server sends no mail, or the mail service refused or did not answer' })
+  sendVerification(@CurrentUser() user: User): Promise<void> {
+    return this.emailVerification.sendAgain(user);
+  }
+
+  @Public()
+  @Throttle(PASSWORD_LIMIT)
+  @Post('email-verification/confirm')
+  @HttpCode(204)
+  @ApiNoContentResponse({ description: 'The email is verified and the link stops working.' })
+  @ApiBadRequestResponse({ type: ApiErrorDto, description: '`email_link_invalid`: the link was used, replaced or has expired. `validation_failed`: the token is malformed' })
+  confirmEmail(@Body() dto: ConfirmEmailDto): Promise<void> {
+    return this.emailVerification.confirm(dto.token);
   }
 
   @Get('sessions')

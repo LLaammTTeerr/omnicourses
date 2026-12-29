@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { aiConfig, apiDocs, corsOrigin, listenHost, loadEnvFiles, port, sessionTtlDays, trustProxy } from './env.js';
+import { aiConfig, apiDocs, corsOrigin, listenHost, loadEnvFiles, mailConfig, port, sessionTtlDays, trustProxy } from './env.js';
 
 describe('loadEnvFiles', () => {
   const cwd = process.cwd();
@@ -208,5 +208,54 @@ describe('settings', () => {
     expect(sessionTtlDays()).toBe(7);
     vi.stubEnv('SESSION_TTL_DAYS', '14');
     expect(sessionTtlDays()).toBe(14);
+  });
+});
+
+describe('mailConfig', () => {
+  const stub = (settings: Record<string, string>) => {
+    for (const [name, value] of Object.entries({ SMTP_HOST: 'smtp.example.com', SMTP_PORT: '', SMTP_SECURITY: '', SMTP_USER: '', SMTP_PASSWORD: '', MAIL_FROM: 'OmniCourse <no-reply@example.com>', CORS_ORIGIN: '', ...settings })) vi.stubEnv(name, value);
+  };
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('is null when SMTP_HOST is empty, whatever the other settings say', () => {
+    stub({ SMTP_HOST: ' ', SMTP_SECURITY: 'nonsense', MAIL_FROM: '' });
+    expect(mailConfig()).toBeNull();
+  });
+
+  it('defaults to starttls on port 587 without sign-in, with links to the website', () => {
+    stub({ CORS_ORIGIN: 'https://omnicourse.example,https://other.example' });
+    expect(mailConfig()).toEqual({
+      host: 'smtp.example.com',
+      port: 587,
+      security: 'starttls',
+      credentials: null,
+      from: 'OmniCourse <no-reply@example.com>',
+      linkOrigin: 'https://omnicourse.example',
+    });
+  });
+
+  it('reads the port, the encryption, the sign-in and a sender without a name', () => {
+    stub({ SMTP_PORT: '465', SMTP_SECURITY: 'TLS', SMTP_USER: 'mailer', SMTP_PASSWORD: 'synthetic', MAIL_FROM: 'no-reply@example.com' });
+    expect(mailConfig()).toMatchObject({ port: 465, security: 'tls', credentials: { user: 'mailer', pass: 'synthetic' }, from: 'no-reply@example.com' });
+  });
+
+  it('accepts none only outside production', () => {
+    stub({ SMTP_SECURITY: 'none' });
+    expect(mailConfig()).toMatchObject({ security: 'none' });
+    vi.stubEnv('NODE_ENV', 'production');
+    expect(() => mailConfig()).toThrow(/SMTP_SECURITY must not be none in production/);
+  });
+
+  it.each([
+    [{ SMTP_PORT: '58x' }, /SMTP_PORT/],
+    [{ SMTP_SECURITY: 'ssl' }, /SMTP_SECURITY must be one of starttls, tls, none/],
+    [{ SMTP_USER: 'mailer' }, /SMTP_USER and SMTP_PASSWORD/],
+    [{ SMTP_PASSWORD: 'synthetic' }, /SMTP_USER and SMTP_PASSWORD/],
+    [{ MAIL_FROM: '' }, /MAIL_FROM/],
+    [{ MAIL_FROM: 'OmniCourse' }, /MAIL_FROM/],
+    [{ CORS_ORIGIN: '*' }, /CORS_ORIGIN/],
+  ])('stops the boot on %j', (settings, message) => {
+    stub(settings);
+    expect(() => mailConfig()).toThrow(message);
   });
 });

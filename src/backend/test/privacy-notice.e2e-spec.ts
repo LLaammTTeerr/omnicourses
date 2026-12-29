@@ -16,6 +16,14 @@ const COLUMNS_BY_WORDS_OF_THE_NOTICE: Record<string, string[]> = {
     'users.password_hash',
   ],
   'when you agreed to the processing of your data': ['users.consent_at'],
+  'when you confirmed your email address': ['users.email_verified_at'],
+  'Email links: what the link is for, when we sent it, when it expires and how many we sent that day': [
+    'email_links.purpose',
+    'email_links.sent_at',
+    'email_links.expires_at',
+    'email_links.window_started_at',
+    'email_links.sent_in_window',
+  ],
   'when you asked to delete the account': ['users.deletion_requested_at', 'users.purge_after'],
   'Your onboarding answers: program, cohort, target graduation term, credits per term, internship term': [
     'onboarding_answers.program_code',
@@ -59,7 +67,7 @@ const COLUMNS_BY_WORDS_OF_THE_NOTICE: Record<string, string[]> = {
   'Your sessions: the browser and operating system of each device': ['sessions.user_agent'],
   'when it was last used': ['sessions.last_used_at'],
   'when the session expires': ['sessions.expires_at'],
-  'passwords, session keys': ['sessions.token_hash', 'sessions.previous_token_hash'],
+  'passwords, session keys': ['sessions.token_hash', 'sessions.previous_token_hash', 'email_links.token_hash'],
   'for each AI call, the feature, the model, the number of tokens, how long it took and whether it worked': [
     'ai_usage.feature',
     'ai_usage.model',
@@ -117,7 +125,7 @@ const COLUMNS_BY_WORDS_OF_THE_NOTICE: Record<string, string[]> = {
   ],
 };
 
-const NEVER_WRITTEN = ['users.google_sub', 'users.email_verified_at'];
+const NEVER_WRITTEN = ['users.google_sub'];
 const IDENTIFIERS = ['id', 'user_id'];
 const TABLES_ABOUT_THE_SCHOOL = [
   'academic_calendar',

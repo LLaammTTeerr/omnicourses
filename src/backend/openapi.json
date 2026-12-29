@@ -3642,6 +3642,102 @@
         ]
       }
     },
+    "/api/auth/email-verification": {
+      "post": {
+        "operationId": "AuthController_sendVerification",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "The mail service accepted an email with a new link. Earlier links stop working."
+          },
+          "401": {
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`email_already_verified`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`too_many_requests`: rate limit exceeded. `too_many_emails`: one email every 1 minute and 5 every 1 day for each account",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "This server sends no mail, or the mail service refused or did not answer"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/auth/email-verification/confirm": {
+      "post": {
+        "operationId": "AuthController_confirmEmail",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmEmailDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "The email is verified and the link stops working."
+          },
+          "400": {
+            "description": "`email_link_invalid`: the link was used, replaced or has expired. `validation_failed`: the token is malformed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`too_many_requests`: rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/api/auth/refresh": {
       "post": {
         "operationId": "AuthController_refresh",
@@ -6879,6 +6975,10 @@
                 "$ref": "#/components/schemas/OnboardingDto"
               }
             ]
+          },
+          "emailVerificationOffered": {
+            "type": "boolean",
+            "description": "True when the email is not verified and this server can send mail: offer to send the link."
           }
         },
         "required": [
@@ -6886,7 +6986,8 @@
           "expiresAt",
           "user",
           "accountRestored",
-          "onboarding"
+          "onboarding",
+          "emailVerificationOffered"
         ]
       },
       "CalendarProgramDto": {
@@ -7285,6 +7386,19 @@
           "name",
           "weight",
           "score"
+        ]
+      },
+      "ConfirmEmailDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{43}$",
+            "description": "The part of the emailed link after `#`."
+          }
+        },
+        "required": [
+          "token"
         ]
       },
       "CourseCoverageDto": {

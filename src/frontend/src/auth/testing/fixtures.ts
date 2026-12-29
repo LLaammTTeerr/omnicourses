@@ -23,7 +23,7 @@ export function user(overrides: Partial<User> = {}): User {
 }
 
 export function authResult(overrides: Partial<AuthResult> = {}): AuthResult {
-  return { token: 'zz-token', expiresAt: '2026-11-16T08:00:00.000Z', user: user(), accountRestored: false, onboarding: FINISHED_ONBOARDING, ...overrides };
+  return { token: 'zz-token', expiresAt: '2026-11-16T08:00:00.000Z', user: user(), accountRestored: false, onboarding: FINISHED_ONBOARDING, emailVerificationOffered: false, ...overrides };
 }
 
 export function session(overrides: Partial<Session> = {}): Session {

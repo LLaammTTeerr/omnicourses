@@ -3,6 +3,7 @@ import { writeStored } from './browser-storage.js';
 export const ACCOUNT_STORAGE_KEYS = {
   lastPlan: 'oc-last-plan',
   planLocks: 'oc-plan-locks',
+  verifyEmailDismissed: 'oc-verify-email-dismissed',
 } as const;
 
 export function forgetAccountStorage(): void {

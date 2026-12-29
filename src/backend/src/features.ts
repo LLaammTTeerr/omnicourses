@@ -12,6 +12,7 @@ import { installImportBodyLimit } from './curriculum-admin/import-body-limit.js'
 import { CurriculumModule } from './curriculum/curriculum.module.js';
 import { GuidesModule } from './guides/guides.module.js';
 import { HealthModule } from './health/health.module.js';
+import { MailModule } from './mail/mail.module.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
 import { OnboardingModule } from './onboarding/onboarding.module.js';
 import { PlansModule } from './plans/plans.module.js';
@@ -31,6 +32,7 @@ export const FEATURE_MODULES = [
   CurriculumModule,
   GuidesModule,
   HealthModule,
+  MailModule,
   NotificationsModule,
   OnboardingModule,
   PlansModule,

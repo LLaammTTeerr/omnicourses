@@ -1,7 +1,7 @@
 import { DELETION_GRACE_DAYS } from '../auth/api.js';
 import type { Lang } from '../locale.js';
 
-export const PRIVACY_UPDATED_ON = '2026-12-26';
+export const PRIVACY_UPDATED_ON = '2026-12-29';
 
 const DEPLOY_COPIES_KEPT = 14;
 const NIGHTLY_COPIES_KEPT = 14;
@@ -30,6 +30,8 @@ interface PrivacyMessages {
   openData: (section: string) => string;
   backupsTitle: string;
   backups: string[];
+  mailTitle: string;
+  mail: string;
   networkTitle: string;
   network: string;
   aiTitle: string;
@@ -44,11 +46,12 @@ export const PRIVACY_MESSAGES: Record<Lang, PrivacyMessages> = {
     storedTitle: 'Chúng tôi lưu gì',
     storedIntro: 'Gắn với tài khoản của bạn, OmniCourse lưu các mục sau, kèm thời điểm lưu và thay đổi:',
     stored: [
-      'Tài khoản: email, tên hiển thị, mã số sinh viên và lớp nếu bạn đã nhập, mật khẩu (chỉ ở dạng băm một chiều, không ai đọc lại được), thời điểm bạn đồng ý cho xử lý dữ liệu, và ngày bạn yêu cầu xóa tài khoản nếu có.',
+      'Tài khoản: email, tên hiển thị, mã số sinh viên và lớp nếu bạn đã nhập, mật khẩu (chỉ ở dạng băm một chiều, không ai đọc lại được), thời điểm bạn đồng ý cho xử lý dữ liệu, thời điểm bạn xác nhận email nếu có, và ngày bạn yêu cầu xóa tài khoản nếu có.',
       'Câu trả lời khi bắt đầu: chương trình, khóa, học kỳ dự định tốt nghiệp, số tín chỉ mỗi học kỳ, học kỳ thực tập.',
       'Bảng điểm: các dòng bạn lưu (mã môn, tên môn, tín chỉ, kết quả, điểm, học kỳ), và điểm thành phần bạn nhập cho một môn (tên, trọng số, điểm).',
       'Lộ trình: tên lộ trình và các môn bạn xếp vào từng học kỳ.',
       'Phiên đăng nhập: trình duyệt và hệ điều hành của mỗi thiết bị, giờ đăng nhập, lần dùng gần nhất và giờ hết hạn.',
+      'Liên kết qua email: liên kết dùng để làm gì, lúc gửi, lúc hết hạn và số lần gửi trong ngày. Bản thân liên kết chỉ được lưu ở dạng băm một chiều, và bị xóa khi bạn dùng.',
       'Số lần dùng AI: mỗi lần gọi AI ghi tính năng, mô hình, số token, thời gian và kết quả thành công hay không. Không bao giờ ghi nội dung bạn hỏi hay câu trả lời.',
       'Liên kết chia sẻ: với mỗi lộ trình bạn chia sẻ, liên kết của lộ trình và lựa chọn của bạn về việc hiện tên và các kiểm tra từ bảng điểm. Khi bạn ngừng chia sẻ, liên kết bị xóa.',
       'Thông báo: mỗi ngày của trường hoặc thay đổi bảng điểm mà ứng dụng đã báo cho bạn, và lúc bạn đọc.',
@@ -68,6 +71,8 @@ export const PRIVACY_MESSAGES: Record<Lang, PrivacyMessages> = {
       `Trước mỗi lần cập nhật OmniCourse, máy chủ lưu một bản sao cơ sở dữ liệu để có thể quay lại nếu cập nhật lỗi. Chỉ giữ ${DEPLOY_COPIES_KEPT} bản gần nhất, nên dữ liệu của tài khoản đã xóa có thể còn trong các bản này cho tới khi thêm ${DEPLOY_COPIES_KEPT} lần cập nhật nữa.`,
       `Mỗi đêm, máy chủ cũng lưu một bản sao và giữ ${NIGHTLY_COPIES_KEPT} bản gần nhất, nên dữ liệu của tài khoản đã xóa còn trong các bản này thêm khoảng ${NIGHTLY_COPIES_KEPT} ngày.`,
     ],
+    mailTitle: 'Email',
+    mail: 'Khi OmniCourse gửi email cho bạn, dịch vụ gửi email nhận địa chỉ của bạn và nội dung email. Email không chứa tên hay dữ liệu học tập của bạn.',
     networkTitle: 'Cloudflare',
     network: 'OmniCourse chạy sau Cloudflare, một dịch vụ bảo vệ trang web. Mọi yêu cầu giữa trình duyệt của bạn và OmniCourse đi qua Cloudflare, nên Cloudflare xử lý địa chỉ IP của bạn và nội dung được gửi.',
     aiTitle: 'AI',
@@ -85,11 +90,12 @@ export const PRIVACY_MESSAGES: Record<Lang, PrivacyMessages> = {
     storedTitle: 'What we store',
     storedIntro: 'Tied to your account, OmniCourse stores the following, with the times it was saved and changed:',
     stored: [
-      'Your account: email, display name, your student ID and class if you entered them, your password (only as a one-way hash nobody can read back), when you agreed to the processing of your data, and when you asked to delete the account, if you did.',
+      'Your account: email, display name, your student ID and class if you entered them, your password (only as a one-way hash nobody can read back), when you agreed to the processing of your data, when you confirmed your email address, if you did, and when you asked to delete the account, if you did.',
       'Your onboarding answers: program, cohort, target graduation term, credits per term, internship term.',
       'Your transcript: the rows you save (course code, name, credits, result, grade, term), and the component scores you enter for a course (name, weight, score).',
       'Your plans: each plan’s name and the courses you place in each term.',
       'Your sessions: the browser and operating system of each device, when it signed in, when it was last used and when the session expires.',
+      'Email links: what the link is for, when we sent it, when it expires and how many we sent that day. The link itself is kept only as a one-way hash, and is deleted when you use it.',
       'AI usage counts: for each AI call, the feature, the model, the number of tokens, how long it took and whether it worked. Never what you asked or what the AI answered.',
       'Share links: for each plan you share, its link and whether it shows your name and the checks that use your transcript. The link is deleted when you stop sharing.',
       'Notifications: each school date or transcript change the app told you about, and when you read it.',
@@ -109,6 +115,8 @@ export const PRIVACY_MESSAGES: Record<Lang, PrivacyMessages> = {
       `Before each update of OmniCourse, the server saves a copy of the database so a failed update can be undone. Only the ${DEPLOY_COPIES_KEPT} latest copies are kept, so data from a deleted account can stay in them until ${DEPLOY_COPIES_KEPT} more updates have run.`,
       `Every night the server also saves a copy and keeps the ${NIGHTLY_COPIES_KEPT} latest, so data from a deleted account stays in them for about ${NIGHTLY_COPIES_KEPT} more days.`,
     ],
+    mailTitle: 'Email',
+    mail: 'When OmniCourse sends you an email, the mail service that delivers it receives your address and the text of the email. The email never holds your name or your study data.',
     networkTitle: 'Cloudflare',
     network: 'OmniCourse runs behind Cloudflare, a service that protects websites. Every request between your browser and OmniCourse goes through Cloudflare, so it handles your IP address and what is sent.',
     aiTitle: 'AI',

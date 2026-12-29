@@ -32,6 +32,7 @@ const APPLIED_MIGRATION_SHA256: Readonly<Record<string, string>> = {
   '1796500000000-add-session-last-used-at.ts': 'ff7882eacce5c03a8e13fad4e0f42a8913058af5047a475c448607f92976a453',
   '1796600000000-clear-advisor-consents.ts': '7aebd7f9aea591bb1c30568245715e14cfc0fdf78cac77afe37a75e9560e56db',
   '1796700000000-create-transcript-component-scores.ts': '2109e580b14113822df9c052ec7b37adfabf8025b28e7eaec9d91044544ab676',
+  '1796800000000-create-email-links.ts': '62a14cb19f6a5cd6b1a94d5a2cfd6a5eb4b95e3169870ed38924ee7072c21668',
 };
 
 const migrationFiles = readdirSync(MIGRATIONS_FOLDER).filter((name) => MIGRATION_FILE_PATTERN.test(name));

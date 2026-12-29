@@ -57,6 +57,46 @@ export function databasePassword(): string {
   return password;
 }
 
+const SMTP_SECURITIES = ['starttls', 'tls', 'none'] as const;
+type SmtpSecurity = (typeof SMTP_SECURITIES)[number];
+const SENDER = /^(?:[^<>\r\n]*<[^\s@<>]+@[^\s@<>]+>|[^\s@<>]+@[^\s@<>]+)$/;
+
+function smtpSecurity(value: string | undefined): SmtpSecurity {
+  const mode = value?.trim().toLowerCase() || 'starttls';
+  const known = SMTP_SECURITIES.find((security) => security === mode);
+  if (!known) throw new Error(`SMTP_SECURITY must be one of ${SMTP_SECURITIES.join(', ')}`);
+  if (known === 'none' && nodeEnv() === 'production') throw new Error('SMTP_SECURITY must not be none in production: it sends the password and the links unencrypted');
+  return known;
+}
+
+function linkOrigin(): string {
+  const origin = [corsOrigin()].flat()[0]!;
+  if (!URL.canParse(origin)) throw new Error('The first CORS_ORIGIN must be the address of the website when SMTP_HOST is set: the links in emails open there');
+  return origin;
+}
+
+export function mailConfig() {
+  const env = process.env;
+  const host = env.SMTP_HOST?.trim();
+  if (!host) return null;
+  const user = env.SMTP_USER?.trim() || null;
+  const password = env.SMTP_PASSWORD || null;
+  if ((user === null) !== (password === null)) throw new Error('SMTP_USER and SMTP_PASSWORD must be set together, or both left empty');
+  const from = env.MAIL_FROM?.trim() ?? '';
+  if (!SENDER.test(from)) throw new Error('MAIL_FROM must be an address, or a name and an address as Name <name@example.com>, when SMTP_HOST is set');
+  return {
+    host,
+    port: wholeNumber('SMTP_PORT', 587),
+    security: smtpSecurity(env.SMTP_SECURITY),
+    credentials: user && password ? { user, pass: password } : null,
+    from,
+    linkOrigin: linkOrigin(),
+  };
+}
+
+export const MAIL_CONFIG = Symbol('MAIL_CONFIG');
+export type MailConfig = NonNullable<ReturnType<typeof mailConfig>>;
+
 export const nodeEnv = (): string | undefined => process.env.NODE_ENV;
 
 export function apiDocs(): boolean {
