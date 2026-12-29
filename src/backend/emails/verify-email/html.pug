@@ -4,15 +4,19 @@ block title
   title Xác nhận email / Confirm your email
 
 block vietnamese
-  h1.heading Xác nhận email
-  p.text Bấm nút để mở OmniCourse và xác nhận email này là của bạn.
+  h1.heading XÁC NHẬN EMAIL
+  p.text Mến chào bạn!
+  p.text Để xác nhận email này là của bạn, hãy mở liên kết dưới đây và nhấn nút xác nhận:
+  p.text !{link}
   +action('Xác nhận email')
   p.note Liên kết dùng được một lần, trong #{hours} giờ. Nếu bạn không tạo tài khoản, hãy bỏ qua email này.
   +address('Nút không mở được? Chép địa chỉ này vào trình duyệt:')
 
 block english
   h2.heading Confirm your email
-  p.text Press the button to open OmniCourse and confirm that this email is yours.
+  p.text Hello!
+  p.text To confirm that this email belongs to you, please open the link below and click the confirmation button:
+  p.text !{link}
   +action('Confirm email')
   p.note The link works once, for #{hours} hours. If you did not create an account, ignore this email.
   +address('Button not working? Copy this address into your browser:')
