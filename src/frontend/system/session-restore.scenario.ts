@@ -59,3 +59,14 @@ test('a student whose saved session has ended is sent to sign-in after a reload'
   await expect(page.getByText('Your session has ended')).toBeVisible();
   expect(await savedToken(page)).toBeNull();
 });
+
+test('a student who opens another page while the session is being renewed stays signed in', async ({ page }) => {
+  const account = await signUpAndOnboard(page);
+  await page.goto('/transcript');
+  const renewing = page.waitForRequest(`${API_URL}/auth/refresh`);
+  await page.reload();
+  await renewing;
+  await page.goto('/dashboard');
+  await expect(page).toHaveURL('/dashboard');
+  await expect(page.getByTestId('who')).toContainText(account.displayName);
+});
