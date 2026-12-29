@@ -178,13 +178,13 @@ const hideTip = (): void => void (tipKey.value = null);
 .au-tip p span:last-child { font-weight: 600; font-variant-numeric: tabular-nums; }
 .au-tip .why { display: block; margin-top: 8px; }
 @media (min-width: 681px) {
-  .au-terms :is(th, td):first-child { padding-left: 22px; }
-  .au-terms :is(th, td):last-child { padding-right: 22px; }
+  .au-terms :is(th, td):first-child { padding-left: var(--inset); }
+  .au-terms :is(th, td):last-child { padding-right: var(--inset); }
 }
 @media (max-width: 680px) {
   .au-terms thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .au-terms, .au-terms tbody { display: block; }
-  .au-terms tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; padding: 12px 16px; border-top: 1px solid var(--line); }
+  .au-terms tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; padding: 12px var(--inset); border-top: 1px solid var(--line); }
   .au-terms tbody tr:first-child { border-top: 0; }
   .au-terms tbody tr > * { display: block; padding: 0; border: 0; text-align: left; min-width: 0; background: none; }
   .au-terms tbody tr:is(:hover, :focus-visible) { background: var(--surface-2); }
