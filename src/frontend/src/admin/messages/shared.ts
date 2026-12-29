@@ -5,7 +5,7 @@ import type { ConflictCode, ImportRowRule, PatternField, Reference, WordedRule }
 import type { PermissionKind } from '../grants.js';
 import type { AdminSection } from '../sections.js';
 
-export const MAX_MIB = `${IMPORT_MAX_BYTES / BYTES_PER_MIB} MiB`;
+export const MAX_SIZE = `${IMPORT_MAX_BYTES / BYTES_PER_MIB} MB`;
 const inLanguage = (count: number) => (lang: Lang) => count.toLocaleString(LANGUAGES[lang].tag);
 export const maxRecords = inLanguage(IMPORT_MAX_RECORDS);
 export const maxAllRecords = inLanguage(IMPORT_MAX_ALL_RECORDS);
@@ -15,18 +15,14 @@ const academicYearSpan = (year = 0) => `${year}–${year + 1}`;
 type RuleWording = (subject: string, values: FieldErrorValues, each: boolean) => string;
 
 export interface SharedMessages {
+  optional: string;
   title: string;
-  lead: string;
   sections: string;
   sectionNames: Record<AdminSection['id'], string>;
   permissions: Record<PermissionKind, string>;
-  yourPermissions: string;
-  programGrant: (program: string) => string;
-  loading: string;
   grantsFailed: string;
   reload: string;
   noPermissionTitle: string;
-  noPermissionText: string;
   noPermissionHow: string;
   openSettings: string;
   sectionDenied: (permission: string) => string;
@@ -54,6 +50,7 @@ export interface SharedMessages {
     deletionPending: string;
     notFound: string;
     conflict: Record<ConflictCode, string>;
+    savedNow: (value: string) => string;
     impact: string;
     file: string;
     reviewChanged: string;
@@ -137,26 +134,22 @@ const EN_REFERENCES: ReferenceWording = {
 
 export const SHARED_MESSAGES: Record<Lang, SharedMessages> = {
   vi: {
+    optional: '(không bắt buộc)',
     title: 'Quản trị',
-    lead: 'Nhập và sửa chương trình đào tạo theo văn bản chính thức của trường. Dữ liệu do người nhập và kiểm tra, không do AI trích xuất.',
     sections: 'Mục quản trị',
-    sectionNames: { curriculum: 'Nhóm yêu cầu', calendar: 'Lịch năm học', catalog: 'Danh mục học phần', import: 'Nhập CSV', access: 'Phân quyền' },
+    sectionNames: { overview: 'Tổng quan', curriculum: 'Nhóm yêu cầu', calendar: 'Lịch năm học', catalog: 'Danh mục học phần', import: 'Nhập CSV', access: 'Phân quyền' },
     permissions: { program_admin: 'Quản trị chương trình', catalog_maintainer: 'Quản lý danh mục học phần', access_manager: 'Quản lý phân quyền' },
-    yourPermissions: 'Quyền của bạn',
-    programGrant: (program) => `Quản trị chương trình · ${program}`,
-    loading: 'Đang tải…',
     grantsFailed: 'Chưa kiểm tra được quyền quản trị của bạn.',
     reload: 'Tải lại dữ liệu',
     noPermissionTitle: 'Bạn không có quyền quản trị',
-    noPermissionText: 'Trang này dành cho người quản trị chương trình, người quản lý danh mục học phần và người quản lý phân quyền. Tài khoản của bạn chưa được cấp quyền nào trong số đó.',
-    noPermissionHow: 'Nếu bạn cần quyền, hãy gửi mã người dùng của bạn (ở trang Cài đặt) cho người quản lý phân quyền.',
+    noPermissionHow: 'Để xin quyền, gửi mã người dùng trong Cài đặt cho người quản lý phân quyền.',
     openSettings: 'Mở Cài đặt',
     sectionDenied: (permission) => `Mục này cần quyền “${permission}”. Tài khoản của bạn không có quyền đó.`,
     refused: (permission) =>
       permission ? `Lần lưu vừa rồi bị từ chối: thao tác đó cần quyền “${permission}”, mà tài khoản của bạn không có. Chưa lưu gì.` : 'Lần lưu vừa rồi bị từ chối vì tài khoản của bạn không có quyền làm thao tác đó. Chưa lưu gì.',
-    refusedKept: 'Trang này được giữ nguyên để bạn chép lại những gì đã nhập.',
+    refusedKept: 'Những gì bạn đã nhập vẫn còn ở đây để chép lại.',
     refusedReload: 'Tải lại theo quyền hiện tại',
-    stale: 'Chưa tải lại được dữ liệu đã lưu. Những gì đang hiện có thể đã cũ. Tải lại trước khi sửa tiếp.',
+    stale: 'Dữ liệu đang hiện có thể đã cũ. Tải lại trước khi sửa tiếp.',
     earlier: (where, outcome) => `Về thao tác vừa gửi cho ${where}: ${outcome}`,
     save: 'Lưu',
     saving: 'Đang lưu…',
@@ -221,7 +214,9 @@ export const SHARED_MESSAGES: Record<Lang, SharedMessages> = {
       permission: (permission) => (permission ? `Thao tác này cần quyền “${permission}”. Tài khoản của bạn không có quyền đó. Chưa lưu gì.` : 'Tài khoản của bạn không có quyền làm thao tác này. Chưa lưu gì.'),
       deletionPending: 'Tài khoản của bạn đang chờ xóa nên không quản trị được. Chưa lưu gì.',
       notFound: 'Không tìm thấy mục này. Có thể nó đã bị xóa, hoặc không thuộc chương trình này. Chưa lưu gì.',
+      savedNow: (value) => `Bản đã lưu: ${value}`,
       conflict: {
+        list_changed: 'Người khác vừa sửa mục này. Bấm Lưu lần nữa để ghi đè.',
         duplicate_name: 'Khóa này đã có một nhóm yêu cầu cùng tên. Chưa lưu gì.',
         duplicate_code: 'Danh mục đã có học phần mang mã này. Chưa lưu gì.',
         duplicate_cohort: 'Chương trình này đã có khóa của năm này. Chưa lưu gì.',
@@ -233,37 +228,33 @@ export const SHARED_MESSAGES: Record<Lang, SharedMessages> = {
       impact: 'Học phần này dùng chung cho nhiều chương trình đào tạo, nên cần xem lại ảnh hưởng trước khi lưu. Chưa lưu gì.',
       file: 'Máy chủ không đọc được tệp này. Chưa lưu gì. Sửa tệp theo các lỗi sau:',
       reviewChanged: 'Tệp, hoặc dữ liệu đã lưu, đã đổi từ lúc xem trước. Chưa lưu gì. Xem trước lại rồi xác nhận lần nữa.',
-      tooLarge: `Yêu cầu vượt giới hạn kích thước của máy chủ. Một tệp CSV được tối đa ${MAX_MIB} và ${maxRecords('vi')} bản ghi khi tài khoản có quyền nhập loại tệp đó; nếu không, một yêu cầu chỉ được tối đa ${SIGNED_OUT_BODY_MAX_KIB} KiB. Chia tệp thành nhiều tệp nhỏ hơn. Chưa lưu gì.`,
+      tooLarge: `Yêu cầu vượt giới hạn kích thước của máy chủ. Một tệp CSV được tối đa ${MAX_SIZE} và ${maxRecords('vi')} bản ghi khi tài khoản có quyền nhập loại tệp đó; nếu không, một yêu cầu chỉ được tối đa ${SIGNED_OUT_BODY_MAX_KIB} KB. Chia tệp thành nhiều tệp nhỏ hơn. Chưa lưu gì.`,
       compressed: 'Máy chủ không nhận yêu cầu đã nén. Chưa lưu gì.',
       rateLimited: 'Quá nhiều yêu cầu. Đợi một phút rồi thử lại. Chưa lưu gì.',
       refused: (status) => `Máy chủ từ chối yêu cầu (mã ${status}). Chưa lưu gì.`,
-      confirmed: 'Máy chủ không trả lời yêu cầu lưu, nên OmniCourse đã tải lại dữ liệu đã lưu. Dữ liệu đã lưu có thay đổi này.',
-      notApplied: 'Máy chủ không trả lời yêu cầu lưu, nên OmniCourse đã tải lại dữ liệu đã lưu. Dữ liệu đã lưu chưa có thay đổi này. Kiểm tra lại, rồi lưu lần nữa nếu cần.',
-      unknown: 'Máy chủ không trả lời, và OmniCourse cũng chưa tải lại được dữ liệu đã lưu. Chưa rõ thay đổi đã được lưu hay chưa. Hãy tải lại dữ liệu trước khi thử lại.',
+      confirmed: 'Đã lưu. Máy chủ không trả lời nên trang đã tải lại để kiểm tra.',
+      notApplied: 'Chưa lưu được vì máy chủ không trả lời. Hãy lưu lại.',
+      unknown: 'Chưa rõ đã lưu hay chưa vì máy chủ không trả lời. Tải lại dữ liệu trước khi thử lại.',
     },
     reference: wordedBy(VI_REFERENCES),
   },
   en: {
+    optional: '(optional)',
     title: 'Administration',
-    lead: "Enter and correct curricula from the school's official documents. People enter and check the data; no AI extracts it.",
     sections: 'Administration sections',
-    sectionNames: { curriculum: 'Requirement groups', calendar: 'School calendar', catalog: 'Course catalog', import: 'CSV import', access: 'Access' },
+    sectionNames: { overview: 'Overview', curriculum: 'Requirement groups', calendar: 'School calendar', catalog: 'Course catalog', import: 'CSV import', access: 'Access' },
     permissions: { program_admin: 'Program administrator', catalog_maintainer: 'Catalog maintainer', access_manager: 'Access manager' },
-    yourPermissions: 'Your permissions',
-    programGrant: (program) => `Program administrator · ${program}`,
-    loading: 'Loading…',
     grantsFailed: 'Could not check your administration permissions.',
     reload: 'Reload the data',
     noPermissionTitle: 'You have no administration permission',
-    noPermissionText: 'This page is for program administrators, catalog maintainers and access managers. Your account holds none of those permissions.',
-    noPermissionHow: 'If you need one, give your user ID (on the Settings page) to an access manager.',
+    noPermissionHow: 'To ask for a permission, send your user ID from Settings to an access manager.',
     openSettings: 'Open Settings',
     sectionDenied: (permission) => `This section needs the “${permission}” permission. Your account does not hold it.`,
     refused: (permission) =>
       permission ? `The last save was refused: it needs the “${permission}” permission, which your account does not hold. Nothing was saved.` : 'The last save was refused, because your account may not do that. Nothing was saved.',
-    refusedKept: 'This page is kept as it was, so that you can copy what you entered.',
+    refusedKept: 'What you typed is still here to copy.',
     refusedReload: 'Reload with my current permissions',
-    stale: 'Could not reload the saved data. What is shown may be out of date. Reload before you edit again.',
+    stale: 'What you see may be out of date. Reload before you edit again.',
     earlier: (where, outcome) => `About the change just sent for ${where}: ${outcome}`,
     save: 'Save',
     saving: 'Saving…',
@@ -328,7 +319,9 @@ export const SHARED_MESSAGES: Record<Lang, SharedMessages> = {
       permission: (permission) => (permission ? `This needs the “${permission}” permission. Your account does not hold it. Nothing was saved.` : 'Your account may not do this. Nothing was saved.'),
       deletionPending: 'Your account is waiting for deletion, so it cannot administer. Nothing was saved.',
       notFound: 'This item was not found. It may have been deleted, or it is not part of this program. Nothing was saved.',
+      savedNow: (value) => `Saved now: ${value}`,
       conflict: {
+        list_changed: 'Someone else changed this. Save again to replace it.',
         duplicate_name: 'This cohort already has a requirement group with this name. Nothing was saved.',
         duplicate_code: 'The catalog already has a course with this code. Nothing was saved.',
         duplicate_cohort: 'This program has a cohort of this year already. Nothing was saved.',
@@ -340,13 +333,13 @@ export const SHARED_MESSAGES: Record<Lang, SharedMessages> = {
       impact: 'Several curricula share this course, so its impact must be reviewed before saving. Nothing was saved.',
       file: 'The server could not read this file. Nothing was saved. Correct the file at these places:',
       reviewChanged: 'The file or the saved data changed since the preview. Nothing was saved. Preview it again, then confirm again.',
-      tooLarge: `The request is over a size limit of the server. A CSV file may have up to ${MAX_MIB} and ${maxRecords('en')} records when your account may import that type of file; otherwise a request may have only up to ${SIGNED_OUT_BODY_MAX_KIB} KiB. Split the file into smaller files. Nothing was saved.`,
+      tooLarge: `The request is over a size limit of the server. A CSV file may have up to ${MAX_SIZE} and ${maxRecords('en')} records when your account may import that type of file; otherwise a request may have only up to ${SIGNED_OUT_BODY_MAX_KIB} KB. Split the file into smaller files. Nothing was saved.`,
       compressed: 'The server does not accept a compressed request. Nothing was saved.',
       rateLimited: 'Too many requests. Wait a minute, then try again. Nothing was saved.',
       refused: (status) => `The server refused the request (status ${status}). Nothing was saved.`,
-      confirmed: 'The server did not answer the save, so OmniCourse reloaded the saved data. The saved data has this change.',
-      notApplied: 'The server did not answer the save, so OmniCourse reloaded the saved data. The saved data does not have this change. Check it, then save again if needed.',
-      unknown: 'The server did not answer, and OmniCourse could not reload the saved data either. It is not known whether the change was saved. Reload the data before you try again.',
+      confirmed: 'Saved. The server did not answer, so the page reloaded to check.',
+      notApplied: 'Not saved: the server did not answer. Save again.',
+      unknown: 'It is not clear whether this was saved: the server did not answer. Reload the data before you try again.',
     },
     reference: wordedBy(EN_REFERENCES),
   },

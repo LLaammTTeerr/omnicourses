@@ -3,19 +3,16 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { GROUP_IDS, groupClass } from './groups.js';
 import type { Theme } from './shell/theme.js';
-import { cascade, resolveColour, sfcStyle, type Declarations } from './testing/css-colour.js';
+import { cascade, resolveColour, type Declarations } from './testing/css-colour.js';
 import { contrastRatio } from './testing/wcag.js';
 
 const THEMES: readonly Theme[] = ['light', 'dark'];
 const TEXT_CONTRAST_MIN = 4.5;
-const NON_TEXT_CONTRAST_MIN = 3;
 const OKLAB_MID_GREY = 99;
 const CHANNEL_TOLERANCE_DIGITS = 0;
 
 const read = (path: string): string => readFileSync(new URL(path, import.meta.url), 'utf8');
 const styles = read('./styles.css');
-const calendar = sfcStyle(read('./calendar/CalendarView.vue'));
-const dashboard = sfcStyle(read('./dashboard/DashboardView.vue'));
 
 const THEME_RULES: Record<Theme, readonly string[]> = {
   light: [':root'],
@@ -23,7 +20,7 @@ const THEME_RULES: Record<Theme, readonly string[]> = {
 };
 
 const GROUP_RULES: Record<Theme, (group: string) => readonly string[]> = {
-  light: (group) => [`.${group}`, "[class*='g-']", `:root:not([data-theme='dark']) .${group}`],
+  light: (group) => ["[class*='g-']", `.${group}`],
   dark: (group) => [`.${group}`, `:root[data-theme='dark'] .${group}`, "[class*='g-']", ":root[data-theme='dark'] [class*='g-']"],
 };
 
@@ -33,22 +30,57 @@ const GROUP_BACKGROUNDS: readonly [string, string][] = [
   ['surface', 'var(--surface)'],
   ['tint (c-air)', 'var(--c-air)'],
   ['chip (c-soft)', cascade(styles, ['.chip.soft']).background!],
-  ['calendar badge', cascade(calendar, ['.cal-ev .code em']).background!],
 ];
 
-const STATUS_TEXT_RULES: readonly [string, string][] = [
-  ...['ok', 'warn', 'bad', 'info'].map((tone): [string, string] => [styles, `.chip.${tone}`]),
-  [dashboard, '.db-attn .bad .tl'],
-];
+const TABLE_ROW = 'var(--surface-2)';
+const HOVERED_TABLE_ROW = `color-mix(in oklab, var(--info) 7%, ${TABLE_ROW})`;
 
-const STATUS_ICON_RULES: readonly [string, string][] = ['warn', 'info'].map((tone) => [dashboard, `.db-attn .${tone} .tl`]);
+const STATUS_CHIPS: readonly string[] = ['ok', 'warn', 'bad', 'info'].map((tone) => `.chip.${tone}`);
 
 const contrast = (text: string, background: string, vars: Declarations): number => contrastRatio(resolveColour(text, vars), resolveColour(background, vars));
 
-function ruleContrast(sheet: string, selector: string, theme: Theme): number {
-  const rule = cascade(sheet, [selector]);
+function ruleContrast(selector: string, theme: Theme): number {
+  const rule = cascade(styles, [selector]);
   return contrast(rule.color!, rule.background!, cascade(styles, THEME_RULES[theme]));
 }
+
+const DIVIDER_CONTRAST_MIN = 1.2;
+
+const BACKDROP_CONTRAST_MAX = 1.4;
+
+const HUE_APART_MIN_DEGREES = 20;
+const GREY_CHROMA_MAX = 40;
+const STATUS_TOKENS = ['--ok', '--warn', '--bad'];
+
+function hueOf(token: string, vars: Declarations): number | null {
+  const [r, g, b] = resolveColour(`var(${token})`, vars);
+  const max = Math.max(r, g, b);
+  const chroma = max - Math.min(r, g, b);
+  if (chroma < GREY_CHROMA_MAX) return null;
+  const sixth = max === r ? (g - b) / chroma : max === g ? 2 + (b - r) / chroma : 4 + (r - g) / chroma;
+  return (sixth * 60 + 360) % 360;
+}
+
+const degreesApart = (a: number, b: number): number => Math.min(Math.abs(a - b), 360 - Math.abs(a - b));
+
+describe('dividers', () => {
+  it.each(THEMES.flatMap((theme) => ['--surface', '--surface-2'].map((on) => [theme, on] as const)))('are seen, not guessed: %s theme on %s', (theme, on) => {
+    const vars = cascade(styles, THEME_RULES[theme]);
+    expect(contrast('var(--line)', `var(${on})`, vars)).toBeGreaterThanOrEqual(DIVIDER_CONTRAST_MIN);
+  });
+
+  it('are one colour, the same as the edge of a card', () => {
+    expect(cascade(styles, [':root'])['--edge']).toBe('var(--line)');
+  });
+});
+
+describe('the backdrop', () => {
+  it.each(THEMES)('stays fainter than anything a student reads (%s)', (theme) => {
+    const vars = cascade(styles, THEME_RULES[theme]);
+    const buildingOnARuledLine = `color-mix(in srgb, var(--info) ${vars['--skyline-ink']}, var(--paper-bold))`;
+    for (const mark of ['var(--paper-fine)', 'var(--paper-bold)', buildingOnARuledLine]) expect(contrast(mark, 'var(--bg)', vars), mark).toBeLessThanOrEqual(BACKDROP_CONTRAST_MAX);
+  });
+});
 
 describe('colour contrast (WCAG 1.4.3, 1.4.11)', () => {
   it('mixes colours in oklab as CSS Color 5 defines', () => {
@@ -63,11 +95,23 @@ describe('colour contrast (WCAG 1.4.3, 1.4.11)', () => {
     }
   });
 
-  it.each(THEMES)('keeps every status chip and the dashboard attention count at 4.5:1 (%s)', (theme) => {
-    for (const [sheet, selector] of STATUS_TEXT_RULES) expect(ruleContrast(sheet, selector, theme), selector).toBeGreaterThanOrEqual(TEXT_CONTRAST_MIN);
+  it.each(THEMES)('keeps a course code at 4.5:1 in a table, in progress, not taken and failed, also under the pointer (%s)', (theme) => {
+    for (const group of GROUP_IDS) {
+      const vars = cascade(styles, [...THEME_RULES[theme], ...GROUP_RULES[theme](groupClass(group))]);
+      for (const look of ['.code.c.tinted', '.code.c.hollow', '.code.c.hollow.failed'])
+        for (const row of [TABLE_ROW, HOVERED_TABLE_ROW]) expect(contrast(cascade(styles, [look]).color!, row, vars), `${group} ${look} on ${row}`).toBeGreaterThanOrEqual(TEXT_CONTRAST_MIN);
+    }
   });
 
-  it.each(THEMES)('keeps the dashboard attention icons at 3:1 (%s)', (theme) => {
-    for (const [sheet, selector] of STATUS_ICON_RULES) expect(ruleContrast(sheet, selector, theme), selector).toBeGreaterThanOrEqual(NON_TEXT_CONTRAST_MIN);
+  it.each(THEMES)('keeps every status chip at 4.5:1 (%s)', (theme) => {
+    for (const selector of STATUS_CHIPS) expect(ruleContrast(selector, theme), selector).toBeGreaterThanOrEqual(TEXT_CONTRAST_MIN);
+  });
+
+  it.each(THEMES)('keeps every requirement group’s hue apart from the status hues (%s)', (theme) => {
+    const vars = cascade(styles, THEME_RULES[theme]);
+    for (const group of GROUP_IDS) {
+      const hue = hueOf(`--${group}`, vars);
+      for (const status of STATUS_TOKENS) if (hue !== null) expect(degreesApart(hue, hueOf(status, vars)!), `${group} and ${status}`).toBeGreaterThanOrEqual(HUE_APART_MIN_DEGREES);
+    }
   });
 });

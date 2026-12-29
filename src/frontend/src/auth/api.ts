@@ -11,6 +11,7 @@ export const PASSWORD_MIN_LENGTH = 10;
 export const PASSWORD_MAX_LENGTH = 128;
 export const DISPLAY_NAME_MAX_LENGTH = 100;
 export const ACCOUNT_LOCK_MINUTES = 15;
+export const DELETION_GRACE_DAYS = 30;
 
 const ACCOUNT_LOCKED_CODE = 'too_many_sign_in_attempts';
 

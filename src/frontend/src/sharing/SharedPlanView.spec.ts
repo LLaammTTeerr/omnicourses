@@ -6,6 +6,7 @@ import { useLocale } from '../locale.js';
 import { mockApi, status } from '../testing/fetch.js';
 import { setup } from '../testing/signed-in.js';
 import type { SharedPlan } from './api.js';
+import { SHARING_MESSAGES } from './messages.js';
 
 const TOKEN = 'q3T0c6mJm0mB1bqT8mWl2k0E1e8b6Zb1K3w1r5yX9aA';
 
@@ -147,31 +148,32 @@ describe('SharedPlanView (F9, UC-09 & UC-16, ADR 0010)', () => {
     const { w } = await renderShared(`/shared/${TOKEN}`, false, true);
 
     expect(w.find('.frame-public').exists()).toBe(true);
-    expect(w.get('[data-test="readonly-banner"]').text()).toContain('chỉ đọc');
+    expect(w.get('[data-test="readonly-banner"]').text()).toBe('Chỉ xem');
     expect(w.find('[data-test="owner-name"]').exists()).toBe(false);
     expect(w.get('h1').text()).toBe('Kế hoạch tốt nghiệp đúng hạn');
     expect(w.get('[data-test="curriculum-meta"]').text()).toContain('APCS');
     expect(w.get('[data-test="curriculum-meta"]').text()).toContain('2024');
-    expect(w.get('[data-test="curriculum-meta"]').text()).toContain('APCS2024');
 
     const notice = w.get('[data-test="withheld-checks-notice"]');
-    expect(notice.text()).toContain('Thiếu môn tiên quyết');
-    expect(notice.text()).toContain('Nhóm còn thiếu');
-    expect(notice.text()).toContain('Học kỳ đã qua, chưa có kết quả');
+    expect(notice.text()).toBe(SHARING_MESSAGES.vi.checksWithheld);
+    for (const fault of ['Thiếu môn tiên quyết', 'Nhóm còn thiếu', 'Học kỳ đã qua, chưa có kết quả']) expect(w.text()).not.toContain(fault);
     expect(w.find('[data-test="shared-coverage"]').exists()).toBe(false);
 
     const term = w.get('[data-test="term-2026-1"]');
-    expect(term.get('[data-test="term-load"]').text()).toContain('8 / 22 TC');
-    expect(term.get('[data-test="term-load"]').text()).toContain('10–22 TC');
+    expect(term.get('[data-test="term-load"]').text()).toContain('8 / 22 tín chỉ');
+    expect(term.get('[data-test="term-load"]').text()).toContain('từ 10 đến 22 tín chỉ');
     expect(term.get('[data-test="placement-CS161"]').text()).toContain('Nhập môn lập trình');
-    expect(term.get('[data-test="placement-CS161"]').classes()).toContain('has-violation');
-    expect(term.get('[data-test="placement-slot"]').text()).toContain('Chỗ cho Tự chọn Computer Science (C)');
+    expect(term.get('[data-test="placement-CS161"]').get('[data-state="notOffered"]').text()).toBe('Mở HK2');
+    expect(term.get('[data-test="placement-CS161"] .course-code').classes()).not.toContain('g-core');
+    expect(term.get('[data-test="placement-slot"]').text()).toContain('Tự chọn Computer Science (C)');
+
+    expect(term.get('[data-test="placement-CS161"]').html()).not.toMatch(/\bg-[a-z]/);
 
     const rail = w.get('[data-test="shared-issues"]');
-    expect(rail.get('[data-test="violation-count"]').text()).toBe('1');
+    expect(rail.get('[data-test="issue-counts"]').text()).toContain('1 cần sửa');
     expect(rail.get('[data-test="issue-violation"]').text()).toContain('CS161 không mở ở HK1; chỉ mở HK2.');
-    expect(rail.get('[data-test="issue-flag"]').text()).toContain('8 TC, dưới mức tối thiểu 10 TC.');
-    expect(rail.get('[data-test="shared-unknowns"]').text()).toContain('CS161: chưa ghi nhận môn tiên quyết.');
+    expect(rail.get('[data-test="issue-flag"]').text()).toContain('8 tín chỉ, dưới mức tối thiểu 10 tín chỉ.');
+    expect(rail.get('[data-test="shared-unknowns"]').text()).toMatch(/Chưa rõ môn tiên quyết.*HK1 2026–2027.*CS161/);
   });
 
   it('works signed-in with app layout and renders ownerName, transcript issues, and requirement coverage when enabled', async () => {
@@ -241,18 +243,17 @@ describe('SharedPlanView (F9, UC-09 & UC-16, ADR 0010)', () => {
     expect(w.find('[data-test="withheld-checks-notice"]').exists()).toBe(false);
 
     const cov = w.get('[data-test="shared-coverage"]');
-    expect(cov.text()).toContain('125/138 credits');
-    expect(cov.get('[data-test="graduation-verdict"]').text()).toBe('Not enough to graduate yet');
-    expect(cov.get('[data-test="groups-short"]').text()).toBe('2 groups still short');
+    expect(w.get('[data-test="shared-total"]').text()).toContain('125 earned or planned13 missing');
+    expect(w.get('[data-test="graduation-verdict"]').text()).toBe('Not enough to graduate yet');
     const groups = cov.findAll('[data-test="coverage-group"]');
     expect(groups).toHaveLength(2);
     const graduation = groups.find((group) => group.text().includes('Khóa luận tốt nghiệp'))!;
-    expect(graduation.text()).toContain('Complete one option: ZZT1 or ZZT2 + ZZT3');
+    expect(graduation.text()).toContain('Credits count once one option is complete: ZZT1 or ZZT2 + ZZT3');
     expect(graduation.text()).not.toContain('10 cr short');
-    expect(cov.get('[data-test="coverage-combined"]').text()).toContain('40/43 cr · 3 cr short');
+    expect(cov.get('[data-test="coverage-combined"]').text()).toContain('40/43 credits');
 
     const rail = w.get('[data-test="shared-issues"]');
-    expect(rail.get('[data-test="violation-count"]').text()).toBe('1');
+    expect(rail.get('[data-test="issue-counts"]').text()).toContain('1 to fix');
     const issues = w.findAll('[data-test="issue-violation"]');
     expect(issues).toHaveLength(1);
     expect(issues[0]!.text()).toContain('CS162 needs CS161 passed or placed in an earlier term.');
@@ -308,11 +309,12 @@ describe('SharedPlanView (F9, UC-09 & UC-16, ADR 0010)', () => {
 
     const { w } = await renderShared(`/shared/${TOKEN}`, false, true);
     expect(w.get('[data-test="curriculum-meta"]').text()).toBe(
-      'Chương trình Tiên tiến ngành Khoa học máy tính (APCS) · Khóa 2025 · CTĐT APCS2025',
+      'Chương trình Tiên tiến ngành Khoa học máy tính (APCS)\u00a0· Khóa 2025',
     );
-    expect(w.get('[data-test="violation-count"]').text()).toBe('0');
-    expect(w.get('[data-test="no-issues"]').text()).toContain('Không có vi phạm trong các học kỳ');
-    expect(w.get('[data-test="no-issues"]').text()).toContain('1 nhóm chưa đủ yêu cầu');
+    expect(w.find('[data-test="issue-counts"]').exists()).toBe(false);
+    expect(w.get('[data-test="no-issues"]').text()).toBe('Không có gì cần sửa');
+    expect(w.get('[data-test="no-issues"] .icon').classes()).not.toContain('ok');
+    expect(w.get('[data-test="coverage-group"]').text()).toBe('Khóa luận tốt nghiệp0/10 tín chỉ');
   });
 
   it('calls window.print() when Print / Save as PDF is clicked', async () => {
@@ -346,7 +348,8 @@ describe('SharedPlanView (F9, UC-09 & UC-16, ADR 0010)', () => {
     });
     const second = await renderShared(`/shared/${TOKEN}`);
     expect(second.w.find('[data-test="shared-failed"]').exists()).toBe(true);
-    await second.w.get('[data-test="retry"]').trigger('click');
+    expect(second.w.get('[data-test="shared-failed"]').classes()).toContain('load-failed');
+    await second.w.get('[data-test="shared-failed"] button').trigger('click');
     await flushPromises();
     expect(second.w.get('h1').text()).toBe('Kế hoạch tốt nghiệp đúng hạn');
   });

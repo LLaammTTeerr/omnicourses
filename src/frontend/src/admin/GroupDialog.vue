@@ -4,7 +4,7 @@ import { useMessages } from '../locale.js';
 import AdminFormDialog from './AdminFormDialog.vue';
 import AdminTextField from './AdminTextField.vue';
 import FieldErrors from './FieldErrors.vue';
-import { groupValues, useValuesOnOpen, type GROUP_FIELDS, type GroupValues } from './forms.js';
+import { groupValues, useDirty, useValuesOnOpen, type GROUP_FIELDS, type GroupValues } from './forms.js';
 import { ADMIN_MESSAGES } from './messages.js';
 import { fieldDescription, fieldInvalid, type ProblemView } from './problem.js';
 
@@ -13,6 +13,7 @@ const emit = defineEmits<{ close: []; save: [values: GroupValues]; reload: [] }>
 const m = useMessages(ADMIN_MESSAGES);
 
 const values = useValuesOnOpen(() => props.open, () => groupValues(props.group));
+const dirty = useDirty(() => props.open, values);
 </script>
 
 <template>
@@ -20,6 +21,8 @@ const values = useValuesOnOpen(() => props.open, () => groupValues(props.group))
     name="group-dialog"
     :open="open"
     :title="group ? m.curriculum.groupEdit(group.name) : m.curriculum.groupNew"
+    :save="group ? m.curriculum.groupSave : m.curriculum.addGroup"
+    :dirty="dirty"
     :busy="busy"
     :problem="problem"
     data-test="group-dialog"
@@ -32,22 +35,20 @@ const values = useValuesOnOpen(() => props.open, () => groupValues(props.group))
       prefix="group"
       field="name"
       :label="m.curriculum.groupName"
-      :hint="m.curriculum.groupNameHint"
       :problem="problem"
       autocomplete="off"
       autofocus
       data-test="group-name"
     />
-    <fieldset class="field admin-choices" :aria-describedby="fieldDescription(problem, 'group', 'kind', 'group-kind-hint')">
+    <fieldset class="field admin-choices" :aria-describedby="fieldDescription(problem, 'group', 'kind')">
       <legend>{{ m.curriculum.groupKind }}</legend>
-      <label v-for="option in REQUIREMENT_GROUP_KINDS" :key="option" class="check">
+      <label v-for="option in REQUIREMENT_GROUP_KINDS" :key="option" class="radio">
         <input v-model="values.kind" type="radio" name="group-kind" :value="option" :data-test="`group-kind-${option}`" />{{ m.curriculum.kinds[option] }}
       </label>
-      <p id="group-kind-hint" class="hint">{{ m.curriculum.groupKindHint }}</p>
       <FieldErrors id="group-kind-error" :problem="problem" field="kind" />
     </fieldset>
     <div class="field">
-      <label for="group-notes">{{ m.curriculum.groupNotes }}</label>
+      <label for="group-notes">{{ m.curriculum.groupNotes }}<span class="optional"> {{ m.optional }}</span></label>
       <textarea
         id="group-notes"
         v-model="values.officialNotes"
@@ -55,11 +56,9 @@ const values = useValuesOnOpen(() => props.open, () => groupValues(props.group))
         rows="3"
         data-test="group-notes"
         :aria-invalid="fieldInvalid(problem, 'officialNotes')"
-        :aria-describedby="['group-notes-hint', problem?.fields.officialNotes && 'group-notes-error'].filter(Boolean).join(' ')"
+        :aria-describedby="problem?.fields.officialNotes ? 'group-notes-error' : undefined"
       ></textarea>
-      <p id="group-notes-hint" class="hint">{{ m.curriculum.groupNotesHint }}</p>
       <FieldErrors id="group-notes-error" :problem="problem" field="officialNotes" />
     </div>
-    <p class="hint" data-test="group-totals">{{ m.curriculum.totalsReadOnly }}</p>
   </AdminFormDialog>
 </template>

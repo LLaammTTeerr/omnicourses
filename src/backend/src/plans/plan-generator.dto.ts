@@ -1,12 +1,13 @@
 import { applyDecorators } from '@nestjs/common';
 import { ApiProperty, getSchemaPath, OmitType } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
-import { ArrayMaxSize, ArrayUnique, IsArray, IsInt, IsObject, IsOptional, Matches, Max, Min, ValidateBy, ValidateIf, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, ArrayUnique, IsArray, IsInt, IsOptional, Matches, Max, Min, ValidateBy, ValidateIf } from 'class-validator';
 import { MAX_INTEGER } from '../common/column-limits.js';
 import { COURSE_CODE_PATTERN } from '../common/course-code.js';
-import { YEARS_AHEAD } from '../onboarding/onboarding-options.js';
-import { NO_INTERNSHIP } from '../onboarding/onboarding.dto.js';
+import { NestedObject } from '../common/field-validators.js';
+import { NO_INTERNSHIP, YEARS_AHEAD } from '../onboarding/onboarding-options.js';
 import { TermDto } from '../terms/term.dto.js';
+import type { BoardTerm } from '../rules/types.js';
+import type { PlanningGoal, Reason, ReasonParameters } from './plan-generator.js';
 import { MAX_BOARD_PLACEMENTS } from './plan-board.js';
 import { PlanIssuesDto } from './plan-issues.dto.js';
 import { PlanPlacementDto } from './plans.dto.js';
@@ -34,16 +35,14 @@ const CourseCodes = (field: string, extraRule = '') =>
     Matches(COURSE_CODE_PATTERN, { each: true, message: `${field} must hold course codes of 2–20 capital letters or digits` }),
   );
 
-export class GeneratePlanDto {
+export class GeneratePlanDto implements PlanningGoal {
   @ApiProperty({
     type: TermDto,
     nullable: true,
     description: `Target graduation term, from the current term up to ${YEARS_AHEAD} academic years ahead, as onboarding takes it; null: as early as the rules allow. A term outside that range is refused with 400 \`validation_failed\` (rule \`inGoalTermWindow\`), even one onboarding kept once it had passed. A target the plan cannot meet still gives a plan.`,
   })
   @ValidateIf((dto: GeneratePlanDto) => dto.targetGraduationTerm !== null)
-  @IsObject({ message: 'targetGraduationTerm must be a term or null' })
-  @ValidateNested()
-  @Type(() => TermDto)
+  @NestedObject(() => TermDto, 'targetGraduationTerm must be a term or null')
   targetGraduationTerm!: TermDto | null;
 
   @ApiProperty({ type: 'integer', nullable: true, minimum: 1, maximum: MAX_INTEGER, example: 18, description: "Credits per term the student wants; null: the rule engine's credit cap. The planner never places more than the cap (ADR 0012)." })
@@ -61,9 +60,7 @@ export class GeneratePlanDto {
   })
   @IsOptional()
   @ValidateIf((dto: GeneratePlanDto) => dto.internshipTerm !== NO_INTERNSHIP)
-  @IsObject({ message: `internshipTerm must be a term, "${NO_INTERNSHIP}" or null` })
-  @ValidateNested()
-  @Type(() => TermDto)
+  @NestedObject(() => TermDto, `internshipTerm must be a term, "${NO_INTERNSHIP}" or null`)
   internshipTerm?: TermDto | typeof NO_INTERNSHIP | null;
 
   @CourseCodes('coursesToTake')
@@ -83,7 +80,7 @@ export class GeneratePlanDto {
   coursesToAvoid!: string[];
 }
 
-class ReasonParametersDto {
+class ReasonParametersDto implements ReasonParameters {
   @ApiProperty({ type: String, nullable: true, example: 'CSC10002', description: 'A course the reason names, as the prerequisite passed the term before; null when it names none.' })
   courseCode!: string | null;
 
@@ -94,12 +91,12 @@ class ReasonParametersDto {
   requirementGroupId!: string | null;
 }
 
-export class PlacementReasonDto extends ReasonParametersDto {
+export class PlacementReasonDto extends ReasonParametersDto implements Reason<PlacementReasonCode> {
   @ApiProperty({ enum: PLACEMENT_REASON_CODES, description: REASON_DESCRIPTION })
   code!: PlacementReasonCode;
 }
 
-export class LeftOutReasonDto extends ReasonParametersDto {
+export class LeftOutReasonDto extends ReasonParametersDto implements Reason<LeftOutReasonCode> {
   @ApiProperty({ enum: LEFT_OUT_REASON_CODES, description: REASON_DESCRIPTION })
   code!: LeftOutReasonCode;
 }
@@ -109,7 +106,7 @@ export class GeneratedPlacementDto extends PlanPlacementDto {
   reason!: PlacementReasonDto;
 }
 
-export class GeneratedPlanTermDto {
+export class GeneratedPlanTermDto implements BoardTerm {
   @ApiProperty({ type: TermDto })
   term!: TermDto;
 

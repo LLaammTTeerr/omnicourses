@@ -8,7 +8,9 @@ import '../styles.css';
 import { mockApi, status } from '../testing/fetch.js';
 import { axeFindings } from '../testing/axe.js';
 import { setup } from '../testing/signed-in.js';
-import { list, SOON } from './testing/fixtures.js';
+import { NOTIFICATION_MESSAGES } from './messages.js';
+import { useUnread } from './store.js';
+import { list, SOON, TRANSCRIPT } from './testing/fixtures.js';
 
 const PHONE = 360;
 const DESKTOP = 1280;
@@ -32,7 +34,7 @@ it.each([PHONE, DESKTOP])('opens recent notifications from the bell at %i px', a
   trigger.focus();
   await userEvent.keyboard('{Enter}');
   const preview = page.getByRole('dialog', { name: 'Recent notifications' });
-  const recentLink = preview.getByRole('link', { name: /Course registration opens soon/ });
+  const recentLink = preview.getByRole('link', { name: /Term 2 course registration/ });
   await expect.element(recentLink).toBeVisible();
   expect(await axeFindings(['label-content-name-mismatch'])).toEqual([]);
   await expect.element(bell).toHaveAttribute('aria-expanded', 'true');
@@ -82,7 +84,7 @@ it.each(['plain', 'Ctrl'] as const)('marks a registration notification read afte
 
   await page.getByRole('button', { name: 'Notifications 1 unread', exact: true }).click();
   const preview = page.getByRole('dialog', { name: 'Recent notifications' });
-  const link = preview.getByRole('link', { name: /Course registration opens today/ });
+  const link = preview.getByRole('link', { name: /Term 2 course registration/ });
   await expect.element(link).toBeVisible();
   if (opensInNewTab) {
     const anchor = link.element();
@@ -101,7 +103,7 @@ it.each(['plain', 'Ctrl'] as const)('marks a registration notification read afte
   await expect.poll(() => readCalls().length).toBe(1);
   await expect.element(page.getByRole('button', { name: 'Notifications', exact: true })).toBeVisible();
   await flushPromises();
-  expect(routeAtRefresh).toContain('notifications');
+  await expect.poll(() => routeAtRefresh).toContain('notifications');
   await expect.poll(() => router.currentRoute.value.name).toBe(opensInNewTab ? 'notifications' : 'calendar');
   if (opensInNewTab) {
     await expect.element(preview).toBeVisible();
@@ -140,13 +142,72 @@ it('retries a failed preview and updates the open unread inbox after marking eve
   const bell = page.getByRole('button', { name: 'Notifications 1 unread', exact: true });
   const preview = page.getByRole('dialog', { name: 'Recent notifications' });
   await bell.click();
-  await expect.element(preview.getByRole('alert')).toHaveTextContent('Notifications could not be loaded. Try again');
+  await expect.element(preview.getByRole('alert')).toHaveTextContent('Could not load notifications.Try again');
   await preview.getByRole('button', { name: 'Try again' }).click();
   await expect.element(preview.getByRole('heading', { name: 'Recent notifications' })).toHaveFocus();
-  await expect.element(preview.getByRole('link', { name: /Unread: Course registration opens soon/ })).toBeVisible();
+  await expect.element(preview.getByRole('link', { name: /Unread: Term 2 course registration/ })).toBeVisible();
   await preview.getByRole('button', { name: 'Mark all as read' }).click();
-  await expect.element(preview.getByRole('link', { name: /Unread: Course registration opens soon/ })).not.toBeInTheDocument();
-  await expect.element(preview.getByRole('link', { name: /Course registration opens soon/ })).toBeVisible();
+  await expect.element(preview.getByRole('link', { name: /Unread: Term 2 course registration/ })).not.toBeInTheDocument();
+  await expect.element(preview.getByRole('link', { name: /Term 2 course registration/ })).toBeVisible();
   await expect.element(page.getByRole('button', { name: 'Notifications', exact: true })).toHaveAttribute('aria-expanded', 'true');
-  await expect.element(page.getByText('No matching notifications.', { exact: true })).toBeVisible();
+  await expect.element(page.getByText(NOTIFICATION_MESSAGES.en.filterEmpty, { exact: true })).toBeVisible();
+});
+
+
+it('shows recent notifications that arrived while marking everything read', async () => {
+  let marked = false;
+  mockApi({
+    'GET /admin/grants': NO_GRANTS,
+    'GET /notifications': () => Response.json(list(marked ? [TRANSCRIPT, { ...SOON, readAt: SOON.createdAt }] : [SOON])),
+    'GET /notifications/unread-count': { unread: 1 },
+    'POST /notifications/read-all': () => {
+      marked = true;
+      return Response.json({ unread: 1 });
+    },
+  });
+  await page.viewport(DESKTOP, HEIGHT);
+  const { pinia, router } = await setup('/notifications');
+  useLocale().set('en');
+  mount(App, { attachTo: document.body, global: { plugins: [pinia, router] } });
+
+  await page.getByRole('button', { name: 'Notifications 1 unread', exact: true }).click();
+  const preview = page.getByRole('dialog', { name: 'Recent notifications' });
+  await preview.getByRole('button', { name: 'Mark all as read' }).click();
+
+  await expect.element(preview.getByRole('link', { name: /Unread: Your transcript changed/ })).toBeVisible();
+  await expect.element(preview.getByRole('link', { name: /Unread: Term 2 course registration/ })).not.toBeInTheDocument();
+  await expect.element(preview.getByRole('link', { name: /Term 2 course registration/ })).toBeVisible();
+});
+
+
+it.each(['navigates away', 'closes the preview'])('cancels a pending preview link when the student %s', async (action) => {
+  let respond!: (response: Response) => void;
+  const fetch = mockApi({
+    'GET /admin/grants': NO_GRANTS,
+    'GET /notifications': list([SOON]),
+    'GET /notifications/unread-count': { unread: 1 },
+    [`POST /notifications/${SOON.id}/read`]: () => new Promise<Response>((resolve) => (respond = resolve)),
+  });
+  await page.viewport(DESKTOP, HEIGHT);
+  const { pinia, router } = await setup('/notifications');
+  useLocale().set('en');
+  mount(App, { attachTo: document.body, global: { plugins: [pinia, router] } });
+
+  await page.getByRole('button', { name: 'Notifications 1 unread', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Recent notifications' }).getByRole('link', { name: /Term 2 course registration/ }).click();
+  await expect.poll(() => fetch.mock.calls.some(([url]) => String(url).endsWith('/read'))).toBe(true);
+  if (action === 'navigates away') await router.push('/privacy');
+  else await userEvent.keyboard('{Escape}');
+  await expect.element(page.getByRole('dialog', { name: 'Recent notifications' })).not.toBeInTheDocument();
+  const push = vi.spyOn(router, 'push');
+
+  respond(Response.json({ ...SOON, readAt: SOON.createdAt }));
+  const countReads = () => fetch.mock.calls.filter(([url]) => String(url).endsWith('/unread-count')).length;
+  const before = countReads();
+  await expect.poll(countReads).toBeGreaterThan(before);
+  expect(useUnread().isUnread(SOON)).toBe(false);
+  await flushPromises();
+
+  expect(push).not.toHaveBeenCalled();
+  expect(router.currentRoute.value.name).toBe(action === 'navigates away' ? 'privacy' : 'notifications');
 });

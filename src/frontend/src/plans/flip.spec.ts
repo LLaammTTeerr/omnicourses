@@ -56,12 +56,15 @@ describe('tiles gliding to their new place', () => {
     root.innerHTML = '<span data-flip="a"></span>';
     const a = root.querySelector<HTMLElement>('[data-flip]')!;
     a.getBoundingClientRect = () => ({ left: 100, top: 200 }) as DOMRect;
+    document.documentElement.style.setProperty('--dur-spring', '640ms');
+    document.documentElement.style.setProperty('--ease-spring', 'cubic-bezier(0.3, 1.25, 0.4, 1)');
     let frames: Keyframe[] = [];
     let options: KeyframeAnimationOptions = {};
     a.animate = ((f: Keyframe[], o: KeyframeAnimationOptions) => ((frames = f), (options = o), {})) as unknown as HTMLElement['animate'];
     play(root, new Map(), { flip: 'a', rect: { left: 40, top: 20 } as DOMRect });
-    expect(frames[0]).toMatchObject({ transform: 'translate(-60px, -180px) scale(1.05)' });
-    expect(options.easing).toBe('cubic-bezier(.3, 1.25, .4, 1)');
+    expect(frames[0]).toMatchObject({ transform: 'translate(-60px, -180px) scale(1.03)' });
+    expect(options).toEqual({ duration: 640, easing: 'cubic-bezier(0.3, 1.25, 0.4, 1)' });
+    document.documentElement.removeAttribute('style');
   });
 
   it('does nothing when the student asks for reduced motion', () => {

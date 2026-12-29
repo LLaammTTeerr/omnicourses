@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { type GuideFile, GUIDE_ID_MAX } from './guide-file.js';
-import { parseGuideSet, portalsMissingFromBoard, validateGuideFile, validateGuideSet } from './validate-guide.js';
+import { describe, expect, expectTypeOf, it } from 'vitest';
+import { GUIDE_CHECKER_MAX, type GuideFile, GUIDE_ID_MAX, GUIDE_TITLE_MAX } from './guide-file.js';
+import { parseGuideSet, portalsMissingFromBoard, type TextRules, validateGuideFile, validateGuideSet } from './validate-guide.js';
 
 const TODAY = '2026-12-07';
 
@@ -226,12 +226,25 @@ describe('validateGuideFile, every field it promises to check', () => {
   const HTTPS_ONLY = 'must be an https address';
   const SAFE_LINK = 'must be an https address or an OmniCourse path starting with /';
   const CREDIT_NUMBER = 'types a credit number; cite the clause instead (AGENTS.md hard rule 1)';
+  const DRAFTING_MARK = 'still holds a [CHECK] mark; confirm it on the portal, then remove the mark';
   const problemsOf = (file: GuideFile) => validateGuideFile(file, TODAY);
   const sampleProblems = (...problems: string[]) => problems.map((problem) => `zz-sample.en: ${problem}`);
 
   it('refuses a credit number written without a space or in the singular', () => {
     for (const summary of ['Take 20credits.', 'Đăng ký 4tc.', 'Take 1 credit more.']) {
       expect(problemsOf(published({ summary }))).toEqual(sampleProblems(`summary ${CREDIT_NUMBER}`));
+    }
+  });
+
+  it('refuses a credit number written with a hyphen or in decomposed letters', () => {
+    for (const summary of ['A 25-credit limit.', 'A 25–credit limit.', 'Tối đa 20 tín chỉ.'.normalize('NFD')]) {
+      expect(problemsOf(published({ summary }))).toEqual(sampleProblems(`summary ${CREDIT_NUMBER}`));
+    }
+  });
+
+  it('reads a spaced dash after a number as punctuation, not as a credit number', () => {
+    for (const summary of ['Step 2 - credit card payment.', 'Bước 2 – tín chỉ được tính theo học phần.']) {
+      expect(problemsOf(published({ summary }))).toEqual([]);
     }
   });
 
@@ -290,9 +303,53 @@ describe('validateGuideFile, every field it promises to check', () => {
     ]);
   });
 
+  it('refuses a drafting mark in any text once published, and lets a draft keep it', () => {
+    const marked = { steps: [{ text: 'Press “Lưu”. [CHECK: the label of the button]' }], portal: { name: '[Check: name]', url: 'https://portal.example.com', account: 'Student account' } };
+    expect(problemsOf(published(marked))).toEqual(sampleProblems(...['portal.name', 'steps[0].text'].map((field) => `${field} ${DRAFTING_MARK}`)));
+    expect(problemsOf(skeleton(marked))).toEqual([]);
+  });
+
+  it('refuses a drafting mark in the name of the checker, which readers see', () => {
+    const lastChecked = { on: '2026-11-01', by: '[CHECK: name]' };
+    expect(problemsOf(published({ lastChecked }))).toEqual(sampleProblems(`lastChecked.by ${DRAFTING_MARK}`));
+    expect(problemsOf(skeleton({ lastChecked }))).toEqual([]);
+  });
+
+  it('asks for a rule for every field of every kind of a union, so none is left unchecked', () => {
+    expectTypeOf<TextRules<{ kind: 'regulation'; quote?: string } | { kind: 'team' }>>().toHaveProperty('quote');
+  });
+
+  it('refuses a title or a name the database has no room for, counted in letters as the database does', () => {
+    const lastChecked = { on: '2026-11-01', by: 'é'.repeat(GUIDE_CHECKER_MAX) };
+    expect(problemsOf(published({ title: '🎓'.repeat(GUIDE_TITLE_MAX), lastChecked }))).toEqual([]);
+    expect(problemsOf(published({ title: 'x'.repeat(GUIDE_TITLE_MAX + 1), lastChecked: { ...lastChecked, by: `${lastChecked.by}x` } }))).toEqual(
+      sampleProblems(`lastChecked.by must be at most ${GUIDE_CHECKER_MAX} characters`, `title must be at most ${GUIDE_TITLE_MAX} characters`),
+    );
+  });
+
   it('refuses a language or a status the app does not know', () => {
     expect(problemsOf(skeleton({ lang: 'fr' as GuideFile['lang'] }))).toEqual(['zz-sample.fr: lang must be vi or en']);
     expect(problemsOf(skeleton({ status: 'live' as GuideFile['status'] }))).toEqual(sampleProblems('status must be draft, published or withdrawn'));
+  });
+});
+
+describe('validateGuideSet, links between guides', () => {
+  const opening = (id: string, overrides: Partial<GuideFile> = {}) => published({ steps: [{ text: 'See the other guide.', link: { label: 'Other guide', url: `/guides/${id}#steps` } }], ...overrides });
+  const notPublished = (id: string) => [`zz-sample.en: steps[0].link.url opens the guide ${id}, which is not published in any language`];
+
+  it('refuses a published guide that opens a draft, a withdrawn or a missing guide', () => {
+    for (const target of [skeleton({ id: 'zz-other' }), skeleton({ id: 'zz-other', status: 'withdrawn' }), published({ id: 'zz-another' })]) {
+      expect(validateGuideSet([opening('zz-other'), target], TODAY)).toEqual(notPublished('zz-other'));
+    }
+  });
+
+  it('accepts a link to a guide published in the other language only, which opens with a note (UC-10 A8)', () => {
+    expect(validateGuideSet([opening('zz-other'), published({ id: 'zz-other', lang: 'vi' })], TODAY)).toEqual([]);
+  });
+
+  it('lets a draft open another draft', () => {
+    const steps = [{ text: '', link: { label: '', url: '/guides/zz-other' } }];
+    expect(validateGuideSet([skeleton({ steps }), skeleton({ id: 'zz-other' })], TODAY)).toEqual([]);
   });
 });
 

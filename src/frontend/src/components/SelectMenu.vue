@@ -1,30 +1,26 @@
-<script setup lang="ts" generic="T extends string | number">
-import { computed, nextTick, onBeforeUnmount, ref, useAttrs, useId, watch } from 'vue';
+<script setup lang="ts" generic="T extends string | number, O extends { value: T; label: string; short?: string; disabled?: boolean } = { value: T; label: string; short?: string; disabled?: boolean }">
+import { computed, nextTick, ref, useAttrs, useId } from 'vue';
 import Icon from '../shell/Icon.vue';
+import { usePopover } from './popover.js';
 
 defineOptions({ inheritAttrs: false });
 
 const ROOM_TO_OPEN_DOWN_PX = 220;
-const LIST_EDGE_MARGIN_PX = 8;
 const LIST_WIDTH_RESERVED_PX = 180;
-const LIST_GAP_PX = 6;
 const TYPE_AHEAD_RESET_MS = 700;
 const PAGE_JUMP_OPTIONS = 10;
 
-interface SelectOption<V> {
-  value: V;
-  label: string;
-  disabled?: boolean;
-}
-
 const props = defineProps<{
   modelValue: T | null | undefined;
-  options: readonly SelectOption<T>[];
+  options: readonly O[];
   placeholder?: string;
   id?: string;
   ariaDescribedby?: string;
   disabled?: boolean;
+  size?: 'sm';
+  listWidthPx?: number | undefined;
 }>();
+defineSlots<{ value?(props: { option: O | undefined }): unknown; option?(props: { option: O }): unknown }>();
 const emit = defineEmits<{ 'update:modelValue': [value: T] }>();
 const attrs = useAttrs();
 const rootAttrs = computed(() => ({ class: attrs.class, style: attrs.style }));
@@ -37,15 +33,15 @@ const uid = useId();
 const listId = `${uid}-list`;
 const optionId = (i: number) => `${uid}-opt-${i}`;
 
-const open = ref(false);
 const active = ref(-1);
+const usedKeyboard = ref(false);
 const trigger = ref<HTMLButtonElement | null>(null);
 const list = ref<HTMLUListElement | null>(null);
 const root = ref<HTMLElement | null>(null);
-const place = ref<{ top: number; left: number; width: number; up: boolean }>({ top: 0, left: 0, width: 0, up: false });
+const { open, position, show: showList, hide } = usePopover(root, { heightPx: ROOM_TO_OPEN_DOWN_PX, minWidthPx: props.listWidthPx ?? LIST_WIDTH_RESERVED_PX });
 
 const chosen = computed(() => props.options.findIndex((o) => o.value === props.modelValue));
-const shown = computed(() => props.options[chosen.value]?.label ?? props.placeholder ?? '');
+const shown = computed(() => props.options[chosen.value]?.short ?? props.options[chosen.value]?.label ?? props.placeholder ?? '');
 
 const enabled = (i: number) => i >= 0 && i < props.options.length && !props.options[i]!.disabled;
 function step(from: number, by: 1 | -1): number {
@@ -55,25 +51,11 @@ function step(from: number, by: 1 | -1): number {
 const first = () => step(-1, 1);
 const last = () => step(props.options.length, -1);
 
-function measure(): void {
-  const el = trigger.value;
-  if (!el) return;
-  const r = el.getBoundingClientRect();
-  const room = window.innerHeight - r.bottom;
-  const up = room < ROOM_TO_OPEN_DOWN_PX && r.top > room;
-  const left = Math.max(LIST_EDGE_MARGIN_PX, Math.min(r.left, window.innerWidth - Math.max(r.width, LIST_WIDTH_RESERVED_PX) - LIST_EDGE_MARGIN_PX));
-  place.value = { top: up ? r.top - LIST_GAP_PX : r.bottom + LIST_GAP_PX, left, width: r.width, up };
-}
-
 function show(at = enabled(chosen.value) ? chosen.value : first()): void {
   if (props.disabled) return;
-  measure();
-  open.value = true;
+  showList();
   active.value = at;
   void reveal();
-}
-function hide(): void {
-  open.value = false;
 }
 function pick(i: number): void {
   if (!enabled(i)) return;
@@ -88,15 +70,18 @@ async function reveal(): Promise<void> {
   if (el && typeof el.scrollIntoView === 'function') el.scrollIntoView({ block: 'nearest' });
 }
 
+const COMBINING_MARKS = /\p{M}/gu;
+const unaccented = (text: string) => text.normalize('NFD').replace(COMBINING_MARKS, '').replaceAll('đ', 'd').replaceAll('Đ', 'D').toLowerCase();
+
 let typed = '';
 let typedAt = 0;
 function typeAhead(key: string): void {
   const now = Date.now();
   typed = now - typedAt > TYPE_AHEAD_RESET_MS ? key : typed + key;
   typedAt = now;
-  const want = typed.toLocaleLowerCase();
+  const want = unaccented(typed);
   const order = [...props.options.keys()].map((k) => (k + Math.max(active.value, 0) + (typed.length === 1 ? 1 : 0)) % props.options.length);
-  const hit = order.find((i) => enabled(i) && props.options[i]!.label.toLocaleLowerCase().startsWith(want));
+  const hit = order.find((i) => enabled(i) && unaccented(props.options[i]!.label).startsWith(want));
   if (hit === undefined) return;
   if (!open.value) show(hit);
   else active.value = hit;
@@ -105,6 +90,7 @@ function typeAhead(key: string): void {
 
 function onKey(event: KeyboardEvent): void {
   if (props.disabled) return;
+  usedKeyboard.value = true;
   const key = event.key;
   if (!open.value) {
     if (key === 'ArrowDown' || key === 'ArrowUp' || key === 'Enter' || key === ' ') show();
@@ -132,20 +118,15 @@ function onKey(event: KeyboardEvent): void {
   void reveal();
 }
 
-function onOutside(event: Event): void {
-  if (!root.value?.contains(event.target as Node)) hide();
+function toggle(event: MouseEvent): void {
+  usedKeyboard.value = event.detail === 0;
+  if (open.value) hide();
+  else show();
 }
-watch(open, (isOpen) => {
-  const method = isOpen ? 'addEventListener' : 'removeEventListener';
-  document[method]('pointerdown', onOutside, true);
-  window[method]('resize', measure);
-  window[method]('scroll', measure, true);
-});
-onBeforeUnmount(() => {
-  document.removeEventListener('pointerdown', onOutside, true);
-  window.removeEventListener('resize', measure);
-  window.removeEventListener('scroll', measure, true);
-});
+function pickByPointer(i: number): void {
+  usedKeyboard.value = false;
+  pick(i);
+}
 </script>
 
 <template>
@@ -153,7 +134,7 @@ onBeforeUnmount(() => {
     <button
       :id="id"
       ref="trigger"
-      class="select ui-select-trigger"
+      :class="['select', 'ui-select-trigger', size]"
       type="button"
       role="combobox"
       aria-haspopup="listbox"
@@ -163,76 +144,82 @@ onBeforeUnmount(() => {
       :aria-activedescendant="open && active >= 0 ? optionId(active) : undefined"
       :disabled="disabled"
       v-bind="buttonAttrs"
-      @click="open ? hide() : show()"
+      @click="toggle"
       @keydown="onKey"
       @blur="hide"
     >
-      <span class="ui-select-value" :class="{ t3: chosen < 0 }">{{ shown }}</span>
+      <slot name="value" :option="options[chosen]"><span class="ui-select-fit"><span class="ui-select-value" :class="{ t3: chosen < 0 }">{{ shown }}</span><span v-for="option in options" :key="String(option.value)" class="ui-select-room" aria-hidden="true" :data-room="option.label"></span></span></slot>
       <Icon name="down" size="sm" />
     </button>
-    <ul
-      v-show="open"
-      :id="listId"
-      ref="list"
-      class="ui-select-list"
-      :class="{ up: place.up }"
-      role="listbox"
-      tabindex="-1"
-      :style="{ top: `${place.top}px`, left: `${place.left}px`, minWidth: `${place.width}px` }"
-      @pointerdown.prevent
-      @click.prevent
-    >
-      <li
-        v-for="(option, i) in options"
-        :id="optionId(i)"
-        :key="String(option.value)"
-        role="option"
-        :aria-selected="i === chosen"
-        :aria-disabled="option.disabled || undefined"
-        :class="{ active: i === active }"
-        @click="pick(i)"
-        @pointermove="enabled(i) && (active = i)"
+    <Transition name="pop" :css="!usedKeyboard">
+      <ul
+        v-show="open"
+        :id="listId"
+        ref="list"
+        class="ui-select-list"
+        role="listbox"
+        tabindex="-1"
+        :style="position"
+        @pointerdown.prevent
+        @click.prevent
       >
-        <span>{{ option.label }}</span>
-        <Icon v-if="i === chosen" name="check" size="sm" />
-      </li>
-    </ul>
+        <li
+          v-for="(option, i) in options"
+          :id="optionId(i)"
+          :key="String(option.value)"
+          role="option"
+          :aria-selected="i === chosen"
+          :aria-disabled="option.disabled || undefined"
+          :class="{ active: i === active }"
+          @click="pickByPointer(i)"
+          @pointermove="enabled(i) && (active = i)"
+        >
+          <slot name="option" :option="option"><span>{{ option.label }}</span></slot>
+          <Icon v-if="i === chosen" name="check" size="sm" />
+        </li>
+      </ul>
+    </Transition>
   </div>
 </template>
 
 <style scoped>
 .ui-select { position: relative; min-width: 0; }
 .ui-select-trigger {
-  display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; cursor: pointer;
-  transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+  width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; cursor: pointer;
+  transition: border-color var(--dur-small) var(--ease-out), box-shadow var(--dur-small) var(--ease-out), background-color var(--dur-small) var(--ease-out), transform var(--dur-small) var(--ease-spring);
 }
-.ui-select-trigger:hover:not(:disabled) { border-color: var(--ink-3); }
+@media (hover: hover) {
+  .ui-select-trigger:hover:not(:disabled) { border-color: var(--ink-3); }
+}
+.ui-select-trigger:active:not(:disabled) { transform: scale(var(--press-scale)); transition-duration: var(--dur-press); }
 .ui-select-trigger:disabled { opacity: 0.55; cursor: not-allowed; background: var(--surface-2); }
-.ui-select-trigger:focus-visible { border-color: var(--info); box-shadow: 0 0 0 3px color-mix(in oklab, var(--info) 22%, transparent); }
+.ui-select-trigger:focus-visible, .ui-select.open .ui-select-trigger { border-color: var(--info); box-shadow: 0 0 0 3px color-mix(in oklab, var(--info) 22%, transparent); }
+.ui-select-trigger[aria-invalid='true'], .ui-select.open .ui-select-trigger[aria-invalid='true'] { border-color: var(--bad); }
+.ui-select-fit { display: grid; min-width: 0; }
+.ui-select-fit > * { grid-area: 1 / 1; }
+.ui-select-room::after { content: attr(data-room); }
+.ui-select-room { visibility: hidden; height: 0; padding-right: 12px; overflow: hidden; white-space: nowrap; pointer-events: none; }
 .ui-select-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ui-select.wrap-value .ui-select-value { overflow: visible; white-space: normal; overflow-wrap: anywhere; }
-.ui-select-trigger :deep(.icon) { color: var(--ink-3); transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); }
-.ui-select.open .ui-select-trigger { border-color: var(--info); box-shadow: 0 0 0 3px color-mix(in oklab, var(--info) 22%, transparent); }
-.ui-select.open .ui-select-trigger :deep(.icon) { transform: rotate(180deg); }
+.ui-select-trigger .icon { color: var(--ink-3); transition: transform var(--dur-small) var(--ease-move); }
+.ui-select.open .ui-select-trigger .icon { transform: rotate(180deg); }
 .ui-select-list {
-  position: fixed; z-index: 120; margin: 0; padding: 5px; list-style: none; max-height: min(300px, 50vh); overflow-y: auto;
-  max-width: min(420px, calc(100vw - 24px)); background: var(--surface); border: 1px solid var(--edge); border-radius: 12px;
-  box-shadow: var(--shadow-lg); transform-origin: top center; animation: ui-select-in 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+  position: fixed; z-index: 120; margin: 0; padding: 4px; list-style: none; max-height: min(300px, 50vh, var(--room, 100vh)); overflow-y: auto; overscroll-behavior: contain;
+  max-width: min(420px, calc(100vw - 16px)); background: var(--surface); border: 1px solid var(--edge); border-radius: var(--r);
+  box-shadow: var(--shadow-lg);
 }
-.ui-select-list.up { transform: translateY(-100%); transform-origin: bottom center; animation-name: ui-select-in-up; }
 .ui-select-list li {
-  display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: 8px;
-  font-size: 14px; cursor: pointer; color: var(--ink); white-space: nowrap;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 36px; padding: 8px 12px; border-radius: var(--r-sm);
+  font-size: var(--fs-md); line-height: var(--label-line); cursor: pointer; color: var(--ink); white-space: normal; overflow-wrap: anywhere;
 }
 .ui-select-list li.active { background: var(--surface-2); outline: var(--forced-colours-ring); outline-offset: -2px; }
 .ui-select-trigger:focus-visible ~ .ui-select-list li.active { outline: 2px solid var(--info); }
-.ui-select-list li[aria-selected='true'] { font-weight: 650; color: color-mix(in oklab, var(--info) 80%, var(--ink)); }
-.ui-select-list li[aria-selected='true'] :deep(.icon) { color: var(--info); }
+.ui-select-list li[aria-selected='true'] { font-weight: 600; color: color-mix(in oklab, var(--acc) 80%, var(--ink)); }
+.ui-select-list li[aria-selected='true'] .icon { color: var(--acc); }
 .ui-select-list li[aria-disabled='true'] { color: var(--ink-3); cursor: not-allowed; }
-:root[data-theme='dark'] .ui-select-list { background: var(--surface-2); border-color: var(--edge-strong); }
-:root[data-theme='dark'] .ui-select-list li.active { background: var(--surface-3); }
-@keyframes ui-select-in { from { opacity: 0.4; clip-path: inset(0 0 100% 0 round 12px); transform: translateY(-6px); } to { opacity: 1; clip-path: inset(0 0 0 0 round 12px); } }
-@keyframes ui-select-in-up { from { opacity: 0.4; clip-path: inset(100% 0 0 0 round 12px); transform: translateY(calc(-100% + 6px)); } to { opacity: 1; clip-path: inset(0 0 0 0 round 12px); transform: translateY(-100%); } }
-.ui-select-list li { animation: ui-select-item 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-@keyframes ui-select-item { from { opacity: 0; transform: translateY(-4px); } }
+@media screen {
+  :root[data-theme='dark'] .ui-select-list { background: var(--surface-2); border-color: var(--edge-strong); }
+  :root[data-theme='dark'] .ui-select-list li.active { background: var(--surface-3); }
+  :root[data-theme='dark'] .ui-select-list li[aria-selected='true'], :root[data-theme='dark'] .ui-select-list li[aria-selected='true'] .icon { color: var(--info); }
+}
 </style>

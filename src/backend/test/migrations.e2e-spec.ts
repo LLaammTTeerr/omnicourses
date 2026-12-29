@@ -1,6 +1,7 @@
 import { DataSource, type DataSourceOptions } from 'typeorm';
 import { describe, expect, it } from 'vitest';
 import { migrate } from '../src/database/data-source.js';
+import { ClearAdvisorConsents1796600000000 } from '../src/database/migrations/1796600000000-clear-advisor-consents.js';
 import { MIGRATIONS } from '../src/database/migrations/index.js';
 import { bootApp } from './support/app.js';
 import { definitionsOf, MIGRATIONS_TABLE, privateSchema, TABLE_DEFINITIONS } from './support/schema.js';
@@ -58,6 +59,28 @@ describe('Migrations (e2e)', () => {
         await undo();
         expect(await definitions(), MIGRATIONS[count - 1]?.name).toEqual(before[count - 1]);
       }
+    } finally {
+      await drop();
+    }
+  });
+
+  it('ask every student once more for the advisor consent, and keep what they answer after that', async () => {
+    const { dataSource, drop } = await privateSchema('advisor_consent_again');
+    const agree = (userId: string) => dataSource.query('INSERT INTO advisor_consents (user_id) VALUES ($1)', [userId]);
+    const agreed = async () => ((await dataSource.query('SELECT user_id FROM advisor_consents')) as { user_id: string }[]).map((row) => row.user_id);
+    try {
+      const [{ id }] = (await dataSource.query(
+        `INSERT INTO users (email, display_name, password_hash, consent_at) VALUES ('student@example.com', 'Synthetic Student', 'synthetic', now()) RETURNING id`,
+      )) as [{ id: string }];
+      for (let undone = MIGRATIONS.length; undone > MIGRATIONS.indexOf(ClearAdvisorConsents1796600000000); undone--) {
+        await dataSource.undoLastMigration({ transaction: 'each' });
+      }
+      await agree(id);
+      await migrate(dataSource);
+      expect(await agreed()).toEqual([]);
+      await agree(id);
+      await migrate(dataSource);
+      expect(await agreed()).toEqual([id]);
     } finally {
       await drop();
     }

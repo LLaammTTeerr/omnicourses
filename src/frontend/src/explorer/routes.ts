@@ -6,6 +6,6 @@ export const explorerRoutes: RouteRecordRaw[] = [
     path: '/explorer',
     name: 'explorer',
     component: () => import('./ExplorerView.vue'),
-    meta: { ...APP_PAGE, menu: { icon: 'graph', label: { vi: 'Chương trình', en: 'Curriculum' }, group: 'phys', section: 'main', phoneTab: 4 } },
+    meta: { ...APP_PAGE, menu: { icon: 'graph', label: { vi: 'Chương trình', en: 'Curriculum' }, sidebar: true, phoneTab: 4 } },
   },
 ];

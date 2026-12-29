@@ -17,9 +17,9 @@ async function askInGeneralMode(page: Page, question: string) {
 test('a student can grant record sharing and finds it still enabled after reopening the advisor', async ({ page }) => {
   await openAdvisor(page);
   await page.getByTestId('agree').click();
-  await expect(page.getByTestId('mode')).toContainText('Answers use your pseudonymous record');
+  await expect(page.getByTestId('mode')).toContainText('Using your record, without your name');
   await page.reload();
-  await expect(page.getByTestId('mode')).toContainText('Answers use your pseudonymous record');
+  await expect(page.getByTestId('mode')).toContainText('Using your record, without your name');
 });
 
 test('a student can withdraw record sharing and the advisor asks again after reopening', async ({ page }) => {
@@ -47,7 +47,8 @@ test('an unavailable advisor keeps the question and offers the manual guides', a
   const question = 'How many credits can I register for next term?';
   await askInGeneralMode(page, question);
   await expect(page.getByTestId('failure')).toHaveAttribute('data-failure', 'unavailable');
-  await expect(page.getByTestId('question')).toHaveValue(question);
+  await expect(page.getByTestId('turn')).toContainText(question);
+  await expect(page.getByTestId('ask-again')).toBeEnabled();
   await page.getByTestId('manual-guides').click();
   await expect(page).toHaveURL('/guides');
 });
@@ -65,7 +66,12 @@ test('the advisor keeps citations and a guide while dropping an unsupported cred
   await askInGeneralMode(page, 'What are the course registration rules?');
   const answer = page.getByTestId('answer');
   await expect(answer).toHaveAttribute('data-outcome', 'partial');
-  await expect(answer.getByTestId('citation')).toBeVisible();
+  const source = answer.getByTestId('source');
+  await expect(source).toBeVisible();
+  const cited = await source.innerText();
+  await source.click();
+  await expect(answer.getByTestId('citation')).toBeInViewport();
+  await expect(answer.getByTestId('citation')).toHaveText(cited);
   await expect(answer.getByTestId('guide-link')).toBeVisible();
   await expect(answer).not.toContainText('999 credits');
 });

@@ -27,7 +27,7 @@ npm 10 crashes on this tree: use `npx --yes npm@11.21.1`. Add a dependency with 
 
 - `npm run check` while you work: lint, types and the unit specs that import what you changed since `origin/main`. It prints only what failed.
 - `npm run verify` before every push: what CI runs without the database and browser jobs.
-- `npm run test:e2e` when you touch the backend. It needs `DATABASE_URL`.
+- `npm run test:e2e` when you touch the backend (it needs `DATABASE_URL`) and `npm run test:browser` when you touch the frontend. CI runs both on every pull request, and a red one blocks the merge. The `System` workflow runs the system scenarios there too, but a red one does not block.
 - After an API change: `npm run build && npm run openapi -w src/backend`, then commit `src/backend/openapi.json`.
 
 ## What the code does not show
@@ -50,7 +50,7 @@ Agents may run the whole branch, PR and merge cycle. Instructions from the Proje
 - Branch from up-to-date `main`. Every commit is signed; if signing fails, stop and tell the human.
 - A PR needs a Conventional Commits title, a changeset (`npx changeset`, or `npx changeset --empty` when nothing ships) and the template filled in, with evidence under "Why this design".
 - Squash-merge only when CI is green and a human has approved. Any push dismisses the approval, so leave optional nits for a follow-up PR.
-- `main` deploys to production by itself. Run `deploy.yml` by hand only when a human asks for a build tag or the automatic run was dropped.
+- `main` deploys to production by itself. Run `deploy.yml` by hand only when a human asks for a build tag or the automatic run was dropped. The workflow refuses a manual production run unless a CI run on `main` passed on that commit (a push or a manual CI run, not a pull request run). If it refuses and no CI run is in progress (`gh run list --workflow ci.yml --branch main --limit 3`), run `gh workflow run ci.yml --ref main`, wait for it to pass, then run the deploy again.
 - `gh issue edit` and `gh pr edit` fail here. The calls that work are in [docs/agents/issue-tracker.md](docs/agents/issue-tracker.md).
 
 ## Words

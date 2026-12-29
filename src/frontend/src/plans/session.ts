@@ -1,5 +1,5 @@
 import { computed, nextTick, onScopeDispose, ref, shallowRef } from 'vue';
-import { HttpError, SECOND_MS, statusOf } from '../api.js';
+import { HttpError, mayHaveTakenEffect, SECOND_MS, statusOf } from '../api.js';
 import { useAsyncLoad } from '../async-load.js';
 import { useAuth } from '../auth/store.js';
 import { useMessages } from '../locale.js';
@@ -35,14 +35,15 @@ import { PLANNER_MESSAGES } from './messages.js';
 export const SAVE_RETRY_MS = [2000, 5000, 10000];
 export const FIRST_CHECK_WAIT_MS = 1_000;
 const BAD_REQUEST = 400;
+const NOT_FOUND = 404;
 const TOO_MANY_REQUESTS = 429;
-const FIRST_SERVER_ERROR = 500;
 
 export interface SessionHooks {
   reset(): void;
   opened(plan: Plan, board: Board): void;
   revert(toSaved: () => void): void;
   changedElsewhere(): void;
+  deleted(): void;
 }
 
 export type SaveState = { status: 'saved' | 'saving' | 'signed_out' } | { status: 'failed'; serverText: string | null };
@@ -105,6 +106,11 @@ export function usePlanSession(id: () => string, hooks: SessionHooks) {
     issuesStatus.value = 'idle';
   }
 
+  function leaveDeleted(): void {
+    plan.value = null;
+    hooks.deleted();
+  }
+
   async function check(snapshot: Board): Promise<void> {
     const call = ++checkCall;
     issuesStatus.value = 'loading';
@@ -117,6 +123,10 @@ export function usePlanSession(id: () => string, hooks: SessionHooks) {
       if (call !== checkCall) return;
       if (isSignedOut(e)) {
         issuesStatus.value = 'idle';
+        return;
+      }
+      if (statusOf(e) === NOT_FOUND) {
+        leaveDeleted();
         return;
       }
       console.error('Checking the plan failed:', e);
@@ -147,10 +157,7 @@ export function usePlanSession(id: () => string, hooks: SessionHooks) {
     }
   }
 
-  const mayHaveSaved = (e: unknown): boolean => {
-    const code = statusOf(e);
-    return !isSignedOut(e) && (code === null || code >= FIRST_SERVER_ERROR);
-  };
+  const mayHaveSaved = (e: unknown): boolean => !isSignedOut(e) && mayHaveTakenEffect(e);
 
   async function catchUp(mine: Opened, sending: Board, mayRetry: boolean): Promise<Answer | null> {
     const found = await fetchPlan(mine.id);
@@ -237,6 +244,7 @@ export function usePlanSession(id: () => string, hooks: SessionHooks) {
     } catch (e) {
       if (mine !== opened) return;
       if (e instanceof PlanChangedElsewhere) hooks.changedElsewhere();
+      else if (statusOf(e) === NOT_FOUND) leaveDeleted();
       else failSave(e);
     }
   }
@@ -252,6 +260,7 @@ export function usePlanSession(id: () => string, hooks: SessionHooks) {
     'the plan',
     async () => {
       const mine: Opened = (opened = { id: id() });
+      if (plan.value?.id !== mine.id) plan.value = null;
       const userId = auth.user?.id;
       const stillOpening = () => !disposed && mine === opened && auth.user?.id === userId;
       dropCheckInFlight();
@@ -273,6 +282,7 @@ export function usePlanSession(id: () => string, hooks: SessionHooks) {
       return found;
     },
     id,
+    { oldData: 'dropped' },
   );
 
   return {
@@ -311,7 +321,7 @@ const FAILED: RowPreview = { status: 'failed', attached: null, verdict: null };
 const UNASKED = null;
 const DROP_PREVIEW_LIMIT_WINDOW_MS = 60_000;
 
-export function useDropPreview(session: Pick<PlanSession, 'board' | 'issues' | 'openedId'>) {
+export function useDropPreview(session: Pick<PlanSession, 'board' | 'issues' | 'openedId' | 'retryCheck'>) {
   const auth = useAuth();
   const { board, issues } = session;
   const moving = shallowRef<Moving | null>(null);
@@ -348,6 +358,10 @@ export function useDropPreview(session: Pick<PlanSession, 'board' | 'issues' | '
       }));
     } catch (e) {
       if (signal.aborted) return null;
+      if (statusOf(e) === NOT_FOUND) {
+        session.retryCheck();
+        return null;
+      }
       if (!(e instanceof HttpError) || e.status !== TOO_MANY_REQUESTS) throw e;
       refusedUntil = Date.now() + (e.retryAfterMs ?? DROP_PREVIEW_LIMIT_WINDOW_MS);
       return null;

@@ -667,16 +667,6 @@
               }
             }
           },
-          "404": {
-            "description": "`not_found`: nothing with this ID or code within the authorised scope",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorDto"
-                }
-              }
-            }
-          },
           "409": {
             "description": "`duplicate_code`: the catalog has the code already",
             "content": {
@@ -925,16 +915,6 @@
               }
             }
           },
-          "404": {
-            "description": "`not_found`: nothing with this ID or code within the authorised scope",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorDto"
-                }
-              }
-            }
-          },
           "409": {
             "description": "`impact_changed`: the file, the saved values or the references differ from the reviewed preview. Nothing is saved; preview again.",
             "content": {
@@ -1029,16 +1009,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PermissionRequiredDto"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "`not_found`: nothing with this ID or code within the authorised scope",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiErrorDto"
                 }
               }
             }
@@ -1161,7 +1131,7 @@
         },
         "responses": {
           "201": {
-            "description": "Created, with no training type. The creator gets no grant on it: an access manager grants the program to its administrator.",
+            "description": "Created, with the training type the body sent, or none. The creator gets no grant on it: an access manager grants the program to its administrator.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1852,7 +1822,7 @@
         },
         "responses": {
           "200": {
-            "description": "Saved. A body that names the program, the cohort year, the code or the credit total is refused with 400, not ignored.",
+            "description": "Saved. A body that names the program, the cohort year or the code is refused with 400, not ignored.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2003,6 +1973,16 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "`list_changed`: `expected` was sent and the recorded value differs from it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -2044,6 +2024,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExpectedTermsDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Back to not recorded: the read API answers null.",
@@ -2087,6 +2077,16 @@
           },
           "404": {
             "description": "`not_found`: nothing with this ID or code within the authorised scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`list_changed`: `expected` was sent and the recorded value differs from it",
             "content": {
               "application/json": {
                 "schema": {
@@ -2235,6 +2235,16 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "`list_changed`: `expected` was sent and the recorded value differs from it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -2276,6 +2286,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExpectedPrerequisitesDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Back to not recorded: the read API answers null.",
@@ -2319,6 +2339,16 @@
           },
           "404": {
             "description": "`not_found`: nothing with this ID or code within the authorised scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`list_changed`: `expected` was sent and the recorded value differs from it",
             "content": {
               "application/json": {
                 "schema": {
@@ -2374,7 +2404,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/RegistrationRuleDto"
+                "$ref": "#/components/schemas/SetRegistrationRuleDto"
               }
             }
           }
@@ -2431,7 +2461,7 @@
             }
           },
           "409": {
-            "description": "`duplicate_internship`: another course of the curriculum is its internship; `references` names it",
+            "description": "`duplicate_internship`: another course of the curriculum is its internship; `references` names it. `list_changed`: `expected` was sent and the recorded value differs from it",
             "content": {
               "application/json": {
                 "schema": {
@@ -2480,6 +2510,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExpectedRegistrationRuleDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Back to no rule: the read API answers null.",
@@ -2523,6 +2563,16 @@
           },
           "404": {
             "description": "`not_found`: nothing with this ID or code within the authorised scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`list_changed`: `expected` was sent and the recorded value differs from it",
             "content": {
               "application/json": {
                 "schema": {
@@ -3390,6 +3440,16 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "`list_changed`: `expected` was sent and the recorded value differs from it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -3677,6 +3737,45 @@
         ]
       }
     },
+    "/api/auth/sessions/others": {
+      "delete": {
+        "operationId": "AuthController_revokeOthers",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "The other sessions of the signed-in user are revoked. The current session stays active."
+          },
+          "401": {
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`too_many_requests`: rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/api/auth/sessions/{id}": {
       "delete": {
         "operationId": "AuthController_revoke",
@@ -3782,7 +3881,7 @@
             }
           },
           "400": {
-            "description": "`validation_failed`: a malformed email, an empty or too long password, or any other field in the body",
+            "description": "`validation_failed`: a malformed email, or an empty or too long password",
             "content": {
               "application/json": {
                 "schema": {
@@ -3892,7 +3991,7 @@
             }
           },
           "400": {
-            "description": "`validation_failed`: a malformed email, a password of the wrong length, terms not accepted, or any other field in the body",
+            "description": "`validation_failed`: a malformed email, a password of the wrong length or terms not accepted",
             "content": {
               "application/json": {
                 "schema": {
@@ -4679,7 +4778,7 @@
             }
           },
           "400": {
-            "description": "`program_not_offered`: onboarding does not offer the plan's program and cohort to students: the copy would be a new plan on it. The original stays readable and editable. `plan_limit_reached`: the student keeps the most plans allowed. Nothing is saved.",
+            "description": "`plan_limit_reached`: the student keeps the most plans allowed. Nothing is saved.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5410,6 +5509,144 @@
         ]
       }
     },
+    "/api/transcript/components": {
+      "get": {
+        "operationId": "TranscriptComponentsController_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The student's own component scores, oldest term first, then by course code and position. They change no grade, average or degree check.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedComponentScoresDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "users"
+        ]
+      }
+    },
+    "/api/transcript/components/{courseCode}/{termYear}/{termNumber}": {
+      "put": {
+        "operationId": "TranscriptComponentsController_replace",
+        "parameters": [
+          {
+            "name": "courseCode",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "CSC10001",
+              "type": "string"
+            }
+          },
+          {
+            "name": "termYear",
+            "required": true,
+            "in": "path",
+            "description": "First calendar year of the academic year: 2026 means 2026–2027.",
+            "schema": {
+              "minimum": 2000,
+              "maximum": 2100,
+              "example": 2026,
+              "type": "number"
+            }
+          },
+          {
+            "name": "termNumber",
+            "required": true,
+            "in": "path",
+            "description": "Term of the academic year: 1, 2 or 3.",
+            "schema": {
+              "type": "number",
+              "enum": [
+                1,
+                2,
+                3
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveComponentScoresDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The list replaces every component score of this course attempt.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedComponentScoresDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A component is invalid, two share a name or the weights do not add up; nothing is saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`not_found`: the saved transcript has no row for this course in this term",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "users"
+        ]
+      }
+    },
     "/api/users/me": {
       "get": {
         "operationId": "UsersController_me",
@@ -5470,7 +5707,7 @@
             }
           },
           "400": {
-            "description": "`validation_failed`: no password, or any other field in the body",
+            "description": "`validation_failed`: no password, or one that is too long",
             "content": {
               "application/json": {
                 "schema": {
@@ -5617,6 +5854,72 @@
           },
           "400": {
             "description": "Only one of asOfYear and asOfNumber, or a value out of range",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "onboarding_required: onboarding is not finished, so there is no program and cohort; send the student to onboarding. curriculum_not_found: no curriculum for the chosen program and cohort.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditUnavailableDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "users"
+        ]
+      }
+    },
+    "/api/users/me/audit/preview": {
+      "post": {
+        "operationId": "AuditController_preview",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TranscriptRowsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "What `GET /users/me/audit` answers once these rows are the saved transcript. Nothing is saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DegreeAuditDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A row is invalid or incomplete, as when it is saved",
             "content": {
               "application/json": {
                 "schema": {
@@ -5825,7 +6128,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/TranscriptDto"
+                "$ref": "#/components/schemas/SaveTranscriptDto"
               }
             }
           }
@@ -5853,6 +6156,16 @@
           },
           "401": {
             "description": "`unauthorized`: missing, expired or revoked token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`transcript_changed`: the transcript was saved again after the copy that `expectedUpdatedAt` names, for example on another device; nothing is changed. Load the transcript again.",
             "content": {
               "application/json": {
                 "schema": {
@@ -6180,7 +6493,7 @@
           },
           "promptVersion": {
             "type": "string",
-            "example": "advisor-2026-12-10.1",
+            "example": "advisor-2026-12-26.1",
             "description": "The system prompt the answer ran against"
           }
         },
@@ -6558,13 +6871,22 @@
           "accountRestored": {
             "type": "boolean",
             "description": "True when this sign-in cancelled a pending account deletion; tell the student."
+          },
+          "onboarding": {
+            "description": "The answers GET /users/me/onboarding returns, sent here so a page that only asks whether onboarding is finished needs no second request.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OnboardingDto"
+              }
+            ]
           }
         },
         "required": [
           "token",
           "expiresAt",
           "user",
-          "accountRestored"
+          "accountRestored",
+          "onboarding"
         ]
       },
       "CalendarProgramDto": {
@@ -6932,6 +7254,39 @@
           "met"
         ]
       },
+      "ComponentScoreDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 40,
+            "example": "Midterm",
+            "description": "Unique within the course attempt, ignoring case."
+          },
+          "weight": {
+            "type": "integer",
+            "example": 30,
+            "minimum": 1,
+            "maximum": 100,
+            "description": "Percent of the course."
+          },
+          "score": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "example": 8.25,
+            "minimum": 0,
+            "maximum": 10,
+            "description": "10-point scale, at most two decimals; null when there is no score yet."
+          }
+        },
+        "required": [
+          "name",
+          "weight",
+          "score"
+        ]
+      },
       "CourseCoverageDto": {
         "type": "object",
         "properties": {
@@ -7293,7 +7648,7 @@
           },
           "citation": {
             "type": "string",
-            "example": "ADR 0022"
+            "example": "Chương trình đào tạo: Kế hoạch giảng dạy"
           }
         },
         "required": [
@@ -8085,6 +8440,52 @@
             "minLength": 1,
             "maxLength": 100,
             "description": "The copy's name. Left out: the original's name; the UI words any \"copy of\"."
+          }
+        }
+      },
+      "ExpectedPrerequisitesDto": {
+        "type": "object",
+        "properties": {
+          "expected": {
+            "description": "What the sender read before editing. Sent and different from what is recorded: 409 `list_changed`, nothing is changed. Left out: replaced whatever it is.",
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ExpectedRegistrationRuleDto": {
+        "type": "object",
+        "properties": {
+          "expected": {
+            "description": "What the sender read before editing. Sent and different from what is recorded: 409 `list_changed`, nothing is changed. Left out: replaced whatever it is.",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RegistrationRuleDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "ExpectedTermsDto": {
+        "type": "object",
+        "properties": {
+          "expected": {
+            "description": "What the sender read before editing. Sent and different from what is recorded: 409 `list_changed`, nothing is changed. Left out: replaced whatever it is.",
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "number"
+            }
           }
         }
       },
@@ -10458,7 +10859,7 @@
               "not_directly_after",
               "registration_credits_below_minimum"
             ],
-            "description": "prerequisite_not_met, not_offered, placed_twice, requirement_not_covered, before_earliest_term (placed before the earliest term of the course for the cohort, ADR 0022), not_directly_after (not in the term right after the course it must follow, ADR 0022), registration_credits_below_minimum (registered, in the term before the placement, with fewer accumulated credits finished than the curriculum asks, from the term the minimum applies to; `credits` against `limit`, ADR 0022): violations. load_below_minimum, load_above_maximum (a petition allows them, Điều 7.2.b), already_passed (a grade improvement, Điều 14.2), already_in_progress (in progress in an earlier term; the plan assumes it passes), not_in_curriculum, past_term_no_attempt (placed in a term before the current one with no transcript attempt in that term or later, so not counted as passed, Điều 11.4): flags. prerequisites_not_recorded, offering_terms_not_recorded, caps_not_checked, credits_not_recorded, load_not_checked (a course of the term has unknown credits, so the load is at least `credits`): the data is not recorded, so the rule is neither passed nor failed."
+            "description": "prerequisite_not_met (a prerequisite is not passed, in progress or placed before the term), not_offered (the course is taught only in the terms of `offeredTermNumbers`), placed_twice (the plan already places the course), requirement_not_covered (with the plan completed, a requirement group, a combined minimum or the cohort total is short), before_earliest_term (placed before the earliest term of the course for the cohort, ADR 0022), not_directly_after (not in the term right after the course it must follow, ADR 0022), registration_credits_below_minimum (registered, in the term before the placement, with fewer accumulated credits finished than the curriculum asks, from the term the minimum applies to; `credits` against `limit`, ADR 0022): violations. load_below_minimum (a petition allows it, Điều 7.2.b), load_above_maximum (a petition allows it, Điều 7.2.b), already_passed (a grade improvement, Điều 14.2), already_in_progress (in progress in an earlier term; the plan assumes it passes), not_in_curriculum (no requirement group lists the course, so it counts toward nothing), past_term_no_attempt (placed in a term before the current one with no transcript attempt in that term or later, so not counted as passed, Điều 11.4): flags. prerequisites_not_recorded (the curriculum has no prerequisite list for the course), offering_terms_not_recorded (the curriculum has no offering terms for the course), caps_not_checked (the training type of the program, which sets the caps, is not recorded), load_not_checked (a course of the term has unknown credits, so the load is at least `credits`), credits_not_recorded (the course is not in the catalog, so the load leaves its credits out): the data is not recorded, so the rule is neither passed nor failed."
           },
           "kind": {
             "type": "string",
@@ -11473,6 +11874,22 @@
           "courses"
         ]
       },
+      "SaveComponentScoresDto": {
+        "type": "object",
+        "properties": {
+          "components": {
+            "maxItems": 8,
+            "description": "Every component of the course attempt, in order; the weights add up to 100. An empty list removes them.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ComponentScoreDto"
+            }
+          }
+        },
+        "required": [
+          "components"
+        ]
+      },
       "SavePlanBoardDto": {
         "type": "object",
         "properties": {
@@ -11492,6 +11909,103 @@
         },
         "required": [
           "terms"
+        ]
+      },
+      "SaveTranscriptDto": {
+        "type": "object",
+        "properties": {
+          "rows": {
+            "maxItems": 300,
+            "description": "The whole transcript, at most 300 rows. A retaken course has one row per attempt.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TranscriptRowDto"
+            }
+          },
+          "expectedUpdatedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "The `updatedAt` of the copy of the transcript these rows were edited from, null for an empty copy. A transcript saved since then is refused with 409 `transcript_changed`. Left out: the rows replace whatever is saved."
+          }
+        },
+        "required": [
+          "rows"
+        ]
+      },
+      "SavedComponentScoreDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 40,
+            "example": "Midterm",
+            "description": "Unique within the course attempt, ignoring case."
+          },
+          "weight": {
+            "type": "integer",
+            "example": 30,
+            "minimum": 1,
+            "maximum": 100,
+            "description": "Percent of the course."
+          },
+          "score": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "example": 8.25,
+            "minimum": 0,
+            "maximum": 10,
+            "description": "10-point scale, at most two decimals; null when there is no score yet."
+          },
+          "courseCode": {
+            "type": "string",
+            "example": "CSC10001"
+          },
+          "termYear": {
+            "type": "integer",
+            "example": 2026
+          },
+          "termNumber": {
+            "type": "number",
+            "enum": [
+              1,
+              2,
+              3
+            ]
+          },
+          "position": {
+            "type": "integer",
+            "example": 0,
+            "minimum": 0,
+            "description": "Place in the list of the course attempt, from 0."
+          }
+        },
+        "required": [
+          "name",
+          "weight",
+          "score",
+          "courseCode",
+          "termYear",
+          "termNumber",
+          "position"
+        ]
+      },
+      "SavedComponentScoresDto": {
+        "type": "object",
+        "properties": {
+          "components": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SavedComponentScoreDto"
+            }
+          }
+        },
+        "required": [
+          "components"
         ]
       },
       "SavedPlanDto": {
@@ -11569,6 +12083,11 @@
             "type": "string",
             "format": "date-time"
           },
+          "lastUsedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Most recently recorded use, using the latest known time for older sessions."
+          },
           "current": {
             "type": "boolean",
             "description": "True for the session making this request."
@@ -11606,6 +12125,16 @@
               ]
             ],
             "description": "Every option of the group, in order, each the courses that together meet it (ADR 0022); replaces the recorded options. [] records none. Codes are trimmed and upper-cased, each once in an option, and must be courses the group links."
+          },
+          "expected": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "description": "What the sender read before editing. Sent and different from what is recorded: 409 `list_changed`, nothing is changed. Left out: replaced whatever it is."
           }
         },
         "required": [
@@ -11615,6 +12144,16 @@
       "SetOfferingTermsDto": {
         "type": "object",
         "properties": {
+          "expected": {
+            "description": "What the sender read before editing. Sent and different from what is recorded: 409 `list_changed`, nothing is changed. Left out: replaced whatever it is.",
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "number"
+            }
+          },
           "terms": {
             "example": [
               1,
@@ -11634,6 +12173,16 @@
       "SetPrerequisitesDto": {
         "type": "object",
         "properties": {
+          "expected": {
+            "description": "What the sender read before editing. Sent and different from what is recorded: 409 `list_changed`, nothing is changed. Left out: replaced whatever it is.",
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
           "prerequisites": {
             "example": [
               "CSC10001"
@@ -11647,6 +12196,62 @@
         },
         "required": [
           "prerequisites"
+        ]
+      },
+      "SetRegistrationRuleDto": {
+        "type": "object",
+        "properties": {
+          "earliest": {
+            "description": "The earliest term of study the course may be placed in (ADR 0022); null: none recorded",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StudyTermDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "creditMinimum": {
+            "description": "The accumulated credits needed to register the course, from a given term on (ADR 0022); null: none recorded",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RegistrationCreditMinimumDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "isInternship": {
+            "type": "boolean",
+            "description": "The course is the internship of the curriculum; a curriculum has one at most"
+          },
+          "directlyAfter": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "CS469",
+            "description": "The course of the curriculum this one is registered in the term right after (ADR 0022); null: none recorded"
+          },
+          "expected": {
+            "description": "What the sender read before editing. Sent and different from what is recorded: 409 `list_changed`, nothing is changed. Left out: replaced whatever it is.",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RegistrationRuleDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "earliest",
+          "creditMinimum",
+          "isInternship",
+          "directlyAfter"
         ]
       },
       "SharePlanDto": {
@@ -12056,14 +12661,14 @@
               "number",
               "null"
             ],
-            "description": "Load and coverage issues: the credits counted."
+            "description": "Load, coverage and registration_credits_below_minimum issues: the credits counted."
           },
           "limit": {
             "type": [
               "number",
               "null"
             ],
-            "description": "Load and coverage issues: the limit compared with."
+            "description": "Load, coverage and registration_credits_below_minimum issues: the limit compared with."
           },
           "requiredTerm": {
             "description": "before_earliest_term: the earliest term of the course for the cohort. not_directly_after: the term right after afterCourseCode.",
@@ -12625,7 +13230,7 @@
             }
           },
           "attempts": {
-            "description": "Every transcript row of the term, failed and retaken sittings included, by course code",
+            "description": "One row for each course of the term, failed and retaken courses included, by course code; of several attempts in one term, the one that counts",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/TermAttemptDto"
@@ -12666,10 +13271,19 @@
             "items": {
               "$ref": "#/components/schemas/TranscriptRowDto"
             }
+          },
+          "updatedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When these rows were saved; null when none is. Send it back as `expectedUpdatedAt` with the next save."
           }
         },
         "required": [
-          "rows"
+          "rows",
+          "updatedAt"
         ]
       },
       "TranscriptRowDto": {
@@ -12721,6 +13335,22 @@
           "credits",
           "result",
           "term"
+        ]
+      },
+      "TranscriptRowsDto": {
+        "type": "object",
+        "properties": {
+          "rows": {
+            "maxItems": 300,
+            "description": "The whole transcript, at most 300 rows. A retaken course has one row per attempt.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TranscriptRowDto"
+            }
+          }
+        },
+        "required": [
+          "rows"
         ]
       },
       "UnmatchedCourseDto": {

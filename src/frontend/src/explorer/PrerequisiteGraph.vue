@@ -1,14 +1,17 @@
 <script setup lang="ts">
 import { computed, ref, useId, useTemplateRef, watch } from 'vue';
+import type { CourseState } from '../components/course-state.js';
+import CourseTile from '../components/CourseTile.vue';
+import EmptyState from '../components/EmptyState.vue';
 import type { CurriculumCourse, RequirementGroup } from '../curriculum/api.js';
 import { courseName, groupColour } from '../curriculum/present.js';
-import { groupClass } from '../groups.js';
 import { useLocale, useMessages } from '../locale.js';
+import Icon from '../shell/Icon.vue';
 import { EXPLORER_MESSAGES } from './messages.js';
 import { dependencyChain, dependencyColumns, prerequisiteGraph } from './prerequisite-graph.js';
 
-const props = defineProps<{ groups: readonly RequirementGroup[] }>();
-const emit = defineEmits<{ open: [course: CurriculumCourse, group: RequirementGroup, trigger: HTMLElement] }>();
+const props = defineProps<{ groups: readonly RequirementGroup[]; draw?: boolean; stateOf?: (course: CurriculumCourse) => CourseState | null }>();
+const emit = defineEmits<{ open: [course: CurriculumCourse, group: RequirementGroup, trigger: HTMLElement]; drawn: [] }>();
 
 const locale = useLocale();
 const m = useMessages(EXPLORER_MESSAGES);
@@ -28,25 +31,44 @@ watch(graph, ({ codes, courses }) => {
 });
 
 const NODE_WIDTH = 214;
-const NODE_HEIGHT = 104;
+const NODE_HEIGHT = 122;
 const COLUMN_GAP = 68;
 const ROW_GAP = 26;
 const INSET = 16;
+const STACK_BELOW_WIDTH = 600;
+const STACK_GAP = 48;
+const GUTTER = 28;
+const ARROW_ROOM = 3;
 
-const nodes = computed(() => columns.value.flatMap((column, x) => column.map((code, y) => ({
+const scrollArea = useTemplateRef<HTMLDivElement>('scrollArea');
+const areaWidth = ref(Infinity);
+const stacked = computed(() => areaWidth.value < STACK_BELOW_WIDTH);
+const stack = computed(() => columns.value.flat());
+const followsInStack = ({ from, to }: { from: string; to: string }) => stack.value.indexOf(to) === stack.value.indexOf(from) + 1;
+const gutter = computed(() => (graph.value.edges.every(followsInStack) ? 0 : GUTTER));
+const nodeWidth = computed(() => (stacked.value ? areaWidth.value - INSET * 2 - gutter.value : NODE_WIDTH));
+const place = (column: number, row: number, code: string) =>
+  stacked.value
+    ? { x: INSET + gutter.value, y: INSET + stack.value.indexOf(code) * (NODE_HEIGHT + STACK_GAP) }
+    : { x: INSET + column * (NODE_WIDTH + COLUMN_GAP), y: INSET + row * (NODE_HEIGHT + ROW_GAP) };
+
+const nodes = computed(() => columns.value.flatMap((codes, column) => codes.map((code, row) => ({
   code,
   entry: graph.value.courses.get(code),
-  x: INSET + x * (NODE_WIDTH + COLUMN_GAP),
-  y: INSET + y * (NODE_HEIGHT + ROW_GAP),
+  ...place(column, row, code),
 }))));
-const width = computed(() => columns.value.length * (NODE_WIDTH + COLUMN_GAP) + INSET * 2);
-const height = computed(() => Math.max(1, ...columns.value.map((column) => column.length)) * (NODE_HEIGHT + ROW_GAP) - ROW_GAP + INSET * 2);
-const scrollArea = useTemplateRef<HTMLDivElement>('scrollArea');
+const width = computed(() => (stacked.value ? areaWidth.value : columns.value.length * (NODE_WIDTH + COLUMN_GAP) - COLUMN_GAP + INSET * 2));
+const height = computed(() =>
+  stacked.value
+    ? stack.value.length * (NODE_HEIGHT + STACK_GAP) - STACK_GAP + INSET * 2
+    : Math.max(1, ...columns.value.map((column) => column.length)) * (NODE_HEIGHT + ROW_GAP) - ROW_GAP + INSET * 2,
+);
 const scrollable = ref(false);
 
 watch([scrollArea, width, height], ([element], _previous, cleanup) => {
   if (!element) return;
   const measure = () => {
+    if (element.clientWidth) areaWidth.value = element.clientWidth;
     scrollable.value = element.scrollWidth > element.clientWidth || element.scrollHeight > element.clientHeight;
   };
   measure();
@@ -57,18 +79,39 @@ watch([scrollArea, width, height], ([element], _previous, cleanup) => {
 }, { flush: 'post' });
 
 const positions = computed(() => new Map(nodes.value.map((node) => [node.code, node])));
-const lines = computed(() => graph.value.edges.map((edge) => {
-  const from = positions.value.get(edge.from)!;
-  const to = positions.value.get(edge.to)!;
+type Point = { x: number; y: number };
+
+function stackedPath(from: Point, to: Point, adjacent: boolean): string {
+  if (adjacent) {
+    const x = from.x + nodeWidth.value / 2;
+    return `M ${x} ${from.y + NODE_HEIGHT} L ${x} ${to.y - ARROW_ROOM}`;
+  }
+  const startY = from.y + NODE_HEIGHT / 2;
+  const endY = to.y + NODE_HEIGHT / 2;
+  return `M ${from.x} ${startY} C ${from.x - gutter.value} ${startY} ${to.x - gutter.value} ${endY} ${to.x - ARROW_ROOM} ${endY}`;
+}
+
+function sidewaysPath(from: Point, to: Point): string {
   const startX = from.x + NODE_WIDTH;
   const startY = from.y + NODE_HEIGHT / 2;
   const endY = to.y + NODE_HEIGHT / 2;
   const bend = COLUMN_GAP / 2;
-  const path = from.x === to.x
-    ? `M ${startX} ${startY} C ${startX + bend} ${startY + ROW_GAP} ${startX + bend} ${endY - ROW_GAP} ${startX + 3} ${endY}`
-    : `M ${startX} ${startY} C ${startX + bend} ${startY} ${to.x - bend} ${endY} ${to.x - 3} ${endY}`;
-  return { edge, path };
+  return from.x === to.x
+    ? `M ${startX} ${startY} C ${startX + bend} ${startY + ROW_GAP} ${startX + bend} ${endY - ROW_GAP} ${startX + ARROW_ROOM} ${endY}`
+    : `M ${startX} ${startY} C ${startX + bend} ${startY} ${to.x - bend} ${endY} ${to.x - ARROW_ROOM} ${endY}`;
+}
+
+const lines = computed(() => graph.value.edges.map((edge) => {
+  const from = positions.value.get(edge.from)!;
+  const to = positions.value.get(edge.to)!;
+  return { edge, path: stacked.value ? stackedPath(from, to, followsInStack(edge)) : sidewaysPath(from, to) };
 }));
+
+const drawing = ref(props.draw === true);
+function endDrawing(): void {
+  drawing.value = false;
+  emit('drawn');
+}
 
 function select(code: string): void {
   selected.value = selected.value === code ? null : code;
@@ -81,14 +124,12 @@ function openDetails(trigger: HTMLElement): void {
 
 <template>
   <div class="card prerequisite-graph">
-    <p v-if="graph.unknown" class="small t2" data-test="graph-coverage">{{ m.graphCoverage(graph.unknown, graph.courses.size) }}</p>
-    <p v-if="nodes.length === 0" class="t2" role="status" data-test="graph-empty">
-      {{ graph.unknown || !graph.courses.size ? m.graphNoRecords : m.graphNoPrerequisites }}
-    </p>
+    <p v-if="graph.unknown" class="small t2 graph-coverage" data-test="graph-coverage"><Icon name="info" size="sm" />{{ m.graphCoverage(graph.unknown, graph.courses.size) }}</p>
+    <EmptyState v-if="nodes.length === 0" icon="graph" :title="graph.unknown || !graph.courses.size ? m.graphNoRecords : m.graphNoPrerequisites" role="status" data-test="graph-empty" />
     <template v-else>
-      <p :id="hintId" class="small t2">{{ m.graphHint }}<template v-if="scrollable"> {{ m.graphScrollHint }}</template></p>
+      <p :id="hintId" class="sr-only">{{ m.graphHint }}<template v-if="scrollable"> {{ m.graphScrollHint }}</template></p>
       <div ref="scrollArea" class="graph-scroll" role="region" :aria-label="m.graphTab" :aria-describedby="hintId" tabindex="0">
-        <div class="graph-canvas" :style="{ width: width + 'px', height: height + 'px' }">
+        <div class="graph-canvas" :class="{ drawing }" @animationend="endDrawing" :style="{ width: width + 'px', height: height + 'px' }">
           <svg aria-hidden="true" :width="width" :height="height" class="graph-lines">
             <defs>
               <marker :id="arrowId" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto" markerUnits="userSpaceOnUse">
@@ -105,6 +146,7 @@ function openDetails(trigger: HTMLElement): void {
               :marker-end="`url(#${chain?.edges.has(edge) ? activeArrowId : arrowId})`"
               :class="{ highlighted: chain?.edges.has(edge), muted: chain && !chain.edges.has(edge) }"
               class="graph-edge"
+              :path-length="1"
               data-test="graph-edge"
               :data-from="edge.from"
               :data-to="edge.to"
@@ -115,75 +157,63 @@ function openDetails(trigger: HTMLElement): void {
             :key="code"
             class="graph-node"
             :class="{ related: chain?.nodes.has(code) }"
-            :style="{ left: x + 'px', top: y + 'px', width: NODE_WIDTH + 'px', height: NODE_HEIGHT + 'px' }"
+            :style="{ left: x + 'px', top: y + 'px', width: nodeWidth + 'px', height: NODE_HEIGHT + 'px' }"
           >
-            <button
+            <CourseTile
               v-if="entry"
-              type="button"
-              :class="groupClass(groupColour(entry.group))"
+              as="button"
+              :code="code"
+              :name="nameOf(entry.course)"
+              :credits="entry.course.credits"
+              :group="groupColour(entry.group)"
+              :state="stateOf?.(entry.course) ?? null"
               :aria-pressed="selected === code"
-              :title="nameOf(entry.course)"
               :data-test="`graph-node-${code}`"
               @click="select(code)"
-            >
-              <b>{{ code }}</b>
-              <span class="graph-name">{{ nameOf(entry.course) }}</span>
-            </button>
-            <div v-else class="external" :data-test="`graph-node-${code}`">
-              <b>{{ code }}</b>
-              <span class="small">{{ m.graphExternal }}</span>
-            </div>
+            />
+            <CourseTile v-else vacant :code="code" :name="m.graphExternal" :data-test="`graph-node-${code}`" />
           </div>
         </div>
       </div>
-      <div class="graph-chain" :class="{ 'graph-chain-empty': !chain }" :data-test="chain ? 'graph-chain' : undefined">
-        <div aria-live="polite" aria-atomic="true">
+      <div class="graph-chain" :data-test="chain ? 'graph-chain' : undefined">
+        <div class="graph-chain-text" aria-live="polite" aria-atomic="true">
           <template v-if="selected && chain">
-            <h2>{{ m.graphChain(selected) }}</h2>
-            <p v-if="chain.upstream.size" class="small t2">{{ m.graphUpstream([...chain.upstream].sort().join(', ')) }}</p>
-            <p v-else class="small t2">{{ selectedCourse?.course.prerequisites === null ? m.noPrerequisites : m.prerequisitesNone }}</p>
-            <p v-if="chain.downstream.size" class="small t2">{{ m.graphDownstream([...chain.downstream].sort().join(', ')) }}</p>
+            <h2>{{ selected }}</h2>
+            <p v-if="chain.upstream.size" class="sr-only">{{ m.graphUpstream([...chain.upstream].sort().join(', ')) }}</p>
+            <p v-else :class="selectedCourse?.course.prerequisites === null ? 'small t2' : 'sr-only'">{{ m.prerequisites }}: {{ selectedCourse?.course.prerequisites === null ? m.notRecorded : m.noPrerequisite }}</p>
+            <p v-if="chain.downstream.size" class="sr-only">{{ m.graphDownstream([...chain.downstream].sort().join(', ')) }}</p>
           </template>
         </div>
-        <button v-if="chain" class="btn sm" type="button" @click="openDetails($event.currentTarget as HTMLElement)">{{ m.graphDetails }}</button>
+        <button v-if="selectedCourse" class="btn sm" type="button" @click="openDetails($event.currentTarget as HTMLElement)">{{ m.graphDetails }}</button>
       </div>
     </template>
   </div>
 </template>
 
 <style scoped>
-.prerequisite-graph { display: grid; gap: 12px; min-width: 0; padding: clamp(12px, 3vw, 20px); }
-.graph-scroll {
-  max-height: min(58vh, 560px); overflow: auto; overscroll-behavior-inline: contain;
-  border: 1px solid var(--edge); border-radius: 12px; background: var(--surface-2);
-}
-.graph-canvas { position: relative; }
+.prerequisite-graph { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
+.graph-coverage { display: flex; align-items: center; gap: 8px; }
+.graph-scroll { max-height: min(58vh, 560px); overflow: auto; overscroll-behavior-inline: contain; border-radius: var(--r-sm); }
+.graph-canvas { position: relative; margin: 0 auto; }
 .graph-lines { position: absolute; inset: 0; pointer-events: none; }
-.graph-edge { fill: none; stroke: var(--ink-3); stroke-width: 1.5; }
-.graph-edge.highlighted { stroke: var(--ink); stroke-width: 3; }
+.graph-edge { fill: none; stroke: var(--ink-3); stroke-width: 1.5; transition: opacity var(--dur-small) var(--ease-out); }
+.graph-edge.highlighted { stroke: var(--info); stroke-width: 2.5; }
 .graph-edge.muted { opacity: .28; }
-.arrow { fill: var(--ink-3); }
-.arrow.active { fill: var(--ink); }
-.graph-node { position: absolute; }
-.graph-node button, .graph-node .external {
-  width: 100%; height: 100%; display: grid; align-content: center; gap: 4px; text-align: left;
-  padding: 10px 12px; border: 1px solid var(--edge-strong); border-radius: 10px;
-  background: var(--surface); color: var(--ink); font: inherit; overflow-wrap: anywhere;
+.drawing .graph-edge { animation: draw-edge var(--dur-large) var(--ease-out); }
+@keyframes draw-edge {
+  from { opacity: 0; stroke-dasharray: 1; stroke-dashoffset: 1; }
+  to { opacity: 1; stroke-dasharray: 1; stroke-dashoffset: 0; }
 }
-.graph-node button { cursor: pointer; border-inline-start: 4px solid var(--c); }
-.graph-node .external { color: var(--ink-2); border-style: dashed; }
-.graph-node b { font: 700 12px var(--mono); }
-.graph-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; font-size: 14px; line-height: 1.3; }
-.graph-node.related > * { border-color: var(--ink); }
-.graph-node button[aria-pressed='true'] { box-shadow: inset 0 0 0 2px currentColor; }
-.graph-scroll:focus-visible, .graph-node button:focus-visible { outline: 2px solid var(--info); outline-offset: 3px; }
-.graph-chain { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 16px; }
-.graph-chain-empty { position: absolute; }
-.graph-chain h2 { font-size: 15px; }
+.arrow { fill: var(--ink-3); }
+.arrow.active { fill: var(--info); }
+.graph-node { position: absolute; }
+.graph-node.related .course-tile { border-color: var(--info); }
+.graph-chain { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; min-height: var(--control); }
+.graph-chain-text:empty { display: none; }
+.graph-chain h2 { font-size: var(--fs-body); }
 @media (forced-colors: active) {
   .graph-edge, .graph-edge.highlighted { stroke: CanvasText; }
   .arrow, .arrow.active { fill: CanvasText; }
-  .graph-node.related > * { border-color: Highlight; }
-  .graph-node button[aria-pressed='true'] { outline: 3px double Highlight; outline-offset: -5px; }
+  .graph-node.related .course-tile { border-color: Highlight; }
 }
 </style>

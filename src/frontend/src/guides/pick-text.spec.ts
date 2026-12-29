@@ -15,3 +15,21 @@ describe('pickText (UC-10 A8)', () => {
     expect(pickText({}, 'vi')).toBeNull();
   });
 });
+
+describe('portal labels', () => {
+  it('shows the gloss of a long school name, and the site without its page', async () => {
+    const { portalLabel, portalSiteLabel } = await import('./present.js');
+    const name = 'Portal Chương trình đề án: Kết Quả Học Phần (special programs portal: course results)';
+    expect(portalLabel(name)).toBe('Special programs portal: course results');
+    expect(portalSiteLabel(name)).toBe('Special programs portal');
+    expect(portalLabel('Moodle CTDA')).toBe('Moodle CTDA');
+  });
+});
+
+describe('a guide nobody has checked', () => {
+  it('is told apart from a guide checked on a real date', async () => {
+    const { neverChecked } = await import('./present.js');
+    expect(neverChecked('1970-01-01')).toBe(true);
+    expect(neverChecked('2026-11-02')).toBe(false);
+  });
+});

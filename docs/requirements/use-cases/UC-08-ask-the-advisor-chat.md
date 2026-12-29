@@ -25,7 +25,7 @@ Onboarding and a saved transcript are not required. Without them the advisor cha
 ## 4. Basic flow
 
 1. The student opens **Advisor chat**.
-2. On first use only, the system explains what is sent to the AI provider: program, cohort, course codes, grades and terms, never the student's name, email or student ID. It says the provider does not train on it and the conversation's content is not logged. The student presses **I agree**, and the system records the time of consent. The other choice is **Not now** (A1).
+2. On first use only, the system explains what is sent to the AI provider: program, cohort, course codes, grades and terms, never the student's name, email or student ID. It says the provider does not train on it, OmniCourse does not store the conversation and sharing can be stopped at any time. The student presses **Share my record**, and the system records the time of consent. The other choice is **Ask without sharing** (A1).
 3. The system shows an empty conversation with a few example questions. A note under the text box says that answers can be wrong, that the cited clause is the authority, and that names and student IDs should be left out.
 4. The student types a question and presses **Send**.
 5. The system sends the question, the earlier messages of this conversation and the advisor chat's tools to the model through the gateway.
@@ -36,9 +36,9 @@ Onboarding and a saved transcript are not required. Without them the advisor cha
 
 ## 5. Alternative flows
 
-**A1. Consent declined.** At step 2 the student presses **Not now**. The conversation opens in general mode: it answers questions about the regulations only. The student's record, program and cohort are never sent, and the model gets only the `search_regulations` and `find_guide` tools. A question about the student's own record gets a reply that it needs consent, with a button to give it. The rest of OmniCourse works as before.
+**A1. Consent declined.** At step 2 the student presses **Ask without sharing**. The conversation opens in general mode: it answers questions about the regulations only. The student's record, program and cohort are never sent, and the model gets only the `search_regulations` and `find_guide` tools. A question about the student's own record gets a reply that it needs consent, with a button to give it. The rest of OmniCourse works as before.
 
-**A2. AI unavailable.** At step 5 the gateway answers `ai_unavailable`: no provider configured, the provider unreachable or timed out, or the monthly budget spent (ADR 0003). The system says the advisor chat is unavailable right now and keeps the question in the text box so the student can send it later. It points to the guides (UC-10) and the curriculum explorer (UC-04). Nothing else in OmniCourse is affected (Robustness NFR).
+**A2. AI unavailable.** At step 5 the gateway answers `ai_unavailable`: no provider configured, the provider unreachable or timed out, or the monthly budget spent (ADR 0003). The question stays in the conversation, and where the answer would be the system says the advisor chat is not working right now. It offers **Ask again**, which sends the same question in its place, and links to the guides (UC-10) and the curriculum explorer (UC-04), or to the course the question names. Nothing else in OmniCourse is affected (Robustness NFR).
 
 **A3. Failure in the middle of an answer.** At step 6 or 7 the provider fails after the first tool call. The route answers `ai_unavailable` before sending anything (ADR 0016, option A), so no unchecked text has been shown; the system says the answer could not be completed and offers **Ask again**.
 

@@ -77,16 +77,32 @@ export function datedTermWeeks(active: TermWeek | null): string[] | null {
   return Array.from({ length: count }, (_, i) => addDays(first, i * DAYS_IN_WEEK));
 }
 
-export function eventsByDay(events: readonly CalendarEvent[], from: string, to: string): Map<string, CalendarEvent[]> {
-  const days = new Map<string, CalendarEvent[]>();
-  for (const event of events) {
-    if (event.endsOn < from || event.startsOn > to) continue;
-    const last = event.endsOn < to ? event.endsOn : to;
-    for (let day = event.startsOn > from ? event.startsOn : from; day <= last; day = addDays(day, 1)) {
-      const list = days.get(day);
-      if (list) list.push(event);
-      else days.set(day, [event]);
-    }
-  }
-  return days;
+export interface WeekBar {
+  event: CalendarEvent;
+  column: number;
+  span: number;
+  lane: number;
+  beganEarlier: boolean;
+  runsOn: boolean;
 }
+
+export function weekBars(events: readonly CalendarEvent[], monday: string): WeekBar[] {
+  const sunday = sundayOf(monday);
+  const lastColumnOfLane: number[] = [];
+  return events
+    .filter((event) => event.endsOn >= monday && event.startsOn <= sunday)
+    .map((event) => {
+      const beganEarlier = event.startsOn < monday;
+      const runsOn = event.endsOn > sunday;
+      const first = beganEarlier ? monday : event.startsOn;
+      const column = weekday(first) + 1;
+      const span = daysFromTo(first, runsOn ? sunday : event.endsOn);
+      const free = lastColumnOfLane.findIndex((last) => last < column);
+      const lane = free === -1 ? lastColumnOfLane.length : free;
+      lastColumnOfLane[lane] = column + span - 1;
+      return { event, column, span, lane, beganEarlier, runsOn };
+    });
+}
+
+export const barsOver = (bars: readonly WeekBar[], day: string): WeekBar[] =>
+  bars.filter(({ column, span }) => column <= weekday(day) + 1 && weekday(day) + 1 < column + span);

@@ -1,32 +1,30 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
+import EmptyState from '../components/EmptyState.vue';
+import GroupGlyph from '../components/GroupGlyph.vue';
 import type { RequirementGroup } from '../curriculum/api.js';
-import { groupColour } from '../curriculum/present.js';
-import { groupClass, groupGlyph } from '../groups.js';
-import { useMessages } from '../locale.js';
+import { groupColour, localGroupName } from '../curriculum/present.js';
+import { groupClass } from '../groups.js';
+import { useLocale, useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
 import type { CohortRef } from './api.js';
 import { ADMIN_MESSAGES } from './messages.js';
+import { isRowClick } from './table.js';
 
 const props = defineProps<{ groups: RequirementGroup[]; openId: string | null; cohortRef: CohortRef | null; stale: boolean }>();
-const emit = defineEmits<{ open: [groupId: string]; add: [from: Event]; edit: [group: RequirementGroup, from: Event]; delete: [group: RequirementGroup, from: Event] }>();
+const emit = defineEmits<{ open: [groupId: string]; add: [from: Event] }>();
+const locale = useLocale();
 const m = useMessages(ADMIN_MESSAGES);
 const text = computed(() => m.value.curriculum);
 const hasOpenGroup = computed(() => props.groups.some((group) => group.id === props.openId));
 
-const colour = (group: RequirementGroup) => groupColour(group);
-const glyph = (group: RequirementGroup) => groupGlyph(colour(group));
+const nameOf = (group: RequirementGroup) => localGroupName(group, locale.lang);
 const credits = (group: RequirementGroup) =>
   group.creditsTotal !== null ? text.value.creditsTotal(group.creditsTotal) : group.creditsTotalMin !== null ? text.value.creditsMin(group.creditsTotalMin) : m.value.notRecorded;
 
-const NOTE_SHOWN_WHOLE_MAX_LENGTH = 120;
-const isLong = (notes: string) => notes.length > NOTE_SHOWN_WHOLE_MAX_LENGTH || notes.includes('\n');
-const expanded = ref<ReadonlySet<string>>(new Set());
-function toggleNote(groupId: string): void {
-  const next = new Set(expanded.value);
-  if (!next.delete(groupId)) next.add(groupId);
-  expanded.value = next;
+function openRow(group: RequirementGroup, event: MouseEvent): void {
+  if (isRowClick(event)) emit('open', group.id);
 }
 </script>
 
@@ -35,101 +33,66 @@ function toggleNote(groupId: string): void {
     <div class="card-head">
       <h3 id="groups-title" data-test="groups-title">{{ text.groupsTitle(groups.length) }}</h3>
       <div class="head-acts">
-        <RouterLink
-          v-if="cohortRef"
-          class="btn sm"
-          :to="{ name: 'admin-import', query: { type: 'group_links', program: cohortRef.programId, cohort: cohortRef.curriculumId } }"
-          data-test="open-import"
-          >{{ text.importLink }}</RouterLink
-        >
-        <button id="add-group" class="btn sm" type="button" :disabled="stale" data-test="add-group" @click="emit('add', $event)"><Icon name="plus" size="sm" />{{ text.addGroup }}</button>
+        <button id="add-group" class="btn sm action" type="button" :disabled="stale" data-test="add-group" @click="emit('add', $event)"><Icon name="plus" size="sm" />{{ text.addGroup }}</button>
       </div>
     </div>
-    <p class="admin-note small t3">{{ text.totalsReadOnly }}</p>
-    <p v-if="groups.length === 0" class="admin-empty t2" data-test="no-groups">{{ text.noGroups }}</p>
+    <EmptyState v-if="groups.length === 0" icon="book" :title="text.noGroups" data-test="no-groups" />
     <div v-else class="table-wrap">
-      <table class="table admin-cards admin-groups">
-        <thead>
+      <table class="table admin-groups" role="table">
+        <thead class="sr-only">
           <tr>
             <th scope="col">{{ text.columns.group }}</th>
-            <th scope="col">{{ text.columns.kind }}</th>
-            <th scope="col">{{ text.columns.credits }}</th>
+            <th scope="col" class="r">{{ text.columns.credits }}</th>
             <th scope="col" class="r">{{ text.columns.courses }}</th>
             <th scope="col"><span class="sr-only">{{ text.columns.actions }}</span></th>
           </tr>
         </thead>
-        <tbody>
-          <template v-for="group in groups" :key="group.id">
-            <tr :class="[groupClass(colour(group)), { on: group.id === openId, noted: group.officialNotes }]" data-test="group-row" :data-group-id="group.id" :data-group-name="group.name">
-              <th scope="row">
-                <span class="group-name"><span class="glyph sm" aria-hidden="true">{{ glyph(group) }}</span>{{ group.name }}</span>
-              </th>
-              <td data-test="group-kind" :data-label="text.columns.kind">{{ text.kinds[group.kind] }}</td>
-              <td data-test="group-credits" :data-label="text.columns.credits">{{ credits(group) }}</td>
-              <td class="r" :data-label="text.columns.courses">{{ group.courses.length }}</td>
-              <td class="r acts">
-                <div class="row-acts">
-                  <button class="btn sm" type="button" :aria-expanded="group.id === openId" :aria-controls="hasOpenGroup ? 'group-panel' : undefined" :aria-label="group.id === openId ? text.openedLabel(group.name) : text.openLabel(group.name)" data-test="group-open" @click="emit('open', group.id)">
-                    {{ group.id === openId ? text.opened : text.open }}
-                  </button>
-                  <button class="btn sm" type="button" :disabled="stale" :aria-label="text.editGroupLabel(group.name)" data-test="group-edit" @click="emit('edit', group, $event)">
-                    <Icon name="edit" size="sm" />{{ text.edit }}
-                  </button>
-                  <button class="btn sm" type="button" :disabled="stale" :aria-label="text.deleteGroupLabel(group.name)" data-test="group-delete" @click="emit('delete', group, $event)">
-                    <Icon name="trash" size="sm" />{{ text.delete }}
-                  </button>
-                </div>
-              </td>
-            </tr>
-            <tr v-if="group.officialNotes" :class="['group-note', groupClass(colour(group)), { on: group.id === openId }]" data-test="group-note-row" :data-group-id="group.id">
-              <td colspan="5">
-                <div class="note">
-                  <span class="note-label">{{ text.columns.notes }}</span>
-                  <span :id="`group-note-${group.id}`" class="note-text" :class="{ clamped: isLong(group.officialNotes) && !expanded.has(group.id) }" data-test="group-note">{{ group.officialNotes }}</span>
-                  <button
-                    v-if="isLong(group.officialNotes)"
-                    class="link small"
-                    type="button"
-                    :aria-expanded="expanded.has(group.id)"
-                    :aria-controls="`group-note-${group.id}`"
-                    :aria-label="expanded.has(group.id) ? text.noteLessLabel(group.name) : text.noteMoreLabel(group.name)"
-                    data-test="group-note-toggle"
-                    @click="toggleNote(group.id)"
-                  >
-                    {{ expanded.has(group.id) ? text.showLess : text.showMore }}
-                  </button>
-                </div>
-              </td>
-            </tr>
-          </template>
+        <tbody role="rowgroup">
+          <tr v-for="group in groups" role="row" :key="group.id" :class="['clickable', groupClass(groupColour(group)), { on: group.id === openId }]" data-test="group-row" :data-group-id="group.id" :data-group-name="group.name" @click="openRow(group, $event)">
+            <th scope="row" role="rowheader">
+              <span class="group-name"><GroupGlyph :group="groupColour(group)" size="sm" />{{ nameOf(group) }}</span>
+            </th>
+            <td class="fact" role="cell" data-test="group-credits">{{ credits(group) }}</td>
+            <td class="fact" role="cell">{{ text.courseCount(group.courses.length) }}</td>
+            <td class="last" role="cell">
+              <button
+                class="btn sm ghost icon-only"
+                type="button"
+                :aria-expanded="group.id === openId"
+                :aria-controls="hasOpenGroup ? 'group-panel' : undefined"
+                :aria-label="group.id === openId ? text.openedLabel(nameOf(group)) : text.openLabel(nameOf(group))"
+                data-test="group-open"
+                @click="emit('open', group.id)"
+              >
+                <Icon name="chev" size="sm" />
+              </button>
+            </td>
+          </tr>
         </tbody>
       </table>
     </div>
-    <slot />
+    <RouterLink
+      v-if="cohortRef"
+      class="link small import"
+      :to="{ name: 'admin-import', query: { type: 'group_links', program: cohortRef.programId, cohort: cohortRef.curriculumId } }"
+      data-test="open-import"
+      >{{ text.importLink }}</RouterLink
+    >
   </section>
 </template>
 
 <style scoped>
-.card-head .head-acts { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
-.card-head .head-acts .btn { white-space: normal; }
-.admin-note { padding: 0 22px 8px; }
-.admin-empty { padding: 24px 22px; }
-.admin-groups tr.on > * { background: var(--c-air); }
-.admin-groups .group-name { display: flex; gap: 10px; align-items: center; min-width: 160px; }
-.card .admin-groups tr.noted > * { border-bottom: 0; padding-bottom: 6px; }
-.admin-groups tr.group-note > td { padding-top: 0; }
-.admin-groups .note { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; font-size: 13px; color: var(--ink-2); padding-left: 36px; }
-.admin-groups .note-label { font-size: 12px; font-weight: 650; color: var(--ink-3); }
-.admin-groups .note-text { flex: 1 1 320px; min-width: 0; white-space: pre-line; overflow-wrap: anywhere; }
-.admin-groups .note-text.clamped { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
-@media (max-width: 620px) {
-  .admin-note { padding: 0 16px 8px; }
-}
-@media (max-width: 760px) {
-  .admin-groups tr.on { background: var(--c-air); }
-  .admin-groups tr.noted { padding-bottom: 6px; }
-  .admin-groups tr.group-note { display: block; border-top: 0; padding-top: 0; }
-  .admin-groups .note { padding-left: 0; }
-  .admin-groups .group-name { min-width: 0; }
-}
+.admin-groups, .admin-groups tbody { display: block; }
+.admin-groups tbody tr { display: grid; grid-template-columns: 130px minmax(0, 1fr) auto; gap: 0 8px; align-items: center; padding: 8px 8px 8px var(--inset); border-top: 1px solid var(--line); }
+.table.admin-groups tbody tr > :is(th, td) { padding: 0; border: 0; background: none; }
+.table.admin-groups tbody tr > th[scope='row'] { grid-column: 1 / 3; padding: 0; border: 0; font-size: var(--fs-md); white-space: normal; }
+.admin-groups .group-name { overflow-wrap: anywhere; display: flex; gap: 10px; align-items: flex-start; }
+.admin-groups .group-name > .glyph { margin-top: 4px; }
+.admin-groups .fact { grid-row: 2; font-size: var(--fs-sm); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.admin-groups .fact:nth-child(2) { padding-left: 23px; white-space: nowrap; }
+.admin-groups .fact:nth-child(3) { grid-column: 2 / -1; white-space: nowrap; }
+.admin-groups .last { grid-column: 3; grid-row: 1; }
+.admin-groups tr.on { background: var(--surface-3); }
+@media (hover: hover) { .admin-groups tr.clickable:not(.on):hover { background: color-mix(in oklab, var(--info) 7%, var(--surface-2)); } }
+.import { display: block; padding: 12px var(--inset); border-top: 1px solid var(--line); }
 </style>

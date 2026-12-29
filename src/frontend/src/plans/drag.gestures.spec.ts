@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { pointerDrag, type DragHandlers } from './drag.js';
-import { SETTLE_EASING } from './flip.js';
 
 const START_PX = 6;
 const HOLD_MS = 280;
 const FLY_HOME_MS = 300;
-const FLY_HOME_FALLBACK_MS = 400;
+const FLY_HOME_FALLBACK_MS = FLY_HOME_MS + 100;
+const FLY_HOME_EASING = 'cubic-bezier(0.1, 0.2, 0.3, 1)';
 const PRESS = { x: 10, y: 10 };
 const FAR = { x: 40, y: 40 };
 const TILE_BOX = { left: 30, top: 20, width: 200, height: 100 };
@@ -62,8 +62,11 @@ beforeEach(() => {
   row = dropTarget(ROW);
   document.body.append(source);
   under = null;
+  document.documentElement.style.setProperty('--dur-medium', `${FLY_HOME_MS}ms`);
+  document.documentElement.style.setProperty('--ease-out', FLY_HOME_EASING);
 });
 afterEach(() => {
+  document.documentElement.removeAttribute('style');
   document.body.innerHTML = '';
   document.body.className = '';
   vi.useRealTimers();
@@ -274,9 +277,9 @@ describe('the ghost', () => {
     drag.stop();
   });
 
-  it('starts exactly over the tile, held where it was grabbed', () => {
+  it('moves with the pointer from the first pixel, held where it was grabbed', () => {
     const drag = startDrag();
-    expect(offset()).toEqual([TILE_BOX.left, TILE_BOX.top]);
+    expect(offset()).toEqual([TILE_BOX.left + FAR.x - PRESS.x, TILE_BOX.top + FAR.y - PRESS.y]);
     drag.stop();
   });
 
@@ -287,7 +290,7 @@ describe('the ghost', () => {
     startDrag(drag);
     const from = ghost()!.style.transform;
     key('Escape');
-    expect(animate).toHaveBeenCalledWith([{ transform: from }, { transform: `translate(${TILE_BOX.left}px, ${TILE_BOX.top}px)` }], { duration: FLY_HOME_MS, easing: SETTLE_EASING });
+    expect(animate).toHaveBeenCalledWith([{ transform: from }, { transform: `translate(${TILE_BOX.left}px, ${TILE_BOX.top}px)` }], { duration: FLY_HOME_MS, easing: FLY_HOME_EASING });
     expect(ghost()).not.toBeNull();
     flight.onfinish!();
     expect(ghost()).toBeNull();

@@ -1,50 +1,37 @@
 <script setup lang="ts">
+import { computed } from 'vue';
+import ProgressBar, { type BarSegment, type BarTone } from '../components/ProgressBar.vue';
 import { useMessages } from '../locale.js';
 import type { CapState, Meter } from './issue-view.js';
 import { PLANNER_MESSAGES } from './messages.js';
 
-defineProps<{ meter: Meter; cap: CapState; variant: 'editor' | 'shared' }>();
+const CAP_TONE: Record<CapState, BarTone> = { ok: 'info', under: 'warn', over: 'bad', '': 'info' };
+
+const props = defineProps<{ meter: Meter; cap: CapState; label: string }>();
 const m = useMessages(PLANNER_MESSAGES);
+const segments = computed<BarSegment[]>(() => [
+  { key: 'kept', value: props.meter.kept, tone: CAP_TONE[props.cap] },
+  { key: 'added', value: props.meter.added, tone: props.cap === 'over' ? 'bad' : 'planned' },
+]);
 </script>
 
 <template>
-  <div :class="['cap', cap, `in-${variant}`]" aria-hidden="true">
-    <span class="track">
-      <i class="fill" :style="{ width: `${meter.fill}%` }" />
-      <slot />
-    </span>
-    <span v-if="meter.min !== null" class="tick" :style="{ left: `${meter.min}%` }"><em>{{ meter.minLabel }}</em></span>
-    <span class="tick max" :style="{ left: `${meter.max}%` }"><em>{{ meter.maxLabel }}</em></span>
-    <p v-if="cap === 'under' || cap === 'over'" class="forced-colours-label cap-state">
-      {{ m.issueTitle[cap === 'under' ? 'load_below_minimum' : 'load_above_maximum'] }}
-    </p>
-  </div>
+  <ProgressBar
+    :class="['cap', cap]"
+    :label="label"
+    :max="meter.max"
+    :value="meter.credits"
+    :segments="segments"
+    :target="meter.min ?? undefined"
+    :target-label="meter.min === null ? undefined : m.minimum(meter.min)"
+    amount="none"
+  />
 </template>
 
+<style scoped src="./progress-hues.css"></style>
 <style scoped>
-.cap { position: relative; }
-.cap.in-editor { padding-bottom: 16px; margin-top: 2px; }
-.cap.in-shared { padding-bottom: 14px; }
-.cap .track { display: block; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
-.cap.in-editor .track { position: relative; height: 8px; }
-.cap.in-shared .track { height: 6px; }
-.cap .fill { border-radius: 999px; }
-.cap.in-editor .fill {
-  position: absolute; top: 0; bottom: 0; left: 0; background: var(--ink-3);
-  transition: width 0.34s cubic-bezier(0.2, 0.8, 0.2, 1), left 0.34s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.25s;
-  animation: grow 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+.under { --row-colour: var(--warn); }
+@media (forced-colors: none) {
+  .cap :deep(.progress-target) { background: var(--ink-3); }
 }
-.cap.in-shared .fill { display: block; height: 100%; background: var(--info); }
-.cap.ok .fill { background: var(--ok); }
-.cap.under .fill { background: var(--warn); }
-.cap.over .fill { background: var(--bad); }
-.cap .tick { position: absolute; }
-.cap.in-editor .tick { top: -3px; width: 2px; height: 14px; margin-left: -1px; border-radius: 2px; background: var(--edge-strong); }
-.cap.in-editor .tick.max { background: var(--ink-3); }
-.cap.in-editor .tick em { position: absolute; top: 15px; left: 50%; transform: translateX(-50%); font: 600 10.5px var(--font); font-style: normal; color: var(--ink-3); }
-.cap.in-shared .tick { top: 0; transform: translateX(-50%); }
-.cap.in-shared .tick::before { content: ''; display: block; width: 2px; height: 8px; background: var(--ink-3); margin: -1px auto 0; }
-.cap.in-shared .tick em { display: block; font: 600 10.5px var(--mono); color: var(--ink-3); margin-top: 1px; }
-.cap-state { margin: 16px 0 0; font-size: 12px; }
-@keyframes grow { from { width: 0; } }
 </style>

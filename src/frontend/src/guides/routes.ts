@@ -8,7 +8,7 @@ export const guideRoutes: RouteRecordRaw[] = [
     meta: {
       layout: 'auto',
       keepAlive: true,
-      menu: { icon: 'book', label: { vi: 'Hướng dẫn', en: 'Guides' }, group: 'math', section: 'main', visitors: true },
+      menu: { icon: 'book', label: { vi: 'Hướng dẫn', en: 'Guides' }, sidebar: true, visitors: true },
     },
   },
   { path: '/guides/:id', name: 'guide', component: () => import('./GuideView.vue'), props: true, meta: { layout: 'auto' } },

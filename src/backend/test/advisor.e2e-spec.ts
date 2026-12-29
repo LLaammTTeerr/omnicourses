@@ -4,15 +4,16 @@ import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { AI_CONFIG, type AiConfig } from '../src/config/env.js';
-import { AI_REASONS, AiUnavailableError } from '../src/ai/ai-unavailable.error.js';
+import { AI_CONFIG } from '../src/config/env.js';
+import { AI_REASONS } from '../src/ai/ai-unavailable.error.js';
 import { MAX_TOOL_RESULT_CHARS } from '../src/ai/gateway-llm.service.js';
 import { LlmService } from '../src/ai/llm.service.js';
-import { ModelClient, type ModelMessage, type ModelStreamEvent, type ModelToolCall, type StreamRequest } from '../src/ai/model-client.js';
+import { ModelClient, type ModelToolCall } from '../src/ai/model-client.js';
 import { ADVISOR_MAX_TOOL_CALLS } from '../src/advisor/advisor.service.js';
 import { MAX_PLANS_PER_USER } from '../src/plans/plans.service.js';
 import { TERM_NUMBERS } from '../src/terms/term.js';
 import { FakeLlmService } from '../src/ai/testing/fake-llm.service.js';
+import { ScriptedModelClient } from '../src/ai/testing/scripted-model-client.js';
 import { ADVISOR_BADGE, FIXED_REPLIES, PROMPT_VERSION } from '../src/advisor/advisor-prompt.js';
 import { reply } from '../src/advisor/testing/advisor-test-kit.js';
 import type { AdvisorAnswerDto } from '../src/advisor/advisor.dto.js';
@@ -24,6 +25,7 @@ import { GUIDE_FILES } from '../src/guides/content/index.js';
 import { seedGuides } from '../src/guides/seed-guides.js';
 import { guideFixtures } from '../src/guides/testing/guide-fixtures.js';
 import { ADVISOR_ASK_LIMIT } from '../src/auth/rate-limits.js';
+import { aiTestConfig } from './support/ai-config.js';
 import { bootApp } from './support/app.js';
 import { signedInUser } from './support/users.js';
 
@@ -96,6 +98,12 @@ describe('Advisor against PostgreSQL (e2e)', () => {
     expect(await db.query('SELECT 1 FROM ai_usage WHERE user_id = $1', [userId])).toEqual([]);
   });
 
+  it('answers 400 to a list as a message, and names the field', async () => {
+    const { auth } = await student();
+    const res = await http().post('/api/advisor/ask').set(auth).send({ language: 'en', messages: [[]] }).expect(400);
+    expect(res.body.message).toEqual(['each value in messages must be an object']);
+  });
+
   it('sends a question that names a course in the courses table to the model, and refuses one that names no such course (#482)', async () => {
     await seedCurricula(db, CURRICULUM_SEEDS, CATALOG_DECISIONS);
     const { auth } = await student();
@@ -156,16 +164,7 @@ describe('Advisor against PostgreSQL (e2e)', () => {
 
 describe('Advisor without a configured provider (e2e)', () => {
   let app: INestApplication;
-  const config: AiConfig = {
-    provider: 'openrouter',
-    baseUrl: 'https://openrouter.ai/api/v1',
-    apiKey: null,
-    structuredModel: null,
-    chatModel: null,
-    timeoutMs: 1000,
-    maxOutputTokens: 1000,
-    dailyCallsPerUser: 20,
-  };
+  const config = aiTestConfig({ apiKey: null, structuredModel: null, chatModel: null });
 
   beforeAll(async () => {
     app = await bootApp((builder) => builder.overrideProvider(AI_CONFIG).useValue(config));
@@ -199,16 +198,7 @@ describe('Advisor without a configured provider (e2e)', () => {
 
 describe('Advisor with AI switched off by AI_DAILY_CALLS_PER_USER=0 (e2e)', () => {
   let app: INestApplication;
-  const config: AiConfig = {
-    provider: 'openrouter',
-    baseUrl: 'https://openrouter.ai/api/v1',
-    apiKey: 'zz-e2e-key-never-sent',
-    structuredModel: 'zz-e2e/structured',
-    chatModel: 'zz-e2e/chat',
-    timeoutMs: 1000,
-    maxOutputTokens: 1000,
-    dailyCallsPerUser: 0,
-  };
+  const config = aiTestConfig({ dailyCallsPerUser: 0 });
 
   beforeAll(async () => {
     app = await bootApp((builder) => builder.overrideProvider(AI_CONFIG).useValue(config));
@@ -234,24 +224,9 @@ describe('Advisor with AI switched off by AI_DAILY_CALLS_PER_USER=0 (e2e)', () =
   });
 });
 
-class ScriptedModel extends ModelClient {
-  turns: { text?: string; toolCalls?: ModelToolCall[] }[] = [];
-  readonly sent: ModelMessage[][] = [];
-
-  async complete(): Promise<never> {
-    throw new AiUnavailableError(AI_REASONS.unavailable);
-  }
-
-  async *stream(req: StreamRequest): AsyncIterable<ModelStreamEvent> {
-    this.sent.push([...req.messages]);
-    const turn = this.turns.shift() ?? { text: '' };
-    yield { type: 'end', content: turn.text ?? '', toolCalls: turn.toolCalls ?? [], usage: { inputTokens: 1, outputTokens: 1 } };
-  }
-}
-
 describe('Advisor record tools through the gateway (e2e)', () => {
   let app: INestApplication;
-  const model = new ScriptedModel();
+  const model = new ScriptedModelClient();
   const TYPED_NAME = 'Synthetic course name typed by the student';
   const TOOL_RESULT_SHARE = MAX_TOOL_RESULT_CHARS / ADVISOR_MAX_TOOL_CALLS;
   const COMPLETION = JSON.parse(readFileSync(join(__dirname, 'fixtures', 'apcs-2024-completion.json'), 'utf8')) as { rows: object[] };
@@ -269,19 +244,10 @@ describe('Advisor record tools through the gateway (e2e)', () => {
       placements: passedCodes.slice(term * OVERLOADED_TERM_COURSES, (term + 1) * OVERLOADED_TERM_COURSES).map((courseCode) => ({ kind: 'course', courseCode, requirementGroupId: null, credits: null })),
     })),
   });
-  const config: AiConfig = {
-    provider: 'openrouter',
-    baseUrl: 'https://openrouter.ai/api/v1',
-    apiKey: 'zz-e2e-key-never-sent',
-    structuredModel: 'zz-e2e/structured',
-    chatModel: 'zz-e2e/chat',
-    timeoutMs: 1000,
-    maxOutputTokens: 1000,
-    dailyCallsPerUser: 50,
-  };
+  const config = aiTestConfig();
   const http = () => request(app.getHttpServer());
   const toolCall = (id: string, name: string): ModelToolCall => ({ id, name, arguments: '{}' });
-  const toolResultsInLastTurn = () => (model.sent.at(-1) ?? []).filter((m) => m.role === 'tool');
+  const toolResultsInLastTurn = () => (model.calls.at(-1) ?? []).filter((m) => m.role === 'tool');
 
   beforeAll(async () => {
     app = await bootApp((builder) => builder.overrideProvider(AI_CONFIG).useValue(config).overrideProvider(ModelClient).useValue(model));
@@ -309,40 +275,41 @@ describe('Advisor record tools through the gateway (e2e)', () => {
     const planIssues = JSON.parse(toolResultsInLastTurn()[1]!.content) as { issues: { result: { issues: unknown[] } }; factIds: string[] };
     expect(planIssues.issues.result.issues).not.toHaveLength(0);
     expect(planIssues.factIds).toContain('plan:issue:1');
+    expect(planIssues.factIds.filter((id) => id.startsWith('plan:next_term:'))).toHaveLength(MAX_PLAN_LINES);
     for (const result of toolResultsInLastTurn()) expect(result.content.length).toBeLessThan(TOOL_RESULT_SHARE);
-    expect(JSON.stringify(model.sent)).not.toContain(TYPED_NAME);
+    expect(JSON.stringify(model.calls)).not.toContain(TYPED_NAME);
     const planLines = (answered.body as AdvisorAnswerDto).segments.filter((segment) => segment.plans);
     expect(planLines).toHaveLength(MAX_PLAN_LINES);
     expect((answered.body as AdvisorAnswerDto).segments.map((segment) => segment.text)).toContain(`Plan check (rule engine): …and ${MAX_PLANS_PER_USER - MAX_PLAN_LINES} more plans with issues: open the planner for the list.`);
-    expect(JSON.stringify([answered.body, model.sent])).not.toContain('Synthetic overloaded plan');
+    expect(JSON.stringify([answered.body, model.calls])).not.toContain('Synthetic overloaded plan');
+  });
+
+  it('answers which courses to take next from the plan the student saved, and points to the planner when there is none (#834)', async () => {
+    const { token } = await signedInUser(app);
+    const auth = { Authorization: `Bearer ${token}` };
+    await http().put('/api/users/me/onboarding').set(auth).send(ONBOARDED).expect(200);
+    await http().put('/api/advisor/consent').set(auth).expect(200);
+    const nextCourses = async (factId: string) => {
+      model.turns = [{ toolCalls: [toolCall('a', 'get_my_plan_issues')] }, reply({ engineFacts: [factId] })];
+      const answered = await http().post('/api/advisor/ask').set(auth).send({ language: 'en', messages: [{ role: 'user', content: 'Which courses should I take next term?' }] }).expect(200);
+      return (answered.body as AdvisorAnswerDto).segments[0]!;
+    };
+
+    expect((await nextCourses('plan:none')).text).toBe('You have no saved plan yet: open the planner to make one.');
+
+    const placements = ['CS160', 'CS163'].map((courseCode) => ({ kind: 'course', courseCode, requirementGroupId: null, credits: null }));
+    const saved = await http().post('/api/plans').set(auth).send({ name: 'Synthetic plan', programCode: 'APCS', cohortYear: 2024, terms: [{ term: { year: FIRST_PLANNED_YEAR, number: 2 }, placements }] }).expect(201);
+    expect(await nextCourses('plan:next_term:1')).toMatchObject({ kind: 'engine', text: 'Your saved plan: term 2 of 2027–2028 holds CS160, CS163 (8 credits).', plans: [{ number: 1, planId: saved.body.id }] });
   });
 });
 
-class UnparseableModel extends ModelClient {
-  async complete() {
-    return { content: '{}', usage: { inputTokens: 1, outputTokens: 1 } };
-  }
-
-  async *stream() {
-    yield { type: 'end' as const, content: 'not json', toolCalls: [], usage: { inputTokens: 1, outputTokens: 1 } };
-  }
-}
-
 describe('Advisor after the daily AI limit (e2e)', () => {
   let app: INestApplication;
-  const config: AiConfig = {
-    provider: 'openrouter',
-    baseUrl: 'https://openrouter.ai/api/v1',
-    apiKey: 'zz-e2e-key-never-sent',
-    structuredModel: 'zz-e2e/structured',
-    chatModel: 'zz-e2e/chat',
-    timeoutMs: 1000,
-    maxOutputTokens: 1000,
-    dailyCallsPerUser: 1,
-  };
+  const model = new ScriptedModelClient();
+  const config = aiTestConfig({ dailyCallsPerUser: 1 });
 
   beforeAll(async () => {
-    app = await bootApp((builder) => builder.overrideProvider(AI_CONFIG).useValue(config).overrideProvider(ModelClient).useValue(new UnparseableModel()));
+    app = await bootApp((builder) => builder.overrideProvider(AI_CONFIG).useValue(config).overrideProvider(ModelClient).useValue(model));
   });
 
   afterAll(async () => {
@@ -353,6 +320,7 @@ describe('Advisor after the daily AI limit (e2e)', () => {
     const { token } = await signedInUser(app);
     const auth = { Authorization: `Bearer ${token}` };
     const ask = () => request(app.getHttpServer()).post('/api/advisor/ask').set(auth).send({ language: 'vi', messages: [{ role: 'user', content: 'Học lại môn bắt buộc thế nào?' }] });
+    model.turns.push({ text: 'not json' }, { text: 'not json' });
     await ask().expect(200);
     const capped = await ask().expect(503);
     expect(capped.body).toEqual({ statusCode: 503, code: 'ai_unavailable', message: AI_REASONS.dailyLimit, reason: 'daily_limit' });

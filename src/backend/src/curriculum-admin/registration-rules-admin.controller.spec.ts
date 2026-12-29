@@ -12,7 +12,7 @@ const body = { synthetic: true };
 
 const ROUTES = [
   ['setRegistrationRule', [P, C, CODE, body]],
-  ['clearRegistrationRule', [P, C, CODE]],
+  ['clearRegistrationRule', [P, C, CODE, body]],
   ['setGroupOptions', [P, C, G, body]],
 ] as const;
 

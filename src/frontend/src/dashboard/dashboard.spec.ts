@@ -104,7 +104,7 @@ describe('dashboard model', () => {
 
   it('lays the donut out as all passed arcs, then in progress, then remaining, filling the whole turn', () => {
     const d = dashboard();
-    const parts = segments(d.snapshot(d.nowIndex, 'vi')!.rows);
+    const parts = segments(d.snapshot(d.nowIndex, 'vi')!.rows, 20);
     const kinds = parts.map((p) => p.kind);
     expect(kinds.indexOf('c')).toBeGreaterThan(kinds.lastIndexOf('d'));
     expect(kinds.indexOf('left')).toBeGreaterThan(kinds.lastIndexOf('c'));

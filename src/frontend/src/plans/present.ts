@@ -1,9 +1,10 @@
 import { computed, ref, shallowRef, type Ref } from 'vue';
 import { reportFailure, useAsyncLoad } from '../async-load.js';
 import { fetchAudit, type DegreeAudit } from '../audit/api.js';
+import { stateOfPlacement, type CourseState } from '../components/course-state.js';
 import { fetchCurriculum, type CurriculumCourse, type RequirementGroup } from '../curriculum/api.js';
 import { courseName, groupColour, localGroupName, orderGroups } from '../curriculum/present.js';
-import { groupClass, groupShort, type GroupId } from '../groups.js';
+import type { GroupId } from '../groups.js';
 import { LANGUAGES, useLocale, useMessages } from '../locale.js';
 import { useTranscriptCodes } from '../transcript/codes.js';
 import { currentTermNow, termKey, termName, type Term, weekOneOf } from '../terms.js';
@@ -18,17 +19,25 @@ const GRADE_DECIMALS = 1;
 export interface CourseInfo {
   course: CurriculumCourse;
   colour: GroupId;
+  group: RequirementGroup;
+}
+
+export interface EarnedCredits {
+  total: number;
+  byRequirement: ReadonlyMap<string, number>;
 }
 
 export interface TileView {
   tile: Tile;
   title: string;
+  code: string;
   label: string;
   credits: number | null;
   name: string | null;
   group: string | null;
   slot: boolean;
   taken: string | null;
+  state: CourseState;
   colour: GroupId | null;
   tip: string;
   classes: string[];
@@ -49,6 +58,7 @@ export interface RowView {
   name: string;
   summer: boolean;
   now: boolean;
+  current: boolean;
   when: string;
   load: { atLeast: boolean; caps: string; credits: number; max: number | null; delta: number } | null;
   meter: Meter | null;
@@ -71,9 +81,19 @@ export function courseMap(groups: readonly RequirementGroup[]): Map<string, Cour
   const courses = new Map<string, CourseInfo>();
   for (const group of orderGroups(groups)) {
     const colour = groupColour(group);
-    for (const course of group.courses) if (!courses.has(course.code)) courses.set(course.code, { course, colour });
+    for (const course of group.courses) if (!courses.has(course.code)) courses.set(course.code, { course, colour, group });
   }
   return courses;
+}
+
+export function earnedCredits(audit: DegreeAudit): EarnedCredits {
+  return {
+    total: audit.credits.towardTotal,
+    byRequirement: new Map([
+      ...audit.groups.map((g): [string, number] => [g.id, g.passedCredits + g.overflowInCredits]),
+      ...audit.combinedMinimums.map((c): [string, number] => [c.id, c.credits]),
+    ]),
+  };
 }
 
 export function usePlanCourses(plan: Ref<Plan | null>) {
@@ -88,11 +108,12 @@ export function usePlanCourses(plan: Ref<Plan | null>) {
       return c ? fetchCurriculum(c.programCode, c.cohortYear) : null;
     },
     () => plan.value?.curriculum.id ?? null,
+    { oldData: 'dropped with its key' },
   );
   const requirementGroups = computed<readonly RequirementGroup[]>(() => curriculum.data.value?.requirementGroups ?? []);
   const catalog = computed(() => courseMap(requirementGroups.value));
   const groupNames = computed(() => new Map(requirementGroups.value.map((g) => [g.id, g])));
-  const colourOf = (code: string): GroupId => catalog.value.get(code)?.colour ?? 'core';
+  const colourOf = (code: string): GroupId | null => catalog.value.get(code)?.colour ?? null;
   const slotOffers = computed(() =>
     requirementGroups.value
       .filter((g) => g.kind === 'elective' && g.courses.length > 0)
@@ -120,9 +141,10 @@ export function usePlanCourses(plan: Ref<Plan | null>) {
     return {
       span: m.value.pastTerms(terms.length, nameOf(terms[0]!.term), nameOf(terms.at(-1)!.term)),
       accumulated: terms.at(-1)!.cumulativeAccumulatedCredits,
+      towardTotal: terms.at(-1)!.cumulativeTowardTotal,
       courses: passed.value
         .filter((c) => passedInTerms.has(c.code))
-        .map((c) => ({ code: c.code, name: courseName(c, locale.lang), colour: colourOf(c.code) })),
+        .map((c) => ({ code: c.code, name: courseName(c, locale.lang), colour: colourOf(c.code), grade: c.grade })),
     };
   });
 
@@ -135,7 +157,9 @@ export function usePlanCourses(plan: Ref<Plan | null>) {
     });
   });
 
-  return { curriculum, requirementGroups, catalog, groupNames, slotOffers, transcriptCodes, passedCodes, gradeOf, past, inProgressNow, auditPending };
+  const earned = computed(() => (audit.value && audit.value.curriculumCode === plan.value?.curriculum.code ? earnedCredits(audit.value) : null));
+
+  return { curriculum, requirementGroups, catalog, groupNames, slotOffers, transcriptCodes, passedCodes, gradeOf, past, earned, inProgressNow, auditPending };
 }
 
 export type PlanCourses = ReturnType<typeof usePlanCourses>;
@@ -143,7 +167,7 @@ export type PlanCourses = ReturnType<typeof usePlanCourses>;
 export interface PlanViewSources {
   board: Ref<Board>;
   issues: Ref<AttachedIssues | null>;
-  courses: Pick<PlanCourses, 'catalog' | 'groupNames' | 'gradeOf' | 'inProgressNow'>;
+  courses: Pick<PlanCourses, 'catalog' | 'groupNames' | 'gradeOf' | 'inProgressNow' | 'passedCodes'>;
   moving: Ref<Moving | null>;
   previews: Ref<Map<string, RowPreview>>;
   lifted: Ref<{ key: number; target: number } | null>;
@@ -153,15 +177,15 @@ export interface PlanViewSources {
 export function usePlanView({ board, issues, courses, moving, previews, lifted, dropRow }: PlanViewSources) {
   const locale = useLocale();
   const m = useMessages(PLANNER_MESSAGES);
-  const { catalog, groupNames, gradeOf, inProgressNow } = courses;
+  const { catalog, groupNames, gradeOf, inProgressNow, passedCodes } = courses;
 
   const nameOf = (term: Term) => termName(term, locale.lang);
-  const shortName = (colour: GroupId) => groupShort(colour, locale.lang);
   const gradeText = (n: number) => n.toLocaleString(LANGUAGES[locale.lang].tag, { maximumFractionDigits: GRADE_DECIMALS });
-  const slotTitle = (groupId: string | null | undefined) => {
+  const slotGroupName = (groupId: string | null | undefined) => {
     const group = groupNames.value.get(groupId ?? '');
-    return m.value.slot(group ? localGroupName(group, locale.lang) : m.value.slotGroupUnknown);
+    return group ? localGroupName(group, locale.lang) : m.value.slotGroupUnknown;
   };
+  const slotTitle = (groupId: string | null | undefined) => m.value.slot(slotGroupName(groupId));
 
   function tileTitle(tile: Tile): string {
     const p = tile.placement;
@@ -180,7 +204,7 @@ export function usePlanView({ board, issues, courses, moving, previews, lifted, 
       const coverage = issues.value?.report.coverage;
       const group = issue.requirementGroupId ? coverage?.groups.find((g) => g.id === issue.requirementGroupId) : undefined;
       if (issue.requirementGroupId) return group ? localGroupName(group, locale.lang) : null;
-      if (issue.combinedMinimumId) return coverage?.combinedMinimums.find((c) => c.id === issue.combinedMinimumId)?.name ?? null;
+      if (issue.combinedMinimumId) return coverage?.combinedMinimums.some((c) => c.id === issue.combinedMinimumId) ? m.value.together : null;
       return null;
     },
   }));
@@ -224,15 +248,17 @@ export function usePlanView({ board, issues, courses, moving, previews, lifted, 
     return {
       tile,
       title,
+      code: p.kind === 'slot' ? m.value.electives : title,
       label: m.value.tileLabel(title, termName),
       credits: p.kind === 'slot' ? (p.credits ?? null) : (info?.course.credits ?? null),
-      name: info ? courseName(info.course, locale.lang) : null,
-      group: colour ? shortName(colour) : null,
+      name: p.kind === 'slot' ? slotGroupName(p.requirementGroupId) : info ? courseName(info.course, locale.lang) : null,
+      group: info ? localGroupName(info.group, locale.lang) : null,
       slot: p.kind === 'slot',
+      state: stateOfPlacement(all, { grade: grade ?? null, failedBefore: grade !== undefined && !passedCodes.value.has(p.courseCode!), vacant: p.kind === 'slot' }),
       taken: grade === undefined ? null : m.value.takenBefore(gradeText(grade)),
       colour,
       tip,
-      classes: ['ptile', colour ? groupClass(colour) : 'g-none', p.kind === 'slot' ? 'slot' : '', tone],
+      classes: ['ptile', p.kind === 'slot' ? 'slot' : '', tone],
       bad: tone === 'has-violation',
       issues: shown,
       unknowns,
@@ -275,7 +301,7 @@ export function usePlanView({ board, issues, courses, moving, previews, lifted, 
     return { title: view.title, credits: view.credits, colour: view.colour };
   });
 
-  const placeholderIn = (key: string) => (dropRow.value === key && !movingHome(key) ? movingInfo.value : null);
+  const placeholderIn = (key: string) => (hoverKey.value === key && !movingHome(key) ? movingInfo.value : null);
 
   function previewedLoad(key: string, base: PlanTermLoad | null): PlanTermLoad | null {
     const attached = hoverPreview.value?.attached;
@@ -292,7 +318,8 @@ export function usePlanView({ board, issues, courses, moving, previews, lifted, 
     const load = previewed ?? base;
     const baseCredits = base?.credits ?? 0;
     const capIssues = previewed ? (hoverPreview.value?.attached?.byTerm.get(key) ?? []) : rowIssues;
-    const now = compareTerms(row.term, currentTermNow()) === 0 && inProgressNow.value.length > 0;
+    const current = compareTerms(row.term, currentTermNow()) === 0;
+    const now = current && inProgressNow.value.length > 0;
     const inProgress = now ? inProgressNow.value.map((course) => {
       const tile = row.tiles.find(({ placement }) => placement.courseCode === course.code);
       return { ...course, placement: tile ? tileView(tile, name) : null };
@@ -304,6 +331,7 @@ export function usePlanView({ board, issues, courses, moving, previews, lifted, 
       name,
       summer: load?.kind === 'summer',
       now,
+      current,
       when: m.value.termWeekOne(weekOneOf(row.term)),
       load: load && {
         atLeast: rowIssues.some((i) => i.code === 'load_not_checked'),
@@ -324,5 +352,5 @@ export function usePlanView({ board, issues, courses, moving, previews, lifted, 
   }
   const rows = computed(() => board.value.map(rowView));
 
-  return { nameOf, shortName, tileTitle, ctx, hoverKey, panelPreview, dropOf, rows };
+  return { nameOf, tileTitle, ctx, hoverKey, panelPreview, dropOf, rows };
 }

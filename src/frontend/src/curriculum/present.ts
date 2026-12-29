@@ -1,21 +1,58 @@
 import { GROUP_IDS, type GroupId } from '../groups.js';
 import type { Lang } from '../locale.js';
-import type { RequirementGroup } from './api.js';
+import type { Course, RequirementGroup } from './api.js';
 
 export const courseName = (course: { nameVi: string; nameEn: string | null }, lang: Lang): string => (lang === 'en' && course.nameEn) || course.nameVi;
+
+export const courseNamesByCode = (groups: readonly { courses: readonly Pick<Course, 'code' | 'nameVi' | 'nameEn'>[] }[], lang: Lang): Map<string, string> =>
+  new Map(groups.flatMap(({ courses }) => courses.map((course) => [course.code, courseName(course, lang)] as const)));
 
 export const localGroupName = (group: { name: string; nameEn: string | null }, lang: Lang): string => (lang === 'en' && group.nameEn) || group.name;
 
 export const localGroupNotes = (group: { officialNotes: string | null; officialNotesEn: string | null }, lang: Lang): string | null =>
   (lang === 'en' && group.officialNotesEn) || group.officialNotes;
 
+export interface OptionProgress {
+  courseCodes: readonly string[];
+  left: readonly string[];
+  started: boolean;
+}
+
+const OPTION_WORDS: Record<Lang, { complete: string; or: string; pass: string; finish: string; orElse: string }> = {
+  vi: { complete: 'Hoàn thành một phương án', or: ' hoặc ', pass: 'đạt', finish: 'để xong', orElse: ', hoặc ' },
+  en: { complete: 'Complete one option', or: ' or ', pass: 'pass', finish: 'to finish', orElse: ', or ' },
+};
+
+const courseSet = (codes: readonly string[]): string => codes.join(' + ');
+
+export const optionChoices = (options: readonly (readonly string[])[], lang: Lang): string => options.map(courseSet).join(OPTION_WORDS[lang].or);
+
+export const completeOption = (options: readonly (readonly string[])[], lang: Lang): string => `${OPTION_WORDS[lang].complete}: ${optionChoices(options, lang)}`;
+
+export function finishOption(options: readonly OptionProgress[], lang: Lang): string {
+  if (!options.some((option) => option.started)) return completeOption(options.map((option) => option.courseCodes), lang);
+  const words = OPTION_WORDS[lang];
+  const steps = [...options]
+    .sort((a, b) => Number(b.started) - Number(a.started))
+    .map(({ courseCodes, left }) =>
+      left.length < courseCodes.length ? `${words.pass} ${courseSet(left)} ${words.finish} ${courseSet(courseCodes)}` : `${words.pass} ${courseSet(courseCodes)}`,
+    );
+  const sentence = steps.join(words.orElse);
+  return sentence.charAt(0).toLocaleUpperCase(lang) + sentence.slice(1);
+}
+
 export function fold(text: string): string {
   return text.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[đĐ]/g, 'd').toLowerCase();
 }
 
+const DASHES = /[\p{Pd}\u2212]/gu;
+const APOSTROPHES = /['`´‘’ʼ′＇]/g;
+
+const foldForSearch = (text: string): string => fold(text).replace(DASHES, ' ').replace(APOSTROPHES, '');
+
 export function matches(query: string, ...texts: (string | null)[]): boolean {
-  const haystack = fold(texts.filter(Boolean).join(' '));
-  return fold(query).split(/\s+/).filter(Boolean).every((word) => haystack.includes(word));
+  const haystack = foldForSearch(texts.filter(Boolean).join(' '));
+  return foldForSearch(query).split(/\s+/).filter(Boolean).every((word) => haystack.includes(word));
 }
 
 type Heading = Pick<RequirementGroup, 'name' | 'kind'>;

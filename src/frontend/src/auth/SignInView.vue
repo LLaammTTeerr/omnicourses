@@ -1,15 +1,24 @@
 <script setup lang="ts">
-import { nextTick, reactive, ref } from 'vue';
+import { computed, nextTick, onMounted, ref } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { failureKind } from '../api.js';
+import { focusFirstEmptyField } from '../components/main-action.js';
+import PasswordField from '../components/PasswordField.vue';
 import { useMessages } from '../locale.js';
+import { shake } from '../motion.js';
+import { loadPageCodeOnceLikely } from '../page-code.js';
 import { usePageTitle } from '../page-title.js';
-import Icon from '../shell/Icon.vue';
 import { isAccountLocked } from './api.js';
+import AuthField from './AuthField.vue';
 import AuthFrame from './AuthFrame.vue';
-import { AUTH_MESSAGES, looksLikeEmail } from './messages.js';
+import FieldMessage from './FieldMessage.vue';
+import { AUTH_MESSAGES, looksLikeEmail, refusedEmail } from './messages.js';
 import { afterSignIn } from './redirect.js';
 import { useAuth } from './store.js';
+import SubmitButton from './SubmitButton.vue';
+
+type Field = 'email' | 'password';
+type Failure = 'wrongCredentials' | 'accountLocked' | 'rateLimited' | 'checkFields' | 'unreachable';
 
 const auth = useAuth();
 const route = useRoute();
@@ -18,33 +27,59 @@ const m = useMessages(AUTH_MESSAGES);
 
 const email = ref('');
 const password = ref('');
-const errors = reactive<{ email?: string | undefined; password?: string | undefined }>({});
-const failure = ref<string | null>(null);
+const refused = ref<Field[]>([]);
+const failure = ref<Failure | null>(null);
+const emailTheApiRefused = ref<string | null>(null);
 const busy = ref(false);
+const form = ref<HTMLFormElement | null>(null);
+onMounted(() => focusFirstEmptyField(form.value));
+
+const problems = computed(() => ({
+  email: looksLikeEmail(email.value) && email.value !== emailTheApiRefused.value ? undefined : m.value.emailInvalid,
+  password: password.value ? undefined : m.value.passwordRequired,
+}));
+const errorOf = (field: Field) => (refused.value.includes(field) ? problems.value[field] : undefined);
+
+async function refuse(field: Field): Promise<void> {
+  shake(form.value);
+  await nextTick();
+  document.getElementById(`sign-in-${field}`)?.focus();
+}
+
+function failureOf(error: unknown): Failure {
+  const kind = failureKind(error);
+  if (kind === 'unauthorized') return 'wrongCredentials';
+  if (isAccountLocked(error)) return 'accountLocked';
+  if (kind === 'rate_limited') return 'rateLimited';
+  if (kind === 'invalid') return 'checkFields';
+  console.error('Signing in failed:', error);
+  return 'unreachable';
+}
+
+loadPageCodeOnceLikely(
+  () => looksLikeEmail(email.value),
+  router,
+  () => afterSignIn(route.query.redirect),
+);
 
 async function submit(): Promise<void> {
+  if (busy.value) return;
   failure.value = null;
-  errors.email = looksLikeEmail(email.value) ? undefined : m.value.emailInvalid;
-  errors.password = password.value ? undefined : m.value.passwordRequired;
-  if (errors.email || errors.password) {
-    await nextTick();
-    document.getElementById(errors.email ? 'sign-in-email' : 'sign-in-password')?.focus();
-    return;
-  }
+  refused.value = (['email', 'password'] as const).filter((field) => problems.value[field]);
+  if (refused.value[0]) return refuse(refused.value[0]);
   busy.value = true;
   try {
     await auth.signIn({ email: email.value.trim(), password: password.value });
     await router.replace(afterSignIn(route.query.redirect));
   } catch (e) {
-    const kind = failureKind(e);
-    if (kind === 'unauthorized') failure.value = m.value.wrongCredentials;
-    else if (isAccountLocked(e)) failure.value = m.value.accountLocked;
-    else if (kind === 'rate_limited') failure.value = m.value.rateLimited;
-    else if (kind === 'invalid') failure.value = m.value.checkFields;
-    else {
-      console.error('Signing in failed:', e);
-      failure.value = m.value.unreachable;
+    if (failureKind(e) === 'invalid' && refusedEmail(e)) {
+      emailTheApiRefused.value = email.value;
+      refused.value = ['email'];
+      return await refuse('email');
     }
+    failure.value = failureOf(e);
+    password.value = '';
+    await refuse('password');
   } finally {
     busy.value = false;
   }
@@ -54,55 +89,25 @@ usePageTitle(() => m.value.signIn);
 </script>
 
 <template>
-  <AuthFrame tone="ink">
-    <div>
-      <h1>{{ m.signInTitle }}</h1>
-      <p class="t2 lead">{{ m.signInLead }}</p>
-    </div>
-    <form class="auth-fields" novalidate :aria-busy="busy" @submit.prevent="submit">
-      <div class="field">
-        <label for="sign-in-email">{{ m.email }}</label>
-        <input
-          id="sign-in-email"
-          v-model="email"
-          class="input"
-          type="email"
-          autocomplete="email"
-          placeholder="ban@example.com"
-          required
-          :aria-invalid="errors.email ? 'true' : undefined"
-          :aria-describedby="errors.email ? 'sign-in-email-error' : undefined"
-        />
-        <small v-if="errors.email" id="sign-in-email-error" class="field-error">{{ errors.email }}</small>
-      </div>
-      <div class="field">
-        <label for="sign-in-password">{{ m.password }}</label>
-        <input
-          id="sign-in-password"
-          v-model="password"
-          class="input"
-          type="password"
-          autocomplete="current-password"
-          required
-          :aria-invalid="errors.password ? 'true' : undefined"
-          :aria-describedby="errors.password ? 'sign-in-password-error' : undefined"
-        />
-        <small v-if="errors.password" id="sign-in-password-error" class="field-error">{{ errors.password }}</small>
-      </div>
-      <p v-if="failure" class="callout bad small" role="alert" data-test="failure"><Icon name="alert" size="sm" /><span>{{ failure }}</span></p>
-      <button class="btn primary block big" type="submit" :disabled="busy">
-        {{ busy ? m.signingIn : m.signIn }} <Icon name="right" size="sm" />
-      </button>
+  <AuthFrame :title="m.signIn">
+    <form ref="form" novalidate :aria-busy="busy" @submit.prevent="submit">
+      <AuthField id="sign-in-email" v-model="email" :label="m.email" :error="errorOf('email')" type="email" autocomplete="email" />
+      <PasswordField
+        id="sign-in-password"
+        v-model="password"
+        :label="m.password"
+        autocomplete="current-password"
+        required
+        :aria-invalid="errorOf('password') ? 'true' : undefined"
+        :aria-describedby="errorOf('password') ? 'sign-in-password-error' : failure ? 'sign-in-failure' : undefined"
+      >
+        <FieldMessage v-if="failure" id="sign-in-failure" :text="m[failure]" alert />
+        <FieldMessage v-else id="sign-in-password-error" :text="errorOf('password')" />
+      </PasswordField>
+      <SubmitButton :busy="busy">{{ m.signIn }}</SubmitButton>
     </form>
-    <p class="small t2">
+    <template #other>
       {{ m.noAccount }} <RouterLink class="link" :to="{ name: 'sign-up', query: route.query.redirect ? { redirect: route.query.redirect } : {} }">{{ m.createAccount }}</RouterLink>
-    </p>
-    <p class="xs t3">{{ m.noPortalPassword }}</p>
-
-    <template #art>
-      <span class="chip">{{ m.signInArtChip }}</span>
-      <b>{{ m.signInArt }}</b>
-      <p>{{ m.signInArtText }}</p>
     </template>
   </AuthFrame>
 </template>

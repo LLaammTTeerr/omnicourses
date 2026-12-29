@@ -33,10 +33,12 @@ const STACK_PACKAGES: Record<string, [string, string[]]> = {
 };
 
 const namesIn = (text: string, pattern: RegExp): string[] => [...new Set([...text.matchAll(pattern)].map((m) => m[1]!))].sort();
+const withForwardSlashes = (path: string): string => path.replaceAll('\\', '/');
 const isFrontendSetting = (name: string): boolean => name.startsWith(FRONTEND_SETTING_PREFIX);
 
 const frontendProductionText = (): string =>
   readdirSync(join(ROOT, FRONTEND_SOURCE), { recursive: true, encoding: 'utf8' })
+    .map(withForwardSlashes)
     .filter((path) => FRONTEND_SOURCE_FILE.test(path) && !NOT_PRODUCTION.test(path))
     .map((path) => read(join(FRONTEND_SOURCE, path)))
     .join('\n');
@@ -64,7 +66,9 @@ describe('compose.yaml', () => {
 
 describe('coverage gate', () => {
   const productionFilesMatching = (glob: string): string[] =>
-    globSync(glob, { cwd: BACKEND_ROOT }).filter((path) => path.endsWith('.ts') && !NOT_PRODUCTION.test(path));
+    globSync(glob, { cwd: BACKEND_ROOT })
+      .map(withForwardSlashes)
+      .filter((path) => path.endsWith('.ts') && !NOT_PRODUCTION.test(path));
   const globs = Object.entries(vitestConfig.test?.coverage?.thresholds ?? {}).filter(([, threshold]) => typeof threshold === 'object').map(([key]) => key);
 
   it('sets a threshold on at least one glob', () => {
@@ -115,6 +119,7 @@ describe('pinned runtimes', () => {
       '.github/workflows/ci.yml': versionIn('.github/workflows/ci.yml', /^\s*NPM_VERSION:\s*(\S+)$/m),
       '.github/workflows/release.yml': versionIn('.github/workflows/release.yml', /^\s*NPM_VERSION:\s*(\S+)$/m),
       '.github/workflows/system.yml': versionIn('.github/workflows/system.yml', /^\s*NPM_VERSION:\s*(\S+)$/m),
+      '.github/workflows/windows.yml': versionIn('.github/workflows/windows.yml', /^\s*NPM_VERSION:\s*(\S+)$/m),
       'deploy/server/setup.sh': versionIn('deploy/server/setup.sh', /^NPM_VERSION=(\S+)$/m),
       ...versionsIn('AGENTS.md', /\bnpm (\d+\.\d+\.\d+)\b/),
       ...versionsIn('deploy/README.md', /\bnpm (\d+\.\d+\.\d+)\b/),
@@ -251,6 +256,14 @@ describe('GitHub workflows', () => {
     }, []);
   const jobsOf = (file: string): string[][] => groupsStartingAt((read(join(WORKFLOW_FOLDER, file)).split(/^jobs:\s*$/m)[1] ?? '').split('\n'), JOB_KEY);
   const jobName = (file: string, job: string[]): string => `${file}: ${JOB_KEY.exec(job[0]!)![1]}`;
+  const CI_FILE = 'ci.yml';
+  const SYSTEM_FILE = 'system.yml';
+  const TRIGGERS_BLOCK = /^on:\n((?: .*\n)+)/m;
+  const TRIGGER = /^ {2}(\w+):/gm;
+  const SKIPS_AN_EVENT = /^ {4}if:.*github\.event_name/m;
+  const captures = (text: string, pattern: RegExp): string[] => [...text.matchAll(pattern)].map((m) => m[1]!);
+  const jobOf = (file: string, key: string): string => jobsOf(file).find((job) => jobName(file, job) === `${file}: ${key}`)!.join('\n');
+  const triggersOf = (file: string): string[] => captures(TRIGGERS_BLOCK.exec(read(join(WORKFLOW_FOLDER, file)))![1]!, TRIGGER);
   const checkoutsOf = (job: string[]): string[][] => groupsStartingAt(job, STEP_START).filter((step) => step.some((line) => CHECKOUT_USE.test(line)));
   const mayKeepCheckoutToken = (job: string[]): boolean =>
     job.some((line) => PUSHES_WITH_GIT.test(line)) && !job.some((line) => INSTALLS_DEPENDENCIES.test(line));
@@ -294,6 +307,59 @@ describe('GitHub workflows', () => {
         .map((job) => jobName(file, job)),
     );
     expect(exposed).toEqual([]);
+  });
+
+  it.each([
+    [CI_FILE, 'e2e'],
+    [CI_FILE, 'browser'],
+    [SYSTEM_FILE, 'system'],
+  ])('%s runs the %s job on a pull request', (file, job) => {
+    expect(triggersOf(file)).toContain('pull_request');
+    expect(jobOf(file, job)).not.toMatch(SKIPS_AN_EVENT);
+  });
+
+  it.each([
+    ['backend', 'e2e'],
+    ['frontend', 'browser'],
+  ])('the required %s check waits for the %s job, or a pull request can merge with it red', (check, job) => {
+    expect(jobOf(CI_FILE, 'required')).toMatch(new RegExp(`check: ${check}\\n.*needs\\.${job}\\.result`));
+  });
+
+  describe('manual production deploy', () => {
+    const DEPLOY_FILE = 'deploy.yml';
+    const PRODUCTION_GUARD = /^ {14}if \[ "\$INPUT_ENVIRONMENT" = production \]; then\n([\s\S]*?)^ {14}fi\n\s*environment="\$INPUT_ENVIRONMENT"/m;
+    const ACCEPTED_EVENT = /\.event == "(\w+)"/g;
+    const ACCEPTED_BRANCH = /\.head_branch == "([\w-]+)"/g;
+    const PRODUCTION_BRANCH = /production:refs\/heads\/([\w-]+)/;
+    const JOB_PERMISSIONS = /^ {4}permissions:\n((?: {6}.*\n)+)/m;
+    const deployWorkflow = (): string => read(join(WORKFLOW_FOLDER, DEPLOY_FILE));
+    const productionBranch = (): string => PRODUCTION_BRANCH.exec(deployWorkflow())![1]!;
+    const productionGuard = (): string => PRODUCTION_GUARD.exec(deployWorkflow())?.[1] ?? '';
+
+    it('refuses to deploy unless a CI run passed on the commit, and says how to get one', () => {
+      const guard = productionGuard();
+      expect({
+        looksUpTheCiRunsOfTheCommit: guard.includes(`gh api "repos/$REPO/actions/workflows/${CI_FILE}/runs?head_sha=$SHA`),
+        keepsOnlyRunsThatPassed: guard.includes('.conclusion == "success"'),
+        stopsWithAnErrorWhenNoneIsLeft: /if \[ -z "\$ci_run" \]; then\n\s*echo "::error::.*\n\s*exit 1\n/.test(guard),
+        namesTheCommandThatRunsCi: guard.includes(`gh workflow run ${CI_FILE} --ref ${productionBranch()}`),
+      }).toEqual({ looksUpTheCiRunsOfTheCommit: true, keepsOnlyRunsThatPassed: true, stopsWithAnErrorWhenNoneIsLeft: true, namesTheCommandThatRunsCi: true });
+    });
+
+    it('accepts a CI run only from a push or a manual run, never from a pull request', () => {
+      expect(triggersOf(CI_FILE)).toContain('pull_request');
+      expect(captures(productionGuard(), ACCEPTED_EVENT).sort()).toEqual(['push', 'workflow_dispatch']);
+    });
+
+    it('accepts a CI run only on the branch production deploys, because a version bump on the release branch passes CI with its test jobs skipped', () => {
+      expect(captures(productionGuard(), ACCEPTED_BRANCH)).toEqual([productionBranch()]);
+    });
+
+    it('lets the job that looks up CI read workflow runs with the workflow token, and nothing else', () => {
+      const target = jobOf(DEPLOY_FILE, 'target');
+      expect(JOB_PERMISSIONS.exec(target)?.[1]!.trim().split(/\n\s*/)).toEqual(['actions: read']);
+      expect(target).toContain('GH_TOKEN: ${{ github.token }}');
+    });
   });
 });
 

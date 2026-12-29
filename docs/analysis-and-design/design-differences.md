@@ -40,6 +40,7 @@ The [class model](class-model.md) and the [sequence diagrams](sequence-diagrams/
 | Prerequisite graph (A1). | Built: the **Prerequisite graph** tab (`/explorer#graph`, `PrerequisiteGraph.vue`) draws an arrow for each code in a course's recorded `prerequisites` and nothing else (`explorer/prerequisite-graph.ts`); a code outside the curriculum shows as a dashed endpoint. Selecting a course highlights its chain. Selecting it again clears the highlight. The Details button opens the course drawer. It says when no link is recorded and how many courses have no prerequisite record. Panning is by scrolling, not dragging. |
 | The drawer shows prerequisites with their state, the courses it unlocks, the offering terms, and a link to place the course in a plan (step 7). | Built for prerequisites, readiness states and unlocked courses: `CourseDrawer.vue` shows the catalog record, the requirement groups that list the course, its recorded prerequisites with their readiness state, the courses in the curriculum that it unlocks, and its recorded offering terms (or a note when `offeringTerms` is `null`, as for seeded APCS courses). |
 | The student sees their own curriculum. | The student can also switch to another offered program and cohort. |
+| The list can be searched and filtered (A2). | Built: search, status, compulsory or elective, and requirement group (`explorer/filters.ts`). The statuses are the ones the standing route returns. The address keeps the filters. Every group is always open, and the school's text for a group is in the drawer of its courses. |
 
 ## UC-05 Build and edit a plan (F5)
 
@@ -86,7 +87,7 @@ Also covers **UC-16 View a shared plan**. The API is in `src/backend/src/sharing
 
 ## UC-10 Follow a school-task guide (F11)
 
-As the specification schedules: B1 has browsing, search and reading (steps 1–7, A1, A2, A5, A8). The parts that use the student's data (A3 program values from the rule engine, A4 courses from a plan) and reporting a problem (A6) are not built, and no guide route reads the signed-in user.
+As the specification schedules: B1 has browsing, search and reading (steps 1–7, A1, A2, A5, A8). A4 is built in the frontend: on the course registration guide a signed-in student sees the courses a saved plan places in the next term, with codes to copy, read from the `plans` and curriculum routes. A3 (program values from the rule engine) and reporting a problem (A6) are not built, and no guide route reads the signed-in user. The registration guide is still a draft, which the seed does not load, so the plan editor offers the same list from the column of the next term, for the board on screen.
 
 ## UC-11 Maintain curriculum (F12)
 

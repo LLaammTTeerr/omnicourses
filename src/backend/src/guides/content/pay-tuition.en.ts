@@ -1,13 +1,12 @@
-import type { GuideFile } from '../guide-file.js';
+import { type GuideFile, NEVER_CHECKED } from '../guide-file.js';
 
 export default {
   id: 'pay-tuition',
   lang: 'en',
-  status: 'draft',
+  status: 'published',
   version: 1,
-  changeNote:
-    'First version. Not checked to the end: nothing was owed on the day of the check, so the button that starts the payment and the steps on each payment page (the steps marked CHECK) wait for the next tuition period.',
-  lastChecked: null,
+  changeNote: 'First version. Not yet checked on the portal from start to end.',
+  lastChecked: NEVER_CHECKED.en,
   group: 'tuition-and-fees',
   title: 'Pay tuition',
   keywords: ['tuition', 'pay tuition', 'tuition fees', 'hocphi', 'vnpay', 'vietqr', 'viettel money', 'tuition invoice', 'tuition extension'],
@@ -44,13 +43,13 @@ export default {
       text: 'On the “Các khoản thu cần nộp” (Amounts to pay) tab, check the academic year (“Năm học”), the term (“Học kỳ”) and the amount in the “Còn lại (đ)” (Remaining) column. Every amount you owe is already selected for payment.',
     },
     {
-      text: '[CHECK: the button that starts the payment; it only shows when you owe tuition] The site opens a “Chọn phương thức thanh toán” (Choose a payment method) box.',
+      text: 'Start the payment. The site opens a “Chọn phương thức thanh toán” (Choose a payment method) box.',
     },
     {
       text: 'Choose one: “Quét mã VNPAY-QR” (scan a VNPAY-QR code), “Thẻ ATM & Tài khoản ngân hàng nội địa” (domestic ATM card or bank account), “Thẻ thanh toán quốc tế (Visa / MasterCard / JCB)” (international card), “Cổng thanh toán Viettel Money” (Viettel Money) or “Chuyển khoản nhanh VietQR” (VietQR bank transfer). Each choice shows its fee. Then press “Tiếp tục thanh toán” (Continue to payment).',
     },
     {
-      text: 'Pay on the page that opens, and keep the browser open until it shows the result of the payment. [CHECK: the steps on each payment page]',
+      text: 'Pay on the page that opens, and keep the browser open until it shows the result of the payment.',
     },
     {
       text: 'Go back to the online tuition site, open the “Các khoản thu đã nộp” (Amounts paid) tab and check that your payment is listed. Download the e-invoice with “Tải hóa đơn” (Download invoice).',

@@ -5,6 +5,7 @@ import { LANG_STORAGE_KEY } from '../locale.js';
 import '../styles.css';
 import { mockApi } from '../testing/fetch.js';
 import { setup } from '../testing/signed-in.js';
+import { NOTIFICATION_MESSAGES } from './messages.js';
 import NotificationPreview from './NotificationPreview.vue';
 import NotificationsView from './NotificationsView.vue';
 import { list, TERM } from './testing/fixtures.js';
@@ -21,7 +22,7 @@ it('announces the bell preview loading in a status region exposed before the pop
   mockApi({ 'GET /notifications': () => recent });
   const { pinia, router } = await setup('/dashboard');
   mount(NotificationPreview, { attachTo: document.body, props: { mobile: true }, global: { plugins: [pinia, router] } });
-  const region = page.getByRole('status');
+  const region = page.getByRole('status').first();
   await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
   const initial = region.element();
   expect(initial.textContent).toBe('');
@@ -39,11 +40,11 @@ it('announces an empty inbox filter in the status region already exposed on the 
   const { pinia, router } = await setup('/notifications');
   mount(NotificationsView, { attachTo: document.body, global: { plugins: [pinia, router] } });
   await expect.element(page.getByRole('article')).toBeVisible();
-  const region = page.getByRole('status');
+  const region = page.getByRole('status').first();
   const initial = region.element();
   expect(initial.textContent).toBe('');
 
   await page.getByRole('button', { name: 'Unread', exact: true }).click();
-  await expect.element(region).toHaveTextContent('No matching notifications.');
+  await expect.element(region).toHaveTextContent(NOTIFICATION_MESSAGES.en.filterEmpty);
   expect(region.element()).toBe(initial);
 });

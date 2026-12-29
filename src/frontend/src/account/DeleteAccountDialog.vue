@@ -5,8 +5,11 @@ import { failureKind } from '../api.js';
 import { isAccountLocked } from '../auth/api.js';
 import { useAuth } from '../auth/store.js';
 import ModalDialog from '../components/ModalDialog.vue';
+import PasswordField from '../components/PasswordField.vue';
 import { formatDateTime, useLocale, useMessages } from '../locale.js';
+import { shake } from '../motion.js';
 import Icon from '../shell/Icon.vue';
+import type { IconName } from '../shell/icons.js';
 import { useToast } from '../shell/toast.js';
 import { deleteAccount } from './api.js';
 import { SETTINGS_MESSAGES } from './messages.js';
@@ -20,13 +23,17 @@ const toast = useToast();
 const m = useMessages(SETTINGS_MESSAGES);
 
 const password = ref('');
+const wrongPassword = ref(false);
 const error = ref<string | null>(null);
+const form = ref<HTMLFormElement | null>(null);
+const CONSEQUENCE_ICONS: readonly IconName[] = ['trash', 'logout', 'undo'];
 const busy = ref(false);
 
 watch(
   () => props.open,
   () => {
     password.value = '';
+    wrongPassword.value = false;
     error.value = null;
   },
 );
@@ -36,6 +43,7 @@ onBeforeRouteLeave(() => !busy.value || !auth.signedIn);
 async function confirm(): Promise<void> {
   if (!password.value || busy.value) return;
   busy.value = true;
+  wrongPassword.value = false;
   error.value = null;
   try {
     const { purgeAfter } = await deleteAccount({ password: password.value });
@@ -46,13 +54,14 @@ async function confirm(): Promise<void> {
   } catch (e) {
     const kind = failureKind(e);
     if (kind === 'unauthorized') return;
-    if (kind === 'forbidden') error.value = m.value.wrongPassword;
+    if (kind === 'forbidden') wrongPassword.value = true;
     else if (isAccountLocked(e)) error.value = m.value.accountLocked;
     else if (kind === 'rate_limited') error.value = m.value.rateLimited;
     else {
       console.error('Deleting the account failed:', e);
       error.value = kind === 'timed_out' ? m.value.noAnswer : m.value.unreachable;
     }
+    shake(form.value);
   } finally {
     busy.value = false;
   }
@@ -60,36 +69,40 @@ async function confirm(): Promise<void> {
 </script>
 
 <template>
-  <ModalDialog :open="open" role="alertdialog" labelledby="delete-title" describedby="delete-body" :busy="busy" @close="emit('close')">
-    <span class="ic" aria-hidden="true"><Icon name="trash" /></span>
-    <h2 id="delete-title">{{ m.deleteDialogTitle }}</h2>
-    <p id="delete-body" class="t2">{{ m.deleteDialogBody }}</p>
-    <form class="stack delete-form" novalidate @submit.prevent="confirm">
-      <div class="field">
-        <label for="delete-password">{{ m.deletePassword }}</label>
-        <input
-          id="delete-password"
-          v-model="password"
-          class="input"
-          type="password"
-          autocomplete="current-password"
-          required
-          autofocus
-          :aria-invalid="error === m.wrongPassword ? 'true' : undefined"
-          :aria-describedby="error ? 'delete-error' : undefined"
-        />
-      </div>
-      <p v-if="error" id="delete-error" class="callout bad small" role="alert"><Icon name="alert" size="sm" /><span>{{ error }}</span></p>
+  <ModalDialog :open="open" role="alertdialog" labelledby="delete-title" :title="m.deleteDialogTitle" describedby="delete-body" :busy="busy" @close="emit('close')">
+    <template #subtitle>{{ auth.user?.email }}</template>
+    <ul id="delete-body" class="consequences">
+      <li v-for="(consequence, i) in m.deleteConsequences" :key="i"><Icon :name="CONSEQUENCE_ICONS[i]!" size="sm" />{{ consequence }}</li>
+    </ul>
+    <form ref="form" class="delete-form" novalidate @submit.prevent="confirm">
+      <PasswordField
+        id="delete-password"
+        v-model="password"
+        :label="m.deletePassword"
+        autocomplete="current-password"
+        required
+        autofocus
+        :aria-invalid="wrongPassword ? 'true' : undefined"
+        :aria-describedby="wrongPassword || error ? 'delete-error' : undefined"
+      >
+        <div class="form-msg answer-space">
+          <p v-if="wrongPassword" id="delete-error" class="field-msg" role="alert"><Icon name="alert" size="sm" />{{ m.wrongPassword }}</p>
+          <p v-else-if="error" id="delete-error" class="callout bad" role="alert"><Icon name="alert" size="sm" /><span>{{ error }}</span></p>
+        </div>
+      </PasswordField>
       <div class="acts">
         <button class="btn" type="button" :disabled="busy" @click="emit('close')">{{ m.keep }}</button>
-        <button class="btn danger" type="submit" :disabled="!password || busy">
-          <Icon name="trash" size="sm" />{{ busy ? m.deleting : m.delete }}
-        </button>
+        <button class="btn danger" type="submit" :disabled="!password || busy"><Icon name="trash" size="sm" />{{ m.delete }}</button>
       </div>
     </form>
   </ModalDialog>
 </template>
 
 <style scoped>
-.delete-form { gap: 14px; }
+.consequences { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; font-size: var(--fs-md); color: var(--ink-2); }
+.consequences li { display: flex; gap: 8px; }
+.consequences .icon { margin-top: 3px; color: var(--ink-3); }
+.field-msg .icon { margin-right: 6px; vertical-align: text-bottom; }
+.answer-space { align-content: start; }
+.delete-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 </style>
