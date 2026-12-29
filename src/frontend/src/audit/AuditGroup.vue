@@ -122,6 +122,8 @@ h3 button:focus-visible::after { outline: 2px solid var(--info); outline-offset:
 .name { padding: 0; border: 0; background: none; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
 .excluded { margin-left: 8px; }
 @media (max-width: 760px) {
+  .au-progress { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .state { grid-column: 1; }
   .au-options { margin-inline: 4px; }
   .result-cell { width: 84px; }
 }

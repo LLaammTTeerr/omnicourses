@@ -211,3 +211,9 @@ it('starts the credit bar of every term at one place, with or without a note bes
   expect(column('[data-test="term-passed"]', 'left')).toHaveLength(1);
 });
 
+it('gives the progress bars of a phone the whole width of the group', async () => {
+  const screen = await openWithEveryResult('/audit', PHONE_WIDTH, '[data-test="group"]');
+  const head = screen.querySelector('.au-head')!.getBoundingClientRect();
+  expect(screen.querySelector('.au-head .progress-track')!.getBoundingClientRect().width).toBeGreaterThan(head.width * 0.75);
+});
+
