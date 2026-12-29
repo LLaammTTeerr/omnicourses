@@ -37,7 +37,7 @@ function toggle(event: Event, panel: 'courses' | 'check'): void {
 <style scoped>
 .panel-toggles { display: flex; gap: 4px; padding: 4px; border-radius: var(--r-sm); background: var(--surface-3); }
 .panel-toggles button {
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; padding: 0 12px; border: 0; border-radius: var(--r-xs); background: none;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: var(--control-row); padding: 0 12px; border: 0; border-radius: var(--r-xs); background: none;
   color: var(--ink-2); font: inherit; font-size: var(--fs-md); font-weight: 600; white-space: nowrap; cursor: pointer;
 }
 .panel-toggles button[aria-expanded='true'] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-sm); }
