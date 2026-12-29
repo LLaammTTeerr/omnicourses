@@ -394,7 +394,8 @@ describe('SharePlanDialog (F9, UC-09, ADR 0010)', () => {
     await flushPromises();
     expect(w.find('[data-test="share-load-failed"]').exists()).toBe(true);
 
-    await w.get('[data-test="share-retry"]').trigger('click');
+    expect(w.get('[data-test="share-load-failed"]').classes()).toContain('load-failed');
+    await w.get('[data-test="share-load-failed"] button').trigger('click');
     await flushPromises();
     expect(w.find('[data-test="active-share"]').exists()).toBe(true);
 

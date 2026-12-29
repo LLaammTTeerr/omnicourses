@@ -111,9 +111,6 @@ usePageTitle(() => m.value.title);
 <style scoped>
 .admin-page { max-width: 1360px; }
 .admin-head { align-items: center; min-height: 44px; }
-.admin-tabs a { display: inline-flex; align-items: center; gap: 6px; min-height: var(--control-row); padding: 0 14px; line-height: var(--label-line); border-radius: var(--r-sm); font-weight: 600; font-size: var(--fs-md); color: var(--ink-2); text-decoration: none; }
-.admin-tabs a.router-link-active { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-sm); }
-.admin-tabs a.router-link-active:not(:focus-visible) { outline: 1px solid var(--edge); }
 .admin-none { display: grid; gap: 12px; justify-items: start; max-width: 640px; }
 .admin-refused > div { display: grid; gap: 6px; justify-items: start; min-width: 0; }
 #admin-title:focus { outline: none; }

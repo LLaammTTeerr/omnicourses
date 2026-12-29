@@ -119,10 +119,12 @@ usePageTitle(() => m.value.guides);
 <template>
   <section class="page guides" :aria-busy="status === 'loading'">
     <header class="finder">
-      <h1 ref="heading" tabindex="-1">{{ m.guides }}</h1>
+      <div class="page-head">
+        <h1 ref="heading" tabindex="-1">{{ m.guides }}</h1>
+      </div>
       <div class="search-field">
         <label class="sr-only" for="guide-search">{{ m.searchLabel }}</label>
-        <Icon name="search" />
+        <Icon name="search" size="sm" />
         <input
           id="guide-search"
           v-model="query"
@@ -246,7 +248,7 @@ usePageTitle(() => m.value.guides);
 .featured-open > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .featured-open > .icon { flex: none; }
 .board .chips { flex-wrap: nowrap; min-width: 0; }
-.board .chips > [data-test='portal'] { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.board .chips > [data-test='portal'] { display: block; align-content: center; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .board .chips > :not([data-test='portal']) { flex: none; }
 .featured-open { position: relative; z-index: 1; border: 1.5px solid currentColor; text-decoration: none; }
 .featured-open:focus-visible { outline-color: var(--acc-ink); border-radius: var(--r-sm); }

@@ -313,6 +313,24 @@ describe('PlanEditorView and StatusStrip in a real browser', () => {
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
   });
 
+  it('shows the whole name of every requirement group in the plan check', async () => {
+    const w = await render(DESKTOP);
+    await openPanel(w, 'issues');
+    const names = w.findAll('[data-test="coverage-group"] .nm').map((name) => name.element);
+    expect(names).toHaveLength(2);
+    for (const name of names) expect(getComputedStyle(name).whiteSpace).toBe('normal');
+    for (const name of names) expect(name.scrollWidth).toBeLessThanOrEqual(name.clientWidth);
+  });
+
+  it('makes the plan tabs and the panel toggles as tall as a button', async () => {
+    const w = await render(DESKTOP);
+    const height = (selector: string) => w.get(selector).element.getBoundingClientRect().height;
+    await expect.poll(() => w.find('[data-test="plan-tabs"] a').exists()).toBe(true);
+    const control = height('[data-test="lock"]');
+    expect(height('[data-test="plan-tabs"] a')).toBe(control);
+    expect(height('.panel-toggles')).toBe(control);
+  });
+
   it.each([PHONE, DESKTOP])('shows a long source of an issue whole and inside its card at %i px (#748)', async (width) => {
     const cited = issue({ code: 'not_directly_after', kind: 'violation', term: { year: 2026, number: 2 }, position: 0, courseCode: 'ZZ201', missingCourseCodes: ['ZZ101'], citation: LONG_CITATION });
     localStorage.setItem('oc-planner-rail', 'check');
@@ -354,6 +372,7 @@ describe('PlanEditorView and StatusStrip in a real browser', () => {
     const box = (selector: string) => w.get(selector).element.getBoundingClientRect();
     const middles = ['plan-switch', 'courses-toggle', 'issues-toggle'].map((name) => box(`[data-test="${name}"]`)).map(({ top, height }) => top + height / 2);
     expect(Math.max(...middles) - Math.min(...middles)).toBeLessThanOrEqual(PIXEL_TOLERANCE);
+    expect(box('.panel-toggles').height).toBe(box('[data-test="plan-switch"]').height);
     expect(box('[data-test="undo"]').top).toBeLessThan(middles[0]!);
     expect(box('.trow').top).toBeLessThan(HEIGHT);
     expect(w.get('[data-test="plan-tabs"]').isVisible()).toBe(false);
@@ -539,6 +558,15 @@ describe('PlansView in a real browser: where focus goes after a plan is deleted 
     const w = await renderList([FIRST, SECOND, THIRD]);
     await deleteWithKeyboard(w, deleted.name);
     await expect.element(page.getByRole('link', { name: next.name })).toHaveFocus();
+  });
+
+  it.each([PHONE, DESKTOP])('sets the two ways to a first plan apart, on one line where they fit, at %i px', async (width) => {
+    await page.viewport(width, HEIGHT);
+    const w = await renderList([]);
+    await expect.poll(() => w.find('[data-test="generate-plan"]').exists()).toBe(true);
+    const [empty, generated] = ['new-plan', 'generate-plan'].map((name) => w.get(`[data-test="${name}"]`).element.getBoundingClientRect());
+    if (width === DESKTOP) expect(generated!.top).toBe(empty!.top);
+    expect(Math.max(generated!.left - empty!.right, generated!.top - empty!.bottom)).toBeGreaterThan(0);
   });
 
   it('moves focus to the button that makes a first plan when no plan is left', async () => {

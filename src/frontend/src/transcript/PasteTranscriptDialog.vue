@@ -9,7 +9,7 @@ import { parseTranscriptPaste, type PastedRow } from './paste.js';
 import { MAX_ROWS } from './rows.js';
 
 const EMPTY_ROWS = 6;
-const READ_ROWS = 2;
+const READ_ROWS = 4;
 
 const props = defineProps<{ open: boolean; currentCount: number }>();
 const emit = defineEmits<{ close: []; append: [rows: PastedRow[]]; replace: [rows: PastedRow[]] }>();
@@ -137,7 +137,7 @@ const canAppend = computed(() => clean.value && !overAppendLimit.value);
 dialog.modal.paste-dialog { width: min(720px, calc(100vw - 24px)); }
 .paste-area { resize: vertical; min-height: 120px; line-height: 1.45; white-space: pre; overflow-x: auto; }
 .paste-area:placeholder-shown { border-style: dashed; background: var(--surface-2); }
-.paste-area.read { min-height: 64px; }
+.paste-area.read { min-height: 96px; }
 .preview-block { display: grid; gap: 12px; min-width: 0; }
 .preview-summary { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .error-box { max-height: 160px; overflow-y: auto; }
@@ -150,6 +150,6 @@ dialog.modal.paste-dialog { width: min(720px, calc(100vw - 24px)); }
 .panel-table .num-cell { width: 58px; }
 .result-cell { width: 96px; }
 .grade-cell { width: 62px; }
-.term-cell { width: 144px; color: var(--ink-2); }
+.term-cell { width: 160px; white-space: nowrap; color: var(--ink-2); }
 @media (max-width: 620px) { .preview-table-wrap .panel-table { min-width: 600px; } }
 </style>

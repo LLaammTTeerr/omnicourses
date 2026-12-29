@@ -103,14 +103,11 @@ const detail = (row: CoverageRow) => [`${amount(row)} ${m.value.creditsUnit}`, a
 <style scoped src="./progress-hues.css"></style>
 <style scoped>
 .cov-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.cov-list li { --row-colour: var(--c, var(--acc)); display: grid; grid-template-columns: 20px minmax(0, 1fr) minmax(48px, 26%) minmax(8ch, auto); gap: 4px 8px; align-items: center; min-width: 0; font-size: var(--fs-sm); break-inside: avoid; }
+.cov-list li { --row-colour: var(--c, var(--acc)); display: grid; grid-template-columns: 20px minmax(0, 1fr) minmax(40px, 16%) minmax(8ch, auto); gap: 4px 8px; align-items: center; min-width: 0; font-size: var(--fs-sm); break-inside: avoid; }
 .mark { grid-column: 1; justify-self: center; }
-.nm { grid-column: 2; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.nm { grid-column: 2; min-width: 0; overflow-wrap: anywhere; font-weight: 500; }
 .bar { grid-column: 3; }
 .v { position: relative; grid-column: 4; display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .v .icon { color: var(--ok); }
 .note { grid-column: 2 / -1; color: var(--ink-2); }
-@media print {
-  .nm { overflow: visible; white-space: normal; }
-}
 </style>

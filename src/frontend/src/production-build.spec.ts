@@ -14,6 +14,7 @@ const GOOGLE_FONTS_HOSTS = /fonts\.googleapis\.com|fonts\.gstatic\.com/;
 const FONT_FACE_URL = /@font-face\{[^}]*?src:url\(([^)]+)\)/g;
 const SAME_ORIGIN_FONT = /^\/assets\/[\w.-]+\.woff2$/;
 const FONT_SRC = /font-src ([^;]+);/;
+const INLINE_SCRIPT = /<script(?![^>]*\bsrc\s*=)[^>]*>([\s\S]*?)<\/script>/gi;
 
 let output: OutputFile[];
 
@@ -34,6 +35,8 @@ const bundledPackages = (): Set<string> =>
   );
 
 const textOf = (file: OutputFile): string => (file.type === 'chunk' ? file.code : String(file.source));
+
+const inlineScriptsOf = (html: string): string[] => [...html.matchAll(INLINE_SCRIPT)].map((match) => match[1]!);
 
 const textFiles = (): OutputFile[] => output.filter((file) => file.type === 'chunk' || typeof file.source === 'string');
 
@@ -61,6 +64,14 @@ it('never sends a visitor to Google Fonts', () => {
 
   expect(files.map((file) => file.fileName)).toContain('index.html');
   expect(files.filter((file) => GOOGLE_FONTS_HOSTS.test(textOf(file))).map((file) => file.fileName)).toEqual([]);
+});
+
+it('ships the inline script of index.html unchanged, so the hash that lint compares with nginx still allows it', () => {
+  const source = inlineScriptsOf(readFileSync(`${FRONTEND_ROOT}index.html`, 'utf8'));
+  const page = output.find((file) => file.fileName === 'index.html');
+
+  expect(source).toHaveLength(1);
+  expect(inlineScriptsOf(textOf(page!))).toEqual(source);
 });
 
 it('serves every web font from its own origin', () => {

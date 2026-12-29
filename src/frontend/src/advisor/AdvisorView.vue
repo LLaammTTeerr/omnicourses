@@ -483,7 +483,6 @@ const courseAskedAbout = (question: string): string | undefined => COURSE_CODE.e
 }
 .mode span { min-width: 0; overflow-wrap: anywhere; }
 .mode .link { min-height: 24px; }
-.mode .link:is(:disabled, [aria-disabled='true']) { opacity: 0.5; cursor: not-allowed; }
 
 .head-actions { flex: none; flex-wrap: nowrap; margin-left: auto; }
 .new-short { display: none; }
@@ -552,10 +551,10 @@ const courseAskedAbout = (question: string): string | undefined => COURSE_CODE.e
 @media (max-width: 960px) {
   .advisor { --head-height: 48px; --above: calc(var(--topbar-height, 55px) + 20px); --below: max(110px, var(--tabbar-reserve, 0px)); }
   .advisor:has(:focus-visible) .composer:not(:focus-within) { position: static; }
-  .chat .btn, .mode .link { min-height: var(--tap-height); }
+  .chat .btn, .chat :deep(.answer > p > .btn), .mode .link { min-height: var(--tap-height); }
 }
 @media (max-width: 620px) {
-  .advisor:has(.mode) { --head-height: 100px; }
+  .advisor:not(:has(.consent-stage)) { --head-height: 100px; }
   .new-label, .history-label { display: none; }
   .new-short { display: inline; }
   .page-head .btn { min-height: var(--tap-height); }

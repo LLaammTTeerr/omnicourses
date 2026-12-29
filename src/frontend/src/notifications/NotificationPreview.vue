@@ -201,9 +201,9 @@ async function follow(event: MouseEvent, item: Notification, navigate: () => Pro
   display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; min-height: 64px; padding: 10px 16px;
   color: var(--ink); text-decoration: none; border-top: 1px solid var(--line);
 }
-.preview-list a.unread { background: color-mix(in oklab, var(--acc) 6%, var(--surface)); }
+.preview-list a.unread { background: color-mix(in oklab, var(--acc) 5%, var(--surface)); }
 .preview-list a.unread .preview-icon::after {
-  content: ''; position: absolute; top: -4px; right: -4px; width: 10px; height: 10px; border: 2px solid var(--surface); border-radius: var(--r-pill); background: var(--info);
+  content: ''; position: absolute; top: -4px; right: -4px; width: 12px; height: 12px; border: 2px solid var(--surface); border-radius: var(--r-pill); background: var(--info);
 }
 .preview-detail { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; font-size: var(--fs-sm); overflow-wrap: anywhere; }
 .preview-detail strong { grid-column: 1 / -1; font-weight: 600; font-size: var(--fs-md); line-height: var(--label-line); }

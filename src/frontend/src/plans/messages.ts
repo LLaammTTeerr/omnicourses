@@ -186,7 +186,7 @@ const required = (issue: WordedIssue, lang: Lang) => (issue.requiredTerm ? termN
 const after = (issue: WordedIssue) => issue.afterCourseCode ?? '?';
 const UNKNOWN_WHAT: Record<Lang, Partial<Record<PlanIssueCode, string>>> = {
   vi: { prerequisites_not_recorded: 'môn tiên quyết', offering_terms_not_recorded: 'học kỳ mở môn', credits_not_recorded: 'số tín chỉ', caps_not_checked: 'giới hạn tín chỉ', load_not_checked: 'số tín chỉ của học kỳ' },
-  en: { prerequisites_not_recorded: 'prerequisites', offering_terms_not_recorded: 'terms taught', credits_not_recorded: 'credits', caps_not_checked: 'credit limits', load_not_checked: 'term load' },
+  en: { prerequisites_not_recorded: 'prerequisites', offering_terms_not_recorded: 'terms taught', credits_not_recorded: 'credits', caps_not_checked: 'credit caps', load_not_checked: 'term load' },
 };
 
 const EN_MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -409,7 +409,7 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
   en: {
     title: 'Plans',
     newPlan: 'New plan',
-    loadFailed: 'Plans did not load.',
+    loadFailed: 'Could not load plans.',
     retry: 'Try again',
     empty: 'No plans yet',
     openSettings: 'Choose your program',
@@ -457,7 +457,7 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
     searchPlaceholder: 'Code or name',
     addTo: 'Add to',
     add: (c, term) => `Add ${c} to ${term}`,
-    curriculumFailed: 'The course list did not load.',
+    curriculumFailed: 'Could not load the course list.',
     noCurriculum: 'There is no course list for this curriculum yet.',
     allPlaced: 'Every course is placed.',
     noMatch: 'No course matches.',
@@ -476,7 +476,7 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
       return `${estimated ? 'About' : 'From'} ${date} ${EN_MONTHS_SHORT[month - 1]} ${year}`;
     },
     caps: (min, max) => (min === null ? `up to ${max} credits` : `${min} to ${max} credits`),
-    capsUnknown: 'credit limits not known yet',
+    capsUnknown: 'credit caps not known yet',
     slot: (group) => `Slot for ${group}`,
     slotGroupUnknown: 'an elective group',
     moveEarlier: (c) => `Move ${c} to the term before`,
@@ -538,7 +538,7 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
       offering_terms_not_recorded: 'Terms taught not known yet',
       load_below_minimum: 'Below the minimum load',
       load_above_maximum: 'Above the maximum load',
-      caps_not_checked: 'Credit limits not checked',
+      caps_not_checked: 'Credit caps not checked',
       load_not_checked: 'Term load unknown',
       placed_twice: 'Placed twice',
       already_passed: 'Already passed',
@@ -571,7 +571,7 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
     addCoursesTo: (term) => `Add courses to ${term}`,
     emptyTerm: 'No courses',
     removeHere: 'Drop to remove',
-    current: 'Now',
+    current: 'Current',
     summerShort: 'Summer',
     closePanel: 'Close',
     earned: (n) => `${n} earned`,
@@ -590,7 +590,7 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
     allPlansLink: 'All plans',
     lockedNote: 'This plan is locked.',
     noProgram: 'No program and cohort chosen.',
-    programFailed: 'Your program and cohort did not load.',
+    programFailed: 'Could not load your program and cohort.',
     generate: 'Generate a plan',
     generateShort: 'Generate',
     courseCount: (n) => `${n} ${n === 1 ? 'course' : 'courses'}`,

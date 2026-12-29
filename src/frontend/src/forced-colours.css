@@ -19,8 +19,7 @@
     .cal-ev[aria-pressed='true'],
     .cal-chip[aria-pressed='true'],
     .admin-groups [aria-expanded='true'],
-    .ex-tools .chip[aria-pressed='true'],
-    .pool-chips .chip[aria-pressed='true']
+    .ex-tools .chip[aria-pressed='true']
   ) {
     forced-color-adjust: none;
     background: Highlight !important;
