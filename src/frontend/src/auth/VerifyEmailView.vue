@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
+import { ACCOUNT_STORAGE_KEYS } from '../account-storage.js';
 import { failureKind } from '../api.js';
+import { writeStored } from '../browser-storage.js';
 import StatusRegion from '../components/StatusRegion.vue';
 import { useMessages } from '../locale.js';
 import { usePageTitle } from '../page-title.js';
@@ -28,6 +30,11 @@ function startOver(): void {
   failure.value = token.value ? null : 'verifyLinkInvalid';
 }
 watch(token, startOver, { immediate: true });
+
+function bringBackNotice(): void {
+  if (failure.value === 'verifyLinkInvalid') writeStored(ACCOUNT_STORAGE_KEYS.verifyEmailDismissed, null);
+}
+watch(failure, bringBackNotice, { immediate: true });
 
 function failureOf(error: unknown): Failure {
   const kind = failureKind(error);

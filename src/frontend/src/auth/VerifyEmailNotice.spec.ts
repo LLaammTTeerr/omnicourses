@@ -39,6 +39,11 @@ describe('VerifyEmailNotice (ADR 0027)', () => {
     expect(render(false).find('[data-test="verify-email"]').exists()).toBe(false);
   });
 
+  it.each(['vi', 'en'] as const)('never says a link was sent when that is not known (%s)', (lang) => {
+    const { verifyWhy, verifyWait } = AUTH_MESSAGES[lang];
+    for (const words of [verifyWhy(user().email), verifyWait]) expect(words).not.toMatch(/đã gửi|vừa gửi|sent to|just sent/i);
+  });
+
   it('sends a new link and says where it went', async () => {
     const fetch = mockApi({ [SEND]: () => new Response(null, { status: 204 }) });
     const w = render();

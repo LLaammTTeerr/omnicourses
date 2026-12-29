@@ -1,5 +1,6 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { ACCOUNT_STORAGE_KEYS } from '../account-storage.js';
 import { callsOf, lost, mockApi, restoreMocksAfterCheckingCalls, sentBody, status } from '../testing/fetch.js';
 import { setup } from '../testing/signed-in.js';
 import { useAuth } from './store.js';
@@ -70,6 +71,17 @@ describe('VerifyEmailView (ADR 0027)', () => {
     const w = await render('/verify-email');
     expect(w.get('[role="alert"]').text()).toBe(m.verifyLinkInvalid);
     expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['was refused', `/verify-email#${TOKEN}`],
+    ['has no token', '/verify-email'],
+  ])('brings back a closed notice when the link %s, signed out too', async (_, path) => {
+    localStorage.setItem(ACCOUNT_STORAGE_KEYS.verifyEmailDismissed, 'u1');
+    mockApi({ [CONFIRM]: status(400, { statusCode: 400, code: 'email_link_invalid', message: 'x' }) });
+    const w = await render(path);
+    if (w.find('form').exists()) await confirm(w);
+    expect(localStorage.getItem(ACCOUNT_STORAGE_KEYS.verifyEmailDismissed)).toBeNull();
   });
 
   it.each([
