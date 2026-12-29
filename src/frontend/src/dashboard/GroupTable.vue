@@ -72,7 +72,7 @@ const bands = computed<Band[]>(() => {
 
 <style scoped>
 .band-name.bad { color: color-mix(in oklab, var(--bad) 80%, var(--ink)); }
-.course { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.course { display: flex; align-items: center; gap: 16px; min-width: 0; }
 .course > span { min-width: 0; }
 .course .band-mark { width: 14px; height: 14px; border-radius: var(--r-pill); }
 .course .band-mark.tinted { background: repeating-linear-gradient(135deg, var(--c) 0 4px, transparent 4px 8px); box-shadow: inset 0 0 0 1px var(--c); }
