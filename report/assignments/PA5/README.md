@@ -86,7 +86,7 @@ npm run test:mutation -w src/backend
 | --- | --- | --- |
 | Mutation, rule engine | `src/backend/reports/mutation/mutation.html` | Stryker 10.1.1 changes `src/rules` one mutant at a time and runs the rules specs; the command fails below 93 % |
 
-Equivalent mutants (a change no input can tell apart) count against the score, so it never reaches 100 %. On 19 December 2026 (`main` at `1741f79a` merged into this change) it was 95.33 %: 1,724 mutants, 1,632 killed, 80 survived, every one reached by a test, and 12 runtime errors left out of the score. The first run, on 11 December (`aca27e5`, before the gap tests of #543), was 92.26 %. Why it is built this way: [ADR 0023](../../../docs/analysis-and-design/adr/0023-mutation-testing-of-the-rule-engine.md).
+Equivalent mutants (a change no input can tell apart) count against the score, so it never reaches 100 %. On 29 December 2026 (`ee9d7015`) it was 94.45 %: 1,719 mutants, 1,618 killed, 95 survived, every one reached by a test, and 6 runtime errors left out of the score. Earlier scores: 92.26 % on 11 December (`aca27e5`, before the gap tests of #543) and 95.33 % on 19 December (`1741f79a`). Why it is built this way: [ADR 0023](../../../docs/analysis-and-design/adr/0023-mutation-testing-of-the-rule-engine.md).
 
 ## 2. Verified figures
 

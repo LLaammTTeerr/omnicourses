@@ -46,7 +46,7 @@ started at 7:26 PM in Vietnam.
 \hcell{Measure} & \hcell{Result}\\\hdrline
 Unit test cases, backend & 4,438\\
 Unit test cases, frontend & 2,993\\
-Browser-mode component test cases, each in three browsers & 788 (2333 of 2364 runs passed)\\
+Browser-mode component test cases, each in three browsers & 788 (2,333 of 2,333 runs passed, 31 skipped)\\
 System scenarios & 150\\
 System scenario runs in five browser projects, skipped runs left out & 716\\
 \quad passed & 716\\
@@ -56,7 +56,7 @@ Functional coverage, all Vision features & 11 of 12 (91.7\%)\\
 Use cases covered, of those built & 17 of 17\\
 Unit statement coverage, backend and frontend & 97.61\% and 94.19\%\\
 System statement coverage, backend and frontend & 82.08\% and 81.28\%\\
-Mutation score, rule engine & 95.33\% (threshold 93\%)\\
+Mutation score, rule engine & 94.45\% (threshold 93\%)\\
 \end{tabular}
 \end{center}
 
@@ -109,8 +109,7 @@ each change.
 
 \section{Unit test results}
 No unit test failed. The cases and the coverage below come from the same run. The name, script and result of each of the 7,431 cases are in
-the file \texttt{unit-results-2026-12-29.csv} in
-\texttt{docs/test/evidence/pa5/}, which is too long to print here. The tables below give the totals for each component.
+\texttt{unit-results-2026-12-29.csv}, too long to print here, in the folder \texttt{docs/test/evidence/pa5/}. The tables below give the totals for each component.
 
 \subsection{Backend}
 {\footnotesize
@@ -183,12 +182,10 @@ Top-level files and setup & 21 & 366 & 98.7 & 96.6 & 99.4\\
 \end{xltabular}}
 
 \subsection{Frontend, browser mode}\label{sec:browser}
-Vitest also runs 63 component spec files (\texttt{*.browser.spec.ts}, \texttt{npm run test:browser -w src/frontend}) in
-real Chromium, Firefox and WebKit, for what jsdom cannot measure: layout, focus, contrast and forced colours. Each cell gives
+Vitest also runs 63 component spec files (\texttt{*.browser.spec.ts}) in real Chromium, Firefox and WebKit, for what jsdom cannot measure: layout, focus, contrast and forced colours. Each cell gives
 the passed runs, and none failed. 31 runs are skipped by design: 25 cases check forced colours, which WebKit never applies, and
 3 cases run in Chromium only, so Firefox and WebKit both skip them (one selects text with the mouse, two read the
-browser's layout-shift entries, which only Chromium reports). In the first run of 29 December one Firefox run of
-\texttt{CopyButton.browser.spec.ts} failed. It passed in this run with no change to the code, and its cause is not known.
+browser's layout-shift entries, which only Chromium reports). In the first run of 29 December one case of the copy button failed in Firefox. It passed in this run with no change to the code, and its cause is not known.
 Each case is in \texttt{browser-results-2026-12-29.csv}.
 
 {\footnotesize
@@ -542,9 +539,9 @@ Two points on how to read the system figures:
   \item The unit figures include tests written by people and agents after 4 December, so the rise since then is not the
         work of the four agent groups alone.
   \item Statement coverage shows that the code ran, not that each result was checked. To test the tests themselves,
-        Stryker 10.1.1 mutates the rule engine (\texttt{src/rules}; ADR 0023, \#544). On 19 December 2026 the score was
-        95.33\% (1,724 mutants, 1,632 killed, 80 survived, 12 runtime errors left out). The first run, on 11 December,
-        scored 92.26\%. \texttt{npm run test:mutation -w src/backend} fails below 93\%. \texttt{test:all} does not run it.
+        Stryker 10.1.1 mutates the rule engine (\texttt{src/rules}; ADR 0023, \#544). On 29 December 2026 the score was
+        94.45\% (1,719 mutants, 1,618 killed, 95 survived, 6 runtime errors left out). It was 92.26\% on 11 December, the
+        first run, and 95.33\% on 19 December. \texttt{npm run test:mutation -w src/backend} fails below 93\%. \texttt{test:all} does not run it.
 \end{itemize}
 
 \end{document}
