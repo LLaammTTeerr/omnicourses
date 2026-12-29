@@ -172,8 +172,8 @@ describe('wordIssue of a course placed in a term that is over (decision R1, #240
   it('says in both languages that it does not count as passed', () => {
     const past = sharedIssue({ code: 'past_term_no_attempt', kind: 'flag', courseCode: 'ZZ101', position: 0 });
     expect([PLANNER_MESSAGES.vi.issueTitle.past_term_no_attempt, PLANNER_MESSAGES.en.issueTitle.past_term_no_attempt]).toEqual(['Học kỳ đã qua, chưa có kết quả', 'Past term, no result']);
-    expect(wordIssue(PLANNER_MESSAGES.vi, past, 'vi')).toBe('ZZ101 xếp ở học kỳ đã qua nhưng bảng điểm không có lần học nào từ học kỳ đó trở đi, nên lần xếp này không được tính là đã đạt.');
-    expect(wordIssue(planner, past, 'en')).toBe('ZZ101 is placed in a term that is over, but the transcript has no attempt of it in that term or later, so this placement does not count as passed.');
+    expect(wordIssue(PLANNER_MESSAGES.vi, past, 'vi')).toBe('ZZ101 xếp ở học kỳ đã qua, nhưng bảng điểm không có lần học nào từ đó tới nay, nên chưa tính là đạt.');
+    expect(wordIssue(planner, past, 'en')).toBe('ZZ101 is in a past term, but the transcript has no attempt since then, so it does not count as passed.');
   });
 });
 
@@ -189,13 +189,13 @@ describe('wordIssue of the registration rules (#449, ADR 0022)', () => {
   it('names the course it follows and the term right after it, in both languages', () => {
     const late = sharedIssue({ code: 'not_directly_after', courseCode: 'ZZ470', requiredTerm: required, afterCourseCode: 'ZZ469' });
     expect(wordIssue(PLANNER_MESSAGES.vi, late, 'vi')).toBe('Xếp ZZ470 vào HK2 2027–2028, ngay sau học kỳ học ZZ469.');
-    expect(wordIssue(PLANNER_MESSAGES.en, late, 'en')).toBe('Schedule ZZ470 for Term 2 2027–2028, the term immediately after you take ZZ469.');
+    expect(wordIssue(PLANNER_MESSAGES.en, late, 'en')).toBe('Take ZZ470 in Term 2 2027–2028, right after ZZ469.');
   });
 
   it('names the credit minimum and the projected credits before the registration term in both languages', () => {
     const short = sharedIssue({ code: 'registration_credits_below_minimum', courseCode: 'ZZ468', credits: 132, limit: 140 });
-    expect(wordIssue(PLANNER_MESSAGES.vi, short, 'vi')).toBe('Bạn đăng ký ZZ468 vào học kỳ liền trước học kỳ dự kiến học môn này. Theo lộ trình, trước khi kỳ đăng ký bắt đầu, bạn có 132 tín chỉ tính vào tổng tín chỉ tốt nghiệp. Bạn cần ít nhất 140 tín chỉ.');
-    expect(wordIssue(PLANNER_MESSAGES.en, short, 'en')).toBe('You register for ZZ468 one term before taking it. Your plan shows 132 of the 140 credits you need to have earned before the registration term begins.');
+    expect(wordIssue(PLANNER_MESSAGES.vi, short, 'vi')).toBe('Đăng ký ZZ468 diễn ra một học kỳ trước khi học. Đến lúc đó lộ trình có 132/140 tín chỉ cần tích lũy cho tốt nghiệp.');
+    expect(wordIssue(PLANNER_MESSAGES.en, short, 'en')).toBe('You register for ZZ468 one term before taking it. By then your plan has earned 132 of the 140 credits you need toward graduation.');
   });
 });
 

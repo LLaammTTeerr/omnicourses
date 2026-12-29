@@ -15,6 +15,7 @@ import { formatAverage, shownGroups } from './present.js';
 import { courseKey, useWhatIf } from './what-if.js';
 
 const NO_VALUE = '–';
+const GRADE_RANGE = '0–10';
 
 const props = defineProps<{ audit: DegreeAudit }>();
 const locale = useLocale();
@@ -66,6 +67,7 @@ const figures = computed(() => {
                 class="input"
                 inputmode="decimal"
                 autocomplete="off"
+                :placeholder="GRADE_RANGE"
                 :aria-invalid="isRefused(key) || undefined"
                 :aria-describedby="isRefused(key) ? `what-if-problem-${key}` : undefined"
                 data-test="what-if-grade"

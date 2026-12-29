@@ -560,6 +560,8 @@ html:has(.frame-public) {
   .card { padding-block: 16px; }
   .card.flush { padding: 0; }
   .card-head { padding-top: 16px; }
+  .btn.icon-on-phone { width: var(--control); padding: 0; }
+  .btn.icon-on-phone > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .form-foot { grid-template-columns: minmax(0, 1fr); }
   .form-foot > .form-msg { order: 1; }
   .form-foot > .btn { justify-self: end; }

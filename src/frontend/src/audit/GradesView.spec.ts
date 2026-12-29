@@ -146,7 +146,7 @@ it('says on the course that the worse of two attempts in one term counts, as the
   const warning = { code: 'same_term_attempts' as const, courseCode: counted!.code, message: '', transcriptCredits: null, curriculumCredits: null };
   const { w } = await render(degreeAudit({ warnings: [warning] }));
   const card = (code: string) => w.findAll('[data-test="grade-course"]').find((item) => item.get('.code').text() === code)!;
-  const note = 'taken more than once in one term; the lower result counts.';
+  const note = 'taken more than once in one term. The lower result counts.';
   expect(card(counted!.code).text()).toContain(note);
   expect(card(other!.code).text()).not.toContain(note);
 });

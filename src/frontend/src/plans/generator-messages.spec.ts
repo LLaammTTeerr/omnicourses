@@ -35,11 +35,11 @@ describe.each(['vi', 'en'] as const)('generator messages in %s', (lang) => {
       ? `Bạn có thể học môn thực tập ${course} sớm nhất vào ${term}.`
       : `The earliest you can take the internship course ${course} is ${term}.`);
     expect(leftOut.internship_term_not_allowed(reason)).toBe(lang === 'vi'
-      ? `Không thể xếp ${course} vào ${term}. Chọn một học kỳ sắp tới có trong lộ trình và có mở môn này.`
-      : `${course} can’t be scheduled for ${term}. Choose a future term in your plan when this course is offered.`);
+      ? `Không thể xếp ${course} vào ${term}. Chọn học kỳ sắp tới trong lộ trình có mở môn này.`
+      : `${course} can’t go in ${term}. Choose a coming term of the plan that offers it.`);
     expect(leftOut.internship_not_recorded(reason)).toBe(lang === 'vi'
-      ? `OmniCourse chưa có thông tin về môn thực tập của chương trình bạn học, nên chưa thể xếp môn này vào ${term}.`
-      : `OmniCourse is missing the internship course details for your program, so it couldn’t schedule an internship for ${term}.`);
+      ? `Chưa có dữ liệu môn thực tập của chương trình, nên chưa xếp được vào ${term}.`
+      : `The internship course of your program is not recorded yet, so none is placed in ${term}.`);
   });
 
   it('uses the goal, the load limit and the late courses, with readable wording for a missing limit', () => {

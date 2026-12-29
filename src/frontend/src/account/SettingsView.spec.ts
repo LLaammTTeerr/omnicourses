@@ -511,7 +511,7 @@ describe('SettingsView', () => {
     await dialog.get('#delete-password').setValue('zz-password-1');
     await dialog.get('form').trigger('submit');
     await flushPromises();
-    expect(dialog.get('[role="alert"]').text()).toBe('Nhập sai mật khẩu quá nhiều lần nên tài khoản bị tạm khóa tối đa 15 phút. Đợi rồi thử lại.');
+    expect(dialog.get('[role="alert"]').text()).toBe('Nhập sai quá nhiều lần. Tài khoản tạm khóa tối đa 15 phút.');
     expect(useAuth().signedIn).toBe(true);
   });
 
@@ -571,7 +571,7 @@ describe('SettingsView', () => {
     timer.abort(new DOMException('The operation timed out.', 'TimeoutError'));
     await flushPromises();
     expect(w.get('dialog[open] [role="alert"]').text()).toBe(
-      'OmniCourse chưa trả lời, có thể việc xóa đã xong. Nếu thử lại mà bị đăng xuất thì tài khoản đã được hẹn xóa, và đăng nhập lại sẽ hủy việc xóa.',
+      'OmniCourse chưa trả lời, có thể tài khoản đã được hẹn xóa. Thử lại: nếu bị đăng xuất thì đúng vậy. Đăng nhập lại sẽ hủy việc xóa.',
     );
     expect(useAuth().signedIn).toBe(true);
   });

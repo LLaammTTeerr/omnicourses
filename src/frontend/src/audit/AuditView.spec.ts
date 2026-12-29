@@ -372,10 +372,10 @@ describe('AuditView (F3, ADR 0013)', () => {
       { code: 'credits_differ', courseCode: 'ZZ201', message: 'The transcript gives 3 credits and the curriculum 4; the audit counts the smaller number.', transcriptCredits: [3], curriculumCredits: 4 },
     ];
     const { w } = await render(degreeAudit({ warnings }));
-    expect(w.get('[data-test="warnings"] li').text()).toBe('ZZ201: bảng điểm ghi 3 tín chỉ, chương trình đào tạo ghi 4 tín chỉ; số nhỏ hơn được tính.');
+    expect(w.get('[data-test="warnings"] li').text()).toBe('ZZ201: bảng điểm ghi 3 tín chỉ, chương trình ghi 4 tín chỉ. Tính số nhỏ hơn.');
     useLocale().set('en');
     await flushPromises();
-    expect(w.get('[data-test="warnings"] li').text()).toBe('ZZ201: the transcript gives 3 credits and the curriculum 4; the smaller number counts.');
+    expect(w.get('[data-test="warnings"] li').text()).toBe('ZZ201: the transcript gives 3 credits and the curriculum 4. The smaller number counts.');
   });
 
   it('prints from one button, named in both languages', async () => {

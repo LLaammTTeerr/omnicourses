@@ -8,12 +8,12 @@ describe('the planner’s words for a term outside the credit caps (#496)', () =
   const above = issue({ code: 'load_above_maximum', kind: 'flag', credits: 23, limit: 22 });
 
   it('warns that registering below the minimum needs the school’s written approval, in both languages', () => {
-    expect(PLANNER_MESSAGES.vi.issue.load_below_minimum(below, ctx)).toBe('7 tín chỉ, dưới mức tối thiểu 9 tín chỉ. Đăng ký dưới mức tối thiểu cần có văn bản chấp thuận của trường.');
-    expect(PLANNER_MESSAGES.en.issue.load_below_minimum(below, ctx)).toBe('7 credits, below the minimum of 9. Registering below the minimum needs the school’s written approval.');
+    expect(PLANNER_MESSAGES.vi.issue.load_below_minimum(below, ctx)).toBe('7 tín chỉ, dưới mức tối thiểu 9 tín chỉ. Cần văn bản chấp thuận của trường.');
+    expect(PLANNER_MESSAGES.en.issue.load_below_minimum(below, ctx)).toBe('7 credits, below the minimum of 9. This needs the school’s written approval.');
   });
 
   it('keeps the petition route above the maximum', () => {
-    expect(PLANNER_MESSAGES.vi.issue.load_above_maximum(above, ctx)).toBe('23 tín chỉ, vượt mức tối đa 22 tín chỉ. Được phép nếu có đơn được duyệt.');
-    expect(PLANNER_MESSAGES.en.issue.load_above_maximum(above, ctx)).toBe('23 credits, above the maximum of 22. A petition can allow it.');
+    expect(PLANNER_MESSAGES.vi.issue.load_above_maximum(above, ctx)).toBe('23 tín chỉ, vượt mức tối đa 22 tín chỉ. Cần đơn được duyệt.');
+    expect(PLANNER_MESSAGES.en.issue.load_above_maximum(above, ctx)).toBe('23 credits, above the maximum of 22. This needs an approved petition.');
   });
 });

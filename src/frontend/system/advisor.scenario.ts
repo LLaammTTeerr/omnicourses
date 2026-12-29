@@ -17,15 +17,15 @@ async function askInGeneralMode(page: Page, question: string) {
 test('a student can grant record sharing and finds it still enabled after reopening the advisor', async ({ page }) => {
   await openAdvisor(page);
   await page.getByTestId('agree').click();
-  await expect(page.getByTestId('mode')).toContainText('Using your record, without your name');
+  await expect(page.getByTestId('mode')).toContainText('Your record, without your name');
   await page.reload();
-  await expect(page.getByTestId('mode')).toContainText('Using your record, without your name');
+  await expect(page.getByTestId('mode')).toContainText('Your record, without your name');
 });
 
 test('a student can withdraw record sharing and the advisor asks again after reopening', async ({ page }) => {
   await openAdvisor(page);
   await page.getByTestId('agree').click();
-  await page.getByRole('button', { name: 'Stop sharing my record' }).click();
+  await page.getByRole('button', { name: 'Stop sharing' }).click();
   await expect(page.getByTestId('general-mode')).toBeVisible();
   await page.reload();
   await expect(page.getByTestId('consent')).toBeVisible();
