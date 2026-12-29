@@ -571,3 +571,103 @@ describe('AuditView (F3, ADR 0013)', () => {
     });
   });
 });
+
+describe('Finding a course on the degree audit', () => {
+  const CALCULUS = course('ZZ101', { status: 'passed', result: 'graded', grade: 8, nameVi: 'Giải tích thử', nameEn: 'Test calculus' });
+  const ALGEBRA = course('ZZ102', { nameVi: 'Đại số thử', nameEn: 'Test algebra' });
+  const NETWORKS = course('ZZ201', { nameVi: 'Mạng máy tính thử', nameEn: 'Test networks' });
+  const searchable = () =>
+    degreeAudit({
+      groups: [
+        group(GROUP_A, 'Kiến thức Computer Science (A): bắt buộc', { courses: [NETWORKS] }),
+        group(GROUP_MATH, 'Kiến thức Math', { passedCredits: 4, remainingCredits: 4, courses: [CALCULUS, ALGEBRA] }),
+      ],
+    });
+
+  const search = (w: VueWrapper, text: string) => w.get('[data-test="audit-search"]').setValue(text);
+  const onScreen = (w: VueWrapper, selector: string) => w.findAll<HTMLElement>(selector).filter(({ element }) => element.closest('.print-only, [style*="display: none"]') === null);
+  const shownCourses = (w: VueWrapper) => onScreen(w, 'tr.course').map((row) => row.get('.code').text());
+  const shownGroupIds = (w: VueWrapper) => onScreen(w, '[data-test="group"]').map((shown) => shown.attributes('data-group'));
+  const openGroups = (w: VueWrapper) => [GROUP_A, GROUP_MATH].map((id) => isOpen(w, id));
+
+  it.each([
+    ['its code', 'zz102', ['ZZ102']],
+    ['its Vietnamese name without accents, in any order', 'so dai', ['ZZ102']],
+    ['its English name', 'networks', ['ZZ201']],
+  ])('finds a course by %s, in its open group and no other', async (_, text, codes) => {
+    const { w } = await render(searchable());
+    await search(w, text);
+    expect(shownCourses(w)).toEqual(codes);
+    const [groupId] = shownGroupIds(w);
+    expect(shownGroupIds(w)).toHaveLength(1);
+    expect(isOpen(w, groupId!)).toBe('true');
+    expect(w.find('[data-test="audit-search-empty"]').exists()).toBe(false);
+  });
+
+  it('shows a match that is normally behind "Show all"', async () => {
+    const { w } = await render(searchable());
+    expect(shownCourses(w)).not.toContain('ZZ101');
+    await search(w, 'giai tich');
+    expect(shownCourses(w)).toEqual(['ZZ101']);
+    expect(onScreen(w, '[data-test="show-all"]')).toEqual([]);
+  });
+
+  it('changes no credit, bar or state of a group, and hides the credits of a whole band', async () => {
+    const { w } = await render(searchable());
+    const head = () => section(w, GROUP_MATH).get('.au-head');
+    const figures = () => [head().get('[data-test="group-amount"]').text(), head().get('[data-test="group-state"]').text(), head().get('[role="progressbar"]').attributes('aria-valuenow'), w.get('[data-test="credits"]').text()];
+    const before = figures();
+    await search(w, 'giai tich');
+    expect(figures()).toEqual(before);
+    expect(onScreen(w, '.band .num > span')).toEqual([]);
+  });
+
+  it('lets a group be closed during a search, and brings the page back as it was when the field is empty', async () => {
+    const { w } = await render(searchable());
+    await section(w, GROUP_A).get('h3 button').trigger('click');
+    const before = [openGroups(w), shownCourses(w)];
+    await search(w, 'zz');
+    expect(openGroups(w)).toEqual(['true', 'true']);
+    await section(w, GROUP_MATH).get('h3 button').trigger('click');
+    expect(openGroups(w)).toEqual(['true', 'false']);
+    await search(w, 'zz1');
+    expect(isOpen(w, GROUP_MATH)).toBe('true');
+    await search(w, '');
+    expect([openGroups(w), shownCourses(w)]).toEqual(before);
+  });
+
+  it('filters the courses outside the curriculum too, and says where a match is when only that list has one', async () => {
+    const { w } = await render(searchable());
+    await search(w, 'zz102');
+    expect(onScreen(w, '[data-test="unmatched"]')).toEqual([]);
+    await search(w, 'ngoai chuong trinh');
+    expect(onScreen(w, '[data-test="unmatched"] li')).toHaveLength(1);
+    expect(shownGroupIds(w)).toEqual([]);
+    expect(w.get('[data-test="audit-search-empty"]').text()).toBe(AUDIT_MESSAGES.vi.foundOutsideOnly);
+  });
+
+  it('says so when no course matches', async () => {
+    const { w } = await render(searchable());
+    await search(w, 'zz không có');
+    expect(shownCourses(w)).toEqual([]);
+    expect(w.get('[role="status"] [data-test="audit-search-empty"]').text()).toBe(AUDIT_MESSAGES.vi.gradesNoResults);
+  });
+
+  it('prints the whole audit during a search, without the field', async () => {
+    const { w } = await render(searchable());
+    await search(w, 'zz102');
+    const printed = w.findAll<HTMLElement>('tr.course').filter(({ element }) => element.closest('[style*="display: none"]') === null);
+    expect(printed.map((row) => row.get('.code').text()).sort()).toEqual(['ZZ101', 'ZZ102', 'ZZ201']);
+    expect(openGroups(w)).toEqual(['true', 'true']);
+    expect(w.get('[data-test="audit-search"]').element.closest('.no-print')).not.toBeNull();
+  });
+
+  it('still opens the group a dashboard link names', async () => {
+    Element.prototype.scrollIntoView = vi.fn();
+    const { w } = await render(degreeAudit(), `/audit#group-${GROUP_MATH}`);
+    expect(isOpen(w, GROUP_MATH)).toBe('true');
+    await search(w, 'zz101');
+    await search(w, '');
+    expect(isOpen(w, GROUP_MATH)).toBe('true');
+  });
+});

@@ -75,6 +75,7 @@ export const HELP_PAGES: Readonly<Record<string, HelpPage>> = {
     steps: [
       step('checklist', 'Xem điều kiện nào chưa đạt ở đầu trang.', 'See which conditions are not met at the top.'),
       step('down', 'Mở từng nhóm để thấy môn đã đạt và môn còn thiếu.', 'Open a group for the courses you passed and still need.'),
+      step('search', 'Tìm môn theo tên hoặc mã.', 'Find a course by name or code.'),
       step('download', 'In hoặc lưu PDF.', 'Print or save as PDF.'),
     ],
   },

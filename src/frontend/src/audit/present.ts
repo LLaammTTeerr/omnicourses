@@ -1,7 +1,7 @@
 import { computed } from 'vue';
 import { useAsyncLoad } from '../async-load.js';
 import type { BarSegment } from '../components/ProgressBar.vue';
-import { finishOption, groupColour, localGroupName, orderGroups } from '../curriculum/present.js';
+import { finishOption, groupColour, localGroupName, matches, orderGroups } from '../curriculum/present.js';
 import type { GroupId } from '../groups.js';
 import { LANGUAGES, type Lang } from '../locale.js';
 import { fetchAudit, type AuditOutcome, type CombinedMinimumCoverage, type CourseCoverage, type CourseStatus, type DegreeAudit, type GraduationCondition, type GraduationConditionKind, type GroupCoverage, type TermSummary } from './api.js';
@@ -114,6 +114,8 @@ export function coursesOf(group: GroupCoverage): { open: CourseCoverage[]; rest:
   const needsWork = ({ status }: CourseCoverage) => status === 'failed' || status === 'in_progress' || (status === 'not_taken' && group.kind === 'compulsory');
   return { open: sorted.filter(needsWork), rest: sorted.filter((course) => !needsWork(course)) };
 }
+
+export const isFound = (query: string, { code, nameVi, nameEn }: CourseCoverage): boolean => matches(query, code, nameVi, nameEn);
 
 const SHOWN_ELSEWHERE: Partial<Record<GraduationConditionKind, (audit: DegreeAudit, id: string | null) => boolean>> = {
   total_credits: (audit) => audit.credits.totalRequired !== null,

@@ -121,3 +121,32 @@ it('opens what the result covers without moving the page, and gives the focus ba
   wrapper.unmount();
   host.remove();
 });
+
+it.each([[NARROWEST_SUPPORTED_WIDTH, 'vi'], [NARROWEST_SUPPORTED_WIDTH, 'en'], [LAPTOP_WIDTH, 'vi'], [LAPTOP_WIDTH, 'en']] as const)('shows only the courses found, with the field still in focus, at %i px in %s', async (width, lang) => {
+  await page.viewport(width, PHONE_HEIGHT);
+  localStorage.setItem(LANG_STORAGE_KEY, lang);
+  mockApi({
+    'GET /admin/grants': NO_GRANTS,
+    'GET /users/me/audit': degreeAudit(),
+    'GET /notifications/unread-count': { unread: 0 },
+    'GET /users/me/onboarding': NOT_STARTED,
+  });
+  const { pinia, router } = await setup('/audit');
+  const host = document.body.appendChild(document.createElement('div'));
+  const wrapper = mount(App, { attachTo: host, global: { plugins: [pinia, router] } });
+  await expect.poll(() => host.querySelector('[data-test="audit-search"]')).not.toBeNull();
+  await document.fonts.ready;
+
+  const field = host.querySelector<HTMLInputElement>('[data-test="audit-search"]')!;
+  field.scrollIntoView({ block: 'start' });
+  const seen = (selector: string) => [...host.querySelectorAll<HTMLElement>(selector)].filter((element) => element.checkVisibility({ visibilityProperty: true })).map((element) => element.dataset.test);
+  await userEvent.type(field, 'zz101');
+  await expect.poll(() => seen('tr.course')).toEqual(['course-ZZ101']);
+  expect(seen('[data-test="group"], [data-test="combined"], [data-test="unmatched"]')).toEqual(['group']);
+  expect(document.activeElement).toBe(field);
+  expect(document.documentElement.scrollWidth).toBe(document.documentElement.clientWidth);
+  await userEvent.clear(field);
+  await expect.poll(() => seen('[data-test="group"], [data-test="combined"], [data-test="unmatched"]')).toEqual(['group', 'group', 'group', 'combined', 'unmatched']);
+  wrapper.unmount();
+  host.remove();
+});

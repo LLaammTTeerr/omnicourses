@@ -2,15 +2,18 @@
 import { computed, nextTick, ref, shallowRef, watch } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
 import CountUp from '../components/CountUp.vue';
+import EmptyState from '../components/EmptyState.vue';
 import PrintButton from '../components/PrintButton.vue';
 import ProgressBar, { type BarSegment } from '../components/ProgressBar.vue';
 import Skeleton from '../components/Skeleton.vue';
+import StatusRegion from '../components/StatusRegion.vue';
+import { matches } from '../curriculum/present.js';
 import { runThenFocus } from '../focus.js';
 import type { GroupId } from '../groups.js';
 import { useLocale, useMessages } from '../locale.js';
 import { usePageTitle } from '../page-title.js';
 import Icon from '../shell/Icon.vue';
-import type { CombinedMinimumCoverage, CourseCoverage, DegreeAudit, GroupCoverage } from './api.js';
+import type { CombinedMinimumCoverage, CourseCoverage, DegreeAudit, GroupCoverage, UnmatchedCourse } from './api.js';
 import AuditBasis from './AuditBasis.vue';
 import AuditCourseDrawer from './AuditCourseDrawer.vue';
 import AuditCoverage from './AuditCoverage.vue';
@@ -19,7 +22,7 @@ import AuditGroup from './AuditGroup.vue';
 import AuditTerms from './AuditTerms.vue';
 import CourseOutcome from './CourseOutcome.vue';
 import { AUDIT_MESSAGES } from './messages.js';
-import { conditionLabel, coursesOf, formatAverage, groupBlocks, groupName, passedByGroup, pendingNote, unfinishedOptions, useAudit, withoutOwnRow } from './present.js';
+import { conditionLabel, coursesOf, formatAverage, groupBlocks, groupName, isFound, passedByGroup, pendingNote, unfinishedOptions, useAudit, withoutOwnRow } from './present.js';
 
 const locale = useLocale();
 const m = useMessages(AUDIT_MESSAGES);
@@ -31,8 +34,24 @@ usePageTitle(() => m.value.auditTitle);
 const blocks = computed(() => (audit.value ? groupBlocks(audit.value) : []));
 const hasTranscript = computed(() => (audit.value?.terms.length ?? 0) > 0);
 const toggled = ref(new Map<string, boolean>());
-const isOpen = (group: GroupCoverage): boolean => toggled.value.get(group.id) ?? (hasTranscript.value && !(group.met && group.requiredCredits !== null) && (coursesOf(group).open.length > 0 || unfinishedOptions(group, locale.lang) !== null));
-const toggle = (group: GroupCoverage): void => void toggled.value.set(group.id, !isOpen(group));
+const isOpenAtRest = (group: GroupCoverage): boolean => toggled.value.get(group.id) ?? (hasTranscript.value && !(group.met && group.requiredCredits !== null) && (coursesOf(group).open.length > 0 || unfinishedOptions(group, locale.lang) !== null));
+
+const query = ref('');
+const searching = computed(() => query.value.trim() !== '');
+const closedWhileSearching = ref(new Set<string>());
+watch(query, () => closedWhileSearching.value.clear());
+const hasMatch = (group: GroupCoverage): boolean => group.courses.some((course) => isFound(query.value, course));
+const outsideMatch = (course: UnmatchedCourse): boolean => matches(query.value, course.code, course.name);
+const emptySearch = computed(() => {
+  if (!searching.value || audit.value?.groups.some(hasMatch)) return null;
+  return audit.value?.unmatchedCourses.some(outsideMatch) ? m.value.foundOutsideOnly : m.value.gradesNoResults;
+});
+
+const isOpen = (group: GroupCoverage): boolean => (searching.value ? !closedWhileSearching.value.has(group.id) : isOpenAtRest(group));
+function toggle(group: GroupCoverage): void {
+  if (!searching.value) toggled.value.set(group.id, !isOpen(group));
+  else if (!closedWhileSearching.value.delete(group.id)) closedWhileSearching.value.add(group.id);
+}
 
 const drawer = shallowRef<{ course: CourseCoverage; colour: GroupId } | null>(null);
 
@@ -141,10 +160,12 @@ const warnings = computed(() => {
 
         <section class="card flush" aria-labelledby="au-groups-title">
           <div class="card-head"><h2 id="au-groups-title">{{ m.groupsTitle }}</h2></div>
+          <div class="au-search no-print"><span class="search-field"><Icon name="search" size="sm" /><input v-model="query" type="search" class="input" autocomplete="off" :aria-label="m.gradesSearch" :placeholder="m.gradesSearch" data-test="audit-search" /></span></div>
+          <StatusRegion class="no-print"><EmptyState v-if="emptySearch" icon="search" :title="emptySearch" data-test="audit-search-empty" /></StatusRegion>
           <div class="card-rows au-groups">
-            <div v-for="block in blocks" :key="block.key" :class="{ 'au-block': block.combined.length }">
-              <AuditGroup v-for="shown in block.groups" :key="shown.group.id" :audit="a" :shown="shown" :class="{ lit: litGroup === shown.group.id, dim: litGroup !== null && litGroup !== shown.group.id }" :open="isOpen(shown.group)" @toggle="toggle(shown.group)" @course="drawer = { course: $event, colour: shown.colour }" />
-              <div v-for="combined in block.combined" :id="`combined-${combined.id}`" :key="combined.id" class="figure-row au-together" data-test="combined">
+            <div v-for="block in blocks" :key="block.key" :class="{ 'au-block': block.combined.length, 'print-only': searching && !block.groups.some(({ group }) => hasMatch(group)) }">
+              <AuditGroup v-for="shown in block.groups" :key="shown.group.id" :audit="a" :shown="shown" :query="query" :class="{ 'print-only': searching && !hasMatch(shown.group), lit: litGroup === shown.group.id, dim: litGroup !== null && litGroup !== shown.group.id }" :open="isOpen(shown.group)" @toggle="toggle(shown.group)" @course="drawer = { course: $event, colour: shown.colour }" />
+              <div v-for="combined in block.combined" :id="`combined-${combined.id}`" :key="combined.id" :class="['figure-row au-together', { 'print-only': searching }]" data-test="combined">
                 <span class="row-name">{{ m.together }}</span>
                 <div class="row-bar au-progress">
                   <ProgressBar :label="m.together" :max="combined.creditsMin" :value="combined.credits" :segments="togetherBar(combined)" amount="none" />
@@ -158,10 +179,10 @@ const warnings = computed(() => {
 
         <AuditTerms v-if="a.terms.length" :terms="a.terms" />
 
-        <section v-if="a.unmatchedCourses.length" class="card" aria-labelledby="au-unmatched-title" data-test="unmatched">
+        <section v-if="a.unmatchedCourses.length" :class="['card', { 'print-only': !a.unmatchedCourses.some(outsideMatch) }]" aria-labelledby="au-unmatched-title" data-test="unmatched">
           <h2 id="au-unmatched-title">{{ m.unmatchedTitle }}</h2>
           <ul class="au-list outside">
-            <li v-for="course in a.unmatchedCourses" :key="course.code">
+            <li v-for="course in a.unmatchedCourses" :key="course.code" :class="{ 'print-only': !outsideMatch(course) }">
               <span class="name">{{ course.name }}</span>{{ ' ' }}<span><span class="code">{{ course.code }}</span></span>
               <CourseOutcome :status="course.inProgress ? 'in_progress' : course.passed ? 'passed' : 'failed'" :result="course.result" :grade="course.grade" />
             </li>
@@ -196,6 +217,7 @@ const warnings = computed(() => {
 .au-conditions li { display: flex; gap: 8px; align-items: baseline; overflow-wrap: anywhere; }
 .au-printed { display: grid; gap: 16px; padding-top: 10px; border-top: 1px solid var(--line); }
 .tick { color: var(--ok); flex: none; }
+.au-search { padding: 6px var(--inset) 12px; }
 .au-groups { gap: 4px; --row-lead: 14px; }
 .au-block { border-radius: var(--r-sm); box-shadow: inset 0 0 0 1px var(--line); }
 .au-together { scroll-margin-top: 16px; }
