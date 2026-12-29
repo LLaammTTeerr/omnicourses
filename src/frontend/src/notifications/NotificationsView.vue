@@ -163,7 +163,7 @@ async function loadOlder(): Promise<void> {
     <header class="page-head">
       <h1 ref="heading" tabindex="-1">{{ m.title }}</h1>
       <button v-if="status === 'loaded' && !inboxEmpty" class="btn action" type="button" :disabled="unread.markingAll || !anyUnread" data-test="read-all" @click="readAll">
-        <Icon name="check" />{{ m.markAllRead }}
+        <Icon name="check" size="sm" />{{ m.markAllRead }}
       </button>
     </header>
 

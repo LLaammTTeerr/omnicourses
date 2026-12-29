@@ -122,7 +122,7 @@ usePageTitle(() => m.value.guides);
       <h1 ref="heading" tabindex="-1">{{ m.guides }}</h1>
       <div class="search-field">
         <label class="sr-only" for="guide-search">{{ m.searchLabel }}</label>
-        <Icon name="search" />
+        <Icon name="search" size="sm" />
         <input
           id="guide-search"
           v-model="query"
