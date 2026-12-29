@@ -30,6 +30,10 @@ describe.each(Object.entries(MAIL_TEMPLATES))('the %s mail', (_, template) => {
     expect(`${text}${html}`).not.toMatch(/\{\{/);
   });
 
+  it('prints the link only where it can break into lines, so a phone never scrolls sideways', () => {
+    expect(html.replaceAll(`href="${LINK}"`, '')).not.toContain(LINK);
+  });
+
   it('carries its styles on the elements and loads nothing from the network', () => {
     expect(html).not.toMatch(/var\(|<link|<script|url\(/);
     const pictures = html.match(/<img[^>]*>/g);

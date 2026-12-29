@@ -29,7 +29,6 @@
 - Four additions serve mail apps that ignore part of the CSS, by the notes of caniemail.com: `bgcolor` attributes (GMX, WEB.DE, Orange), `mso-padding-alt` on the buttons and a wrapper table of 400 px (Outlook on Windows), and `<wbr>` in the printed link (Yahoo, AOL, GMX). `mail-template.spec.ts` checks each.
 - After a change to a mail or to a colour of the app: `npm run emails`, then commit the generated file. `npm run emails:preview` opens each mail in the browser with example values. After a change to `SkylineEnd.vue`, run `npm run emails:skyline` first: no test notices an old picture.
 - The mail has no dark version of its own; a mail app may darken it by itself.
-
 - No queue and no retry: when a send fails, the student asks for a new link.
 - A log line for a failed send holds the error code and the SMTP status only. The server's own words often repeat the address.
 - Links open the first `CORS_ORIGIN`, which is already the public address of each environment.
