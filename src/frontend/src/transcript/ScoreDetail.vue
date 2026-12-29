@@ -145,7 +145,7 @@ async function send(): Promise<void> {
     <div v-if="drafts" class="panel-foot">
       <button class="link" type="button" :disabled="saving || drafts.length >= MAX_COMPONENTS" data-test="add-component" @click="addLine">{{ m.addComponent }}</button>
       <div class="head-actions">
-        <button class="btn sm ghost" type="button" :disabled="saving" data-test="cancel-components" @click="close">{{ m.cancel }}</button>
+        <button class="btn sm" type="button" :disabled="saving" data-test="cancel-components" @click="close">{{ m.cancel }}</button>
         <button class="btn sm primary" type="submit" :disabled="!sendable" :aria-disabled="saving || undefined" data-test="save-components">{{ m.saveComponents }}</button>
       </div>
     </div>

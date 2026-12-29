@@ -529,14 +529,14 @@ usePageTitle(() => m.value.title);
           <div class="tools">
             <button id="add-row" ref="addRowButton" :class="rows.length ? 'link' : 'btn'" type="button" :disabled="full || saving" @click="addRow">{{ m.addRow }}</button>
             <button v-if="rows.length" class="link" type="button" data-test="open-paste" :disabled="saving" @click="openPaste">{{ m.openPaste }}</button>
-            <RouterLink v-else-if="!dirty" class="btn ghost" :to="{ name: 'dashboard' }">{{ m.cancel }}</RouterLink>
+            <RouterLink v-else-if="!dirty" class="btn" :to="{ name: 'dashboard' }">{{ m.cancel }}</RouterLink>
           </div>
           <div v-if="rows.length || dirty" ref="strip" :class="['status-strip', { dirty }]">
             <p :class="['counts', { incomplete: toFix }]" role="status" data-test="summary">
               <b><CountUp :value="rows.length" />{{ ` ${m.courses(rows.length)}` }}<span :class="{ 'sr-only': !dirty }"> · <template v-if="toFix"><CountUp :value="toFix" />{{ ` ${m.toFix}` }}</template><template v-else>{{ dirty ? m.ready : m.unchanged }}</template></span></b>
             </p>
             <div v-if="dirty" class="head-actions">
-              <button class="btn ghost" type="button" data-test="cancel-edits" :aria-label="m.cancelChanges" :disabled="saving" @click="cancelEdits">{{ m.cancel }}</button>
+              <button class="btn" type="button" data-test="cancel-edits" :aria-label="m.cancelChanges" :disabled="saving" @click="cancelEdits">{{ m.cancel }}</button>
               <button ref="saveButton" class="btn primary save" type="button" :disabled="toFix > 0" :aria-disabled="saving || justRefused || undefined" :aria-describedby="diff ? 'save-replaces' : undefined" @click="save">
                 {{ m.save }}<Icon v-if="saving" name="refresh" size="sm" class="spin" />
               </button>
