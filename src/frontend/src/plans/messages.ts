@@ -403,7 +403,7 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
       past_term_no_attempt: (i) => `${code(i)} xếp ở học kỳ đã qua, nhưng bảng điểm không có lần học nào từ đó tới nay, nên chưa tính là đạt.`,
       before_earliest_term: (i) => `Bạn có thể học ${code(i)} sớm nhất vào ${required(i, 'vi')}.`,
       not_directly_after: (i) => `Xếp ${code(i)} vào ${required(i, 'vi')}, ngay sau học kỳ học ${after(i)}.`,
-      registration_credits_below_minimum: (i) => `Đăng ký ${code(i)} diễn ra một học kỳ trước khi học. Đến lúc đó lộ trình có ${i.credits ?? 0}/${i.limit} tín chỉ cần tích lũy cho tốt nghiệp.`,
+      registration_credits_below_minimum: (i) => `Cần ít nhất ${i.limit} tín chỉ tích lũy để đăng ký ${code(i)}, một học kỳ trước khi học. Đến lúc đó lộ trình mới có ${i.credits ?? 0}.`,
     },
   },
   en: {
@@ -620,7 +620,7 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
       past_term_no_attempt: (i) => `${code(i)} is in a past term, but the transcript has no attempt since then, so it does not count as passed.`,
       before_earliest_term: (i) => `The earliest you can take ${code(i)} is ${required(i, 'en')}.`,
       not_directly_after: (i) => `Take ${code(i)} in ${required(i, 'en')}, right after ${after(i)}.`,
-      registration_credits_below_minimum: (i) => `You register for ${code(i)} one term before taking it. By then your plan has earned ${i.credits ?? 0} of the ${i.limit} credits you need toward graduation.`,
+      registration_credits_below_minimum: (i) => `You need at least ${i.limit} accumulated credits to register for ${code(i)}, one term before taking it. By then your plan has ${i.credits ?? 0}.`,
     },
   },
 };

@@ -194,8 +194,8 @@ describe('wordIssue of the registration rules (#449, ADR 0022)', () => {
 
   it('names the credit minimum and the projected credits before the registration term in both languages', () => {
     const short = sharedIssue({ code: 'registration_credits_below_minimum', courseCode: 'ZZ468', credits: 132, limit: 140 });
-    expect(wordIssue(PLANNER_MESSAGES.vi, short, 'vi')).toBe('Đăng ký ZZ468 diễn ra một học kỳ trước khi học. Đến lúc đó lộ trình có 132/140 tín chỉ cần tích lũy cho tốt nghiệp.');
-    expect(wordIssue(PLANNER_MESSAGES.en, short, 'en')).toBe('You register for ZZ468 one term before taking it. By then your plan has earned 132 of the 140 credits you need toward graduation.');
+    expect(wordIssue(PLANNER_MESSAGES.vi, short, 'vi')).toBe('Cần ít nhất 140 tín chỉ tích lũy để đăng ký ZZ468, một học kỳ trước khi học. Đến lúc đó lộ trình mới có 132.');
+    expect(wordIssue(PLANNER_MESSAGES.en, short, 'en')).toBe('You need at least 140 accumulated credits to register for ZZ468, one term before taking it. By then your plan has 132.');
   });
 });
 
