@@ -332,7 +332,7 @@ usePageTitle(() => m.value.title);
         </section>
 
         <details class="card flush staff" data-test="staff-access">
-          <summary><h2>{{ m.staff }}</h2><Icon name="chev" size="sm" /></summary>
+          <summary><h2>{{ m.staff }}</h2><Icon name="down" size="sm" /></summary>
           <div class="srow">
             <label class="label" for="user-id">{{ m.userId }}</label>
             <div class="user-id">
@@ -391,7 +391,7 @@ dd { margin: 4px 0 0; font-weight: 600; overflow-wrap: anywhere; }
 .staff summary::-webkit-details-marker { display: none; }
 .staff h2 { font-size: var(--fs-body); color: var(--ink-2); }
 .staff summary .icon { color: var(--ink-3); transition: transform var(--dur-small) var(--ease-move); }
-.staff[open] summary .icon { transform: rotate(90deg); }
+.staff[open] summary .icon { transform: rotate(180deg); }
 
 .devices { padding: 0 8px; }
 .refresh-failed { margin: 8px 14px; }
