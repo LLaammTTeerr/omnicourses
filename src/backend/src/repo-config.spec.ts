@@ -118,7 +118,6 @@ describe('pinned runtimes', () => {
     expectOneVersion({
       '.github/workflows/ci.yml': versionIn('.github/workflows/ci.yml', /^\s*NPM_VERSION:\s*(\S+)$/m),
       '.github/workflows/release.yml': versionIn('.github/workflows/release.yml', /^\s*NPM_VERSION:\s*(\S+)$/m),
-      '.github/workflows/system.yml': versionIn('.github/workflows/system.yml', /^\s*NPM_VERSION:\s*(\S+)$/m),
       '.github/workflows/windows.yml': versionIn('.github/workflows/windows.yml', /^\s*NPM_VERSION:\s*(\S+)$/m),
       'deploy/server/setup.sh': versionIn('deploy/server/setup.sh', /^NPM_VERSION=(\S+)$/m),
       ...versionsIn('AGENTS.md', /\bnpm (\d+\.\d+\.\d+)\b/),
@@ -129,8 +128,6 @@ describe('pinned runtimes', () => {
   it('states one PostgreSQL version in compose.yaml, the workflows, the server setup script and AGENTS.md', () => {
     expectOneVersion({
       'compose.yaml': versionIn('compose.yaml', /image:\s*\S*postgres:(\S+)/),
-      '.github/workflows/ci.yml': versionIn('.github/workflows/ci.yml', /image:\s*postgres:(\S+)/),
-      '.github/workflows/system.yml': versionIn('.github/workflows/system.yml', /image:\s*postgres:(\S+)/),
       'deploy/server/setup.sh': versionIn('deploy/server/setup.sh', /^PG_IMAGE=\S*postgres:(\S+)$/m),
       ...versionsIn('AGENTS.md', /PostgreSQL (\d+\.\d+)/),
       ...versionsIn('README.md', /PostgreSQL (\d+\.\d+)/),
@@ -304,10 +301,8 @@ describe('GitHub workflows', () => {
   describe('manual production deploy', () => {
     const CI_FILE = 'ci.yml';
     const DEPLOY_FILE = 'deploy.yml';
-    const JOBS_ONLY_A_PUSH_OR_MANUAL_CI_RUN_HAS = ['e2e', 'browser'];
     const TRIGGERS_BLOCK = /^on:\n((?: .*\n)+)/m;
     const TRIGGER = /^ {2}(\w+):/gm;
-    const EVENT_A_JOB_SKIPS = /github\.event_name != '(\w+)'/g;
     const PRODUCTION_GUARD = /^ {14}if \[ "\$INPUT_ENVIRONMENT" = production \]; then\n([\s\S]*?)^ {14}fi\n\s*environment="\$INPUT_ENVIRONMENT"/m;
     const ACCEPTED_EVENT = /\.event == "(\w+)"/g;
     const ACCEPTED_BRANCH = /\.head_branch == "([\w-]+)"/g;
@@ -316,7 +311,6 @@ describe('GitHub workflows', () => {
     const captures = (text: string, pattern: RegExp): string[] => [...text.matchAll(pattern)].map((m) => m[1]!);
     const jobOf = (file: string, key: string): string => jobsOf(file).find((job) => jobName(file, job) === `${file}: ${key}`)!.join('\n');
     const ciTriggers = (): string[] => captures(TRIGGERS_BLOCK.exec(read(join(WORKFLOW_FOLDER, CI_FILE)))![1]!, TRIGGER);
-    const eventsThatRun = (jobs: string[]): string[] => ciTriggers().filter((event) => jobs.every((job) => !captures(jobOf(CI_FILE, job), EVENT_A_JOB_SKIPS).includes(event)));
     const deployWorkflow = (): string => read(join(WORKFLOW_FOLDER, DEPLOY_FILE));
     const productionBranch = (): string => PRODUCTION_BRANCH.exec(deployWorkflow())![1]!;
     const productionGuard = (): string => PRODUCTION_GUARD.exec(deployWorkflow())?.[1] ?? '';
@@ -331,10 +325,9 @@ describe('GitHub workflows', () => {
       }).toEqual({ looksUpTheCiRunsOfTheCommit: true, keepsOnlyRunsThatPassed: true, stopsWithAnErrorWhenNoneIsLeft: true, namesTheCommandThatRunsCi: true });
     });
 
-    it('accepts a CI run only from the events that run the e2e and browser jobs, which a pull request run skips', () => {
-      const running = eventsThatRun(JOBS_ONLY_A_PUSH_OR_MANUAL_CI_RUN_HAS);
-      expect(running).not.toEqual(ciTriggers());
-      expect(captures(productionGuard(), ACCEPTED_EVENT).sort()).toEqual(running.sort());
+    it('accepts a CI run only from a push or a manual run, never from a pull request', () => {
+      expect(ciTriggers()).toContain('pull_request');
+      expect(captures(productionGuard(), ACCEPTED_EVENT).sort()).toEqual(['push', 'workflow_dispatch']);
     });
 
     it('accepts a CI run only on the branch production deploys, because a version bump on the release branch passes CI with its test jobs skipped', () => {

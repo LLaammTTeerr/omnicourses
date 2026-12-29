@@ -5,7 +5,7 @@ import { courseName as nameIn } from '../curriculum/present.js';
 import { useLocale } from '../locale.js';
 import { fetchTranscript, isTranscriptChanged, saveTranscript, type Transcript } from './api.js';
 import type { PastedRow } from './paste.js';
-import { blankRow, canonicalRowSignature, diffRows, fromRow, MAX_ROWS, normalizeCode, toRow, type DraftRow } from './rows.js';
+import { blankRow, canonicalRowSignature, countChanges, fromRow, MAX_ROWS, normalizeCode, rowChanges, toRow, type DraftRow, type TranscriptDiff } from './rows.js';
 
 export interface AutoFilled {
   name?: string | undefined;
@@ -74,7 +74,8 @@ export function useTranscriptDraft(curriculumCourses: Ref<ReadonlyMap<string, Cu
   const unconfirmed = new Set<string>();
 
   const dirty = computed(() => snapshot(rows.value) !== savedState.value);
-  const diff = computed(() => (dirty.value && baseline.value.length > 0 ? diffRows(baseline.value, rows.value) : null));
+  const changes = computed(() => (dirty.value && baseline.value.length > 0 ? rowChanges(baseline.value, rows.value) : null));
+  const diff = computed<TranscriptDiff | null>(() => changes.value && countChanges(changes.value));
   watch(dirty, (unsaved) => {
     if (!unsaved) unconfirmed.clear();
   });
@@ -114,8 +115,12 @@ export function useTranscriptDraft(curriculumCourses: Ref<ReadonlyMap<string, Cu
     return row.key;
   }
 
-  function remove(index: number): void {
-    rows.value.splice(index, 1);
+  function remove(index: number): DraftRow[] {
+    return rows.value.splice(index, 1);
+  }
+
+  function putBack(index: number, row: DraftRow): void {
+    if (rows.value.length < MAX_ROWS) rows.value.splice(index, 0, row);
   }
 
   function cancel(): void {
@@ -147,5 +152,5 @@ export function useTranscriptDraft(curriculumCourses: Ref<ReadonlyMap<string, Cu
     else autoFilled.delete(row);
   }
 
-  return { rows, dirty, diff, adoptSaved, send, addBlankRow, remove, cancel, appendPasted, replaceWithPasted, syncAutoFill };
+  return { rows, dirty, changes, diff, adoptSaved, send, addBlankRow, remove, putBack, cancel, appendPasted, replaceWithPasted, syncAutoFill };
 }

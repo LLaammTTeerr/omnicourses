@@ -5,7 +5,6 @@ import { createMemoryHistory, createRouter, RouterView } from 'vue-router';
 import { useAuth } from '../auth/store.js';
 import { useLocale } from '../locale.js';
 import { PLAN_ID } from '../plans/testing/fixtures.js';
-import { useToast } from '../shell/toast.js';
 import { mockApi, sentBody, status } from '../testing/fetch.js';
 import { signedInPinia } from '../testing/signed-in.js';
 import { statusRegionOf, statusRegions } from '../testing/status-region.js';
@@ -36,6 +35,12 @@ function mountDialog(open = true, planName = 'Kế hoạch chính') {
   return { w: wrapper, pinia };
 }
 
+const QUESTION = '[data-test="share-discard-question"]';
+async function answer(w: VueWrapper, choice: 'share-keep-editing' | 'share-discard'): Promise<void> {
+  await w.get(`[data-test="${choice}"]`).trigger('click');
+  await flushPromises();
+}
+
 describe('SharePlanDialog (F9, UC-09, ADR 0010)', () => {
   it('fetches GET /plans/:id/share only once opened, creates a link, and shows the open link', async () => {
     const puts: unknown[] = [];
@@ -58,7 +63,7 @@ describe('SharePlanDialog (F9, UC-09, ADR 0010)', () => {
     expect(w.find('[data-test="active-share"]').exists()).toBe(false);
     expect(w.find('[data-test="transcript-checks-warning"]').exists()).toBe(false);
     const lead = w.get('#share-plan-lead');
-    expect(lead.text()).toContain('Tạo liên kết');
+    expect(lead.text()).toBe('Kế hoạch chính');
 
     await w.get('[data-test="share-show-name"]').setValue(true);
     await w.get('[data-test="create-share-link"]').trigger('click');
@@ -97,13 +102,13 @@ describe('SharePlanDialog (F9, UC-09, ADR 0010)', () => {
     expect((w.get('[data-test="save-share-options"]').element as HTMLButtonElement).disabled).toBe(false);
     const warningVi = w.get('[data-test="transcript-checks-warning"]').text();
     expect(warningVi).toContain('đạt, trượt hoặc đang học');
-    expect(warningVi).toContain('Điểm số');
+    expect(w.text()).toContain('Điểm số');
 
     useLocale().set('en');
     await flushPromises();
     const warningEn = w.get('[data-test="transcript-checks-warning"]').text();
-    expect(warningEn).toContain('passed, failed, or are taking in progress');
-    expect(warningEn).toContain('Grades and transcript rows are never shown');
+    expect(warningEn).toContain('passed, failed or are taking now');
+    expect(w.text()).toContain('Grades and contact details stay hidden');
 
     await w.get('[data-test="save-share-options"]').trigger('click');
     await flushPromises();
@@ -155,37 +160,66 @@ describe('SharePlanDialog (F9, UC-09, ADR 0010)', () => {
 
   it('asks before closing with unsaved choices, from both close buttons and the dialog itself', async () => {
     mockApi({ [`GET /plans/${PLAN_ID}/share`]: { share: makeShare({ showName: true }) } });
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     const { w } = mountDialog(true);
     useLocale().set('en');
     await flushPromises();
     const closers = [
-      () => w.get('[data-test="close-share-dialog"]').trigger('click'),
+      () => w.get('.dialog-close').trigger('click'),
       () => w.findAll('.share-acts button').find((button) => button.text() === 'Close')!.trigger('click'),
       () => w.get('dialog').trigger('cancel'),
     ];
 
     await w.get('[data-test="share-show-name"]').setValue(false);
-    for (const close of closers) await close();
-
-    expect(confirm.mock.calls).toEqual(closers.map(() => ['Your sharing choices are not saved. Close and discard them?']));
+    for (const close of closers) {
+      await close();
+      expect(w.get(`${QUESTION} p`).text()).toBe('Discard your unsaved changes?');
+      expect(document.activeElement).toBe(w.get('[data-test="share-keep-editing"]').element);
+      await answer(w, 'share-keep-editing');
+      expect(w.find(QUESTION).exists()).toBe(false);
+      expect((w.get('[data-test="share-show-name"]').element as HTMLInputElement).checked).toBe(false);
+    }
     expect(w.emitted('close')).toBeUndefined();
 
-    confirm.mockReturnValue(true);
     await closers[0]!();
+    await answer(w, 'share-discard');
     expect(w.emitted('close')).toHaveLength(1);
   });
 
   it('closes without asking when every choice is saved', async () => {
     mockApi({ [`GET /plans/${PLAN_ID}/share`]: { share: makeShare() } });
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     const { w } = mountDialog(true);
     await flushPromises();
 
-    await w.get('[data-test="close-share-dialog"]').trigger('click');
+    await w.get('.dialog-close').trigger('click');
 
-    expect(confirm).not.toHaveBeenCalled();
+    expect(w.find(QUESTION).exists()).toBe(false);
     expect(w.emitted('close')).toHaveLength(1);
+  });
+
+  it('never asks a reader who is signed out', async () => {
+    mockApi({ [`GET /plans/${PLAN_ID}/share`]: { share: makeShare() } });
+    const { w } = mountDialog(true);
+    await flushPromises();
+    await w.get('[data-test="share-show-name"]').setValue(true);
+    vi.spyOn(useAuth(), 'signedIn', 'get').mockReturnValue(false);
+
+    await w.get('.dialog-close').trigger('click');
+
+    expect(w.find(QUESTION).exists()).toBe(false);
+    expect(w.emitted('close')).toHaveLength(1);
+  });
+
+  it('takes the question back once the choices match the saved ones again', async () => {
+    mockApi({ [`GET /plans/${PLAN_ID}/share`]: { share: makeShare() } });
+    const { w } = mountDialog(true);
+    await flushPromises();
+    await w.get('[data-test="share-show-name"]').setValue(true);
+    await w.get('.dialog-close').trigger('click');
+    await w.get('[data-test="share-show-name"]').setValue(false);
+    await flushPromises();
+
+    expect(w.find(QUESTION).exists()).toBe(false);
+    expect(w.emitted('close')).toBeUndefined();
   });
 
   const hung = () => new Promise<Response>(() => {});
@@ -198,20 +232,19 @@ describe('SharePlanDialog (F9, UC-09, ADR 0010)', () => {
   ])('forgets discarded choices, so closing does not ask again while a reopened dialog %s', async (_, reload, planId) => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     mockApi({ [`GET /plans/${PLAN_ID}/share`]: { share: makeShare({ showName: true }) } });
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
     const { w } = mountDialog(true);
     await flushPromises();
     await w.get('[data-test="share-show-name"]').setValue(false);
-    await w.get('[data-test="close-share-dialog"]').trigger('click');
+    await w.get('.dialog-close').trigger('click');
+    await answer(w, 'share-discard');
     await w.setProps({ open: false });
 
     mockApi({ [`GET /plans/${planId}/share`]: reload });
     await w.setProps({ open: true, planId });
     await flushPromises();
-    confirm.mockClear();
-    await w.get('[data-test="close-share-dialog"]').trigger('click');
+    await w.get('.dialog-close').trigger('click');
 
-    expect(confirm).not.toHaveBeenCalled();
+    expect(w.find(QUESTION).exists()).toBe(false);
     expect(w.emitted('close')).toHaveLength(2);
   });
 
@@ -244,7 +277,6 @@ describe('SharePlanDialog (F9, UC-09, ADR 0010)', () => {
 
   it('warns before the page is left only while the open dialog has unsaved choices', async () => {
     mockApi({ [`GET /plans/${PLAN_ID}/share`]: { share: makeShare() } });
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     const { w } = mountDialog(true);
     await flushPromises();
     const warns = () => {
@@ -257,7 +289,8 @@ describe('SharePlanDialog (F9, UC-09, ADR 0010)', () => {
     await w.get('[data-test="share-show-name"]').setValue(true);
     expect(warns()).toBe(true);
 
-    await w.get('[data-test="close-share-dialog"]').trigger('click');
+    await w.get('.dialog-close').trigger('click');
+    await answer(w, 'share-discard');
     await w.setProps({ open: false });
     expect(warns()).toBe(false);
 
@@ -284,7 +317,7 @@ describe('SharePlanDialog (F9, UC-09, ADR 0010)', () => {
 
     expect(w.get('[data-test="share-plan-gone"]').text()).toBe('This plan no longer exists.');
     expect(w.get('[data-test="share-plan-gone"]').attributes('role')).toBe('alert');
-    expect(w.findAll('button').map((button) => button.attributes('data-test'))).toEqual(['close-share-dialog']);
+    expect(w.findAll('button').map((button) => button.classes().includes('dialog-close'))).toEqual([true]);
     expect(w.find('#share-plan-lead').exists()).toBe(false);
     expect(w.get('dialog').attributes('aria-describedby')).toBeUndefined();
   });
@@ -296,7 +329,7 @@ describe('SharePlanDialog (F9, UC-09, ADR 0010)', () => {
     await flushPromises();
 
     await w.get('[data-test="share-show-transcript-checks"]').setValue(true);
-    expect(w.get('[data-test="transcript-checks-warning"]').text()).toContain('passed, failed, or are taking in progress');
+    expect(w.get('[data-test="transcript-checks-warning"]').text()).toContain('passed, failed or are taking now');
   });
 
   it('copies the full URL via navigator.clipboard and falls back when clipboard write fails', async () => {
@@ -313,7 +346,6 @@ describe('SharePlanDialog (F9, UC-09, ADR 0010)', () => {
     await flushPromises();
     expect(writeText).toHaveBeenCalledWith(expectedUrl);
     expect(w.get('[data-test="copy-share-link"]').text()).toContain('Copied');
-    expect(useToast().message).toContain('Copied');
 
     const inputEl = w.get('[data-test="share-url"]').element as HTMLInputElement;
     const selectSpy = vi.spyOn(inputEl, 'select');
@@ -382,7 +414,12 @@ describe('SharePlanDialog (F9, UC-09, ADR 0010)', () => {
     expect(ended.w.find('[data-test="share-load-failed"]').exists()).toBe(false);
   });
 
-  it.each(['/elsewhere', '/plan?view=2'])('asks before Back or a link to %s drops unsaved choices', async (to) => {
+  it.each([
+    ['/elsewhere', 'discard'],
+    ['/plan?view=2', 'discard'],
+    ['/elsewhere', 'put back'],
+    ['/plan?view=2', 'put back'],
+  ])('asks before Back or a link to %s drops unsaved choices, then leaves once they are: %s', async (to, dropping) => {
     mockApi({ [`GET /plans/${PLAN_ID}/share`]: { share: makeShare() } });
     const router = createRouter({
       history: createMemoryHistory(),
@@ -394,16 +431,24 @@ describe('SharePlanDialog (F9, UC-09, ADR 0010)', () => {
     await router.push('/plan');
     wrapper = mount(RouterView, { global: { plugins: [signedInPinia(), router] }, attachTo: document.body });
     await flushPromises();
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
 
     await wrapper.get('[data-test="share-show-name"]').setValue(true);
-    await router.push(to);
-    expect(confirm).toHaveBeenCalledTimes(1);
+    const kept = router.push(to);
+    await flushPromises();
+    await answer(wrapper, 'share-keep-editing');
+    await kept;
     expect(router.currentRoute.value.fullPath).toBe('/plan');
+    expect((wrapper.get('[data-test="share-show-name"]').element as HTMLInputElement).checked).toBe(true);
 
-    await wrapper.get('[data-test="share-show-name"]').setValue(false);
-    await router.push(to);
-    expect(confirm).toHaveBeenCalledTimes(1);
+    if (dropping === 'discard') {
+      const left = router.push(to);
+      await flushPromises();
+      await answer(wrapper, 'share-discard');
+      await left;
+    } else {
+      await wrapper.get('[data-test="share-show-name"]').setValue(false);
+      await router.push(to);
+    }
     expect(router.currentRoute.value.fullPath).toBe(to);
   });
 });

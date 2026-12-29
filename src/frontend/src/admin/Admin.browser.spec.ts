@@ -50,11 +50,13 @@ const CALENDAR_EVENTS = CALENDAR_EVENT_KINDS.map((kind, index) =>
 );
 const CALENDAR_ROUTES = {
   'GET /academic-calendar': calendar(CALENDAR_EVENTS),
+  'GET /programs/ZZPROG/curricula/2025': status(404, { statusCode: 404, code: 'not_found', message: 'x' }),
   'GET /notifications/unread-count': { unread: 0 },
 };
 const PHONE_WIDTH = 360;
 const VIEWPORT_HEIGHT = 780;
 const UNDER_THE_BAR_PX = 4;
+const TWO_PANES_FROM_PX = 1100;
 
 let app: VueApp | undefined;
 let host: HTMLDivElement | undefined;
@@ -91,6 +93,15 @@ function close() {
   app = host = undefined;
 }
 
+const q = (test: string) => document.querySelector<HTMLElement>(`[data-test="${test}"]`);
+
+async function showCourses(): Promise<void> {
+  await expect.poll(() => document.querySelector('[data-test="group-row"]')).not.toBeNull();
+  const rows = () => document.querySelectorAll('[data-test="course-row"]').length;
+  if (window.innerWidth < TWO_PANES_FROM_PX) document.querySelector<HTMLElement>('[data-test="group-open"]')!.click();
+  await expect.poll(rows).toBe(4);
+}
+
 describe('the administration screens at a phone width and on a desktop', () => {
   it.each([400, 1280])('never scroll the page sideways at %i px, in either theme and either language', async (width) => {
     await page.viewport(width, 800);
@@ -103,15 +114,16 @@ describe('the administration screens at a phone width and on a desktop', () => {
       const fits = (what: string) => expect(document.documentElement.scrollWidth, `${what} at ${width} px (${theme}, ${lang})`).toBeLessThanOrEqual(window.innerWidth);
 
       await open('/admin/curriculum');
-      await expect.poll(() => document.querySelectorAll('[data-test="course-row"]').length).toBe(4);
+      await showCourses();
       expect(document.body.textContent).toContain(LONG);
       fits('the curriculum editor');
+      if (width < TWO_PANES_FROM_PX) await userEvent.keyboard('{Escape}');
+      document.querySelector<HTMLElement>(`[data-group-name="${LONG}"] [data-test="group-open"]`)!.click();
       await page.getByRole('button', { name: lang === 'vi' ? `Sửa nhóm ${LONG}` : `Edit the group ${LONG}` }).click();
-      const dialog = page.getByRole('dialog');
+      const dialog = page.getByRole('dialog', { name: lang === 'vi' ? `Sửa nhóm ${LONG}` : `Edit the group ${LONG}` });
       await expect.element(dialog).toBeVisible();
-      const box = (dialog.element() as HTMLElement).getBoundingClientRect();
-      expect(box.left, 'the dialog on screen').toBeGreaterThanOrEqual(0);
-      expect(box.right, 'the dialog on screen').toBeLessThanOrEqual(window.innerWidth);
+      await expect.poll(() => (dialog.element() as HTMLElement).getBoundingClientRect().right, { message: 'the drawer on screen' }).toBeLessThanOrEqual(window.innerWidth);
+      expect((dialog.element() as HTMLElement).getBoundingClientRect().left, 'the drawer on screen').toBeGreaterThanOrEqual(0);
       expect((dialog.element() as HTMLElement).scrollWidth).toBeLessThanOrEqual((dialog.element() as HTMLElement).clientWidth);
       close();
 
@@ -136,7 +148,7 @@ describe('the administration screens at a phone width and on a desktop', () => {
     await open('/admin');
     const link = page.getByRole('banner').getByRole('link', { name: 'Quản trị' });
     await expect.element(link).toBeVisible();
-    await expect.poll(() => document.querySelector('[data-test="admin-tab-curriculum"]')?.getAttribute('aria-current')).toBe('page');
+    await expect.poll(() => document.querySelector('[data-test="admin-tab-overview"]')?.getAttribute('aria-current')).toBe('page');
     await expect.element(link).toHaveAttribute('aria-current', 'page');
     close();
 
@@ -150,7 +162,8 @@ describe('the administration screens at a phone width and on a desktop', () => {
 
     await page.viewport(1280, 800);
     await open('/settings', { 'GET /admin/grants': NO_GRANTS, 'GET /auth/sessions': [], 'GET /programs': { programs: [] }, 'GET /users/me/onboarding': { program: null, cohort: null, targetGraduationTerm: null, creditsPerTerm: null, internshipTerm: null, finished: false } });
-    await expect.element(page.getByRole('banner').getByRole('link', { name: 'Cài đặt' })).toBeVisible();
+    await expect.element(page.getByRole('heading', { level: 1, name: 'Cài đặt' })).toBeVisible();
+    await expect.element(page.getByRole('banner').getByRole('link', { name: new RegExp(authResult().user.displayName) })).toHaveAttribute('href', '/settings');
     await expect.element(page.getByRole('banner').getByRole('link', { name: 'Quản trị' })).not.toBeInTheDocument();
   });
 });
@@ -159,7 +172,7 @@ describe('the administration section links', () => {
   const MIN_TOUCH_HEIGHT = 44;
   const PIXEL_TOLERANCE = 1;
   const DESKTOP_WIDTH = 1280;
-  const allPaths = ['/admin/curriculum', '/admin/calendar', '/admin/catalog', '/admin/import', '/admin/access'];
+  const allPaths = ['/admin/overview', '/admin/curriculum', '/admin/calendar', '/admin/catalog', '/admin/import', '/admin/access'];
   const cases = [
     { role: 'all sections', grants: EVERY_GRANT, paths: allPaths },
     { role: 'catalog maintainer', grants: CATALOG_MAINTAINER, paths: ['/admin/catalog', '/admin/import'] },
@@ -213,8 +226,10 @@ describe('the administration section links', () => {
     const element = nav.element();
     const frame = element.getBoundingClientRect();
     const container = element.parentElement!.getBoundingClientRect();
-    expect(frame.width).toBeLessThan(container.width);
-    expect(frame.left).toBe(container.left);
+    const title = document.querySelector('#admin-title')!.getBoundingClientRect();
+    expect(frame.right).toBe(container.right);
+    expect(frame.left).toBeGreaterThan(title.right);
+    expect(frame.top).toBeLessThan(title.bottom);
     const links = [...element.querySelectorAll('a')];
     expect(links.map((link) => link.getAttribute('href'))).toEqual(allPaths);
     expect(new Set(links.map((link) => link.getBoundingClientRect().top)).size).toBe(1);
@@ -281,24 +296,19 @@ describe('the groups table with long printed rules', () => {
   const height = (el: Element | null | undefined) => el!.getBoundingClientRect().height;
 
   it.each([
-    [400, 'vi', 300],
-    [400, 'en', 300],
+    [400, 'vi', 130],
+    [400, 'en', 130],
     [1280, 'vi', 130],
     [1280, 'en', 130],
-  ] as const)('keeps a row compact at %i px in %s, with its actions on screen and the whole rule one key press away', async (width, lang, tallest) => {
+  ] as const)('keeps a row compact at %i px in %s, with its actions on screen and the whole rule one key press away once the group is open', async (width, lang, tallest) => {
     await page.viewport(width, 844);
     localStorage.setItem(LANG_STORAGE_KEY, lang);
     await open('/admin/curriculum', { 'GET /programs/ZZPROG/curricula/2024': NINE });
     expect(document.documentElement.lang).toBe(lang);
     await expect.poll(() => document.querySelectorAll('[data-test="group-row"]').length).toBe(9);
     const rows = [...document.querySelectorAll('[data-test="group-row"]')];
-    const notes = [...document.querySelectorAll('[data-test="group-note-row"]')];
     for (const [i, row] of rows.entries()) {
-      expect(height(row) + height(notes[i]), `group ${i + 1} at ${width} px (${lang})`).toBeLessThanOrEqual(tallest);
-      const closed = notes[i]!.querySelector<HTMLElement>('[data-test="group-note"]')!;
-      const style = getComputedStyle(closed);
-      const line = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.6;
-      expect(height(closed), `rule of group ${i + 1} at ${width} px (${lang})`).toBeLessThanOrEqual(2 * line + 2);
+      expect(height(row), `group ${i + 1} at ${width} px (${lang})`).toBeLessThanOrEqual(tallest);
       for (const button of row.querySelectorAll('button')) {
         const box = button.getBoundingClientRect();
         expect(box.left, button.textContent ?? '').toBeGreaterThanOrEqual(0);
@@ -309,8 +319,10 @@ describe('the groups table with long printed rules', () => {
     expect(wrap.scrollWidth).toBeLessThanOrEqual(wrap.clientWidth);
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
 
-    const note = notes[0]!.querySelector<HTMLElement>('[data-test="group-note"]')!;
-    const toggle = notes[0]!.querySelector<HTMLButtonElement>('[data-test="group-note-toggle"]')!;
+    rows[0]!.querySelector<HTMLElement>('[data-test="group-open"]')!.click();
+    await expect.poll(() => q('group-note')).not.toBeNull();
+    const note = q('group-note')!;
+    const toggle = q('group-note-toggle')!;
     expect(note.textContent).toBe(RULE);
     expect(note.scrollHeight).toBeGreaterThan(note.clientHeight);
     const before = height(note);
@@ -322,13 +334,39 @@ describe('the groups table with long printed rules', () => {
     expect(document.activeElement).toBe(toggle);
     await userEvent.keyboard('{Enter}');
     await expect.poll(() => toggle.getAttribute('aria-expanded')).toBe('false');
-    expect(height(note)).toBe(before);
+    expect(height(note)).toBeCloseTo(before, 1);
+  });
+
+  it('edits the rules of a course only in its drawer, and shows every sort mark whole', async () => {
+    await page.viewport(1280, 900);
+    await open('/admin/curriculum');
+    await showCourses();
+    for (const row of document.querySelectorAll('[data-test="course-row"]')) expect(row.querySelector('[data-test^="edit-"]')).toBeNull();
+    for (const mark of document.querySelectorAll('.sort-mark')) {
+      const heading = mark.closest('th')!.getBoundingClientRect();
+      const { left, right } = mark.getBoundingClientRect();
+      expect(left).toBeGreaterThanOrEqual(heading.left);
+      expect(right).toBeLessThanOrEqual(heading.right);
+    }
+    document.querySelector<HTMLElement>('[data-test="course-open"]')!.click();
+    await expect.poll(() => document.querySelectorAll('dialog[open] [data-test^="edit-"]').length).toBe(3);
+  });
+
+  it.each([400, 1280])('keeps Save of the school date form on screen from the start at %i px', async (width) => {
+    await page.viewport(width, 720);
+    await open('/admin/calendar', CALENDAR_ROUTES);
+    await expect.poll(() => q('add-event')).not.toBeNull();
+    q('add-event')!.click();
+    const save = () => document.querySelector('dialog[open] button[type="submit"]');
+    await expect.poll(save).not.toBeNull();
+    await expect.poll(() => Math.round(save()!.getBoundingClientRect().bottom)).toBeLessThanOrEqual(720);
+    expect(save()!.getBoundingClientRect().top).toBeGreaterThan(0);
   });
 
   it('shows each course of the open group as a card on a phone, with its rules named and their controls on screen', async () => {
     await page.viewport(400, 844);
     await open('/admin/curriculum');
-    await expect.poll(() => document.querySelectorAll('[data-test="course-row"]').length).toBe(4);
+    await showCourses();
     for (const row of document.querySelectorAll('[data-test="course-row"]')) {
       for (const button of row.querySelectorAll('button')) {
         const box = button.getBoundingClientRect();
@@ -412,8 +450,8 @@ describe('the administration dialogs with the keyboard', () => {
     await page.viewport(1280, 800);
     await open('/admin/curriculum');
     await expect.poll(() => document.querySelectorAll('[data-test="course-row"]').length).toBe(4);
-    const row = (code: string) => page.getByRole('row', { name: new RegExp(`^${code}\\b`) });
-    await expect.element(row('ZZ101').getByText('Không có tiên quyết')).toBeVisible();
+    const row = (code: string) => page.getByRole('row', { name: new RegExp(`\\b${code}\\b`) });
+    await expect.element(row('ZZ101').getByText('Không có').first()).toBeVisible();
     await expect.element(row('ZZ103').getByText('Chưa ghi nhận').first()).toBeVisible();
   });
 });
@@ -438,12 +476,11 @@ describe('the CSV import screen and the program and cohort dialogs (UC-11 A1, A2
   const PROGRAM = { code: 'ZZPROG', nameVi: 'Chương trình thử', nameEn: null, faculty: 'Khoa thử', trainingType: null, cohortYears: [2024], offeredCohortYears: [2024] } satisfies Program;
   const COHORT_DETAILS = { id: CURRICULUM_ID, programId: PROGRAM_ID, cohortYear: 2024, code: 'ZZPROG2024', nameVi: 'CTĐT thử khóa 2024', nameEn: null, language: 'vi', totalCreditsMin: null, offered: true, updatedAt: '2026-11-25T02:00:00.000Z' };
   const routes = { 'POST /admin/catalog/imports/preview': PREVIEW, 'GET /programs': { programs: [PROGRAM] }, [`GET ${COHORT}`]: COHORT_DETAILS };
-  const q = (test: string) => document.querySelector<HTMLElement>(`[data-test="${test}"]`);
 
   async function previewCsv() {
-    const input = page.getByLabelText(/^(Tệp CSV|CSV file)$/);
+    const input = page.getByLabelText(/^(Thả tệp CSV|Drop a CSV file)/);
     await userEvent.upload(input, new File([CSV], 'zz-thu.csv', { type: 'text/csv' }));
-    await expect.poll(() => q('import-file-read')).not.toBeNull();
+    await expect.poll(() => (q('import-preview') as HTMLButtonElement | null)?.disabled).toBe(false);
     q('import-preview')!.click();
     await expect.poll(() => document.querySelectorAll('[data-test="import-row"]').length).toBe(3);
   }
@@ -485,6 +522,7 @@ describe('the CSV import screen and the program and cohort dialogs (UC-11 A1, A2
         const dialog = page.getByRole('dialog');
         await expect.element(dialog).toBeVisible();
         const element = dialog.element() as HTMLElement;
+        await expect.poll(() => element.getBoundingClientRect().right, { message: button }).toBeLessThanOrEqual(window.innerWidth);
         inside(button, element);
         expect(element.scrollWidth, button).toBeLessThanOrEqual(element.clientWidth);
         await userEvent.keyboard('{Escape}');
@@ -498,6 +536,7 @@ describe('the CSV import screen and the program and cohort dialogs (UC-11 A1, A2
       q('program-add')!.click();
       const dialog = page.getByRole('dialog');
       await expect.element(dialog).toBeVisible();
+      await expect.poll(() => (dialog.element() as HTMLElement).getBoundingClientRect().right, { message: 'the new program drawer' }).toBeLessThanOrEqual(window.innerWidth);
       inside('the new program dialog', dialog.element() as HTMLElement);
       fits('the access screen with the new program dialog');
       close();
@@ -527,9 +566,9 @@ describe('the CSV import screen and the program and cohort dialogs (UC-11 A1, A2
       await expect.poll(() => q('import-cohort')).not.toBeNull();
       for (const picker of ['import-program', 'import-cohort']) inside(picker, q(picker)!);
       fits('the pickers');
-      const input = page.getByLabelText(/^(Tệp CSV|CSV file)$/);
+      const input = page.getByLabelText(/^(Thả tệp CSV|Drop a CSV file)/);
       await userEvent.upload(input, new File([`requirement_group_name,course_code\n${LONG},ZZ20CHARACTERSCODE01\n${LONG},ZZ101\n`], 'zz-thu.csv', { type: 'text/csv' }));
-      await expect.poll(() => q('import-file-read')).not.toBeNull();
+      await expect.poll(() => (q('import-preview') as HTMLButtonElement | null)?.disabled).toBe(false);
       q('import-preview')!.click();
       await expect.poll(() => document.querySelectorAll('[data-test="import-row"]').length).toBe(2);
       expect(q('import-result')!.textContent).toContain(LONG);
@@ -554,14 +593,14 @@ describe('the CSV import screen and the program and cohort dialogs (UC-11 A1, A2
       'POST /admin/catalog/imports/confirm': { fileType: 'catalog_courses', summary: { inserts: 1, updates: 1, noOps: 0 } },
     });
     await previewCsv();
-    const confirm = page.getByRole('button', { name: 'Xác nhận và lưu' });
+    const confirm = page.getByRole('button', { name: 'Lưu tệp' });
     await expect.element(confirm).toBeEnabled();
     (confirm.element() as HTMLElement).focus();
     await userEvent.keyboard('{Enter}');
     await expect.poll(() => q('import-result')).toBeNull();
     const confirms = vi.mocked(fetch).mock.calls.filter(([url]) => String(url).endsWith('/confirm'));
     expect(confirms.map(([, init]) => JSON.parse(String(init?.body)).reviewVersion)).toEqual(['zz-review-1']);
-    await expect.element(page.getByLabelText('Tệp CSV')).toHaveFocus();
+    await expect.element(page.getByLabelText(/^Thả tệp CSV/)).toHaveFocus();
   });
 
   it('moves focus from Try again on a lost preview to the import heading', async () => {
@@ -571,9 +610,9 @@ describe('the CSV import screen and the program and cohort dialogs (UC-11 A1, A2
       ...routes,
       'POST /admin/catalog/imports/preview': (init: RequestInit | undefined) => (previews++ ? hung(init) : lost()),
     });
-    const input = page.getByLabelText(/^(Tệp CSV|CSV file)$/);
+    const input = page.getByLabelText(/^(Thả tệp CSV|Drop a CSV file)/);
     await userEvent.upload(input, new File([CSV], 'zz-thu.csv', { type: 'text/csv' }));
-    await expect.poll(() => q('import-file-read')).not.toBeNull();
+    await expect.poll(() => (q('import-preview') as HTMLButtonElement | null)?.disabled).toBe(false);
     q('import-preview')!.click();
     await expect.poll(() => q('import-preview-failed')).not.toBeNull();
     const retry = q('import-preview-failed')!.querySelector('button')!;
@@ -607,11 +646,11 @@ describe('the CSV import screen and the program and cohort dialogs (UC-11 A1, A2
   it('chooses a file, previews it and cancels from the keyboard, sending no confirmation', async () => {
     await page.viewport(1280, 800);
     await open('/admin/import?type=catalog_courses', { ...routes, 'POST /admin/catalog/imports/preview': { ...PREVIEW, errors: [], reviewVersion: 'zz-review-1' } });
-    const input = page.getByLabelText('Tệp CSV');
+    const input = page.getByLabelText(/^Thả tệp CSV/);
     await userEvent.upload(input, new File([CSV], 'zz-thu.csv', { type: 'text/csv' }));
-    await expect.poll(() => q('import-file-read')).not.toBeNull();
+    await expect.poll(() => (q('import-preview') as HTMLButtonElement | null)?.disabled).toBe(false);
     (input.element() as HTMLElement).focus();
-    await userEvent.keyboard('{Tab}');
+    await userEvent.keyboard('{Tab}{Tab}');
     await expect.element(page.getByRole('button', { name: 'Xem trước' })).toHaveFocus();
     await userEvent.keyboard('{Enter}');
     await expect.poll(() => document.querySelectorAll('[data-test="import-row"]').length).toBe(3);
@@ -790,9 +829,10 @@ describe('where focus goes when a Try again or Reload button of administration r
   });
 
   it('moves focus from Reload on a stale curriculum to the curriculum heading', async () => {
+    await page.viewport(1280, 800);
     let offline = false;
     await open('/admin/curriculum', {
-      'GET /programs/ZZPROG/curricula/2024': () => (offline ? lost() : Response.json(WIDE)),
+      'GET /programs/ZZPROG/curricula/2024': () => (offline ? lost() : Response.json(curriculum([{ ...BASE_GROUP, courses: [] }]))),
       [`DELETE ${COHORT}/requirement-groups/${GROUP_BASE_ID}`]: () => {
         offline = true;
         return status(204)();
@@ -814,7 +854,7 @@ describe('where focus goes when a Try again or Reload button of administration r
   it('moves focus from Reload on a stale catalog course to the catalog heading', async () => {
     let offline = false;
     await open('/admin/catalog', {
-      'GET /courses/ZZ101': () => (offline ? lost() : Response.json(SHARED_COURSE)),
+      'GET /courses/ZZ101': () => (offline ? lost() : Response.json({ ...SHARED_COURSE, memberships: [] })),
       'DELETE /admin/catalog/courses/ZZ101': () => {
         offline = true;
         return lost();
@@ -846,7 +886,7 @@ describe('where focus goes when a Try again or Reload button of administration r
   it('moves focus from Reload in a dialog to the problem it rewrote, once the reload button goes', async () => {
     let offline = false;
     await open('/admin/catalog', {
-      'GET /courses/ZZ101': () => (offline ? lost() : Response.json(SHARED_COURSE)),
+      'GET /courses/ZZ101': () => (offline ? lost() : Response.json({ ...SHARED_COURSE, memberships: [] })),
       'DELETE /admin/catalog/courses/ZZ101': () => {
         offline = true;
         return lost();
@@ -885,6 +925,7 @@ describe('where focus goes when a Try again or Reload button of administration r
   });
 
   it('moves focus from Reload under a lost course link to the code box, once the reload finds it saved', async () => {
+    await page.viewport(1280, 800);
     let offline = false;
     let saved = WIDE;
     await open('/admin/curriculum', {

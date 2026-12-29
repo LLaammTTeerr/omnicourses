@@ -282,6 +282,7 @@ export function usePlanSession(id: () => string, hooks: SessionHooks) {
       return found;
     },
     id,
+    { oldData: 'dropped' },
   );
 
   return {

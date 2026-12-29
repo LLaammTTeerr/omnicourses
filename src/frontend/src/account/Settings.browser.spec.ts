@@ -1,8 +1,9 @@
 import { mount, type VueWrapper } from '@vue/test-utils';
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import App from '../App.vue';
 import { NO_GRANTS } from '../admin/testing/fixtures.js';
+import { useAuth } from '../auth/store.js';
 import { session } from '../auth/testing/fixtures.js';
 import '../styles.css';
 import { mockApi } from '../testing/fetch.js';
@@ -42,7 +43,8 @@ afterEach(() => {
 it('keeps the Settings user ID visible above the phone tabs on forward Tab', async () => {
   const { w } = await mountSettings([], PHONE_HEIGHT);
   const input = w.get<HTMLInputElement>('#user-id').element;
-  const beforeField = w.get<HTMLAnchorElement>('.snav a[href="#data"]').element;
+  w.get<HTMLDetailsElement>('[data-test="staff-access"]').element.open = true;
+  const beforeField = w.get<HTMLElement>('[data-test="staff-access"] summary').element;
   const tabBar = w.get('.tabbar').element;
   const field = input.getBoundingClientRect();
   const bar = tabBar.getBoundingClientRect();
@@ -56,6 +58,16 @@ it('keeps the Settings user ID visible above the phone tabs on forward Tab', asy
   expect(input.selectionEnd).toBe(input.value.length);
   const hit = input.getBoundingClientRect();
   expect(document.elementFromPoint(hit.left + hit.width / 2, hit.top + hit.height / 2)).toBe(input);
+});
+
+it('keeps the profile text the same size while its fields wait for the token exchange', async () => {
+  const { w } = await mountSettings();
+  const field = w.get('[data-test="class-name"]').element;
+  const size = () => getComputedStyle(field).fontSize;
+  const whenEditable = size();
+  useAuth().unconfirmed = true;
+  await expect.poll(() => field.hasAttribute('readonly')).toBe(true);
+  expect(size()).toBe(whenEditable);
 });
 
 it('restores focus to Delete account without scrolling or deleting when dismissed after pointer or keyboard open', async () => {
@@ -76,7 +88,7 @@ it('restores focus to Delete account without scrolling or deleting when dismisse
 
   await userEvent.click(trigger);
   await expect.poll(() => w.find('dialog[open]').exists()).toBe(true);
-  await userEvent.click(w.get('dialog[open]').findAll('button').find((b) => b.text() === 'Giữ lại')!.element);
+  await userEvent.click(w.get('dialog[open]').findAll('button').find((b) => b.text() === 'Giữ tài khoản')!.element);
   await expect.poll(() => w.find('dialog[open]').exists()).toBe(false);
   expect(document.activeElement).toBe(trigger);
   expect(Math.abs(window.scrollY - scrollBefore)).toBeLessThanOrEqual(SCROLL_TOLERANCE_PX);
@@ -92,9 +104,9 @@ it('restores focus to Delete account without scrolling or deleting when dismisse
 });
 
 
-it('returns focus to the session Revoke button when dismissing its confirmation (#408)', async () => {
+it('returns focus to the device’s Sign out button when dismissing its confirmation (#408)', async () => {
   const { w, fetch } = await mountSettings([CURRENT_SESSION, session()]);
-  const trigger = w.get<HTMLButtonElement>('[data-test="sessions"] button[aria-label^="Thu hồi phiên"]').element;
+  const trigger = w.get<HTMLButtonElement>('[data-test="sessions"] button[aria-label^="Đăng xuất"]').element;
   expect(document.activeElement).not.toBe(trigger);
   trigger.click();
   await expect.poll(() => w.find('dialog[aria-labelledby="revoke-title"][open]').exists()).toBe(true);
@@ -104,4 +116,44 @@ it('returns focus to the session Revoke button when dismissing its confirmation 
   await expect.poll(() => w.find('dialog[aria-labelledby="revoke-title"][open]').exists()).toBe(false);
   expect(document.activeElement).toBe(trigger);
   expect(fetch.mock.calls.filter(([, init]) => init?.method === 'DELETE')).toEqual([]);
+});
+
+describe('the size and place of what Settings shows', () => {
+  const DESKTOP = [1280, 900] as const;
+  const box = (element: Element) => element.getBoundingClientRect();
+
+  afterEach(() => page.viewport(PHONE_WIDTH, PHONE_HEIGHT));
+
+  it.each([DESKTOP, [PHONE_WIDTH, PHONE_HEIGHT]] as const)('gives every device one row of one height, with or without a button, at %i px', async (width, height) => {
+    const { w } = await mountSettings([CURRENT_SESSION, session(), session({ id: '00000000-0000-4000-8000-0000000000b9', userAgent: null })]);
+    await page.viewport(width, height);
+    const rowHeights = w.findAll('[data-test="sessions"] tbody tr').map((row) => box(row.element).height);
+    expect(rowHeights).toHaveLength(3);
+    expect(Math.max(...rowHeights) - Math.min(...rowHeights)).toBeLessThanOrEqual(1);
+    const actions = w.findAll('[data-test="sessions"] button').map((button) => box(button.element));
+    expect(new Set(actions.map(({ height: h, width: wide, right }) => `${h} ${wide} ${right}`)).size).toBe(1);
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
+  });
+
+  it('gives Sign out other devices, Export data and Delete account one height, on one right edge', async () => {
+    const { w } = await mountSettings([CURRENT_SESSION, session()]);
+    await page.viewport(...DESKTOP);
+    const others = box(w.get('[data-test="sign-out-others"]').element);
+    const [exports, deletes] = w.findAll('#data button').map((button) => box(button.element));
+    expect([exports!.height, deletes!.height]).toEqual([others.height, others.height]);
+    expect(exports!.top).toBe(deletes!.top);
+    expect(deletes!.right).toBeCloseTo(others.right, 1);
+  });
+
+  it('moves nothing on hover', async () => {
+    const { w } = await mountSettings([CURRENT_SESSION, session()]);
+    await page.viewport(...DESKTOP);
+    const controls = w.get('.settings-page').findAll('button, a, input, summary').map((control) => control.element as HTMLElement).filter((element) => element.checkVisibility());
+    const boxes = () => controls.map((control) => [control.offsetLeft, control.offsetTop, control.offsetWidth, control.offsetHeight]);
+    const before = boxes();
+    for (const control of controls) {
+      await userEvent.hover(control);
+      expect(boxes()).toEqual(before);
+    }
+  });
 });

@@ -6,6 +6,6 @@ export const transcriptRoutes: RouteRecordRaw[] = [
     path: '/transcript',
     name: 'transcript',
     component: () => import('./TranscriptView.vue'),
-    meta: { ...APP_PAGE, menu: { icon: 'file', label: { vi: 'Bảng điểm', en: 'Transcript' }, group: 'gen', section: 'main' } },
+    meta: { ...APP_PAGE, menu: { icon: 'file', label: { vi: 'Bảng điểm', en: 'Transcript' }, sidebar: true } },
   },
 ];

@@ -29,7 +29,9 @@ test('a program administrator validates options and saves then clears a registra
   await options.getByTestId('dialog-save').click();
   await expect(panel.getByTestId('group-option')).toContainText(code);
 
-  await course.getByTestId('edit-registration').click();
+  await course.getByTestId('course-open').click();
+  const drawer = page.getByTestId('course-drawer');
+  await drawer.getByTestId('edit-registration').click();
   const rule = page.getByTestId('registration-dialog');
   await rule.getByTestId('directly-after').fill(code);
   await rule.getByTestId('dialog-save').click();
@@ -37,15 +39,18 @@ test('a program administrator validates options and saves then clears a registra
   await rule.getByTestId('directly-after').clear();
   await rule.getByTestId('has-earliest').check();
   await rule.getByTestId('year-of-study').fill('2');
-  await rule.getByTestId('earliest-term').selectOption('1');
+  await rule.getByTestId('earliest-term').click();
+  await rule.getByRole('option', { name: 'Term 1', exact: true }).click();
   await rule.getByTestId('dialog-save').click();
   await expect(course.getByTestId('registration-rule')).toHaveAttribute('data-state', 'recorded');
 
-  await course.getByTestId('edit-registration').click();
+  await drawer.getByTestId('edit-registration').click();
   await expect(rule.getByTestId('year-of-study')).toHaveValue('2');
   await rule.getByTestId('has-earliest').uncheck();
   await rule.getByTestId('dialog-save').click();
   await expect(course.getByTestId('registration-rule')).toHaveAttribute('data-state', 'none');
+  await page.keyboard.press('Escape');
+  await expect(drawer).toBeHidden();
   await panel.getByTestId('edit-options').click();
   await options.getByTestId('options-codes').clear();
   await options.getByTestId('dialog-save').click();

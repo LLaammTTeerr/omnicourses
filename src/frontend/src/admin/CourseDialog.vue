@@ -6,10 +6,11 @@ import type { CourseDetail } from '../curriculum/api.js';
 import { useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
 import AdminTextField from './AdminTextField.vue';
-import { courseValues, EDITABLE_COURSE_FIELDS, type CourseField, type CourseValues, type ImpactReview } from './forms.js';
+import FormFooter from './FormFooter.vue';
+import { courseValues, EDITABLE_COURSE_FIELDS, useDirty, type CourseField, type CourseValues, type ImpactReview } from './forms.js';
 import { ADMIN_MESSAGES } from './messages.js';
 import type { ProblemView } from './problem.js';
-import ProblemNote from './ProblemNote.vue';
+import SaveButton from './SaveButton.vue';
 
 const props = defineProps<{
   open: boolean;
@@ -35,7 +36,9 @@ watch(
   { immediate: true },
 );
 
-const title = ref<HTMLElement | null>(null);
+const title = computed(() => (props.review ? text.value.reviewTitle : props.course ? text.value.dialogEdit(props.course.code) : text.value.dialogNew));
+const dirty = useDirty(() => props.open, values);
+const reviewed = ref<HTMLElement | null>(null);
 watch(
   () => props.review,
   async (review, before) => {
@@ -46,13 +49,13 @@ watch(
       rebased.value = true;
     }
     await nextTick();
-    if (review) title.value?.focus();
+    if (review) reviewed.value?.focus();
     else if (before) document.getElementById('course-nameVi')?.focus();
   },
 );
 
 const NUMBERS = ['credits', 'theoryPeriods', 'labPeriods', 'exercisePeriods', 'projectPeriods'] as const;
-const PERIODS_HINT_ID = 'course-periods-hint';
+const SAVED_WHEN_EMPTY = '0';
 const usedIn = computed(() => [...new Set((props.course?.memberships ?? []).map((item) => item.curriculumCode))]);
 
 const shown = (value: unknown) => (value === null || value === undefined || value === '' ? text.value.blank : String(value));
@@ -66,17 +69,15 @@ const changes = computed(() =>
 </script>
 
 <template>
-  <ModalDialog :open="open" class="course-dialog" labelledby="course-dialog-title" :busy="busy" data-test="course-dialog" @close="emit('close')">
-    <h2 id="course-dialog-title" ref="title" tabindex="-1">{{ review ? text.reviewTitle : course ? text.dialogEdit(course.code) : text.dialogNew }}</h2>
+  <ModalDialog :open="open" variant="drawer" :title="title" labelledby="course-dialog-title" :busy="busy" :busy-text="m.saving" :dirty="dirty" data-test="course-dialog" @close="emit('close')">
 
     <StatusRegion>
       <p v-if="rebased && !(review && course)" class="callout info small" data-test="course-rebased"><Icon name="info" size="sm" /><span>{{ text.rebased }}</span></p>
     </StatusRegion>
-    <div v-if="review && course" class="admin-form" data-test="impact-review">
+    <div v-if="review && course" ref="reviewed" class="admin-form" tabindex="-1" role="group" aria-labelledby="course-dialog-title" data-test="impact-review">
       <p v-if="review.changed" class="callout bad small" role="alert" data-test="impact-changed"><Icon name="alert" size="sm" /><span>{{ text.reviewChanged }}</span></p>
-      <p class="t2 small">{{ text.reviewLead }}</p>
-      <div class="table-wrap">
-        <table class="table impact-changes">
+      <div class="table-panel">
+        <table class="panel-table">
           <caption class="sr-only">{{ text.reviewChanges }}</caption>
           <thead>
             <tr><th scope="col">{{ text.reviewField }}</th><th scope="col">{{ text.reviewOld }}</th><th scope="col">{{ text.reviewNew }}</th></tr>
@@ -98,12 +99,11 @@ const changes = computed(() =>
           </li>
         </ul>
       </div>
-      <ProblemNote :problem="problem" @reload="emit('reload')" />
-      <div class="acts">
+      <FormFooter :problem="problem" @reload="emit('reload')">
         <button class="btn" type="button" :disabled="busy" data-test="dialog-cancel" @click="emit('close')">{{ m.cancel }}</button>
         <button class="btn" type="button" :disabled="busy" data-test="impact-back" @click="emit('back')">{{ text.reviewBack }}</button>
-        <button class="btn primary" type="button" :disabled="busy || problem?.reload" data-test="impact-confirm" @click="emit('confirm')">{{ busy ? m.saving : text.reviewConfirm }}</button>
-      </div>
+        <SaveButton type="button" :busy="busy" :disabled="busy || problem?.reload" :label="text.reviewConfirm" data-test="impact-confirm" @click="emit('confirm')" />
+      </FormFooter>
     </div>
 
     <form v-else class="admin-form" novalidate @submit.prevent="emit('save', { ...values })">
@@ -116,7 +116,7 @@ const changes = computed(() =>
         prefix="course"
         field="code"
         :label="text.fields.code"
-        :hint="course ? text.codeFixed : text.codeHint"
+        :hint="course ? undefined : text.codeHint"
         :problem="problem"
         class="mono"
         autocomplete="off"
@@ -126,7 +126,7 @@ const changes = computed(() =>
         data-test="course-code"
       />
       <AdminTextField v-model="values.nameVi" prefix="course" field="nameVi" :label="text.fields.nameVi" :problem="problem" autocomplete="off" :autofocus="course !== null" data-test="course-nameVi" />
-      <AdminTextField v-model="values.nameEn" prefix="course" field="nameEn" :label="text.fields.nameEn" :hint="text.nameEnHint" :problem="problem" autocomplete="off" lang="en" data-test="course-nameEn" />
+      <AdminTextField v-model="values.nameEn" prefix="course" field="nameEn" :label="text.fields.nameEn" optional :problem="problem" autocomplete="off" lang="en" data-test="course-nameEn" />
       <div class="course-numbers">
         <AdminTextField
           v-for="field in NUMBERS"
@@ -135,28 +135,23 @@ const changes = computed(() =>
           prefix="course"
           :field="field"
           :label="text.fields[field]"
-          :hint-id="field === 'credits' ? undefined : PERIODS_HINT_ID"
+          :placeholder="field === 'credits' ? undefined : course ? text.blank : SAVED_WHEN_EMPTY"
           :problem="problem"
           inputmode="numeric"
           autocomplete="off"
           :data-test="`course-${field}`"
         />
       </div>
-      <p :id="PERIODS_HINT_ID" class="hint">{{ course ? text.periodsHintEdit : text.periodsHintNew }}</p>
-      <ProblemNote :problem="problem" @reload="emit('reload')" />
-      <div class="acts">
+      <FormFooter :problem="problem" @reload="emit('reload')">
         <button class="btn" type="button" :disabled="busy" data-test="dialog-cancel" @click="emit('close')">{{ m.cancel }}</button>
-        <button class="btn primary" type="submit" :disabled="busy || problem?.reload" data-test="dialog-save">{{ busy ? m.saving : m.save }}</button>
-      </div>
+        <SaveButton type="submit" :busy="busy" :disabled="busy || problem?.reload" :label="course ? text.courseSave : text.add" data-main-action data-test="dialog-save" />
+      </FormFooter>
     </form>
   </ModalDialog>
 </template>
 
 <style scoped>
-dialog.modal.course-dialog { width: min(560px, calc(100vw - 24px)); }
-#course-dialog-title:focus { outline: none; }
+[data-test='impact-review']:focus { outline: none; }
 .course-numbers { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; align-items: start; }
-.impact-changes th[scope='row'] { text-align: left; font-size: 13.5px; color: var(--ink-2); padding: 12px 14px; border-bottom: 1px solid var(--line); white-space: normal; font-weight: 600; }
-.impact-changes td { overflow-wrap: anywhere; }
-.impact-list { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 2px; font-size: 14px; }
+.impact-list { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 2px; font-size: var(--fs-md); }
 </style>

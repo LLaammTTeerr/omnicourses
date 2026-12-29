@@ -2,7 +2,7 @@ import type { RouteComponent } from 'vue-router';
 import type { PermissionKind } from './grants.js';
 
 export interface AdminSection {
-  id: 'curriculum' | 'calendar' | 'catalog' | 'import' | 'access';
+  id: 'overview' | 'curriculum' | 'calendar' | 'catalog' | 'import' | 'access';
   route: string;
   path: string;
   load: () => Promise<RouteComponent | { default: RouteComponent }>;
@@ -10,6 +10,7 @@ export interface AdminSection {
 }
 
 export const ADMIN_SECTIONS: readonly AdminSection[] = [
+  { id: 'overview', route: 'admin-overview', path: 'overview', load: () => import('./OverviewAdmin.vue'), permissions: ['program_admin'] },
   { id: 'curriculum', route: 'admin-curriculum', path: 'curriculum', load: () => import('./CurriculumAdmin.vue'), permissions: ['program_admin'] },
   { id: 'calendar', route: 'admin-calendar', path: 'calendar', load: () => import('./CalendarAdmin.vue'), permissions: ['program_admin'] },
   { id: 'catalog', route: 'admin-catalog', path: 'catalog', load: () => import('./CatalogAdmin.vue'), permissions: ['catalog_maintainer'] },

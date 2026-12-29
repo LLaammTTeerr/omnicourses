@@ -12,8 +12,7 @@ export const auditRoutes: RouteRecordRaw[] = [
         icon: 'audit',
         label: { vi: 'Xét tốt nghiệp', en: 'Degree audit' },
         tab: { vi: 'Tốt nghiệp', en: 'Audit' },
-        group: 'gen',
-        section: 'main',
+        sidebar: true,
         phoneTab: 3,
       },
     },
@@ -22,6 +21,6 @@ export const auditRoutes: RouteRecordRaw[] = [
     path: '/grades',
     name: 'grades',
     component: () => import('./GradesView.vue'),
-    meta: APP_PAGE,
+    meta: { ...APP_PAGE, menuParent: 'audit' },
   },
 ];

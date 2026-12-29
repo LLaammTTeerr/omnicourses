@@ -10,7 +10,7 @@ export const adminRoutes: RouteRecordRaw[] = [
     meta: {
       ...APP_PAGE,
       onboarding: 'optional',
-      menu: { icon: 'db', label: { vi: 'Quản trị', en: 'Administration' }, group: 'thesis', section: 'account', grant: true },
+      menu: { icon: 'db', label: { vi: 'Quản trị', en: 'Administration' }, sidebar: true, grant: true },
     },
     children: ADMIN_SECTIONS.map(({ path, route, load }) => ({ path, name: route, component: load })),
   },

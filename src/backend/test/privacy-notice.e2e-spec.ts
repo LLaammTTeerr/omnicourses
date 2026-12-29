@@ -36,6 +36,15 @@ const COLUMNS_BY_WORDS_OF_THE_NOTICE: Record<string, string[]> = {
     'transcript_rows.term_year',
     'transcript_rows.term_number',
   ],
+  'the component scores you enter for a course (name, weight, score)': [
+    'transcript_component_scores.course_code',
+    'transcript_component_scores.term_year',
+    'transcript_component_scores.term_number',
+    'transcript_component_scores.name',
+    'transcript_component_scores.weight',
+    'transcript_component_scores.score',
+    'transcript_component_scores.position',
+  ],
   'Your plans: each plan’s name and the courses you place in each term': [
     'plans.name',
     'plans.curriculum_id',
@@ -101,6 +110,7 @@ const COLUMNS_BY_WORDS_OF_THE_NOTICE: Record<string, string[]> = {
     'sessions.created_at',
     'sessions.revoked_at',
     'sessions.rotated_at',
+    'transcript_component_scores.created_at',
     'transcript_rows.created_at',
     'users.created_at',
     'users.updated_at',

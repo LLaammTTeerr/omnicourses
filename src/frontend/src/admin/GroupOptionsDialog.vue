@@ -4,7 +4,7 @@ import type { RequirementGroup } from '../curriculum/api.js';
 import { useMessages } from '../locale.js';
 import AdminFormDialog from './AdminFormDialog.vue';
 import FieldErrors from './FieldErrors.vue';
-import { enteredOptions, optionsText, useValuesOnOpen, type OPTION_FIELDS } from './forms.js';
+import { enteredOptions, optionsText, useDirty, useValuesOnOpen, type OPTION_FIELDS } from './forms.js';
 import { ADMIN_MESSAGES } from './messages.js';
 import type { ProblemView } from './problem.js';
 
@@ -14,6 +14,7 @@ const m = useMessages(ADMIN_MESSAGES);
 const text = computed(() => m.value.curriculum);
 
 const values = useValuesOnOpen(() => props.open, () => ({ options: optionsText(props.group?.options ?? []) }));
+const dirty = useDirty(() => props.open, values);
 </script>
 
 <template>
@@ -21,7 +22,8 @@ const values = useValuesOnOpen(() => props.open, () => ({ options: optionsText(p
     name="options"
     :open="open"
     :title="group ? text.optionsTitle(group.name) : ''"
-    :lead="text.optionsLead"
+    :save="text.optionsSave"
+    :dirty="dirty"
     :busy="busy"
     :problem="problem"
     data-test="options-dialog"
@@ -40,9 +42,8 @@ const values = useValuesOnOpen(() => props.open, () => ({ options: optionsText(p
         placeholder="CS468&#10;CS469 + CS470"
         data-test="options-codes"
         :aria-invalid="problem?.fields.options ? 'true' : undefined"
-        :aria-describedby="['options-hint', problem?.fields.options && 'options-error'].filter(Boolean).join(' ')"
+        :aria-describedby="problem?.fields.options ? 'options-error' : undefined"
       ></textarea>
-      <p id="options-hint" class="hint">{{ text.optionsHint }}</p>
       <FieldErrors id="options-error" :problem="problem" field="options" />
     </div>
   </AdminFormDialog>

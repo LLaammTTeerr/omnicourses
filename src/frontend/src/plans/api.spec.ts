@@ -49,18 +49,18 @@ describe('plan types against the contract (F5, ADR 0014)', () => {
   it('words a term row by its week 1, marking an estimate, in both languages (#426)', () => {
     const dated = { day: '2026-05-18', estimated: false };
     const estimate = { day: '2027-09-27', estimated: true };
-    expect([dated, estimate].map(PLANNER_MESSAGES.vi.termWeekOne)).toEqual(['Tuần 1: 18/05/2026', 'Tuần 1: khoảng 27/09/2027']);
-    expect([dated, estimate].map(PLANNER_MESSAGES.en.termWeekOne)).toEqual(['Week 1: 18 May 2026', 'Week 1: about 27 Sep 2027']);
+    expect([dated, estimate].map(PLANNER_MESSAGES.vi.termWeekOne)).toEqual(['Từ 18/05/2026', 'Khoảng 27/09/2027']);
+    expect([dated, estimate].map(PLANNER_MESSAGES.en.termWeekOne)).toEqual(['From 18 May 2026', 'About 27 Sep 2027']);
   });
 
   it('words the change a drag preview would make to the violations, in both languages', () => {
-    expect([0, 1, 2, -1, -3].map(PLANNER_MESSAGES.vi.previewDelta)).toEqual(['số vi phạm không đổi', 'thêm 1 vi phạm', 'thêm 2 vi phạm', 'bớt 1 vi phạm', 'bớt 3 vi phạm']);
+    expect([0, 1, 2, -1, -3].map(PLANNER_MESSAGES.vi.previewDelta)).toEqual(['không thêm mục cần sửa', 'thêm 1 mục cần sửa', 'thêm 2 mục cần sửa', 'bớt 1 mục cần sửa', 'bớt 3 mục cần sửa']);
     expect([0, 1, 2, -1, -3].map(PLANNER_MESSAGES.en.previewDelta)).toEqual([
-      'same number of violations',
-      '1 more violation',
-      '2 more violations',
-      '1 fewer violation',
-      '3 fewer violations',
+      'nothing new to fix',
+      '1 more to fix',
+      '2 more to fix',
+      '1 fewer to fix',
+      '3 fewer to fix',
     ]);
   });
 

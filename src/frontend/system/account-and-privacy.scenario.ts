@@ -9,7 +9,7 @@ async function requestDeletion(page: Page, password: string): Promise<void> {
   await expect(dialog).toContainText('30 days');
   await dialog.getByLabel('Enter your password to confirm').fill(password);
   await dialog.getByRole('button', { name: 'Delete account', exact: true }).click();
-  await expect(page.getByText(/Your account will be deleted for good after/)).toBeVisible();
+  await expect(page.getByText(/Your account will be deleted after/)).toBeVisible();
 }
 
 test('a student saves their class in the account profile', async ({ page }) => {
@@ -41,9 +41,9 @@ test('a student revokes a second session from settings', async ({ page, browser 
     await signIn(otherPage, account);
     await expect(otherPage).toHaveURL('/dashboard');
     await page.goto('/settings');
-    await page.getByRole('button', { name: /Revoke the session on/ }).click();
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Revoke', exact: true }).click();
-    await expect(page.getByText('Session revoked.')).toBeVisible();
+    await page.getByRole('button', { name: /^Sign out Chrome|^Sign out Firefox|^Sign out Safari|^Sign out Unknown/ }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Sign out', exact: true }).click();
+    await expect(page.getByText('Device signed out.')).toBeVisible();
     await otherPage.goto('/settings');
     await expect(otherPage).toHaveURL(/\/sign-in/);
   } finally {

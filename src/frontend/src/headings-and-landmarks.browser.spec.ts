@@ -81,14 +81,14 @@ async function askTheAdvisor(): Promise<void> {
 
 async function openEveryGroup(): Promise<void> {
   for (const summary of document.querySelectorAll<HTMLElement>('[data-test="group"] > summary')) summary.click();
-  await shown('.db-sec');
+  await shown('[data-test="band"]');
 }
 
 const AUDIT: Screen = {
   name: 'degree audit',
   path: '/audit',
   routes: { ...SHELL, 'GET /users/me/audit': degreeAudit() },
-  ready: '[data-test="conditions-not-checked"]',
+  ready: '[data-test="basis-open"]',
 };
 
 const SHARED_PLAN_ROUTE = { [`GET /shared-plans/${TOKEN}`]: SHARED_WITHOUT_COVERAGE };

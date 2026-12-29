@@ -78,7 +78,7 @@ async function choose(w: VueWrapper, content: string | Uint8Array<ArrayBuffer>, 
   const input = get(w, 'import-file');
   Object.defineProperty(input.element, 'files', { value: [new File([content], name, { type: 'text/csv' })], configurable: true });
   await input.trigger('change');
-  await vi.waitFor(() => expect(has(w, 'import-file-read') || has(w, 'import-file-problem')).toBe(true));
+  await vi.waitFor(() => expect(!disabled(w, 'import-preview') || has(w, 'import-file-problem')).toBe(true));
 }
 async function previewFile(w: VueWrapper) {
   await w.get('form.import-file').trigger('submit');
@@ -89,29 +89,27 @@ async function press(w: VueWrapper, test: string) {
   await flushPromises();
 }
 
+const templateHeader = (w: VueWrapper): string => {
+  const href = get(w, 'import-template').attributes('href')!;
+  return decodeURIComponent(href.slice(href.indexOf(',') + 1)).split('\r\n')[0]!;
+};
+
 describe('ImportAdmin (F12, UC-11 A9): CSV bulk entry with a preview', () => {
   beforeEach(() => {
     own = EVERY_GRANT;
   });
 
-  it('offers only the file types the user may import, each with its exact header to copy', async () => {
+  it('offers only the file types the user may import, each with a template that starts with its exact header', async () => {
     own = CATALOG_MAINTAINER;
     const { w } = await render();
-    expect(w.findAll('input[name="import-type"]').map((input) => input.attributes('value'))).toEqual(['catalog_courses']);
-    expect((get(w, 'import-header').element as HTMLInputElement).value).toBe('code,name_vi,name_en,credits,theory_periods,lab_periods,exercise_periods,project_periods');
-    const writeText = vi.fn(async () => {});
-    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
-    await press(w, 'import-copy-header');
-    expect(writeText).toHaveBeenCalledWith('code,name_vi,name_en,credits,theory_periods,lab_periods,exercise_periods,project_periods');
-    expect(useToast().message).toBe(ADMIN_MESSAGES.vi.import.headerCopied);
+    expect(w.findAll('input[name="import-type"]').map((input) => input.attributes('value'))).toEqual([]);
+    expect(templateHeader(w)).toBe('code,name_vi,name_en,credits,theory_periods,lab_periods,exercise_periods,project_periods');
     wrapper!.unmount();
 
     own = PROGRAM_ADMIN;
     const links = await render();
-    expect(links.w.findAll('input[name="import-type"]').map((input) => input.attributes('value'))).toEqual(['group_links']);
-    expect((get(links.w, 'import-header').element as HTMLInputElement).value).toBe('requirement_group_name,course_code');
-    await press(links.w, 'import-copy-header');
-    expect(writeText).toHaveBeenLastCalledWith('requirement_group_name,course_code');
+    expect(links.w.findAll('input[name="import-type"]').map((input) => input.attributes('value'))).toEqual([]);
+    expect(templateHeader(links.w)).toBe('requirement_group_name,course_code');
   });
 
   it.each([
@@ -127,12 +125,9 @@ describe('ImportAdmin (F12, UC-11 A9): CSV bulk entry with a preview', () => {
     expect(sample.attributes('download')).toBe(filename);
     const href = sample.attributes('href')!;
     const csv = decodeURIComponent(href.slice(href.indexOf(',') + 1));
-    const header = get(w, 'import-header').element as HTMLInputElement;
-    expect(csv.split('\r\n')[0]).toBe(header.value);
-    expect.soft(sample.classes()).toContain('primary');
-    expect.soft(sample.element.compareDocumentPosition(header) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(sample.text()).toBe(ADMIN_MESSAGES.vi.import.downloadTemplate);
+    expect(get(w, 'import-file').element.compareDocumentPosition(sample.element) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
 
-    expect.soft(w.get('#import-header-hint').text()).toContain('Xóa các dòng ví dụ trước khi nhập.');
     await choose(w, csv, filename);
     expect(get(w, 'import-file-problem').text()).toBe('Tệp vẫn còn các dòng ví dụ (ZZ101, ZZ102). Xóa chúng rồi chọn lại tệp.');
     expect(disabled(w, 'import-preview')).toBe(true);
@@ -142,7 +137,6 @@ describe('ImportAdmin (F12, UC-11 A9): CSV bulk entry with a preview', () => {
     useLocale().set('en');
     await flushPromises();
     expect(get(w, 'import-file-problem').text()).toBe('The file still has the example rows (ZZ101, ZZ102). Delete them and choose the file again.');
-    expect(w.get('#import-header-hint').text()).toContain('Delete the example rows before importing.');
     const [sampleHeader, , example] = csv.split('\r\n');
     const [, cleanRow] = clean.split(/\r?\n/);
     const quotedExample = example!.split(',').map((cell) => `"${cell} "`).join(',');
@@ -159,6 +153,16 @@ describe('ImportAdmin (F12, UC-11 A9): CSV bulk entry with a preview', () => {
 
     expect(posts(fetch)).toEqual([[`${endpoint}/preview`, { csv: clean }]]);
     expect(has(w, 'import-result')).toBe(true);
+  });
+
+  it('says that a file of another type is not a CSV file, and sends nothing', async () => {
+    const { w, fetch } = await render('/admin/import?type=catalog_courses');
+    const input = get(w, 'import-file');
+    Object.defineProperty(input.element, 'files', { value: [new File(['zz'], 'zz-thu.pdf', { type: 'application/pdf' })], configurable: true });
+    await input.trigger('change');
+    expect(get(w, 'import-file-problem').text()).toContain('không phải tệp CSV');
+    expect(disabled(w, 'import-preview')).toBe(true);
+    expect(posts(fetch)).toEqual([]);
   });
 
   it('keeps the sample refusal when an earlier file finishes reading late', async () => {
@@ -192,8 +196,8 @@ describe('ImportAdmin (F12, UC-11 A9): CSV bulk entry with a preview', () => {
     expect(disabled(w, 'import-preview')).toBe(true);
     const regions = statusRegions(w);
     await choose(w, CATALOG_CSV);
-    expect(get(w, 'import-file-read').text()).toBe('Đã đọc zz-thu.csv (1 KiB).');
-    expect(regions).toContain(statusRegionOf(get(w, 'import-file-read')));
+    expect(w.get('.file-name').text()).toBe('zz-thu.csv');
+    expect(regions).toContain(statusRegionOf(w.get('.file-name')));
     await previewFile(w);
     expect(posts(fetch)).toEqual([[`${CATALOG}/preview`, { csv: CATALOG_CSV }]]);
     expect(get(w, 'import-summary').text()).toBe('1 thêm mới · 1 cập nhật · 0 không đổi');
@@ -205,7 +209,7 @@ describe('ImportAdmin (F12, UC-11 A9): CSV bulk entry with a preview', () => {
     expect(rows.map((row) => row.findAll('td')[0]!.text())).toEqual(['Thêm mới', 'Cập nhật']);
     expect(rows[1]!.findAll('.import-changes li').map((li) => li.text())).toEqual(['Tín chỉ: 4 → 3', 'Tiết bài tập (BT): Để trống → 0']);
     expect(w.findAll('[data-test="import-affected-curriculum"]').map((li) => li.text())).toEqual(['ZZPROG · Khóa 2024 (ZZPROG2024)', 'ZZPROG · Khóa 2025 (ZZPROG2025)']);
-    expect(get(w, 'import-affected').text()).toContain('2 chương trình đào tạo sẽ đọc giá trị mới');
+    expect(get(w, 'import-affected').text()).toContain('2 chương trình đào tạo sẽ đổi theo');
     expect(disabled(w, 'import-confirm')).toBe(false);
   });
 
@@ -230,7 +234,6 @@ describe('ImportAdmin (F12, UC-11 A9): CSV bulk entry with a preview', () => {
       ['Bản ghi 7', 'code', 'a sentence the screen cannot word'],
     ]);
     expect(w.findAll('[data-test="import-error-message"]').map((cell) => cell.attributes('lang') ?? null)).toEqual([null, null, null, 'en']);
-    expect(list.text()).toContain(ADMIN_MESSAGES.vi.import.errorsInEnglish);
     expect(list.text()).not.toMatch(/dòng \d/i);
     expect(disabled(w, 'import-confirm')).toBe(true);
     useLocale().set('en');
@@ -242,17 +245,6 @@ describe('ImportAdmin (F12, UC-11 A9): CSV bulk entry with a preview', () => {
       'ZZ300 is in record 2 already; a file names a course once',
       'a sentence the screen cannot word',
     ]);
-  });
-
-  it('does not say the messages are in English when every one is worded', async () => {
-    const errors = [{ record: 3, field: 'credits', rule: 'isInt', values: {}, message: 'must be an integer number' }];
-    const { w } = await render('/admin/import?type=catalog_courses', {
-      [`POST ${CATALOG}/preview`]: catalogPreview({ errors, reviewVersion: null }),
-    });
-    await choose(w, CATALOG_CSV);
-    await previewFile(w);
-    expect(get(w, 'import-errors').text()).toContain('Dòng tiêu đề là bản ghi 1');
-    expect(get(w, 'import-errors').text()).not.toContain('tiếng Anh');
   });
 
   it('confirms the same text with the review version, says what was saved, and drops the file', async () => {
@@ -330,7 +322,7 @@ describe('ImportAdmin (F12, UC-11 A9): CSV bulk entry with a preview', () => {
   it.each([
     [403, { statusCode: 403, code: 'permission_required', permission: 'catalog_maintainer', message: 'x' }, 'permission_required', 'Thao tác này cần quyền “Quản lý danh mục học phần”. Tài khoản của bạn không có quyền đó. Chưa lưu gì.'],
     [404, { statusCode: 404, code: 'not_found', message: 'No such cohort in this program' }, 'not_found', 'Không tìm thấy mục này. Có thể nó đã bị xóa, hoặc không thuộc chương trình này. Chưa lưu gì.'],
-    [413, { statusCode: 413, code: 'payload_too_large', message: 'x' }, 'payload_too_large', 'Yêu cầu vượt giới hạn kích thước của máy chủ. Một tệp CSV được tối đa 1 MiB và 1.000 bản ghi khi tài khoản có quyền nhập loại tệp đó; nếu không, một yêu cầu chỉ được tối đa 100 KiB. Chia tệp thành nhiều tệp nhỏ hơn. Chưa lưu gì.'],
+    [413, { statusCode: 413, code: 'payload_too_large', message: 'x' }, 'payload_too_large', 'Yêu cầu vượt giới hạn kích thước của máy chủ. Một tệp CSV được tối đa 1 MB và 1.000 bản ghi khi tài khoản có quyền nhập loại tệp đó; nếu không, một yêu cầu chỉ được tối đa 100 KB. Chia tệp thành nhiều tệp nhỏ hơn. Chưa lưu gì.'],
     [415, { statusCode: 415, code: 'unsupported_content_encoding', message: 'x' }, 'unsupported_content_encoding', 'Máy chủ không nhận yêu cầu đã nén. Chưa lưu gì.'],
   ])('says a %i refusal of the preview in words', async (code, body, reason, words) => {
     const { w } = await render('/admin/import?type=catalog_courses', { [`POST ${CATALOG}/preview`]: status(code, body), 'GET /admin/grants': () => Response.json(own) });
@@ -342,7 +334,7 @@ describe('ImportAdmin (F12, UC-11 A9): CSV bulk entry with a preview', () => {
     expect(has(w, 'import-confirm')).toBe(false);
   });
 
-  it('words a 413 so it is also true for the 100 KiB limit of a caller without the grant, in English too', async () => {
+  it('words a 413 so it is also true for the 100 KB limit of a caller without the grant, in English too', async () => {
     const { w } = await render('/admin/import?type=catalog_courses', { [`POST ${CATALOG}/preview`]: status(413) });
     useLocale().set('en');
     await choose(w, CATALOG_CSV);
@@ -350,10 +342,10 @@ describe('ImportAdmin (F12, UC-11 A9): CSV bulk entry with a preview', () => {
     expect(get(w, 'admin-problem').text()).toBe(ADMIN_MESSAGES.en.problem.tooLarge);
   });
 
-  it('sends no file over 1 MiB, with more than 1,000 records, or that is not UTF-8, and says why', async () => {
+  it('sends no file over 1 MB, with more than 1,000 records, or that is not UTF-8, and says why', async () => {
     const { w, fetch } = await render('/admin/import?type=catalog_courses');
     await choose(w, `${CATALOG_CSV}${'x'.repeat(1024 * 1024)}`);
-    expect(get(w, 'import-file-problem').text()).toBe('Tệp nặng 1.0 MiB, quá 1 MiB. Chia thành nhiều tệp nhỏ hơn. Chưa gửi gì.');
+    expect(get(w, 'import-file-problem').text()).toBe('Tệp nặng 1.0 MB, quá 1 MB. Chia thành nhiều tệp nhỏ hơn. Chưa gửi gì.');
     expect(get(w, 'import-file').attributes('aria-invalid')).toBe('true');
     expect(disabled(w, 'import-preview')).toBe(true);
     await choose(w, `requirement_group_name,course_code\n${'Nhóm thử,ZZ101\n'.repeat(1001)}`);
@@ -428,7 +420,7 @@ describe('ImportAdmin (F12, UC-11 A9): CSV bulk entry with a preview', () => {
       await get(note, 'admin-reload').trigger('click');
       await flushPromises();
       expect(confirms(fetch)).toHaveLength(1);
-      expect(get(w, 'admin-notice').text()).toContain('Dữ liệu đã lưu có thay đổi này.');
+      expect(get(w, 'admin-notice').text()).toContain(ADMIN_MESSAGES.vi.problem.confirmed);
       expect(regions).toContain(statusRegionOf(get(w, 'admin-notice')));
     });
   });
@@ -480,10 +472,10 @@ describe('ImportAdmin (F12, UC-11 A9): CSV bulk entry with a preview', () => {
     await chooseOption(get(w, 'import-cohort'), 'Khóa 2025');
     await flushPromises();
     expect(has(w, 'import-result')).toBe(false);
-    expect(has(w, 'import-file-read')).toBe(true);
+    expect(w.find('.file-name').exists()).toBe(true);
     await get(w, 'import-type-catalog_courses').setValue(true);
     await flushPromises();
-    expect((get(w, 'import-header').element as HTMLInputElement).value.startsWith('code,name_vi')).toBe(true);
+    expect(templateHeader(w)).toMatch(/^code,name_vi/);
   });
 
   it('keeps the program and the cohort while a confirmation is out, and says its 409 for the cohort it was sent to (#165)', async () => {

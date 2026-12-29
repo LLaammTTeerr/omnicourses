@@ -13,7 +13,7 @@ const next = computed(() => (theme.theme === 'dark' ? m.value.toLight : m.value.
 
 <template>
   <button type="button" class="theme-btn" :aria-label="iconOnly ? next : undefined" :title="title ?? (iconOnly ? next : undefined)" @click="theme.toggle()">
-    <span class="ico"><Icon :name="theme.theme === 'dark' ? 'sun' : 'moon'" /></span>
+    <span class="ico"><Icon :name="theme.theme === 'dark' ? 'sun' : 'moon'" :size="iconOnly ? 'sm' : undefined" /></span>
     <span v-if="!iconOnly" class="tx">{{ next }}</span>
   </button>
 </template>

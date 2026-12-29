@@ -16,7 +16,7 @@ const PHONES_ON_THEIR_SIDE = [
   [915, 412],
 ] as const;
 
-it('keeps an example visible when keyboard focus moves above the composer after a failed ask', async () => {
+it('keeps the manual path visible when keyboard focus moves above the composer after a failed ask', async () => {
   await page.viewport(PHONE_WIDTH, PHONE_HEIGHT);
   mockApi({ 'GET /advisor/consent': CONSENTED, 'POST /advisor/ask': status(503, { code: 'ai_unavailable' }) });
   const { pinia, router } = await setup('/advisor');
@@ -29,7 +29,8 @@ it('keeps an example visible when keyboard focus moves above the composer after 
     await w.get('[data-test="question"]').setValue('What is the minimum course load?');
     await w.get('form').trigger('submit');
     await expect.poll(() => w.find('[data-test="failure"]').exists()).toBe(true);
-    const [previous, target] = w.findAll<HTMLButtonElement>('[data-test="example"]');
+    const previous = w.find<HTMLElement>('[data-test="ask-again"]');
+    const target = w.find<HTMLElement>('[data-test="manual-guides"]');
     previous!.element.focus({ preventScroll: true });
     window.scrollBy(0, target!.element.getBoundingClientRect().bottom - PHONE_HEIGHT + ABOVE_TAB_BAR);
 
@@ -54,7 +55,10 @@ it.each(PHONES_ON_THEIR_SIDE)('keeps the question box off the conversation on a 
   try {
     await expect.poll(() => w.find('[data-test="send"]').exists()).toBe(true);
     window.scrollTo(0, 0);
-    expect(w.get('.composer').element.getBoundingClientRect().top).toBeGreaterThanOrEqual(height);
+    expect(getComputedStyle(w.get('.composer').element).position).toBe('static');
+    const box = (selector: string) => w.get(selector).element.getBoundingClientRect();
+    expect(box('.composer').top).toBeGreaterThanOrEqual(box('.opening').bottom);
+    expect(box('.composer').top).toBeGreaterThanOrEqual(box('.examples').bottom);
   } finally {
     w.unmount();
   }

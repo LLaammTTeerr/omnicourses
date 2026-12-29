@@ -77,7 +77,7 @@ describe('next term course codes in the plan editor (UC-10 A4)', () => {
     expect(writeText).toHaveBeenLastCalledWith('ZZ201, ZZ101');
     expect(fetch.mock.calls.length).toBe(requests);
 
-    await w.get('[data-test="close-term-codes"]').trigger('click');
+    await w.get('dialog[open] .dialog-close').trigger('click');
     expect(w.find('[data-test="term-course"]').exists()).toBe(false);
   });
 
@@ -85,7 +85,7 @@ describe('next term course codes in the plan editor (UC-10 A4)', () => {
     const { w } = await render(SAVED, 'vi');
     expect(w.get(OPEN).text()).toBe('Chép mã học phần');
     await w.get(OPEN).trigger('click');
-    expect(w.get('[data-test="close-term-codes"]').attributes('aria-label')).toBe('Đóng');
+    expect(w.get('dialog[open] .dialog-close').attributes('aria-label')).toBe('Đóng');
   });
 
   it('offers nothing when the next term holds no course code', async () => {

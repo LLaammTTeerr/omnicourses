@@ -5,7 +5,7 @@ import { importTranscript, signUpAndOnboard } from './journeys.ts';
 
 test('a student sees that the generator caps an oversized credit goal', async ({ page }) => {
   await signUpAndOnboard(page);
-  await page.goto('/plans/generate');
+  await page.goto('/plans/new');
   await page.getByLabel('Credits per term', { exact: true }).fill('99');
   await page.getByRole('button', { name: 'Generate plan', exact: true }).click();
   await expect(page.getByTestId('unmet-goal').filter({ hasText: 'Your goal of 99 credits exceeds' })).toBeVisible();
@@ -13,7 +13,7 @@ test('a student sees that the generator caps an oversized credit goal', async ({
 
 test('a student sees a warning when the generator keeps a goal below the minimum load', async ({ page }) => {
   await signUpAndOnboard(page);
-  await page.goto('/plans/generate');
+  await page.goto('/plans/new');
   await page.getByLabel('Credits per term', { exact: true }).fill('8');
   await page.getByRole('button', { name: 'Generate plan', exact: true }).click();
   await expect(page.getByTestId('unmet-goal').filter({ hasText: 'Your goal of 8 credits is below' })).toBeVisible();
@@ -21,7 +21,7 @@ test('a student sees a warning when the generator keeps a goal below the minimum
 
 test('a student sees the first available graduation goal is out of reach without a transcript', async ({ page }) => {
   await signUpAndOnboard(page);
-  await page.goto('/plans/generate');
+  await page.goto('/plans/new');
   await page.getByRole('combobox', { name: 'Graduation goal' }).click();
   await page.getByRole('option').nth(1).click();
   await page.getByRole('button', { name: 'Generate plan', exact: true }).click();
@@ -32,7 +32,7 @@ test('a student sees an in-progress course kept in the current term of a generat
   await signUpAndOnboard(page);
   const { year, number } = currentTermNow();
   await importTranscript(page, [`${year}-${number}`, 'CS251', 'Synthetic course', '4', 'In progress'].join('\t'));
-  await page.goto('/plans/generate');
+  await page.goto('/plans/new');
   await page.getByRole('button', { name: 'Generate plan', exact: true }).click();
   const course = page.getByTestId(`generated-term-${year}-${number}`).getByTestId('generated-placement').filter({ hasText: 'CS251' });
   await expect(course).toHaveCount(1);

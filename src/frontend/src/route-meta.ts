@@ -1,4 +1,3 @@
-import type { GroupId } from './groups.js';
 import type { Lang } from './locale.js';
 import type { IconName } from './shell/icons.js';
 
@@ -6,8 +5,7 @@ export interface MenuEntry {
   icon: IconName;
   label: Record<Lang, string>;
   tab?: Record<Lang, string>;
-  group: GroupId;
-  section?: 'main' | 'account';
+  sidebar?: true;
   phoneTab?: number;
   visitors?: true;
   grant?: true;
@@ -20,7 +18,9 @@ declare module 'vue-router' {
     layout?: 'public' | 'app' | 'bare' | 'auto';
     auth?: 'required' | 'guest';
     onboarding?: 'optional';
+    backdrop?: 'skyline' | 'paper' | 'none';
     menu?: MenuEntry;
+    menuParent?: string;
   }
 }
 

@@ -33,6 +33,7 @@ export function useCurrentNav() {
   return computed(() => {
     const record = route.matched.at(-1);
     const path = (record?.aliasOf ?? record)?.path;
+    if (route.meta.menuParent) return route.meta.menuParent;
     return destinations.find((item) => path === item.path || path?.startsWith(`${item.path}/`))?.name;
   });
 }

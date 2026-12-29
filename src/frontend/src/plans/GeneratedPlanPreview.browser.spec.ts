@@ -13,6 +13,7 @@ import { goalTerms, termKey, termName } from '../terms.js';
 import type { GeneratedPlan } from './api.js';
 import { nextTerm } from './board.js';
 import { GENERATOR_MESSAGES } from './generator-messages.js';
+import { PLANNER_MESSAGES } from './messages.js';
 import { CORE_GROUP, course, CURRICULUM, issue, report } from './testing/fixtures.js';
 
 const PHONE = 360;
@@ -74,7 +75,7 @@ describe.each(['vi', 'en'] as const)('a generated plan with an empty main term, 
     const w = await preview(lang);
     const card = w.get(`[data-test="generated-term-${termKey(EMPTY)}"]`).element as HTMLElement;
     const notices = [w.get('[data-test="empty-term"]').element, w.get('[data-test="empty-terms"]').element] as HTMLElement[];
-    expect(notices.map((notice) => notice.textContent)).toEqual([GENERATOR_MESSAGES[lang].emptyTerm, GENERATOR_MESSAGES[lang].emptyTerms([termName(EMPTY, lang)])]);
+    expect(notices.map((notice) => notice.textContent)).toEqual([PLANNER_MESSAGES[lang].emptyTerm, GENERATOR_MESSAGES[lang].emptyTerms([termName(EMPTY, lang)])]);
     expect(card.getBoundingClientRect().width).toBeGreaterThan(0);
     for (const notice of notices) {
       expect(notice.scrollWidth).toBeLessThanOrEqual(notice.clientWidth);

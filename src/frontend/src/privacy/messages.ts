@@ -1,4 +1,4 @@
-import { DELETION_GRACE_DAYS } from '../account/api.js';
+import { DELETION_GRACE_DAYS } from '../auth/api.js';
 import type { Lang } from '../locale.js';
 
 export const PRIVACY_UPDATED_ON = '2026-12-26';
@@ -27,6 +27,7 @@ interface PrivacyMessages {
   exportHow: (path: SettingsPath) => string;
   deleteHow: (path: SettingsPath) => string;
   deleteGrace: string;
+  openData: (section: string) => string;
   backupsTitle: string;
   backups: string[];
   networkTitle: string;
@@ -45,7 +46,7 @@ export const PRIVACY_MESSAGES: Record<Lang, PrivacyMessages> = {
     stored: [
       'Tài khoản: email, tên hiển thị, mã số sinh viên và lớp nếu bạn đã nhập, mật khẩu (chỉ ở dạng băm một chiều, không ai đọc lại được), thời điểm bạn đồng ý cho xử lý dữ liệu, và ngày bạn yêu cầu xóa tài khoản nếu có.',
       'Câu trả lời khi bắt đầu: chương trình, khóa, học kỳ dự định tốt nghiệp, số tín chỉ mỗi học kỳ, học kỳ thực tập.',
-      'Bảng điểm: các dòng bạn lưu (mã môn, tên môn, tín chỉ, kết quả, điểm, học kỳ).',
+      'Bảng điểm: các dòng bạn lưu (mã môn, tên môn, tín chỉ, kết quả, điểm, học kỳ), và điểm thành phần bạn nhập cho một môn (tên, trọng số, điểm).',
       'Lộ trình: tên lộ trình và các môn bạn xếp vào từng học kỳ.',
       'Phiên đăng nhập: trình duyệt và hệ điều hành của mỗi thiết bị, giờ đăng nhập, lần dùng gần nhất và giờ hết hạn.',
       'Số lần dùng AI: mỗi lần gọi AI ghi tính năng, mô hình, số token, thời gian và kết quả thành công hay không. Không bao giờ ghi nội dung bạn hỏi hay câu trả lời.',
@@ -61,6 +62,7 @@ export const PRIVACY_MESSAGES: Record<Lang, PrivacyMessages> = {
     exportHow: (p) => `Xuất: vào ${p.settings} → ${p.section} → ${p.button}. Bạn nhận một file JSON gồm mọi thứ trong danh sách trên, không có mật khẩu, mã phiên hay liên kết chia sẻ.`,
     deleteHow: (p) => `Xóa: vào ${p.settings} → ${p.section} → ${p.button}, rồi nhập mật khẩu để xác nhận. Mọi thiết bị bị đăng xuất và mọi liên kết chia sẻ bị xóa ngay.`,
     deleteGrace: `Sau ${DELETION_GRACE_DAYS} ngày, tài khoản và mọi dữ liệu ở trên bị xóa vĩnh viễn. Đăng nhập lại trước hạn đó sẽ hủy việc xóa.`,
+    openData: (section) => `Mở mục ${section} trong Cài đặt`,
     backupsTitle: 'Bản sao lưu',
     backups: [
       `Trước mỗi lần cập nhật OmniCourse, máy chủ lưu một bản sao cơ sở dữ liệu để có thể quay lại nếu cập nhật lỗi. Chỉ giữ ${DEPLOY_COPIES_KEPT} bản gần nhất, nên dữ liệu của tài khoản đã xóa có thể còn trong các bản này cho tới khi thêm ${DEPLOY_COPIES_KEPT} lần cập nhật nữa.`,
@@ -85,7 +87,7 @@ export const PRIVACY_MESSAGES: Record<Lang, PrivacyMessages> = {
     stored: [
       'Your account: email, display name, your student ID and class if you entered them, your password (only as a one-way hash nobody can read back), when you agreed to the processing of your data, and when you asked to delete the account, if you did.',
       'Your onboarding answers: program, cohort, target graduation term, credits per term, internship term.',
-      'Your transcript: the rows you save (course code, name, credits, result, grade, term).',
+      'Your transcript: the rows you save (course code, name, credits, result, grade, term), and the component scores you enter for a course (name, weight, score).',
       'Your plans: each plan’s name and the courses you place in each term.',
       'Your sessions: the browser and operating system of each device, when it signed in, when it was last used and when the session expires.',
       'AI usage counts: for each AI call, the feature, the model, the number of tokens, how long it took and whether it worked. Never what you asked or what the AI answered.',
@@ -101,6 +103,7 @@ export const PRIVACY_MESSAGES: Record<Lang, PrivacyMessages> = {
     exportHow: (p) => `Export: go to ${p.settings} → ${p.section} → ${p.button}. You get one JSON file with everything in the list above, without passwords, session keys or share links.`,
     deleteHow: (p) => `Delete: go to ${p.settings} → ${p.section} → ${p.button}, then enter your password to confirm. Every device is signed out and every share link is deleted at once.`,
     deleteGrace: `After ${DELETION_GRACE_DAYS} days, the account and everything above are deleted for good. Signing in again before then cancels the deletion.`,
+    openData: (section) => `Open ${section} in Settings`,
     backupsTitle: 'Backups',
     backups: [
       `Before each update of OmniCourse, the server saves a copy of the database so a failed update can be undone. Only the ${DEPLOY_COPIES_KEPT} latest copies are kept, so data from a deleted account can stay in them until ${DEPLOY_COPIES_KEPT} more updates have run.`,

@@ -4,14 +4,19 @@ import { focusDialogOpener, runThenFocus } from '../focus.js';
 import { onBeforeRouteLeave, onBeforeRouteUpdate, RouterLink, useRouter } from 'vue-router';
 import { statusOf } from '../api.js';
 import { useAuth } from '../auth/store.js';
-import { readStored, writeStored } from '../browser-storage.js';
+import type { CourseState } from '../components/course-state.js';
+import CourseTile from '../components/CourseTile.vue';
+import GroupFilter, { type FilterGroup } from '../components/GroupFilter.vue';
+import LoadSwap from '../components/LoadSwap.vue';
 import SelectMenu from '../components/SelectMenu.vue';
+import Skeleton from '../components/Skeleton.vue';
 import StatusRegion from '../components/StatusRegion.vue';
-import { courseName, localGroupName, matches } from '../curriculum/present.js';
-import { groupClass, groupGlyph, type GroupId } from '../groups.js';
+import { courseName, groupColour, localGroupName, matches } from '../curriculum/present.js';
 import { useLocale, useMessages } from '../locale.js';
+import { shake } from '../motion.js';
 import { usePageTitle } from '../page-title.js';
 import Icon from '../shell/Icon.vue';
+import type { IconName } from '../shell/icons.js';
 import { useToast } from '../shell/toast.js';
 import SharePlanDialog from '../sharing/SharePlanDialog.vue';
 import { currentTermNow, termKey, type Term } from '../terms.js';
@@ -33,20 +38,25 @@ import {
   type Moving,
   type Tile,
 } from './board.js';
-import CapMeter from './CapMeter.vue';
 import { pointerDrag, type DropTarget } from './drag.js';
-import { FLIP_MS, play, reducedMotion, snapshot, type Lift } from './flip.js';
-import { BAR_CODES, KIND_STYLE } from './issue-view.js';
+import { play, reducedMotion, snapshot, tokenMs, type Lift } from './flip.js';
 import IssuesPanel from './IssuesPanel.vue';
 import { isLocked, setLocked } from './lock.js';
 import { PLANNER_MESSAGES } from './messages.js';
+import PanelToggles from './PanelToggles.vue';
 import PlanTabs from './PlanTabs.vue';
 import { usePlanCourses, usePlanView } from './present.js';
 import { useDropPreview, usePlanSession, type IssueMoveResult } from './session.js';
+import SidePanel from './SidePanel.vue';
+import { useSidePanel, type SidePanel as PanelName } from './side-panel.js';
 import StatusStrip from './StatusStrip.vue';
 import TermCodesButton from './TermCodesButton.vue';
+import TermHead from './TermHead.vue';
+import TermLoad from './TermLoad.vue';
 
 const HISTORY_MAX = 50;
+
+const DROP_ICON: Readonly<Record<string, IconName>> = { 'ok-drop': 'check', checking: 'refresh', 'failed-drop': 'refresh', 'unknown-drop': 'info' };
 
 const props = defineProps<{ id: string }>();
 const auth = useAuth();
@@ -63,7 +73,7 @@ const history = shallowRef<{ board: Board; said: string }[]>([]);
 const addTarget = ref('');
 const boardEl = ref<HTMLElement | null>(null);
 const heading = ref<HTMLHeadingElement | null>(null);
-const trayTitle = ref<HTMLHeadingElement | null>(null);
+const trayTools = ref<HTMLElement | null>(null);
 
 const defaultAddTarget = (rows: Board) => termKey(rows.find((row) => compareTerms(row.term, currentTermNow()) >= 0)?.term ?? rows[0]!.term);
 
@@ -81,25 +91,27 @@ const session = usePlanSession(() => props.id, {
     addTarget.value = defaultAddTarget(start);
   },
   revert(toSaved) {
-    toast.show('');
+    const refused = board.value;
+    takeBackAdded();
     animate(toSaved);
     forgetUnsaved();
+    shakeReturned(refused);
     lifted.value = null;
   },
   changedElsewhere() {
-    toast.show('');
+    takeBackAdded();
     changedElsewhereId.value = props.id;
     retryPlan();
   },
   deleted() {
-    toast.show('');
+    takeBackAdded();
     retryPlan();
   },
 });
 const { plan, board, saved, newKey, issues, issuesStatus, fresh, retryCheck, showPreviewed, saveState, busy, save, loaded } = session;
 const { moving, previews, previewRow, previewAll, stopPreview, checkIssueMove } = useDropPreview(session);
 const courses = usePlanCourses(plan);
-const { curriculum, requirementGroups, catalog, groupNames, slotOffers, transcriptCodes, passedCodes, past, inProgressNow, auditPending } = courses;
+const { curriculum, catalog, requirementGroups, groupNames, slotOffers, passedCodes, gradeOf, past, earned, inProgressNow, auditPending } = courses;
 
 const canSuggestMove = computed(() => auth.signedIn && fresh.value && issuesStatus.value === 'idle' && !busy.value && !locked.value && !moving.value);
 const unavailableMoveKeys = computed(() => {
@@ -186,16 +198,18 @@ function applyIssueMove(issue: PlanIssue): void {
 }
 
 const retryPlan = runThenFocus(loaded.reload, heading);
+const retryFromStrip = runThenFocus(retryCheck, heading);
 const dismissChangedElsewhere = runThenFocus(() => (changedElsewhereId.value = null), heading);
 
-const retryCourses = runThenFocus(curriculum.reload, trayTitle);
+const retryCourses = runThenFocus(curriculum.reload, trayTools);
 
 const dragging = shallowRef<Moving | null>(null);
 const over = ref<DropTarget | null>(null);
 const dropRow = computed(() => (over.value?.startsWith('row:') ? over.value.slice(4) : null));
+const isDragged = (tile: Tile) => !!dragging.value && 'key' in dragging.value && dragging.value.key === tile.key;
 const draggingPlaced = computed(() => !!dragging.value && 'key' in dragging.value);
 
-const { nameOf, shortName, tileTitle, ctx, hoverKey, panelPreview, dropOf, rows } = usePlanView({ board, issues, courses, moving, previews, lifted, dropRow });
+const { nameOf, tileTitle, ctx, hoverKey, panelPreview, dropOf, rows } = usePlanView({ board, issues, courses, moving, previews, lifted, dropRow });
 
 const announcement = ref('');
 function announce(text: string): void {
@@ -308,12 +322,19 @@ function addFromTray(code: string): void {
   void nextTick(() => document.getElementById(next ? `add-${next.course.code}` : 'course-search')?.focus());
 }
 
+const addedInSheet = ref('');
 function showAdded(key: number | null): void {
-  if (key !== null) toast.show(announcement.value);
+  if (sheet.value) addedInSheet.value = key === null ? '' : announcement.value;
+  else if (key !== null) toast.show(announcement.value);
+}
+function takeBackAdded(): void {
+  addedInSheet.value = '';
+  toast.show('');
 }
 
 const query = ref('');
-const poolGroup = ref<GroupId | ''>('');
+const RETAKE = 'retake';
+const poolGroup = ref<string | null>(null);
 const addTargetTerm = computed(() => board.value.find((row) => termKey(row.term) === addTarget.value)?.term ?? null);
 watch(board, (rows) => {
   if (rows.length && !addTargetTerm.value) addTarget.value = defaultAddTarget(rows);
@@ -323,12 +344,35 @@ const unplaced = computed(() => {
   const now = new Set(inProgressNow.value.map((c) => c.code));
   return [...catalog.value.values()].filter(({ course }) => !placed.has(course.code) && !now.has(course.code));
 });
-const unplacedCount = computed(() => unplaced.value.filter(({ course }) => !passedCodes.value.has(course.code)).length);
-const poolGroups = computed(() => [...new Set(unplaced.value.map((c) => c.colour))]);
-const shown = computed(() =>
-  unplaced.value.filter(({ course, colour }) => (!poolGroup.value || colour === poolGroup.value) && matches(query.value, course.code, course.nameVi, course.nameEn)),
-);
+const toPlace = computed(() => unplaced.value.filter(({ course }) => !passedCodes.value.has(course.code)));
+const toRetake = computed(() => unplaced.value.filter(({ course }) => passedCodes.value.has(course.code)));
+const inGroup = computed(() => new Map(requirementGroups.value.map(({ id, courses: listed }) => [id, new Set(listed.map(({ code }) => code))])));
+const poolGroups = computed<FilterGroup[]>(() => {
+  const coverage = new Map(issues.value?.report.coverage.groups.map((group) => [group.id, group.requiredCredits]) ?? []);
+  return requirementGroups.value
+    .filter(({ id }) => toPlace.value.some(({ course }) => inGroup.value.get(id)!.has(course.code)))
+    .map((group) => ({ id: group.id, name: localGroupName(group, locale.lang), colour: groupColour(group), earned: earned.value?.byRequirement.get(group.id), needed: coverage.get(group.id) }));
+});
+const poolTotal = computed(() => {
+  const needed = issues.value?.report.coverage.totalRequired;
+  return earned.value && needed ? { earned: earned.value.total, needed } : null;
+});
+const poolExtras = computed(() => (toRetake.value.length ? [{ id: RETAKE, name: m.value.retake, icon: 'refresh' as const, count: m.value.takenCourses(toRetake.value.length) }] : []));
+const targetRow = computed(() => rows.value.find(({ key }) => key === addTarget.value) ?? null);
+const poolChoices = computed(() => {
+  if (poolGroup.value === RETAKE) return toRetake.value;
+  const chosen = poolGroup.value && inGroup.value.get(poolGroup.value);
+  if (chosen) return toPlace.value.filter(({ course }) => chosen.has(course.code));
+  return query.value.trim() ? unplaced.value : toPlace.value;
+});
+const shown = computed(() => poolChoices.value.filter(({ course }) => matches(query.value, course.code, course.nameVi, course.nameEn)));
+const slotsShown = computed(() => (query.value.trim() ? [] : slotOffers.value.filter(({ group }) => !poolGroup.value || group.id === poolGroup.value)));
 
+function trayState(code: string): CourseState {
+  const grade = gradeOf.value.get(code) ?? null;
+  if (passedCodes.value.has(code)) return { kind: 'passed', grade };
+  return grade === null ? { kind: 'notTaken' } : { kind: 'failed', grade };
+}
 function trayAction(code: string): string {
   const term = addTargetTerm.value ? nameOf(addTargetTerm.value) : '';
   return passedCodes.value.has(code) ? m.value.addGradeImprovement(code, term) : m.value.add(code, term);
@@ -354,47 +398,58 @@ const scrollBehaviour = (): ScrollBehavior => (reducedMotion() ? 'auto' : 'smoot
 async function addRow(event?: MouseEvent): Promise<void> {
   if (locked.value || board.value.length >= MAX_PLAN_TERMS) return;
   const button = event?.currentTarget as HTMLElement | undefined;
-  const top = button?.getBoundingClientRect().top;
   const before = board.value;
   const next = withNextRow(before);
   board.value = next;
   if (saved.value === before) saved.value = next;
   await nextTick();
-  if (!button || top === undefined) return;
-  const by = button.getBoundingClientRect().top - top;
-  if (by > 0) window.scrollBy({ top: by, behavior: scrollBehaviour() });
+  button?.scrollIntoView?.({ block: 'nearest', behavior: scrollBehaviour() });
 }
 
 async function jumpTo(key: number): Promise<void> {
+  if (sheet.value) showPanel('closed');
   await nextTick();
   const el = document.getElementById(`tile-${key}`);
   if (!el) return;
-  if (typeof el.scrollIntoView === 'function') el.scrollIntoView({ block: 'center', behavior: scrollBehaviour() });
+  if (typeof el.scrollIntoView === 'function') el.scrollIntoView({ block: 'center', inline: 'center', behavior: scrollBehaviour() });
   el.focus({ preventScroll: true });
-  ring(el, 'flash');
+  flash(el);
 }
-function ring(el: HTMLElement, cls: 'flash' | 'shake'): void {
+function flash(el: HTMLElement): void {
   if (reducedMotion()) return;
-  el.classList.remove(cls);
+  el.classList.remove('flash');
   void el.offsetWidth;
-  el.classList.add(cls);
-  el.addEventListener('animationend', () => el.classList.remove(cls), { once: true });
+  el.classList.add('flash');
+  el.addEventListener('animationend', () => el.classList.remove('flash'), { once: true });
 }
-function shakeOnceLanded(key: number): void {
+function shakeOnceLanded(key: number, flight = '--dur-spring'): void {
   void nextTick(() => {
     const el = document.getElementById(`tile-${key}`);
-    if (el) setTimeout(() => ring(el, 'shake'), FLIP_MS);
+    if (el) setTimeout(() => shake(el), tokenMs(flight));
   });
+}
+function shakeReturned(refused: Board): void {
+  const termOf = (from: Board, key: number) => {
+    const found = findTile(from, key);
+    return found && termKey(found.row.term);
+  };
+  for (const { tiles } of board.value)
+    for (const { key } of tiles) if (termOf(refused, key) !== termOf(board.value, key)) shakeOnceLanded(key, '--dur-medium');
 }
 
 function showInExplorer(code: string): void {
   void router.push({ name: 'explorer', query: { course: code } });
 }
 
+function generate(): void {
+  if (plan.value && !locked.value) void router.push({ name: 'plan-generate', query: { plan: plan.value.id } });
+}
+const isEmpty = computed(() => board.value.every(({ tiles }) => tiles.length === 0));
+
 async function revealRow(index: number): Promise<void> {
   await nextTick();
-  const el = boardEl.value?.querySelectorAll<HTMLElement>('.trow')[index];
-  if (el && typeof el.scrollIntoView === 'function') el.scrollIntoView({ block: 'nearest', behavior: scrollBehaviour() });
+  const el = boardEl.value?.querySelectorAll<HTMLElement>('.rows .trow')[index];
+  if (el && typeof el.scrollIntoView === 'function') el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: scrollBehaviour() });
 }
 
 function pickRow(tile: Tile, from: number, step: -1 | 1): void {
@@ -418,8 +473,10 @@ function dropLiftedOn(tile: Tile, target: number, rowIndex: number): void {
   void focusTile(tile.key);
 }
 
+const ARROW_STEP: Readonly<Record<string, -1 | 1>> = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 };
+
 function liftedKey(event: KeyboardEvent, tile: Tile, target: number, rowIndex: number): boolean {
-  if (event.key === 'ArrowUp' || event.key === 'ArrowDown') pickRow(tile, target, event.key === 'ArrowUp' ? -1 : 1);
+  if (event.key in ARROW_STEP) pickRow(tile, target, ARROW_STEP[event.key]!);
   else if (event.key === 'Enter' || event.key === ' ') dropLiftedOn(tile, target, rowIndex);
   else if (event.key === 'Escape') {
     dropLifted();
@@ -497,7 +554,7 @@ const drag = pointerDrag<Moving>({
   },
 });
 function grab(event: PointerEvent, what: Moving): void {
-  if (locked.value) return;
+  if (locked.value || (sheet.value && !('key' in what))) return;
   drag.down(event, event.currentTarget as HTMLElement, what);
 }
 function endDrag(): void {
@@ -527,11 +584,24 @@ function dropOn(what: Moving, target: DropTarget, from: DOMRect): number | null 
   return what.key;
 }
 
-const RAIL_KEY = 'oc-planner-rail';
-const collapsed = ref(readStored(RAIL_KEY) === 'mini');
-function toggleRail(): void {
-  collapsed.value = !collapsed.value;
-  writeStored(RAIL_KEY, collapsed.value ? 'mini' : 'open');
+const { panel, sheet, show: showPanel } = useSidePanel();
+
+function togglePanel(which: Exclude<PanelName, 'closed'>): void {
+  addedInSheet.value = '';
+  showPanel(panel.value === which ? 'closed' : which);
+}
+function closePanel(which: Exclude<PanelName, 'closed'>): void {
+  showPanel('closed');
+  if (sheet.value) return;
+  void nextTick(() => document.querySelector<HTMLElement>(`[aria-controls="plan-${which}"]`)?.focus());
+}
+function addCoursesTo(event: Event, key: string): void {
+  focusDialogOpener(event);
+  addTarget.value = key;
+  addedInSheet.value = '';
+  showPanel('courses');
+  if (sheet.value) return;
+  void nextTick(() => document.getElementById('course-search')?.focus());
 }
 
 const tabs = ref<InstanceType<typeof PlanTabs> | null>(null);
@@ -571,52 +641,48 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
   <div class="page planner-page">
     <header class="page-head">
       <div>
-        <RouterLink class="back-link" :to="{ name: 'plan-list' }" data-test="back-to-list"><Icon name="left" size="sm" />{{ m.backToList }}</RouterLink>
-        <h1 ref="heading" tabindex="-1">{{ plan?.name ?? m.title }}</h1>
-        <p>{{ m.editorLead }}</p>
+        <RouterLink class="back-link" :to="{ name: 'plan-list' }" data-test="back-to-list"><Icon name="left" size="sm" /><span>{{ m.allPlansLink }}</span></RouterLink>
+        <div class="plan-title">
+          <h1 ref="heading" tabindex="-1">{{ plan?.name ?? m.title }}</h1>
+          <span v-if="locked" class="chip" role="status" data-test="locked-note"><Icon name="lock" size="sm" />{{ m.lockedNote }}</span>
+        </div>
         <p class="sr-only" data-test="keyboard-hint">{{ m.keyboardHint }}</p>
       </div>
       <div v-if="plan" class="head-actions">
-        <button
-          :class="['btn', { 'lock-on': locked }]"
-          type="button"
-          :aria-pressed="locked"
-          :title="m.lockHint"
-          data-test="lock"
-          @click="toggleLock"
-        >
-          <Icon :name="locked ? 'lock' : 'unlock'" size="sm" />{{ locked ? m.unlock : m.lock }}
-        </button>
-        <button class="btn" type="button" :disabled="history.length === 0 || locked" :title="`${m.undo} (Ctrl+Z)`" data-test="undo" @click="undo"><Icon name="undo" size="sm" />{{ m.undo }}</button>
-        <button class="btn" type="button" :disabled="busy" :title="m.whatIfHint" data-test="what-if" @click="whatIf"><Icon name="fork" size="sm" />{{ m.whatIf }}</button>
-        <button class="btn primary" type="button" :title="m.shareHint" data-test="share-plan" @click="openSharing"><Icon name="globe" size="sm" />{{ m.share }}</button>
+        <button class="btn icon-only" type="button" :disabled="history.length === 0 || locked" :aria-label="m.undo" :title="`${m.undo} (Ctrl+Z)`" data-test="undo" @click="undo"><Icon name="undo" size="sm" /></button>
+        <button class="btn lock" type="button" :aria-label="locked ? m.unlock : m.lock" :title="locked ? m.unlock : m.lock" data-test="lock" @click="toggleLock"><span class="lock-face" :data-other="locked ? m.lock : m.unlock"><span class="icon-label"><Icon :name="locked ? 'unlock' : 'lock'" size="sm" /><span class="lock-word">{{ locked ? m.unlock : m.lock }}</span></span></span></button>
+        <button class="btn" type="button" data-test="share-plan" :aria-label="m.share" :title="m.share" @click="openSharing"><Icon name="globe" size="sm" /><span class="share-word">{{ m.share }}</span></button>
+        <button :class="['btn', isEmpty ? 'primary' : 'action']" type="button" :disabled="locked" data-test="generate-into" @click="generate"><Icon name="flag" size="sm" />{{ m.generateShort }}</button>
       </div>
     </header>
 
-    <p v-if="loaded.status.value === 'loading'" class="t3">{{ m.loading }}</p>
-    <div v-else-if="loaded.status.value === 'failed'" class="callout bad" role="alert">
+    <div v-if="loaded.status.value === 'failed' && statusOf(loaded.error.value) === 404" class="callout bad" role="alert">
       <Icon name="alert" />
-      <div v-if="statusOf(loaded.error.value) === 404">
+      <div>
         <p>{{ m.notFound }}</p>
-        <RouterLink class="btn sm" :to="{ name: 'plan-list' }">{{ m.allPlans }}</RouterLink>
-      </div>
-      <div v-else>
-        <p>{{ m.loadFailed }}</p>
-        <button class="btn sm" type="button" @click="retryPlan">{{ m.retry }}</button>
+        <RouterLink class="btn sm" :to="{ name: 'plan-list' }">{{ m.allPlansLink }}</RouterLink>
       </div>
     </div>
+    <LoadSwap v-else-if="!plan || loaded.status.value !== 'loaded'" :status="loaded.status.value" :failed-text="m.loadFailed" @retry="retryPlan">
+      <template #skeleton>
+        <div class="editor-skeleton">
+          <Skeleton shape="block" height="112px" />
+          <div class="skeleton-terms"><Skeleton v-for="n in 3" :key="n" shape="block" height="360px" /></div>
+        </div>
+      </template>
+    </LoadSwap>
 
-    <template v-else-if="plan">
-      <PlanTabs :id="plan.id" ref="tabs" :name="plan.name" :curriculum="plan.curriculum" :busy="busy" @plan-missing="retryCheck" />
-      <p v-if="locked" class="callout info small lock-note" role="status" data-test="locked-note"><Icon name="lock" size="sm" /><span>{{ m.lockedNote }}</span></p>
-      <StatusStrip :attached="issues" :check-status="issuesStatus" :group-count="requirementGroups.length" :save-state="saveState.status" />
-      <p class="small t3">{{ m.curriculum(plan.curriculum.code) }}</p>
+    <template v-else>
+      <div class="editor-bar">
+        <PlanTabs :id="plan.id" ref="tabs" :name="plan.name" :curriculum="plan.curriculum" :busy="busy" @what-if="whatIf" @plan-missing="retryCheck" />
+        <PanelToggles :panel="panel" :attached="panelPreview?.attached ?? issues" :checking="issuesStatus === 'loading'" @toggle="togglePanel" />
+      </div>
+      <StatusStrip :attached="issues" :check-status="issuesStatus" :earned="earned?.total ?? null" :save-state="saveState.status" @retry="retryFromStrip" />
       <p v-if="saveState.status === 'failed'" class="callout bad save-error" role="alert" data-test="save-error">
         <Icon name="alert" />
         <span v-if="saveState.serverText">{{ m.saveRefused.lead }} (<span lang="en">{{ saveState.serverText }}</span>). {{ m.saveRefused.rest }}</span>
         <span v-else>{{ m.saveFailed }}</span>
       </p>
-
       <div v-if="changedElsewhereId === id" class="callout warn" role="alert" data-test="changed-elsewhere">
         <Icon name="alert" />
         <div>
@@ -625,286 +691,231 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
         </div>
       </div>
 
-      <div class="planner-layout" :class="{ 'rail-mini': collapsed }">
-        <div ref="boardEl" class="planner-main" :class="{ 'is-locked': locked }">
-          <section
-            class="card tray"
-            :class="{ 'ok-drop': draggingPlaced, over: draggingPlaced && over === 'pool' }"
-            aria-labelledby="tray-title"
-            :data-drop="draggingPlaced ? 'pool' : undefined"
-            data-test="tray"
-          >
-            <div class="tray-head">
-              <h2 id="tray-title" ref="trayTitle" tabindex="-1">{{ m.courses }}</h2>
-              <span v-if="curriculum.status.value === 'loaded'" class="chip" data-test="courses-count">{{ m.coursesCount(unplacedCount) }}</span>
-              <div v-if="poolGroups.length > 1" class="pool-chips" role="group" :aria-label="m.groupFilter">
-                <button class="chip" type="button" :aria-pressed="poolGroup === ''" data-test="pool-group-all" @click="poolGroup = ''">{{ m.allGroups }}</button>
-                <button
-                  v-for="g in poolGroups"
-                  :key="g"
-                  :class="['chip', 'soft', groupClass(g)]"
-                  type="button"
-                  :aria-pressed="poolGroup === g"
-                  :data-test="`pool-group-${g}`"
-                  @click="poolGroup = poolGroup === g ? '' : g"
-                >
-                  <span class="glyph xs" aria-hidden="true">{{ groupGlyph(g) }}</span>{{ shortName(g) }}
-                </button>
-              </div>
-              <p v-if="draggingPlaced" class="drop-reason tray-reason"><Icon name="trash" size="sm" /><span>{{ m.dropToRemove }}</span></p>
-            </div>
-            <div class="tray-tools">
-              <label class="search">
-                <span class="sr-only">{{ m.search }}</span>
-                <Icon name="search" size="sm" />
-                <input id="course-search" v-model="query" class="input" type="search" :placeholder="m.searchPlaceholder" />
-              </label>
-              <div class="field add-to">
-                <span class="label">{{ m.addTo }}</span>
-                <SelectMenu v-model="addTarget" class="wrap-value" :options="board.map((row) => ({ value: termKey(row.term), label: nameOf(row.term) }))" :aria-label="m.addTo" data-test="add-to" />
-              </div>
-            </div>
-            <p v-if="curriculum.status.value === 'loading'" class="t3">{{ m.loading }}</p>
-            <div v-else-if="curriculum.status.value === 'failed'" class="callout warn small" role="alert">
-              <Icon name="alert" size="sm" />
-              <div>
-                <p>{{ statusOf(curriculum.error.value) === 404 ? m.noCurriculum : m.curriculumFailed }}</p>
-                <button class="btn sm" type="button" @click="retryCourses">{{ m.retry }}</button>
-              </div>
-            </div>
-            <template v-else>
-              <StatusRegion>
-                <p v-if="unplaced.length === 0" class="small t2">{{ m.allPlaced }}</p>
-                <p v-else-if="shown.length === 0" class="small t2">{{ m.noMatch }}</p>
-              </StatusRegion>
-              <ul v-if="shown.length > 0" class="tray-list">
-                <li
-                  v-for="{ course, colour } in shown"
-                  :key="course.code"
-                  :class="['pcourse', groupClass(colour), { 'dragging-src': dragging && 'code' in dragging && dragging.code === course.code }]"
-                  :data-flip="`pool-${course.code}`"
-                  :data-test="`pool-${course.code}`"
-                  @pointerdown="grab($event, { code: course.code })"
-                >
-                  <span class="top">
-                    <span class="k">{{ course.code }}</span>
-                    <span class="cr">{{ m.credits(course.credits) }}</span>
-                  </span>
-                  <span class="nm" :title="courseName(course, locale.lang)">{{ courseName(course, locale.lang) }}</span>
-                  <span class="sub">
-                    <span class="glabel">{{ shortName(colour) }}</span>
-                    <span v-if="passedCodes.has(course.code)" class="mark passed" data-test="passed"><Icon name="check" size="sm" />{{ m.passedMark }} · {{ m.gradeImprovement }}</span>
-                    <span v-else-if="transcriptCodes.has(course.code)" class="mark" data-test="in-transcript"><Icon name="file" size="sm" />{{ m.inTranscript }}</span>
-                  </span>
-                  <button
-                    class="add-btn"
-                    type="button"
-                    :aria-label="trayAction(course.code)"
-                    :title="trayAction(course.code)"
-                    :id="`add-${course.code}`"
-                    :data-test="`add-${course.code}`"
-                    @click="addFromTray(course.code)"
-                  >
-                    <Icon :name="passedCodes.has(course.code) ? 'undo' : 'plus'" size="sm" />
-                  </button>
-                </li>
-              </ul>
-            </template>
-            <div v-if="slotOffers.length && curriculum.status.value === 'loaded'" class="slot-offers">
-              <h3 class="xs t3">{{ m.slotsTitle }}</h3>
-              <ul class="tray-list">
-                <li
-                  v-for="s in slotOffers"
-                  :key="s.group.id"
-                  :class="['pcourse', 'slot', groupClass(s.colour)]"
-                  data-test="slot-offer"
-                  @pointerdown="grab($event, { slot: s.group.id, credits: s.credits })"
-                >
-                  <span class="top">
-                    <span class="k">{{ shortName(s.colour) }}</span>
-                    <span class="cr">{{ m.credits(s.credits) }}</span>
-                  </span>
-                  <span class="nm">{{ localGroupName(s.group, locale.lang) }}</span>
-                  <span class="sub"><span class="glabel">{{ m.slotNotChosen }}</span></span>
-                  <button
-                    class="add-btn"
-                    type="button"
-                    :aria-label="m.addSlot(localGroupName(s.group, locale.lang), addTargetTerm ? nameOf(addTargetTerm) : '')"
-                    :title="m.addSlot(localGroupName(s.group, locale.lang), addTargetTerm ? nameOf(addTargetTerm) : '')"
-                    data-test="add-slot"
-                    @click="showAdded(addSlotTo(s.group.id, s.credits))"
-                  >
-                    <Icon name="plus" size="sm" />
-                  </button>
-                </li>
-              </ul>
-            </div>
-          </section>
-
-          <section v-if="past" class="trow past" :aria-label="m.pastTitle" data-test="past">
-            <div class="trow-l">
-              <div class="tname"><h3>{{ m.pastTitle }}</h3></div>
-              <small class="t3">{{ past.span }}</small>
-              <p class="tload"><b class="num">{{ past.accumulated }}</b> {{ m.accumulated }}</p>
-            </div>
-            <ul class="codes">
-              <li v-for="c in past.courses" :key="c.code">
-                <button :class="['code', 'c', groupClass(c.colour)]" type="button" :title="`${c.name}\n${m.showInExplorer(c.code)}`" :data-test="`past-${c.code}`" @click="showInExplorer(c.code)">{{ c.code }}</button>
-              </li>
-            </ul>
-          </section>
-
-          <TransitionGroup name="row" tag="div" class="rows" role="list" :aria-label="m.termsLabel" data-drop-gap>
-            <div
-              v-for="(row, r) in rows"
-              :key="row.key"
-              role="listitem"
-              :class="['trow', row.tone, row.drop?.tone, { over: dropRow === row.key || lifted?.target === r, 'drop-target': lifted?.target === r, stale: !fresh, now: row.now }]"
-              :aria-labelledby="`term-${row.key}`"
-              :data-drop="`row:${row.key}`"
-              :data-test="`term-${row.key}`"
-            >
-              <div class="trow-l">
-                <div class="tname">
-                  <h3 :id="`term-${row.key}`" tabindex="-1">{{ row.name }}</h3>
-                  <span v-if="row.summer" class="chip info">{{ m.summer }}</span>
-                  <span v-if="row.now" class="chip info" data-test="now"><Icon name="lock" size="sm" />{{ m.inProgress }}</span>
-                  <small class="when" data-test="when">{{ row.when }}</small>
-                </div>
-                <div v-if="row.load" class="tload" :class="{ up: row.load.delta > 0, down: row.load.delta < 0 }" :title="row.load.caps" data-test="load">
-                  <template v-if="row.load.atLeast">{{ `${m.atLeast} ` }}</template><b :key="row.load.credits" class="pop">{{ row.load.credits }}</b>{{ m.ofCap(row.load.max) }}<span class="sr-only">{{ ` · ${row.load.caps}` }}</span>
-                  <span v-if="row.load.delta" :class="['delta', row.load.delta > 0 ? 'up' : 'down']" data-test="load-delta">{{ row.load.delta > 0 ? '+' : '−' }}{{ Math.abs(row.load.delta) }}</span>
-                </div>
-                <CapMeter v-if="row.meter" :meter="row.meter" :cap="row.cap" variant="editor" :class="{ preview: !!row.load?.delta }">
-                  <i :class="['pre', { minus: (row.load?.delta ?? 0) < 0 }]" :style="{ left: `${row.meter.from}%`, width: `${row.meter.to - row.meter.from}%` }" />
-                </CapMeter>
-                <TermCodesButton :row="row.row" :groups="requirementGroups" />
-                <p v-if="row.drop?.reason" class="drop-reason" data-test="drop-reason">
-                  <Icon :name="row.drop.tone === 'ok-drop' ? 'check' : row.drop.tone === 'checking' || row.drop.tone === 'failed-drop' ? 'refresh' : row.drop.tone === 'unknown-drop' ? 'info' : 'alert'" size="sm" /><span>{{ row.drop.reason }}</span>
-                </p>
-                <ul v-if="row.issues.length" class="row-issues">
+      <div ref="boardEl" class="planner-layout" :class="{ wide: sheet || panel === 'closed', 'is-locked': locked }">
+        <div class="planner-main">
+          <h2 class="sr-only">{{ m.termsLabel }}</h2>
+          <div class="board" data-drop-gap>
+            <TransitionGroup name="row" tag="div" class="rows" role="list" :aria-label="m.termsLabel">
+              <div
+                v-for="(row, r) in rows"
+                :key="row.key"
+                role="listitem"
+                :class="['trow', row.tone, row.drop?.tone, { over: dropRow === row.key || lifted?.target === r, 'drop-target': lifted?.target === r, current: row.current, stale: !fresh }]"
+                :aria-labelledby="`term-${row.key}`"
+                :data-flip="`term-${row.key}`"
+                :data-drop="`row:${row.key}`"
+                :data-test="`term-${row.key}`"
+              >
+                <TermHead :heading-id="`term-${row.key}`" :name="row.name" :when="row.when" :summer="row.summer" :current="row.current" :load="row.load" :meter="row.meter" :cap="row.cap" :issues="row.issues">
+                  <ul v-if="row.issues.length" class="sr-only">
+                    <li v-for="(issue, i) in row.issues" :key="i" :data-test="`row-issue-${issue.kind}`">{{ m.kinds[issue.kind] }}: {{ m.issue[issue.code](issue, ctx) }} {{ issue.citation }}</li>
+                  </ul>
+                </TermHead>
+                <ul class="tiles">
                   <li
-                    v-for="(issue, i) in row.issues"
-                    :key="i"
-                    :class="['ri', issue.kind, { 'sr-only': BAR_CODES.has(issue.code) }]"
-                    :title="`${m.issue[issue.code](issue, ctx)}\n${issue.citation}`"
-                    :data-test="`row-issue-${issue.kind}`"
+                    v-for="c in row.inProgress"
+                    :id="c.placement ? `tile-${c.placement.tile.key}` : undefined"
+                    :key="`now-${c.code}`"
+                    :class="[c.placement?.classes ?? 'ptile', 'locked']"
+                    :tabindex="c.placement ? -1 : undefined"
+                    :title="c.placement?.tip || undefined"
+                    :aria-label="c.placement?.label"
+                    :aria-describedby="c.placement ? `tile-${c.placement.tile.key}-body` : undefined"
+                    :data-test="`now-${c.code}`"
                   >
-                    <Icon :name="KIND_STYLE[issue.kind].icon" size="sm" />
-                    <span aria-hidden="true">{{ m.issueTitle[issue.code] }}</span>
-                    <span class="sr-only">{{ m.kinds[issue.kind] }}: {{ m.issue[issue.code](issue, ctx) }} {{ issue.citation }}</span>
+                    <CourseTile :id="c.placement ? `tile-${c.placement.tile.key}-body` : undefined" context="board" :code="c.code" :name="c.name ?? undefined" :credits="c.credits" :group="c.colour" :state="c.placement?.issues.length ? c.placement.state : { kind: 'inProgress' }">
+                      <span v-if="c.placement?.tip" class="sr-only">{{ c.placement.tip }}</span>
+                    </CourseTile>
+                  </li>
+                  <li
+                    v-for="t in row.tiles"
+                    :id="`tile-${t.tile.key}`"
+                    :key="t.tile.key"
+                    :class="[t.classes, { lifted: lifted?.key === t.tile.key, 'dragging-src': isDragged(t.tile) }]"
+                    :tabindex="locked ? undefined : 0"
+                    :title="[t.group, t.tip].filter(Boolean).join('\n') || undefined"
+                    :aria-label="t.label"
+                    :aria-describedby="`tile-${t.tile.key}-body`"
+                    :aria-roledescription="locked ? undefined : 'draggable'"
+                    :data-flip="`tile-${t.tile.key}`"
+                    :data-test="`tile-${t.tile.placement.courseCode ?? 'slot'}`"
+                    @keydown="onTileKey($event, t.tile, r)"
+                    @blur="onTileBlur(t.tile)"
+                    @pointerdown="grab($event, { key: t.tile.key })"
+                  >
+                    <CourseTile :id="`tile-${t.tile.key}-body`" context="board" :drag="lifted?.key === t.tile.key ? 'lifted' : isDragged(t.tile) ? 'source' : null" :code="t.code" :name="t.name ?? undefined" :credits="t.credits" :group="t.colour" :vacant="t.slot" :state="t.state">
+                      <template v-if="!locked" #trailing>
+                        <button class="tile-control" type="button" :disabled="r === 0" :aria-label="m.moveEarlier(t.title)" :title="m.moveEarlier(t.title)" data-test="earlier" @click="moveBy(t.tile, -1)"><Icon name="up" size="sm" /></button>
+                        <button class="tile-control" type="button" :disabled="r === rows.length - 1" :aria-label="m.moveLater(t.title)" :title="m.moveLater(t.title)" data-test="later" @click="moveBy(t.tile, 1)"><Icon name="down" size="sm" /></button>
+                        <button class="tile-control" type="button" :aria-label="m.remove(t.title)" :title="m.remove(t.title)" data-test="remove" @click="remove(t.tile)"><Icon name="x" size="sm" /></button>
+                      </template>
+                      <span v-if="t.group" class="sr-only" data-test="tile-group">{{ t.group }}</span>
+                      <span v-if="t.taken" class="sr-only" data-test="tile-taken">{{ t.taken }}</span>
+                      <ul v-if="t.issues.length || t.unknowns.length" class="sr-only">
+                        <li v-for="(issue, i) in t.issues" :key="i" :data-test="`tile-issue-${issue.kind}`">
+                          {{ m.kinds[issue.kind] }}: {{ m.issue[issue.code](issue, ctx) }} {{ issue.citation }}
+                        </li>
+                        <li v-if="t.unknowns.length" data-test="tile-issue-unknown">{{ m.unknownWhat(t.unknowns) }}</li>
+                      </ul>
+                    </CourseTile>
+                  </li>
+                  <li class="next-place">
+                    <div v-if="row.placeholder" :class="['course-drop', row.drop?.tone]" aria-hidden="true" data-test="placeholder">
+                      <b>{{ row.placeholder.title }}</b>
+                      <span v-if="row.placeholder.credits !== null">+{{ m.credits(row.placeholder.credits) }}</span>
+                      <span v-if="row.drop?.reason" class="drop-reason" data-test="drop-reason"><Icon :name="DROP_ICON[row.drop.tone] ?? 'alert'" size="sm" :class="{ spin: row.drop.tone === 'checking' }" /><span :class="row.drop.tone === 'checking' ? 'sr-only' : 'why'">{{ row.drop.reason }}</span></span>
+                    </div>
+                    <span v-else-if="locked && row.tiles.length === 0 && !row.now" class="empty-term">{{ m.emptyTerm }}</span>
+                    <template v-else>
+                      <button class="add-here" type="button" :disabled="locked" :aria-label="m.addCoursesTo(row.name)" :data-test="`add-to-${row.key}`" @click="addCoursesTo($event, row.key)"><Icon name="plus" size="sm" />{{ m.addCourses }}</button>
+                      <TermCodesButton :row="row.row" :groups="requirementGroups" />
+                    </template>
                   </li>
                 </ul>
               </div>
-              <ul class="tiles">
-                <li
-                  v-for="c in row.inProgress"
-                  :id="c.placement ? `tile-${c.placement.tile.key}` : undefined"
-                  :key="`now-${c.code}`"
-                  :class="[c.placement?.classes ?? ['ptile', groupClass(c.colour)], 'locked']"
-                  :tabindex="c.placement ? -1 : undefined"
-                  :title="c.placement?.tip || undefined"
-                  :aria-label="c.placement?.label"
-                  :aria-describedby="c.placement ? `tile-${c.placement.tile.key}-body` : undefined"
-                  :data-test="`now-${c.code}`"
-                >
-                  <span v-if="c.placement?.bad" class="flag-badge" aria-hidden="true">!</span>
-                  <div :id="c.placement ? `tile-${c.placement.tile.key}-body` : undefined" class="ptile-body">
-                    <span class="top">
-                      <span class="k">{{ c.code }}</span>
-                      <span v-if="c.credits !== null" class="cr">{{ m.credits(c.credits) }}</span>
-                    </span>
-                    <span v-if="c.name" class="nm">{{ c.name }}</span>
-                    <span class="sub"><Icon name="lock" size="sm" />{{ m.locked }}</span>
-                    <span v-if="c.placement?.tip" class="sr-only">{{ c.placement.tip }}</span>
-                  </div>
-                </li>
-                <li
-                  v-for="t in row.tiles"
-                  :id="`tile-${t.tile.key}`"
-                  :key="t.tile.key"
-                  :class="[t.classes, { lifted: lifted?.key === t.tile.key, 'dragging-src': dragging && 'key' in dragging && dragging.key === t.tile.key }]"
-                  :tabindex="locked ? undefined : 0"
-                  :title="t.tip || undefined"
-                  :aria-label="t.label"
-                  :aria-describedby="`tile-${t.tile.key}-body`"
-                  :aria-roledescription="locked ? undefined : 'draggable'"
-                  :data-flip="`tile-${t.tile.key}`"
-                  :data-test="`tile-${t.tile.placement.courseCode ?? 'slot'}`"
-                  @keydown="onTileKey($event, t.tile, r)"
-                  @blur="onTileBlur(t.tile)"
-                  @pointerdown="grab($event, { key: t.tile.key })"
-                >
-                  <span v-if="t.bad" class="flag-badge" aria-hidden="true">!</span>
-                  <div :id="`tile-${t.tile.key}-body`" class="ptile-body">
-                    <span class="top">
-                      <span class="k">{{ t.title }}</span>
-                      <span v-if="t.credits !== null" class="cr">{{ m.credits(t.credits) }}</span>
-                    </span>
-                    <span v-if="t.name" class="nm">{{ t.name }}</span>
-                    <span v-else-if="t.slot" class="nm t3">{{ m.slotNotChosen }}</span>
-                    <span v-if="t.group || t.taken" class="sub">
-                      <span v-if="t.taken" class="rt" data-test="tile-taken"><Icon name="refresh" size="sm" />{{ t.taken }}</span>
-                      <span v-if="t.group" class="glabel" data-test="tile-group">{{ t.group }}</span>
-                    </span>
-                    <ul v-if="t.issues.length || t.unknowns.length" class="sr-only">
-                      <li v-for="(issue, i) in t.issues" :key="i" :data-test="`tile-issue-${issue.kind}`">
-                        {{ m.kinds[issue.kind] }}: {{ m.issue[issue.code](issue, ctx) }} {{ issue.citation }}
-                      </li>
-                      <li v-if="t.unknowns.length" data-test="tile-issue-unknown">{{ m.unknownWhat(t.unknowns) }}</li>
-                    </ul>
-                  </div>
-                  <div class="ptile-acts">
-                    <button type="button" :disabled="r === 0" :aria-label="m.moveEarlier(t.title)" :title="m.moveEarlier(t.title)" data-test="earlier" @click="moveBy(t.tile, -1)">
-                      <Icon name="up" size="sm" />
-                    </button>
-                    <button type="button" :disabled="r === rows.length - 1" :aria-label="m.moveLater(t.title)" :title="m.moveLater(t.title)" data-test="later" @click="moveBy(t.tile, 1)">
-                      <Icon name="down" size="sm" />
-                    </button>
-                    <button type="button" class="rm" :aria-label="m.remove(t.title)" :title="m.remove(t.title)" data-test="remove" @click="remove(t.tile)">
-                      <Icon name="x" size="sm" />
-                    </button>
-                  </div>
-                </li>
-                <li v-if="row.placeholder" :class="['tile-ph', row.placeholder.colour ? groupClass(row.placeholder.colour) : 'g-none']" aria-hidden="true" data-test="placeholder">
-                  <span class="k">{{ row.placeholder.title }}</span>
-                  <span v-if="row.placeholder.credits !== null" class="cr">+{{ m.credits(row.placeholder.credits) }}</span>
-                </li>
-                <li v-else-if="row.tiles.length === 0 && !row.now" class="drop-hint">{{ m.dropHere }}</li>
-              </ul>
-            </div>
-          </TransitionGroup>
-          <button v-if="board.length" class="add-row" type="button" :disabled="board.length >= MAX_PLAN_TERMS" data-test="add-row" @click="addRow">
-            <Icon name="plus" size="sm" />{{ m.addTerm(nameOf(nextTerm(board[board.length - 1]!.term))) }}
-          </button>
+            </TransitionGroup>
+            <button v-if="board.length" class="add-row" type="button" data-flip="add-row" :disabled="locked || board.length >= MAX_PLAN_TERMS" data-test="add-row" @click="addRow">
+              <Icon name="plus" size="sm" /><span>{{ m.addTerm(nameOf(nextTerm(board[board.length - 1]!.term))) }}</span>
+            </button>
+          </div>
+
+          <details v-if="past" class="card past" data-flip="past" data-test="past">
+            <summary>
+              <Icon name="chev" size="sm" />
+              <h3>{{ m.pastTitle }}</h3>
+              <span :title="past.span">{{ m.takenCourses(past.courses.length) }}</span>
+              <span>{{ m.accumulated(past.accumulated) }}<template v-if="past.towardTotal !== past.accumulated">, {{ m.countTowardGraduation(past.towardTotal) }}</template></span>
+            </summary>
+            <ul class="taken-list">
+              <li v-for="c in past.courses" :key="c.code">
+                <CourseTile as="button" density="mini" :code="c.code" :name="c.name" :group="c.colour" :state="{ kind: 'passed', grade: c.grade }" :title="`${c.name}\n${m.showInExplorer(c.code)}`" :aria-label="`${c.code} ${c.name}. ${m.showInExplorer(c.code)}`" :data-test="`past-${c.code}`" @click="showInExplorer(c.code)" />
+              </li>
+            </ul>
+          </details>
         </div>
 
-        <IssuesPanel
-          :attached="issues"
-          :status="issuesStatus"
-          :ctx="ctx"
-          :collapsed="collapsed"
-          :preview="panelPreview"
-          @retry="retryCheck"
-          @focus-tile="jumpTo"
-          @toggle="toggleRail"
+        <SidePanel
+          id="plan-courses"
+          :title="m.courses"
+          :open="panel === 'courses'"
+          :sheet="sheet"
+          close-hook="close-courses"
+          :class="{ 'can-drop': draggingPlaced, over: draggingPlaced && over === 'pool' }"
+          :data-drop="draggingPlaced ? 'pool' : undefined"
+          data-test="tray"
+          @close="closePanel('courses')"
         >
-          <template #issue-action="{ issue }">
-            <div v-if="canCheckMove(issue)" class="issue-move-actions">
-              <button class="btn sm" type="button" data-test="check-issue-move" :aria-label="issueMoveLabel(m.checkIssueMove, issue)" :aria-disabled="resultFor(issue)?.status === 'checking'" @click="suggestMove(issue)">{{ m.checkIssueMove }}</button>
-              <button v-if="issueMove?.issue === issue && issueMove.result.status === 'ready'" class="btn sm" type="button" data-test="apply-issue-move" :aria-label="issueMoveLabel(m.moveToTerm(nameOf(issueMove.result.term)), issue)" @click="applyIssueMove(issue)">{{ m.moveToTerm(nameOf(issueMove.result.term)) }}</button>
-              <span class="small" :class="{ 'sr-only': !resultFor(issue) || resultFor(issue)?.status === 'ready' }" role="status" data-test="issue-move-status">{{ issueMoveMessage(issue) }}</span>
+          <template #count><span v-if="curriculum.status.value === 'loaded'" class="tray-count" data-test="courses-count">{{ toPlace.length }}</span></template>
+          <template v-if="targetRow" #load>
+            <div class="sheet-load" data-test="sheet-load">
+              <b>{{ targetRow.name }}</b>
+              <TermLoad v-if="targetRow.load" :load="targetRow.load" :meter="targetRow.meter" :cap="targetRow.cap" :label="targetRow.name" hook="sheet-term-load" />
+              <p role="status" data-test="sheet-added">{{ addedInSheet }}</p>
             </div>
           </template>
-        </IssuesPanel>
+          <div ref="trayTools" class="tray-tools" tabindex="-1">
+            <label class="search-field">
+              <span class="sr-only">{{ m.search }}</span>
+              <Icon name="search" size="sm" />
+              <input id="course-search" v-model="query" class="input" type="search" :placeholder="m.searchPlaceholder" />
+            </label>
+            <div class="field add-to">
+              <span class="label">{{ m.addTo }}</span>
+              <SelectMenu v-model="addTarget" class="wrap-value" :options="board.map((row) => ({ value: termKey(row.term), label: nameOf(row.term) }))" :aria-label="m.addTo" data-test="add-to" />
+            </div>
+            <GroupFilter v-model="poolGroup" narrow :groups="poolGroups" :total="poolTotal" :extras="poolExtras" :label="m.groupFilter" data-test="pool-group" />
+          </div>
+          <LoadSwap v-if="curriculum.status.value !== 'loaded'" class="tray-load" :status="curriculum.status.value" :failed-text="statusOf(curriculum.error.value) === 404 ? m.noCurriculum : m.curriculumFailed" @retry="retryCourses">
+            <template #skeleton><div class="tray-list"><Skeleton v-for="n in 5" :key="n" shape="block" height="72px" /></div></template>
+          </LoadSwap>
+          <div v-else class="tray-scroll">
+            <StatusRegion>
+              <p v-if="unplaced.length === 0" class="tray-note">{{ m.allPlaced }}</p>
+              <p v-else-if="shown.length === 0" class="tray-note">{{ m.noMatch }}</p>
+            </StatusRegion>
+            <ul v-if="shown.length > 0" class="tray-list">
+              <li
+                v-for="{ course, colour } in shown"
+                :key="course.code"
+                :class="['pcourse', { 'dragging-src': dragging && 'code' in dragging && dragging.code === course.code }]"
+                :data-flip="`pool-${course.code}`"
+                :data-test="`pool-${course.code}`"
+                @pointerdown="grab($event, { code: course.code })"
+              >
+                <CourseTile :code="course.code" :name="courseName(course, locale.lang)" :credits="course.credits" :group="colour" context="tray" :state="trayState(course.code)" whole-name>
+                  <template #trailing>
+                    <button
+                      :id="`add-${course.code}`"
+                      class="btn action sm icon-only add-btn"
+                      type="button"
+                      :disabled="locked"
+                      :aria-label="trayAction(course.code)"
+                      :title="trayAction(course.code)"
+                      :data-test="`add-${course.code}`"
+                      @click="addFromTray(course.code)"
+                    >
+                      <Icon name="plus" size="sm" />
+                    </button>
+                  </template>
+                </CourseTile>
+              </li>
+            </ul>
+            <ul v-if="slotsShown.length" class="tray-list slot-offers">
+              <li v-for="s in slotsShown" :key="s.group.id" class="pcourse slot" data-test="slot-offer" @pointerdown="grab($event, { slot: s.group.id, credits: s.credits })">
+                <CourseTile :code="m.electives" :name="localGroupName(s.group, locale.lang)" :credits="s.credits" :group="s.colour" context="tray" vacant :state="{ kind: 'slot' }" whole-name>
+                  <template #trailing>
+                    <button
+                      class="btn action sm icon-only add-btn"
+                      type="button"
+                      :disabled="locked"
+                      :aria-label="m.addSlot(localGroupName(s.group, locale.lang), addTargetTerm ? nameOf(addTargetTerm) : '')"
+                      :title="m.addSlot(localGroupName(s.group, locale.lang), addTargetTerm ? nameOf(addTargetTerm) : '')"
+                      data-test="add-slot"
+                      @click="showAdded(addSlotTo(s.group.id, s.credits))"
+                    >
+                      <Icon name="plus" size="sm" />
+                    </button>
+                  </template>
+                </CourseTile>
+              </li>
+            </ul>
+          </div>
+        </SidePanel>
+
+        <SidePanel
+          id="plan-check"
+          :title="m.issuesTitle"
+          :open="panel === 'check'"
+          :sheet="sheet"
+          close-hook="close-check"
+          prints
+          :aria-busy="issuesStatus === 'loading'"
+          data-test="issues-panel"
+          @close="closePanel('check')"
+        >
+          <IssuesPanel
+            :earned="earned?.byRequirement ?? null"
+            :attached="issues"
+            :status="issuesStatus"
+            :ctx="ctx"
+            :preview="panelPreview"
+            @retry="retryCheck"
+            @focus-tile="jumpTo"
+          >
+            <template #issue-action="{ issue }">
+              <template v-if="canCheckMove(issue)">
+                <button class="btn sm" type="button" data-test="check-issue-move" :aria-busy="resultFor(issue)?.status === 'checking'" :aria-label="issueMoveLabel(m.checkIssueMove, issue)" :aria-disabled="resultFor(issue)?.status === 'checking'" @click="suggestMove(issue)"><Icon :name="resultFor(issue)?.status === 'checking' ? 'refresh' : 'search'" size="sm" :class="{ spin: resultFor(issue)?.status === 'checking' }" />{{ m.checkIssueMove }}</button>
+                <button v-if="issueMove?.issue === issue && issueMove.result.status === 'ready'" class="btn sm primary" type="button" data-test="apply-issue-move" :aria-label="issueMoveLabel(m.moveToTerm(nameOf(issueMove.result.term)), issue)" @click="applyIssueMove(issue)">{{ m.moveToTerm(nameOf(issueMove.result.term)) }}</button>
+                <span class="move-status" :class="{ 'sr-only': !resultFor(issue) || ['ready', 'checking'].includes(resultFor(issue)!.status) }" role="status" data-test="issue-move-status">{{ issueMoveMessage(issue) }}</span>
+              </template>
+            </template>
+          </IssuesPanel>
+        </SidePanel>
       </div>
     </template>
 
     <Transition name="bin">
-      <div v-if="draggingPlaced" class="drop-bin" :class="{ over: over === 'bin' }" data-drop="bin" data-test="drop-bin">
-        <span class="ic" aria-hidden="true"><Icon name="trash" /></span>
-        <span><b>{{ m.binLabel }}</b><small>{{ m.binHint }}</small></span>
-      </div>
+      <div v-if="draggingPlaced" class="drop-bin" :class="{ over: over === 'bin' }" data-drop="bin" data-test="drop-bin"><Icon name="trash" /><b>{{ m.removeHere }}</b></div>
     </Transition>
 
     <SharePlanDialog v-if="plan" :open="sharing" :plan-id="plan.id" :plan-name="plan.name" @close="sharing = false" />
@@ -914,235 +925,128 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
 </template>
 
 <style scoped>
-.planner-page { max-width: 1480px; }
-.back-link { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 6px; font-weight: 650; font-size: 14px; color: var(--ink-2); text-decoration: none; }
-.back-link:hover { color: var(--ink); }
-.btn.lock-on { background: color-mix(in oklab, var(--info) 12%, var(--surface)); border-color: color-mix(in oklab, var(--info) 45%, var(--edge)); color: color-mix(in oklab, var(--info) 80%, var(--ink)); }
-.lock-note { display: flex; align-items: center; gap: 8px; }
+.planner-page { max-width: 1480px; gap: 16px; }
+.back-link { display: inline-flex; align-items: center; gap: 4px; margin-bottom: 4px; font-weight: 600; font-size: var(--fs-sm); color: var(--ink-2); text-decoration: none; }
+.page-head > div:first-child { min-width: 0; flex: 1 1 240px; }
+.page-head h1 { min-width: 0; overflow-wrap: anywhere; }
+.plan-title { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.plan-title .chip { flex: none; }
+.lock-face { display: grid; justify-items: center; }
+.lock-face::after { content: attr(data-other) / ''; height: 0; padding-left: 24px; overflow: hidden; visibility: hidden; }
+.head-actions { gap: 8px; }
+.editor-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap; }
 .save-error { overflow-wrap: anywhere; }
-.planner-main.is-locked .pcourse, .planner-main.is-locked .ptile { cursor: default; }
-.planner-main.is-locked .pcourse:hover, .planner-main.is-locked .ptile:hover { transform: none; box-shadow: none; }
-.planner-main.is-locked .ptile-acts, .planner-main.is-locked .add-btn, .planner-main.is-locked .add-row { display: none; }
-.planner-page .page-head > div:first-child { min-width: 0; flex: 1 1 320px; }
-.planner-page .page-head h1 { overflow-wrap: anywhere; }
-.planner-page .page-head { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; align-items: flex-start; }
-.planner-page .head-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-.planner-layout { --rail: 340px; display: grid; grid-template-columns: minmax(0, 1fr) var(--rail); gap: 18px; align-items: start; transition: grid-template-columns 0.32s cubic-bezier(0.2, 0.8, 0.2, 1); }
-.planner-layout.rail-mini { --rail: 60px; }
-.planner-main { display: grid; gap: 14px; min-width: 0; }
-.planner-layout .issues-panel { position: sticky; top: 20px; max-height: calc(100vh - 40px); }
-.issue-move-actions { display: flex; flex: 1 0 100%; flex-wrap: wrap; align-items: center; gap: 6px; }
+.editor-skeleton { display: grid; gap: 16px; }
+.skeleton-terms { display: grid; grid-template-columns: repeat(auto-fit, minmax(236px, 1fr)); gap: 12px; }
 
-.tray { position: relative; padding: 14px 16px 16px; display: grid; gap: 12px; transition: background 0.2s, box-shadow 0.2s, border-color 0.2s; }
-.tray-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.tray-head h2 { font-size: 17px; }
-.pool-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-left: auto; }
-.pool-chips .chip { cursor: pointer; font: inherit; font-size: 12.5px; font-weight: 650; padding-left: 4px; transition: background 0.15s, color 0.15s, box-shadow 0.15s; }
-.pool-chips .chip:not(.soft) { padding-left: 10px; }
-.pool-chips .chip[aria-pressed='true'] { background: var(--acc-bg); color: var(--acc-ink); }
-.pool-chips .chip.soft[aria-pressed='true'] { background: var(--c); color: var(--on); }
-.pool-chips .chip.soft[aria-pressed='true'] .glyph { background: color-mix(in oklab, var(--on) 22%, transparent); color: var(--on); }
-.tray-tools { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
-.tray-tools .search { position: relative; flex: 1 1 240px; display: block; }
-.tray-tools .search .icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--ink-3); }
-.tray-tools .search .input { padding-left: 36px; }
-.tray-tools .add-to { flex: 0 1 220px; }
-.tray-list { list-style: none; margin: 0; padding: 4px 4px 4px 2px; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); grid-auto-rows: max-content; gap: 10px; max-height: 330px; overflow-y: auto; }
-.tray .tray-reason { position: absolute; z-index: 2; top: 10px; right: 12px; max-width: calc(100% - 24px); box-shadow: var(--shadow-sm); }
-.tray.over .tray-reason { display: flex; }
-.slot-offers { display: grid; gap: 6px; }
-.slot-offers h3 { font-weight: 650; }
+.planner-layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: start; }
+.planner-layout.wide { grid-template-columns: minmax(0, 1fr); }
+.planner-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; }
 
-.pcourse, .ptile {
-  position: relative; display: grid; gap: 4px; align-content: start; min-width: 0; padding: 9px 11px 9px 15px; border-radius: 10px;
-  background: var(--surface); color: var(--ink); border: 1px solid var(--edge-strong); text-align: left;
-  user-select: none; -webkit-user-select: none; cursor: grab;
-  transition: opacity 0.2s, box-shadow 0.2s, transform 0.2s, border-color 0.2s;
-}
-.pcourse::before, .ptile::before { content: ''; position: absolute; left: 4px; top: 8px; bottom: 8px; width: 3px; border-radius: 4px; background: var(--c, var(--edge-strong)); }
-.pcourse:hover, .ptile:hover { box-shadow: var(--shadow-lg); transform: translateY(-1px); border-color: color-mix(in oklab, var(--c, var(--ink-3)) 45%, var(--edge-strong)); }
-.pcourse:active, .ptile:active { cursor: grabbing; }
-.pcourse .top, .ptile .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.pcourse .k, .ptile .k, .tile-ph .k { font: 700 12px var(--mono); letter-spacing: 0.02em; opacity: 0.9; }
-.pcourse .cr, .ptile .cr { font: 650 11.5px var(--display); padding: 1px 7px; border-radius: 999px; background: var(--c, var(--surface-3)); color: var(--on, var(--ink)); white-space: nowrap; }
-.ptile { min-height: var(--tile-h, 102px); align-content: stretch; }
-.tile-ph { height: var(--tile-h, 102px); }
-.ptile-body { grid-template-rows: auto 1fr auto; }
-.pcourse .nm, .ptile .nm {
-  font-weight: 650; font-size: 13.5px; line-height: 1.3; overflow-wrap: anywhere; align-self: start;
-}
-.ptile .nm { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
-.pcourse .sub, .ptile .sub { font-size: 12px; color: var(--ink-3); display: flex; gap: 6px; align-items: center; min-width: 0; }
-.pcourse .sub { overflow: hidden; white-space: nowrap; }
-.pcourse .sub > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.ptile .sub { flex-wrap: wrap; overflow-wrap: anywhere; }
-.ptile .sub > * { min-width: 0; }
-.ptile .sub .rt { flex: none; max-width: 100%; }
-.pcourse .sub .icon, .ptile .sub .icon, .ptile .rt .icon { width: 13px; height: 13px; }
-.pcourse .mark { display: inline-flex; align-items: center; gap: 4px; }
-.pcourse { min-height: var(--tile-h, 102px); grid-template-rows: auto 1fr auto; padding-right: 34px; }
-.pcourse .add-btn {
-  position: absolute; right: 6px; bottom: 6px; width: 26px; height: 26px; display: grid; place-items: center; padding: 0;
-  border: 0; border-radius: 8px; background: var(--c-soft); color: var(--c-ink); cursor: pointer; opacity: 0.85; transition: background 0.15s, color 0.15s, transform 0.15s;
-}
-.pcourse .add-btn:hover { background: var(--c); color: var(--on); transform: scale(1.08); opacity: 1; }
-.pcourse.slot, .ptile.slot { background: var(--surface-2); color: var(--ink-2); border-style: dashed; box-shadow: none; }
-.pcourse.slot::before, .ptile.slot::before { display: none; }
-.pcourse.slot .cr, .ptile.slot .cr { background: var(--surface-3); color: var(--ink); }
-.ptile.locked { cursor: default; border-color: transparent; box-shadow: inset 0 0 0 2px var(--c); }
-.ptile.locked::before { display: none; }
-.ptile.locked:hover { transform: none; box-shadow: inset 0 0 0 2px var(--c); }
-.ptile.locked .k { color: var(--c-ink); opacity: 1; }
-.ptile.locked .sub { color: var(--c-ink); font-weight: 600; }
-.ptile.has-violation { outline: 2px solid var(--bad); outline-offset: 2px; }
-.ptile.has-flag { outline: 2px dashed var(--warn); outline-offset: 2px; }
-.ptile .rt { display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; color: color-mix(in oklab, var(--warn) 65%, var(--ink)); }
-.flag-badge {
-  position: absolute; top: -9px; right: -9px; z-index: 1; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center;
-  background: var(--bad); color: #fff; border: 1px solid var(--edge); font: 700 12px var(--display); animation: badge-in 0.3s cubic-bezier(0.3, 1.6, 0.5, 1);
-}
-.ptile.lifted { outline: 2px solid var(--info); outline-offset: 2px; transform: translateY(-3px) scale(1.02); box-shadow: var(--shadow-lg); }
-.pcourse.dragging-src, .ptile.dragging-src { opacity: 0.3; transform: none; box-shadow: none; }
-.ptile-body { display: grid; gap: 4px; min-width: 0; }
-.ptile-acts {
-  position: absolute; right: 6px; bottom: 6px; display: flex; gap: 2px; padding: 2px; border-radius: 9px;
-  background: var(--surface); border: 1px solid var(--edge); box-shadow: var(--shadow-sm); opacity: 0; transform: translateY(3px);
-  transition: opacity 0.15s, transform 0.15s; pointer-events: none;
-}
-.ptile:hover .ptile-acts, .ptile:focus-within .ptile-acts, .ptile.lifted .ptile-acts { opacity: 1; transform: none; pointer-events: auto; }
-.ptile-acts button { width: 24px; height: 24px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 7px; background: none; color: var(--ink-2); cursor: pointer; }
-.ptile-acts button:hover:not(:disabled) { background: var(--surface-2); color: var(--ink); }
-.ptile-acts button.rm:hover { background: color-mix(in oklab, var(--bad) 12%, var(--surface)); color: var(--bad); }
-.ptile-acts button:disabled { opacity: 0.35; cursor: default; }
-@media (hover: none) { .ptile-acts { opacity: 1; transform: none; pointer-events: auto; } }
-
-.ghost-tile {
-  transition: none !important;
-  position: fixed; left: 0; top: 0; z-index: 95; margin: 0; list-style: none; pointer-events: none; box-shadow: var(--shadow-lg);
-  will-change: transform; transform-origin: 40% 50%; animation: lift 0.2s ease-out;
-}
-.ghost-tile .ptile-acts, .ghost-tile .add-btn { display: none; }
-@keyframes lift { from { box-shadow: var(--shadow-sm); } }
-@media (hover: hover) and (pointer: fine) { :global(body.dragging), :global(body.dragging *) { cursor: grabbing !important; } }
-.tile-ph {
-  align-self: stretch; min-height: 64px; border-radius: 10px; border: 2px dashed var(--c, var(--ink-3)); background: var(--c-air, var(--surface-2));
-  display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 8px 12px; color: var(--c-ink, var(--ink-2));
-  animation: ph-in 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-.tile-ph .cr { font: 700 16px var(--display); letter-spacing: -0.01em; }
-@keyframes ph-in { from { opacity: 0; transform: scale(0.85); } }
-
-.rows { display: grid; gap: 10px; }
+.board { container: board / inline-size; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.rows { display: contents; }
 .trow {
-  position: relative; display: grid; grid-template-columns: 228px minmax(0, 1fr); gap: 20px; align-items: start;
-  padding: 14px 16px; background: var(--surface); border: 1px solid var(--edge); border-radius: 14px;
-  transition: opacity 0.2s, filter 0.2s, border-color 0.2s, background 0.2s, box-shadow 0.25s;
+  display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 12px;
+  background: var(--surface-2); border: 1px solid var(--edge); border-radius: var(--r);
+  transition: border-color var(--dur-small) var(--ease-out), background-color var(--dur-small) var(--ease-out), box-shadow var(--dur-small) var(--ease-out);
 }
-.trow-l { display: grid; gap: 8px; align-content: start; min-width: 0; }
-.trow.past { background: var(--surface-2); }
-.trow.past .codes { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 5px; align-content: flex-start; }
-.trow.past .code { border: 0; cursor: pointer; padding: 2px 7px; transition: transform 0.15s, box-shadow 0.15s; }
-.trow.past .code:hover { transform: translateY(-1px); box-shadow: 0 2px 0 color-mix(in oklab, var(--c) 45%, transparent); }
-.trow.now { background: color-mix(in oklab, var(--info) 6%, var(--surface)); }
-.trow.has-violation { border-color: color-mix(in oklab, var(--bad) 45%, var(--edge)); }
-.trow.has-flag { border-color: color-mix(in oklab, var(--warn) 45%, var(--edge)); }
-.tname { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
-.tname h3 { font: 700 15.5px var(--display); letter-spacing: -0.01em; }
-.tname .when { flex-basis: 100%; font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
-.tload { font-size: 12.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
-.tload b { display: inline-block; font: 700 20px var(--display); color: var(--ink); letter-spacing: -0.02em; transition: color 0.2s, transform 0.2s; }
-.tload.up b { color: var(--info); transform: translateY(-1px); }
-.tload.down b { color: var(--ink-3); }
-.tload .delta { margin-left: 6px; font-weight: 750; font-size: 13px; animation: rise 0.2s ease-out; }
-.tload .delta.up { color: var(--info); }
-.tload .delta.down { color: var(--ink-3); }
-.tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; align-content: start; min-width: 0; }
-.drop-hint { border: 1px dashed var(--edge-strong); border-radius: 12px; padding: 18px 12px; text-align: center; color: var(--ink-3); font-size: 12.5px; grid-column: 1 / -1; }
-.add-row {
-  display: flex; justify-content: center; align-items: center; gap: 8px; width: 100%; border: 1px dashed var(--edge-strong); border-radius: 14px; background: transparent; cursor: pointer;
-  font: inherit; font-weight: 650; color: var(--ink-2); padding: 16px; transition: background 0.15s, color 0.15s, border-color 0.15s;
-}
-.add-row:hover:not(:disabled) { background: var(--surface); color: var(--ink); border-color: var(--edge-strong); }
-.add-row:disabled { opacity: 0.5; cursor: not-allowed; }
-.row-enter-active { transition: opacity 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1); }
-.row-enter-from { opacity: 0; transform: translateY(-10px) scale(0.99); }
+.trow.stale { --meter-opacity: 0.55; }
+.trow.current { border-color: var(--edge-strong); }
+.tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 188px), 1fr)); gap: 8px; align-content: start; }
+.next-place { --place-height: calc(90px + var(--tile-line-board)); display: grid; grid-template-rows: minmax(0, 1fr); grid-auto-rows: auto; gap: 8px; min-width: 0; min-height: var(--place-height); }
+.empty-term { display: grid; place-items: center; font-size: var(--fs-sm); color: var(--ink-2); }
 
-.cap .pre {
-  position: absolute; top: 0; bottom: 0; left: 0; width: 0; border-radius: 0 999px 999px 0; background: var(--ok); opacity: 0.5;
-  transition: width 0.34s cubic-bezier(0.2, 0.8, 0.2, 1), left 0.34s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.25s;
+.pcourse, .ptile { position: relative; min-width: 0; border-radius: var(--r-sm); user-select: none; -webkit-user-select: none; cursor: grab; transition: opacity var(--dur-small) var(--ease-out), transform var(--dur-small) var(--ease-spring); }
+.ptile:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; }
+.ptile.locked, .is-locked .ptile, .is-locked .pcourse { cursor: default; }
+.ptile.lifted { z-index: 1; }
+@media (hover: hover) {
+  .back-link:hover { color: var(--ink); }
+  .add-here:hover, .add-row:hover:not(:disabled) { background: var(--surface-3); color: var(--ink); }
 }
-.cap.ok .pre:not(.minus) { background: var(--ok); }
-.cap.under .pre:not(.minus) { background: var(--warn); }
-.cap.over .pre:not(.minus) { background: var(--bad); }
-.cap.preview .pre { animation: pre-pulse 0.9s ease-in-out infinite alternate; }
-.cap .pre.minus { background: var(--ink-3); opacity: 0.22; animation: none; }
-@keyframes pre-pulse { from { opacity: 0.35; } to { opacity: 0.75; } }
-
-.drop-reason {
-  display: none; align-items: flex-start; gap: 6px; margin: 0; padding: 6px 10px; border-radius: 10px;
-  font-size: 12px; font-weight: 650; line-height: 1.4; background: var(--surface-2); color: var(--ink-2);
+.ghost-tile { transition: none !important; position: fixed; left: 0; top: 0; z-index: 95; margin: 0; list-style: none; pointer-events: none; box-shadow: var(--shadow-lg); will-change: transform; transform-origin: 40% 50%; }
+@media (hover: hover) and (pointer: fine) {
+  .ptile :deep(.course-controls) { position: absolute; right: 0; bottom: 0; height: calc(var(--tile-line-board) - 1px); padding: 0 4px 0 8px; background: inherit; }
 }
+.ghost-tile :deep(.course-controls) { visibility: hidden; }
+@media (hover: hover) and (pointer: fine) { :global(body.dragging), :global(body.dragging *) { cursor: grabbing !important; user-select: none; -webkit-user-select: none; } }
+.course-drop { padding: 8px; overflow: hidden; text-align: center; }
+.course-drop b { font-size: var(--fs-sm); font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+.course-drop.ok-drop { border-color: var(--ok); }
+.course-drop.warn-drop { border-color: var(--warn); }
+.course-drop.bad-drop { border-color: var(--bad); }
+.drop-reason { display: inline-flex; align-items: flex-start; justify-content: center; gap: 4px; min-width: 0; font-weight: 600; line-height: 1.35; color: var(--ink); text-align: left; }
 .drop-reason .icon { flex: none; width: 14px; height: 14px; margin-top: 1px; }
-.trow.over .drop-reason { display: flex; animation: rise 0.2s ease-out; }
-.trow.checking .drop-reason .icon { animation: spin 0.9s linear infinite; }
-.trow.ok-drop, .tray.ok-drop { border-color: color-mix(in oklab, var(--ok) 40%, var(--edge)); background: color-mix(in oklab, var(--ok) 3%, var(--surface)); box-shadow: 0 0 0 2px color-mix(in oklab, var(--ok) 22%, transparent); }
-.trow.warn-drop { border-color: color-mix(in oklab, var(--warn) 45%, var(--edge)); box-shadow: 0 0 0 2px color-mix(in oklab, var(--warn) 20%, transparent); }
-.trow.bad-drop { border-color: color-mix(in oklab, var(--bad) 35%, var(--edge)); box-shadow: 0 0 0 2px color-mix(in oklab, var(--bad) 18%, transparent); }
-.trow.over.ok-drop, .tray.over.ok-drop { background: color-mix(in oklab, var(--ok) 6%, var(--surface)); box-shadow: 0 0 0 3px color-mix(in oklab, var(--ok) 30%, transparent), var(--shadow-lg); }
-.trow.over.warn-drop { background: color-mix(in oklab, var(--warn) 6%, var(--surface)); box-shadow: 0 0 0 3px color-mix(in oklab, var(--warn) 28%, transparent), var(--shadow-lg); }
-.trow.over.bad-drop { background: color-mix(in oklab, var(--bad) 5%, var(--surface)); box-shadow: 0 0 0 3px color-mix(in oklab, var(--bad) 28%, transparent), var(--shadow-lg); }
-.trow.ok-drop .drop-reason, .tray.ok-drop .drop-reason { background: color-mix(in oklab, var(--ok) 14%, var(--surface)); color: color-mix(in oklab, var(--ok) 80%, var(--ink)); }
-.trow.warn-drop .drop-reason { background: color-mix(in oklab, var(--warn) 14%, var(--surface)); color: color-mix(in oklab, var(--warn) 78%, var(--ink)); }
-.trow.unknown-drop { border-color: color-mix(in oklab, var(--info) 35%, var(--edge)); box-shadow: 0 0 0 2px color-mix(in oklab, var(--info) 16%, transparent); }
-.trow.over.unknown-drop { background: color-mix(in oklab, var(--info) 5%, var(--surface)); box-shadow: 0 0 0 3px color-mix(in oklab, var(--info) 26%, transparent), var(--shadow-lg); }
-.trow.unknown-drop .drop-reason { background: color-mix(in oklab, var(--info) 12%, var(--surface)); color: color-mix(in oklab, var(--info) 80%, var(--ink)); }
-.trow.bad-drop .drop-reason { background: color-mix(in oklab, var(--bad) 12%, var(--surface)); color: color-mix(in oklab, var(--bad) 85%, var(--ink)); }
-.trow.home { opacity: 0.85; }
-.trow.failed-drop .drop-reason { background: var(--surface-2); color: var(--ink-3); }
-.trow.stale :deep(.cap .track) { opacity: 0.55; }
-@keyframes rise { from { opacity: 0; transform: translateY(-4px); } }
-@keyframes spin { to { transform: rotate(360deg); } }
+.drop-reason .why { min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
 
-.row-issues { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 5px; }
-.ri { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px 2px 6px; border-radius: 999px; font-size: 12px; font-weight: 650; cursor: help; }
-.ri .icon { width: 13px; height: 13px; }
-.ri.violation { background: color-mix(in oklab, var(--bad) 12%, var(--surface)); color: color-mix(in oklab, var(--bad) 82%, var(--ink)); }
-.ri.flag { background: color-mix(in oklab, var(--warn) 14%, var(--surface)); color: color-mix(in oklab, var(--warn) 76%, var(--ink)); }
-.ri.unknown { background: transparent; border: 1px dashed var(--edge-strong); color: var(--ink-3); }
+.add-here, .add-row { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 8px 12px; border: 1px dashed var(--edge-strong); border-radius: var(--r-sm); background: var(--bg); color: var(--ink-2); font: inherit; font-size: var(--fs-sm); font-weight: 600; cursor: pointer; user-select: none; -webkit-user-select: none; transition: background-color var(--dur-small) var(--ease-out), color var(--dur-small) var(--ease-out); }
+.add-row { min-height: 56px; border-radius: var(--r); scroll-margin-bottom: calc(var(--tabbar-reserve, 0px) + 16px); }
+.add-row:disabled { opacity: 0.5; cursor: not-allowed; }
+.row-enter-active { transition: opacity var(--dur-medium) var(--ease-out), transform var(--dur-medium) var(--ease-spring); }
+.row-enter-from { opacity: 0; transform: translateX(16px); }
+
+.trow.ok-drop { border-color: color-mix(in oklab, var(--ok) 50%, var(--edge)); }
+.trow.warn-drop { border-color: color-mix(in oklab, var(--warn) 55%, var(--edge)); }
+.trow.bad-drop { border-color: color-mix(in oklab, var(--bad) 50%, var(--edge)); }
+.trow.over { border-color: var(--info); box-shadow: 0 0 0 2px var(--info); background: var(--surface); }
+.trow.over.ok-drop { border-color: var(--ok); box-shadow: 0 0 0 2px var(--ok); }
+.trow.over.warn-drop { border-color: var(--warn); box-shadow: 0 0 0 2px var(--warn); }
+.trow.over.bad-drop { border-color: var(--bad); box-shadow: 0 0 0 2px var(--bad); }
+.trow.over.home { border-color: var(--edge-strong); box-shadow: none; }
+
+.past { padding: 0; }
+.past summary { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; padding: 16px; list-style: none; cursor: pointer; font-size: var(--fs-sm); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.past summary::-webkit-details-marker { display: none; }
+.past summary .icon { margin-right: -8px; transition: transform var(--dur-small) var(--ease-spring); }
+.past[open] summary .icon { transform: rotate(90deg); }
+.past summary h3 { font-size: var(--fs-md); font-weight: 600; color: var(--ink); }
+.taken-list { list-style: none; margin: 0; padding: 0 16px 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 8px; }
+
+.sheet-load { display: grid; gap: 4px; }
+.sheet-load b { font-weight: 600; color: var(--ink); }
+.sheet-load p { margin: 0; min-height: 1.5em; }
+.tray-count { font-size: var(--fs-md); color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.tray-tools { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.tray-tools:focus { outline: none; }
+.add-to { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; }
+.tray-load { padding-top: 12px; }
+.tray-scroll { padding-top: 4px; }
+.tray-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.tray-scroll .tray-list { padding-top: 8px; }
+.tray-note { margin: 12px 0 4px; font-size: var(--fs-md); color: var(--ink-2); }
+.move-status { flex: 1 0 100%; font-size: var(--fs-sm); color: var(--ink-2); }
 
 .drop-bin {
-  position: fixed; left: 50%; bottom: 24px; z-index: 96; transform: translateX(-50%); display: flex; align-items: center; gap: 12px;
-  padding: 12px 22px 12px 12px; border-radius: 18px; background: var(--surface); border: 2px dashed var(--edge-strong); box-shadow: var(--shadow-lg);
-  color: var(--ink-2); transition: transform 0.22s cubic-bezier(0.3, 1.4, 0.5, 1), background 0.2s, border-color 0.2s, color 0.2s;
+  position: fixed; left: 50%; bottom: 24px; z-index: 96; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; padding: 16px 22px; white-space: nowrap;
+  border-radius: var(--r-lg); background: var(--surface); border: 2px dashed var(--edge-strong); box-shadow: var(--shadow-lg); color: var(--ink-2);
+  transition: transform var(--dur-small) var(--ease-spring), background-color var(--dur-small) var(--ease-out), border-color var(--dur-small) var(--ease-out), color var(--dur-small) var(--ease-out);
 }
-.drop-bin .ic { width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center; background: var(--surface-2); color: var(--ink-2); transition: background 0.2s, color 0.2s; }
-.drop-bin b { display: block; font-size: 14.5px; color: var(--ink); }
-.drop-bin small { display: block; font-size: 12px; color: var(--ink-3); }
-.drop-bin.over { transform: translateX(-50%) scale(1.08); border-color: var(--bad); border-style: solid; background: color-mix(in oklab, var(--bad) 8%, var(--surface)); }
-.drop-bin.over .ic { background: var(--bad); color: #fff; animation: wiggle 0.5s ease-in-out; }
-.drop-bin.over b { color: color-mix(in oklab, var(--bad) 85%, var(--ink)); }
-.bin-enter-active, .bin-leave-active { transition: opacity 0.22s, transform 0.28s cubic-bezier(0.3, 1.3, 0.5, 1); }
-.bin-enter-from, .bin-leave-to { opacity: 0; transform: translate(-50%, 40px) scale(0.9); }
-@keyframes wiggle { 20% { transform: rotate(-12deg); } 40% { transform: rotate(10deg); } 60% { transform: rotate(-6deg); } 80% { transform: rotate(3deg); } }
-@keyframes badge-in { from { transform: scale(0); } }
+.drop-bin b { font-weight: 600; }
+.drop-bin.over { transform: translateX(-50%) scale(1.03); border-color: var(--bad); border-style: solid; color: color-mix(in oklab, var(--bad) 85%, var(--ink)); }
+.bin-enter-active, .bin-leave-active { transition: opacity var(--dur-small) var(--ease-out), transform var(--dur-small) var(--ease-spring); }
+.bin-enter-from, .bin-leave-to { opacity: 0; transform: translate(-50%, 24px); }
 
-.num { font-weight: 750; font-variant-numeric: tabular-nums; }
-@media print, (max-width: 1180px) {
-  .planner-layout, .planner-layout.rail-mini { grid-template-columns: minmax(0, 1fr); }
-  .planner-layout .issues-panel { position: static; max-height: none; order: -1; }
+@media screen and (max-width: 1100px) {
+  .planner-layout { grid-template-columns: minmax(0, 1fr); }
 }
-@media (max-width: 760px) {
-  .trow { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 14px; }
-}
+@media (max-width: 960px) { .drop-bin { bottom: calc(var(--tabbar-reserve, 88px) + 8px); } }
 @media (max-width: 620px) {
-  .tiles, .tray-list { grid-template-columns: 1fr; }
-  .tray-tools .add-to { flex: 1 1 100%; }
-  .drop-bin { bottom: 16px; }
+  .planner-page { gap: 12px; }
+  .page-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; }
+  .page-head > div:first-child { display: contents; }
+  .plan-title { grid-column: 1 / -1; grid-row: 2; }
+  .back-link { margin: 0; min-height: 40px; padding-right: 12px; }
+  .back-link > span, .lock-word, .share-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .head-actions .btn:is(.lock, :has(> .share-word)) { width: var(--control); }
+  .lock-face::after { content: none; }
+  .editor-bar { flex-wrap: nowrap; gap: 8px; }
 }
 @media print {
-  .back-link, .page-head p, .tray, .ptile-acts, .add-row, .trow:has(.drop-hint) { display: none; }
-  .planner-layout { display: block; }
-  .planner-layout .issues-panel { order: 0; margin-top: 12px; }
-  .ptile .nm { display: block; }
+  .back-link, .page-head p, .panel-toggles, .next-place, .add-row, .trow:not(:has(.ptile)), .ptile :deep(.course-controls) { display: none; }
+  .planner-layout, .planner-main, .board, .rows { display: block; }
+  .trow, .past { margin-bottom: 12px; }
+  .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ptile :deep(.course-name) { display: block; }
+  .past::details-content { content-visibility: visible; }
 }
 </style>

@@ -92,7 +92,7 @@ describe('A body with one broken part (e2e)', () => {
     const plan = await create('/plans', { name: 'Test plan', programCode, cohortYear: 2030 });
     await create('/admin/catalog/courses', { code: programCode, nameVi: 'Học phần thử', credits: 4 });
     await api.put(`/api${inProgram}/cohorts/${cohort.id}/requirement-groups/${group.id}/courses/${programCode}`).expect(204);
-    ids = { programId: program.id, curriculumId: cohort.id, groupId: group.id, eventId: event.id, id: plan.id, courseCode: programCode };
+    ids = { programId: program.id, curriculumId: cohort.id, groupId: group.id, eventId: event.id, id: plan.id, courseCode: programCode, termYear: '2030', termNumber: '1' };
   });
 
   afterAll(async () => {

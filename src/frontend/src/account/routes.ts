@@ -9,7 +9,7 @@ export const accountRoutes: RouteRecordRaw[] = [
     meta: {
       ...APP_PAGE,
       onboarding: 'optional',
-      menu: { icon: 'sliders', label: { vi: 'Cài đặt', en: 'Settings' }, group: 'thesis', section: 'account' },
+      menu: { icon: 'sliders', label: { vi: 'Cài đặt', en: 'Settings' } },
     },
   },
 ];

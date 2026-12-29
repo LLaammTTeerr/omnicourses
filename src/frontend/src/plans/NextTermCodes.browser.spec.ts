@@ -70,7 +70,7 @@ async function openGuide(lang: 'vi' | 'en'): Promise<void> {
 describe('next term course codes on a phone', () => {
   it.each(['vi', 'en'] as const)('passes axe and does not scroll sideways in %s', async (lang) => {
     await openGuide(lang);
-    expect(await axeFindings(RULES)).toEqual([]);
+    await expect.poll(() => axeFindings(RULES)).toEqual([]);
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
   });
 
@@ -117,7 +117,7 @@ describe('course codes from a term column of the plan editor on a phone', () => 
 
     await userEvent.keyboard('{Enter}');
     await expect.poll(() => document.querySelectorAll('dialog[open] [data-test="term-course"]').length).toBe(PLACEMENTS);
-    expect(await axeFindings(RULES)).toEqual([]);
+    await expect.poll(() => axeFindings(RULES)).toEqual([]);
     const dialog = document.querySelector('dialog[open]')!;
     expect(dialog.scrollWidth).toBeLessThanOrEqual(dialog.clientWidth);
 

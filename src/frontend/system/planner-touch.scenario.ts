@@ -65,6 +65,8 @@ test('a student on a phone holds a course and drags it to the next term, and a q
   expect((await saving).ok()).toBe(true);
 
   const swipeFrom = await centreOf(tile);
+  const roomAbove = await page.evaluate(() => window.scrollY);
+  expect(roomAbove).toBeGreaterThan(SWIPE_PX);
   const tileTop = await topOf(tile);
   await finger.press(swipeFrom);
   await finger.slide(swipeFrom, { x: swipeFrom.x, y: swipeFrom.y + SWIPE_PX });

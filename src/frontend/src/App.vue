@@ -1,34 +1,44 @@
 <script setup lang="ts">
-import { computed, watch } from 'vue';
+import { computed, defineAsyncComponent, watch } from 'vue';
 import { RouterView, useRoute, useRouter } from 'vue-router';
-import { useGrantsFollowSession } from './admin/access.js';
+import { useAdminAccess, useGrantsFollowSession } from './admin/access.js';
 import { useAuth } from './auth/store.js';
 import RestoredAccountNotice from './auth/RestoredAccountNotice.vue';
+import { useMainAction } from './components/main-action.js';
 import StatusRegion from './components/StatusRegion.vue';
 import { useMessages } from './locale.js';
 import { useUnreadPolling } from './notifications/store.js';
 import { arrivingRoute } from './router.js';
+import { useSearchShortcut } from './search/shortcut.js';
 import AppSidebar from './shell/AppSidebar.vue';
 import { SHELL_MESSAGES } from './shell/messages.js';
 import MobileBars from './shell/MobileBars.vue';
+import { listed, NAV } from './shell/nav.js';
 import PublicFooter from './shell/PublicFooter.vue';
 import PublicHeader from './shell/PublicHeader.vue';
+import RouteSkeleton from './shell/RouteSkeleton.vue';
 import { useSidebar } from './shell/sidebar.js';
 import { CONTENT_ID, MAIN_ID } from './shell/skip.js';
+import SkylineEnd from './shell/SkylineEnd.vue';
 import { useTheme } from './shell/theme.js';
 import { useToast } from './shell/toast.js';
 import ToastHost from './shell/ToastHost.vue';
 import TooltipHost from './shell/TooltipHost.vue';
 
+const SearchDialog = defineAsyncComponent(() => import('./search/SearchDialog.vue'));
+
 const auth = useAuth();
+const access = useAdminAccess();
 const route = useRoute();
 const router = useRouter();
 const sidebar = useSidebar();
 const toast = useToast();
 const m = useMessages(SHELL_MESSAGES);
 useTheme();
+useMainAction();
 
 const routeResolved = computed(() => route.matched.length > 0);
+const routeOnItsWay = computed(() => !routeResolved.value && arrivingRoute() !== null);
 const layout = computed(() => {
   const wanted = (routeResolved.value ? route : arrivingRoute())?.meta.layout ?? 'public';
   if (wanted !== 'auto') return wanted;
@@ -49,6 +59,7 @@ watch(
 
 useGrantsFollowSession();
 useUnreadPolling();
+useSearchShortcut(() => auth.signedIn && layout.value !== 'bare');
 </script>
 
 <template>
@@ -56,44 +67,58 @@ useUnreadPolling();
   <div :class="['frame', `frame-${layout}`, { 'side-mini': layout === 'app' && sidebar.mini }]">
     <PublicHeader v-if="layout === 'public'" />
     <AppSidebar v-if="layout === 'app'" />
-    <div class="column">
+    <div :class="['column', { paper: !route.meta.backdrop || route.meta.backdrop === 'paper' }]">
       <MobileBars v-if="layout === 'app'" part="top" />
       <main :id="MAIN_ID" tabindex="-1">
-        <StatusRegion>
-          <p v-if="!routeResolved && arrivingRoute()" class="route-loading t3">{{ m.pageLoading }}</p>
-        </StatusRegion>
+        <StatusRegion class="sr-only">{{ routeOnItsWay ? m.pageLoading : '' }}</StatusRegion>
+        <RouteSkeleton v-if="routeOnItsWay && layout === 'app'" />
         <RestoredAccountNotice />
         <RouterView v-slot="{ Component, route: shown }">
           <KeepAlive><component :is="Component" v-if="shown.meta.keepAlive" :key="shown.name ?? shown.path" /></KeepAlive>
           <component :is="Component" v-if="!shown.meta.keepAlive" />
         </RouterView>
       </main>
+      <SkylineEnd v-if="routeResolved && route.meta.backdrop !== 'none' && route.meta.backdrop !== 'paper'" />
     </div>
     <PublicFooter v-if="layout === 'public' && routeResolved" />
   </div>
   <MobileBars v-if="layout === 'app'" part="tabs" />
+  <SearchDialog v-if="auth.user" :key="auth.user.id" :screens="listed(NAV, access.any)" />
   <ToastHost />
   <TooltipHost />
 </template>
 
 <style>
 #main:focus { outline: none; }
-.frame-bare .route-loading { padding: 24px 16px; }
 @media screen {
   .frame-public { display: flex; flex-direction: column; min-height: 100vh; }
   .frame-public .column { flex: 1; }
+  .column { display: flex; flex-direction: column; }
+  .column > #main { flex: 1 0 auto; }
   .frame-public #main { padding: 32px clamp(16px, 4vw, 48px) 80px; }
   .frame-app {
     display: grid; grid-template-columns: var(--side) minmax(0, 1fr); min-height: 100vh;
-    transition: grid-template-columns 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+    transition: grid-template-columns var(--dur-large) var(--ease-sheet);
   }
-  .frame-app .column { min-width: 0; }
+  .frame-app .column { min-width: 0; min-height: 100vh; }
   .frame-app #main { padding: 28px clamp(16px, 3.2vw, 44px) 80px; }
+  .frame #main:has(+ .skyline) { padding-bottom: 0; }
 }
+.paper {
+  --head-clear: 156px;
+  background:
+    linear-gradient(var(--bg) var(--head-clear), transparent) 0 0 / 100% calc(var(--head-clear) + 48px) no-repeat,
+    linear-gradient(90deg, var(--paper-bold) 1px, transparent 1px) 0 0 / 56px 56px,
+    linear-gradient(var(--paper-bold) 1px, transparent 1px) 0 0 / 56px 56px,
+    linear-gradient(90deg, var(--paper-fine) 1px, transparent 1px) 0 0 / 14px 14px,
+    linear-gradient(var(--paper-fine) 1px, transparent 1px) 0 0 / 14px 14px;
+}
+@media print, (forced-colors: active) { .paper { background: none; } }
 @media screen and (max-width: 960px) {
   .frame-app { display: block; }
   .frame-app .side { display: none; }
   .frame-app #main { padding-top: 20px; padding-bottom: max(110px, var(--tabbar-reserve)); }
+  .frame-app .paper { --head-clear: calc(var(--topbar-height, 55px) + 120px); }
 }
 @media print {
   body > :not(#app), .skip, .frame ~ *, .frame > :not(.column), .column > :not(#main) { display: none !important; }

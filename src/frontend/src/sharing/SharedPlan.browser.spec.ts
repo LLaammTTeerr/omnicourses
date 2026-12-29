@@ -78,8 +78,8 @@ describe('SharedPlanView print media in a real browser', () => {
     wrapper = mount(App, { attachTo: host, global: { plugins: [app.pinia, app.router] } });
     await vi.waitFor(() => expect(wrapper!.find('[data-test="shared-terms"]').exists()).toBe(true));
 
-    const eyebrow = wrapper.get('.eyebrow').element;
-    expect(eyebrow.scrollWidth).toBeLessThanOrEqual(eyebrow.clientWidth);
+    const owner = wrapper.get('[data-test="owner-name"]').element;
+    expect(owner.scrollWidth).toBeLessThanOrEqual(owner.clientWidth);
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(document.documentElement.clientWidth);
   });
 

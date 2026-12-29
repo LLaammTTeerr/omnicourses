@@ -25,6 +25,7 @@ interface RetryCase {
   signedIn?: boolean;
   notOnboarded?: boolean;
   failures?: number;
+  opener?: string;
 }
 
 const CASES: RetryCase[] = [
@@ -54,7 +55,8 @@ const CASES: RetryCase[] = [
     failing: 'GET /programs/APCS/curricula/2024',
     routes: { [PLAN]: plan(), [`${PLAN}/issues`]: report(), ...PLAN_ROUTES },
     retry: '[data-test="tray"] [role="alert"] button',
-    target: '#tray-title',
+    target: '.tray-tools',
+    opener: '[data-test="courses-toggle"]',
   },
   {
     screen: 'the checks of a plan',
@@ -62,7 +64,16 @@ const CASES: RetryCase[] = [
     failing: `${PLAN}/issues`,
     routes: { [PLAN]: plan(), 'GET /programs/APCS/curricula/2024': hung, ...PLAN_ROUTES },
     retry: '[data-test="issues-failed"] button',
-    target: '#issues-title',
+    target: '.side-body',
+    opener: '[data-test="issues-toggle"]',
+  },
+  {
+    screen: 'the check strip of a plan',
+    path: `/plans/${PLAN_ID}`,
+    failing: `${PLAN}/issues`,
+    routes: { [PLAN]: plan(), 'GET /programs/APCS/curricula/2024': hung, ...PLAN_ROUTES },
+    retry: '[data-test="strip-failed"] button',
+    target: 'h1',
   },
   { screen: 'the plan generator', path: '/plans/generate', failing: 'GET /users/me/onboarding', routes: { 'GET /users/me/audit': hung }, retry: '[data-test="generator-load-failed"] button', target: 'h1', notOnboarded: true, failures: 2 },
   { screen: 'opening the planner', path: '/plans', failing: 'GET /plans', retry: '[data-test="entry-failed"] button', target: '.page' },
@@ -73,10 +84,15 @@ beforeEach(() => {
 });
 
 describe('Try again after a failed load, in a real browser: where focus goes once the failure notice is gone (APG dialog pattern, note 2)', () => {
-  it.each(CASES)('moves focus from Try again on $screen to $target', async ({ path, failing, routes, retry, target, signedIn = true, notOnboarded = false, failures }) => {
+  it.each(CASES)('moves focus from Try again on $screen to $target', async ({ path, failing, routes, retry, target, signedIn = true, notOnboarded = false, failures, opener }) => {
+    localStorage.clear();
     mockApi({ [failing]: failingFirst(failures), ...routes });
     const app = await setup(path, { signedIn, ...(notOnboarded ? { onboarded: null } : {}) });
     mount(RouterView, { attachTo: document.body, global: { plugins: [app.pinia, app.router] } });
+    if (opener) {
+      await expect.poll(() => document.querySelector(opener)).not.toBeNull();
+      document.querySelector<HTMLButtonElement>(opener)!.click();
+    }
     await expect.poll(() => document.querySelector(retry)).not.toBeNull();
     const button = document.querySelector(retry)!;
     await pressEnterOn(button);

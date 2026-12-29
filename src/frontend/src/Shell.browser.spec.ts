@@ -20,7 +20,7 @@ const ROWS = [
   { courseCode: 'ZZ102', courseName: 'Môn thử hai', credits: 3, result: 'in_progress', grade: null, term: { year: 2025, number: 3 } },
 ];
 const LONG_GROUP = 'Nhóm thử có tên rất dài để xem tiêu đề nhóm xuống dòng thế nào trên điện thoại';
-const course = (code: string, nameVi: string) => ({ code, nameVi, nameEn: null, credits: 4, theoryPeriods: 45, labPeriods: 30, exercisePeriods: null, projectPeriods: null });
+const course = (code: string, nameVi: string) => ({ code, nameVi, nameEn: null, credits: 4, theoryPeriods: 45, labPeriods: 30, exercisePeriods: null, projectPeriods: null, offeringTerms: null });
 const SHEET_MARGIN_X = 6;
 const ABOVE_THE_SHEET = { x: 20, y: -200 };
 
@@ -105,16 +105,16 @@ function close() {
 describe('the new screens at a phone width and on a desktop', () => {
   const pages: [string, boolean, string, Record<string, unknown>?][] = [
     ['/', false, 'Biết chính xác còn thiếu gì để tốt nghiệp.'],
-    ['/sign-in', false, 'Chào mừng trở lại.'],
-    ['/sign-up', false, 'Tạo tài khoản.'],
-    ['/guides', true, 'Hướng dẫn thủ tục'],
+    ['/sign-in', false, 'Đăng nhập'],
+    ['/sign-up', false, 'Tạo tài khoản'],
+    ['/guides', true, 'Hướng dẫn'],
     ['/settings', true, 'Cài đặt'],
     ['/transcript', true, 'Bảng điểm'],
     ['/explorer', true, 'Chương trình đào tạo'],
     ['/dashboard', true, 'Tổng quan'],
     ['/audit', true, 'Xét tốt nghiệp'],
     ['/calendar', true, 'Lịch', { 'GET /academic-calendar': calendar([REGISTRATION, event({ id: 'zz-long', kind: 'other', startsOn: '2026-11-11', title: LONG })]) }],
-    ['/onboarding', true, 'Bạn đang học chương trình nào?', { 'POST /auth/refresh': () => Response.json(authResult({ onboarding: NOT_STARTED })) }],
+    ['/onboarding', true, 'Chương trình học', { 'POST /auth/refresh': () => Response.json(authResult({ onboarding: NOT_STARTED })) }],
   ];
 
   it.each([400, 1280])('never scroll sideways at %i px, in either theme', async (width) => {
@@ -130,6 +130,7 @@ describe('the new screens at a phone width and on a desktop', () => {
         }
         if (path === '/calendar') await expect.poll(() => document.querySelector('[data-test="week"]')).toBeTruthy();
         if (path === '/transcript') {
+          await page.getByRole('button', { name: 'Cập nhật bảng điểm' }).click();
           await page.getByRole('button', { name: 'Thêm dòng' }).click();
           await expect.poll(() => document.querySelector('[data-test="rows"]')?.textContent).toContain('Cần sửa:');
           expect([...document.querySelectorAll('input')].some((input) => input.value === LONG)).toBe(true);
@@ -237,7 +238,7 @@ describe('the new screens at a phone width and on a desktop', () => {
 
     await button.click();
     await sheet.getByRole('link', { name: 'Hướng dẫn' }).click();
-    await expect.element(page.getByRole('heading', { level: 1, name: 'Hướng dẫn thủ tục' })).toBeVisible();
+    await expect.element(page.getByRole('heading', { level: 1, name: 'Hướng dẫn' })).toBeVisible();
     await expect.poll(() => dialog.open).toBe(false);
     await expect.element(button).toHaveAttribute('aria-current', 'page');
   });
@@ -245,6 +246,7 @@ describe('the new screens at a phone width and on a desktop', () => {
   it.each([360, 1280, 1440])('keeps the transcript counts clear of its actions at %i px', async (width) => {
     await page.viewport(width, 800);
     await open('/transcript');
+    await page.getByRole('button', { name: 'Cập nhật bảng điểm' }).click();
     await page.getByRole('button', { name: 'Thêm dòng' }).click();
     await expect.element(page.getByRole('button', { name: 'Hủy thay đổi' })).toBeVisible();
     const strip = document.querySelector('.status-strip')!.getBoundingClientRect();
@@ -294,6 +296,7 @@ describe('dialogs in a real browser', () => {
   it('opens a course drawer from the explorer and closes it on Escape, giving focus back', async () => {
     await page.viewport(400, 800);
     await open('/explorer');
+    await page.getByRole('searchbox').fill('ZZ414');
     const tile = page.getByRole('button', { name: /ZZ414/ });
     await tile.click();
     const drawer = page.getByRole('dialog', { name: 'Học máy thử' });
@@ -331,11 +334,11 @@ describe('signing in and out (issue #13)', () => {
         'POST /auth/sign-out': () => new Response(null, { status: 204 }),
       },
     });
-    await expect.element(page.getByRole('heading', { level: 1, name: 'Chào mừng trở lại.' })).toBeVisible();
+    await expect.element(page.getByRole('heading', { level: 1, name: 'Đăng nhập' })).toBeVisible();
     expect(router.currentRoute.value.fullPath).toBe('/sign-in?redirect=/settings');
 
     await page.getByLabelText('Email').fill('zz-student@example.com');
-    await page.getByLabelText('Mật khẩu').fill('zz-password-1');
+    await page.getByLabelText('Mật khẩu', { exact: true }).fill('zz-password-1');
     await page.getByRole('button', { name: 'Đăng nhập' }).click();
     await expect.element(page.getByRole('heading', { level: 1, name: 'Cài đặt' })).toBeVisible();
     expect(sessionStorage.getItem(SESSION_STORAGE_KEY)).toBe('zz-token');

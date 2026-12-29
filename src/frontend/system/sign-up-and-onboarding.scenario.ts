@@ -5,7 +5,7 @@ test('a new student signs up, answers the onboarding questions and lands on the 
   await signUp(page, syntheticAccount());
 
   await expect(page).toHaveURL(/\/onboarding\?redirect=/);
-  await expect(page.getByRole('heading', { name: 'Which program are you in?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your program' })).toBeVisible();
 
   await finishOnboarding(page);
 
@@ -16,13 +16,13 @@ test('a new student signs up, answers the onboarding questions and lands on the 
 test('a visitor is asked to consent before creating an account', async ({ page }) => {
   await fillSignUp(page, syntheticAccount());
   await page.getByRole('button', { name: 'Create account' }).click();
-  await expect(page.getByText(/You need to agree to the processing/)).toBeVisible();
+  await expect(page.getByText('Tick the box to create an account.')).toBeVisible();
   await expect(page).toHaveURL('/sign-up');
 });
 
 test('a visitor is asked to lengthen a short password', async ({ page }) => {
   await signUp(page, { ...syntheticAccount(), password: 'Short' });
-  await expect(page.getByLabel('Password')).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.getByLabel('Password', { exact: true })).toHaveAttribute('aria-invalid', 'true');
   await expect(page).toHaveURL('/sign-up');
 });
 
@@ -35,10 +35,10 @@ test('a visitor is directed to sign in when their email is already registered', 
 
 test('a student leaves onboarding and resumes before opening the dashboard', async ({ page }) => {
   await signUp(page, syntheticAccount());
-  await page.getByRole('link', { name: 'Later' }).click();
+  await page.getByRole('link', { name: 'Finish later' }).click();
   await expect(page).toHaveURL('/');
   await page.goto('/dashboard');
-  await expect(page.getByRole('heading', { name: 'Which program are you in?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your program' })).toBeVisible();
   await finishOnboarding(page);
   await expect(page).toHaveURL('/dashboard');
 });
@@ -51,5 +51,5 @@ test('a new student who leaves while the dashboard is still loading opens the pa
   await page.goto('/settings');
 
   await expect(page).toHaveURL('/settings');
-  await expect(page.getByLabel('User ID', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
 });

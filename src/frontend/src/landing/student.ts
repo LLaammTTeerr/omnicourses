@@ -1,4 +1,5 @@
-import { extraColour, segments, type Colour, type Row, type RowState, type Segment } from '../dashboard/dashboard.js';
+import type { Colour, CourseLine, GroupRow, RowState, StripTerm } from '../dashboard/dashboard.js';
+import type { GroupId } from '../groups.js';
 import type { Lang } from '../locale.js';
 import type { PlanIssue } from '../plans/api.js';
 import type { WordedIssue } from '../plans/messages.js';
@@ -8,7 +9,7 @@ export type LandingGroup = 'core' | 'math' | 'elective' | 'phys' | 'gen' | 'elec
 
 interface GroupSpec {
   id: LandingGroup;
-  colour: Row['colour'];
+  colour: GroupId;
   required: number;
   name: Record<Lang, string>;
 }
@@ -19,7 +20,7 @@ export const LANDING_GROUPS: readonly GroupSpec[] = [
   { id: 'phys', colour: 'phys', required: 12, name: { vi: 'Vật lý', en: 'Physics' } },
   { id: 'gen', colour: 'gen', required: 26, name: { vi: 'Ngoài Khoa học máy tính', en: 'Non-Computer Science' } },
   { id: 'elec', colour: 'elec', required: 16, name: { vi: 'Khoa học máy tính (A): tự chọn', en: 'Computer Science (A): elective' } },
-  { id: 'elective', colour: 'extra-1', required: 43, name: { vi: 'Tự chọn (B) + (C)', en: 'Electives (B) + (C)' } },
+  { id: 'elective', colour: 'elec', required: 43, name: { vi: 'Tự chọn (B) + (C)', en: 'Electives (B) + (C)' } },
   { id: 'thesis', colour: 'thesis', required: 10, name: { vi: 'Tốt nghiệp', en: 'Graduation' } },
 ];
 
@@ -96,11 +97,6 @@ export const TOTAL = LANDING_GROUPS.reduce((sum, group) => sum + group.required,
 
 export const groupSpec = (id: LandingGroup): GroupSpec => LANDING_GROUPS.find((group) => group.id === id)!;
 
-export function groupHue(colour: Colour): Record<string, string> | undefined {
-  const extra = extraColour(colour);
-  return extra && { ...extra, '--on': '#fff' };
-}
-
 export const RULE_ISSUE: WordedIssue & Pick<PlanIssue, 'kind' | 'citation'> = {
   code: 'prerequisite_not_met',
   kind: 'violation',
@@ -118,21 +114,67 @@ export const creditsAt = (term: number): number => Math.min(TOTAL, COURSES.filte
 export const EARNED = creditsAt(NOW);
 export const IN_PROGRESS = creditsAt(NOW + 1) - EARNED;
 
-const NO_LINES = { cur: [], fail: [], todo: [], done: [], unplaced: null };
+export const GRADES: Readonly<Record<string, number>> = {
+  CS160: 8.5, MTH251: 7.5, CM102: 8, BAA00004: 8,
+  CS163: 9, MTH252: 7.5, PH211: 8, WR227: 8.5, BAA00101: 7,
+  CS201: 8.5, CS250: 9, MTH261: 8, CS251: 8.5,
+};
+export const AVERAGES: readonly { term: number; cumulative: number }[] = [
+  { term: 8, cumulative: 8 },
+  { term: 8.05, cumulative: 8.03 },
+  { term: 8.5, cumulative: 8.18 },
+];
 
-export function progressAt(term: number): RowState[] {
+const rowOf = ({ id, colour, required, name }: GroupSpec): GroupRow => ({
+  kind: 'group',
+  key: id,
+  hash: '',
+  name: name.vi,
+  nameEn: name.en,
+  colour,
+  required,
+  compulsory: false,
+  block: id,
+  groupIds: [],
+  codes: [],
+});
+
+const creditsOf = (courses: readonly { credits: number }[]): number => courses.reduce((sum, { credits }) => sum + credits, 0);
+
+const lineOf = ({ code, credits, name }: LandingCourse, lang: Lang): CourseLine => ({ code, credits, name: name[lang], grade: GRADES[code] ?? null, retaken: false });
+
+export function progressNow(lang: Lang): RowState[] {
   return LANDING_GROUPS.map((group) => {
-    const of = (when: (c: LandingCourse) => boolean) => COURSES.filter((c) => c.group === group.id && when(c)).reduce((sum, c) => sum + c.credits, 0);
-    const d = Math.min(group.required, of((c) => c.term < term));
-    const c = term > NOW ? 0 : of((x) => x.term === term);
+    const courses = COURSES.filter((c) => c.group === group.id);
+    const done = courses.filter((c) => c.term < NOW);
+    const cur = courses.filter((c) => c.term === NOW);
+    const d = creditsOf(done);
+    const c = creditsOf(cur);
     return {
-      row: { key: group.id, hash: '', name: group.name.vi, nameEn: group.name.en, colour: group.colour, required: group.required, groupIds: [], codes: [] },
+      row: rowOf(group),
       d,
       c,
       left: group.required - d - c,
-      ...NO_LINES,
+      cur: cur.map((x) => lineOf(x, lang)),
+      fail: [],
+      done: done.map((x) => lineOf(x, lang)),
     };
   });
 }
 
-export const ringAt = (term: number): Segment[] => segments(progressAt(term));
+export const groupNames = (lang: Lang): Map<Colour, string> => new Map([...LANDING_GROUPS].reverse().map(({ colour, name }) => [colour, name[lang]]));
+
+export function termStrip(lang: Lang): StripTerm[] {
+  return TERMS.map((term, index) => {
+    const courses = COURSES.filter((c) => c.term === index);
+    const state = index < NOW ? 'done' : index === NOW ? 'cur' : 'todo';
+    return {
+      term,
+      index: index > NOW ? null : index,
+      now: index === NOW,
+      cells: courses.map(({ code, name, credits, group }) => ({ code, name: name[lang], credits, colour: groupSpec(group).colour, state })),
+      credits: creditsOf(courses),
+      average: AVERAGES[index]?.term ?? null,
+    };
+  });
+}
