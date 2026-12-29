@@ -164,7 +164,7 @@ describe('wordIssue', () => {
 
 describe('curriculumMeta', () => {
   it('names the program, and the cohort, and nothing twice', () => {
-    expect(curriculumMeta(curriculum(), 'en', sharing)).toBe(['Test program (ZZP)', sharing.cohort(2024)].join(' · '));
+    expect(curriculumMeta(curriculum(), 'en', sharing)).toBe(['Test program (ZZP)', sharing.cohort(2024)].join('\u00a0· '));
   });
 });
 

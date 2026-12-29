@@ -167,7 +167,7 @@ const shortGroupsCount = computed(() => (shared.value?.coverage ? shortCount(sha
 <style scoped>
 .shared-plan-page { max-width: 1400px; }
 .shared-skeleton { display: grid; grid-template-columns: repeat(auto-fit, minmax(244px, 1fr)); gap: 12px; }
-.not-shared { max-width: 560px; margin: 32px auto; padding: 48px 22px; display: grid; gap: 12px; justify-items: center; text-align: center; }
+.not-shared { max-width: 560px; margin: 32px auto; padding: 48px var(--inset); display: grid; gap: 12px; justify-items: center; text-align: center; }
 .not-shared h1 { font-size: var(--fs-2xl); }
 .not-shared p { margin: 0 0 8px; color: var(--ink-2); }
 .not-shared-icon { display: grid; place-items: center; width: 48px; height: 48px; border-radius: var(--r); background: var(--surface-2); color: var(--ink-3); }

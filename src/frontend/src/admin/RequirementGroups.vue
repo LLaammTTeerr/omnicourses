@@ -87,8 +87,9 @@ function openRow(group: RequirementGroup, event: MouseEvent): void {
 .table.admin-groups tbody tr > :is(th, td) { padding: 0; border: 0; background: none; }
 .table.admin-groups tbody tr > th[scope='row'] { grid-column: 1 / 3; padding: 0; border: 0; font-size: var(--fs-md); white-space: normal; }
 .admin-groups .group-name { overflow-wrap: anywhere; display: flex; gap: 10px; align-items: flex-start; }
+.admin-groups .group-name > .glyph { margin-top: 4px; }
 .admin-groups .fact { grid-row: 2; font-size: var(--fs-sm); color: var(--ink-2); font-variant-numeric: tabular-nums; }
-.admin-groups .fact:nth-child(2) { padding-left: 36px; white-space: nowrap; }
+.admin-groups .fact:nth-child(2) { padding-left: 23px; white-space: nowrap; }
 .admin-groups .fact:nth-child(3) { grid-column: 2 / -1; white-space: nowrap; }
 .admin-groups .last { grid-column: 3; grid-row: 1; }
 .admin-groups tr.on { background: var(--surface-3); }

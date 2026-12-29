@@ -103,6 +103,18 @@ describe('the advisor text box (UC-08 usability)', () => {
   });
 });
 
+describe('the consent page of the advisor', () => {
+  it('starts its title at the top on a phone, with no room for the chat controls', async () => {
+    await page.viewport(360, HEIGHT);
+    mockApi({ 'GET /advisor/consent': NOT_CONSENTED });
+    const { pinia, router } = await setup('/advisor');
+    wrapper = mount(AdvisorView, { attachTo: document.body, global: { plugins: [pinia, router] } });
+    await expect.poll(() => wrapper!.find('.consent-stage').exists()).toBe(true);
+    const head = wrapper.get('.page-head').element.getBoundingClientRect();
+    expect(head.height).toBeLessThanOrEqual(48);
+  });
+});
+
 describe('the advisor in a real browser: where focus goes when a control removes itself (APG dialog pattern, note 2)', () => {
   afterEach(() => vi.restoreAllMocks());
 

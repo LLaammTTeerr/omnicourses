@@ -393,8 +393,11 @@ dd { margin: 4px 0 0; font-weight: 600; overflow-wrap: anywhere; }
 .staff summary .icon { color: var(--ink-3); transition: transform var(--dur-small) var(--ease-move); }
 .staff[open] summary .icon { transform: rotate(180deg); }
 
-.devices { padding: 0 8px; }
-.refresh-failed { margin: 8px 14px; }
+.refresh-failed { margin: 8px var(--inset); }
+@media (min-width: 621px) {
+  .sessions :is(th, td):first-child { padding-left: var(--inset); }
+  .sessions :is(th, td):last-child { padding-right: var(--inset); }
+}
 .sessions td { height: 56px; padding-block: 0; }
 .sessions td.r { width: 1%; white-space: nowrap; }
 .last-used time { display: inline-block; }
@@ -407,8 +410,8 @@ dd { margin: 4px 0 0; font-weight: 600; overflow-wrap: anywhere; }
   .snav { display: none; }
 }
 @media (max-width: 620px) {
-  .identity, .profile-form { grid-template-columns: minmax(0, 1fr); }
-  .devices { padding: 0; }
+  .identity, .profile-form { grid-template-columns: minmax(0, 1fr); padding-inline: 16px; }
+  .srow, .staff summary { padding: 16px; }
   .sessions thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .sessions tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 12px; padding: 12px var(--inset); border-top: 1px solid var(--line); }
   .sessions tbody tr:first-child { border-top: 0; }

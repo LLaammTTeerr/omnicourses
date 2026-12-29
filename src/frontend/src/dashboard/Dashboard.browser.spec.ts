@@ -296,6 +296,21 @@ describe('DashboardView in a real browser', () => {
     expect(visited).toEqual([]);
   });
 
+  it('puts the elective mark under the name of every group that has one', async () => {
+    const w = await render(CHANGES[0]!);
+    const marks = w.findAll('[data-test="group-rule"]').map(({ element }) => element);
+    expect(marks.length).toBeGreaterThan(0);
+    for (const mark of marks) expect(mark.getBoundingClientRect().top).toBeGreaterThanOrEqual(mark.previousElementSibling!.getBoundingClientRect().bottom);
+  });
+
+  it('starts the courses of an open group under the name of the group', async () => {
+    const w = await render(CHANGES[0]!);
+    const group = w.findAll('[data-test="group"]').find((row) => row.find('.open-course').exists())!;
+    await group.get('summary').trigger('click');
+    await expect.poll(() => group.get('.open-course').element.getBoundingClientRect().width).toBeGreaterThan(0);
+    expect(group.get('.open-course').element.getBoundingClientRect().left).toBeCloseTo(group.get('.row-name').element.getBoundingClientRect().left, 0);
+  });
+
   it('hatches the cells of a course in progress in the strip', async () => {
     const w = await render(CHANGES[0]!, inProgress());
     await vi.waitFor(() => expect(w.find('[data-test="terms"] .cells i.cur').exists()).toBe(true), { timeout: DRAWN_TIMEOUT_MS });
