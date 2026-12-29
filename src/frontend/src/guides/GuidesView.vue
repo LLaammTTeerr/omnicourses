@@ -119,7 +119,9 @@ usePageTitle(() => m.value.guides);
 <template>
   <section class="page guides" :aria-busy="status === 'loading'">
     <header class="finder">
-      <h1 ref="heading" tabindex="-1">{{ m.guides }}</h1>
+      <div class="page-head">
+        <h1 ref="heading" tabindex="-1">{{ m.guides }}</h1>
+      </div>
       <div class="search-field">
         <label class="sr-only" for="guide-search">{{ m.searchLabel }}</label>
         <Icon name="search" size="sm" />
