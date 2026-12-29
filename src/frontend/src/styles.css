@@ -22,6 +22,9 @@
   --bad: #c02c1c;
   --info: var(--acc);
   --hi: #e9edff;
+  --ai: #fff4e8;
+  --ai-line: #f5d9b8;
+  --ai-ink: #7a4510;
 
   --core: #2f5bea;
   --math: #c4387f;
@@ -127,6 +130,9 @@
     --field-edge: #7a859a;
     --on-ink: #12141c;
     --hi: #1e2545;
+    --ai: #2a1f14;
+    --ai-line: #4d3620;
+    --ai-ink: #f3c797;
     --thesis: #1c9ccc;
     --ok: #4fd08f;
     --ok-bg: #0b7a4b;
