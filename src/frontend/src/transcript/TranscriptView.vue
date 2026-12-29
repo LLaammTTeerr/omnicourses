@@ -517,7 +517,7 @@ usePageTitle(() => m.value.title);
                     />
                   </td>
                   <td class="remove-cell">
-                    <button :id="`remove-${row.key}`" class="btn sm ghost icon-only" type="button" :aria-label="m.removeRow(label(row, i))" :title="m.removeRow(label(row, i))" @click="removeRow(index, i, $event)">
+                    <button :id="`remove-${row.key}`" class="btn sm ghost icon-only remove" type="button" :aria-label="m.removeRow(label(row, i))" :title="m.removeRow(label(row, i))" @click="removeRow(index, i, $event)">
                       <Icon name="x" size="sm" />
                     </button>
                   </td>

@@ -194,7 +194,7 @@ usePageTitle(() => m.value.title);
               <button v-if="route.query.share === '1'" class="btn sm" type="button" data-test="share-plan-from-list" @click="openSharing(plan, $event)"><Icon name="globe" size="sm" />{{ m.share }}</button>
               <button class="btn sm ghost icon-only" type="button" :aria-label="m.rename" :title="m.rename" data-test="rename" :disabled="busy" @click="openNaming(plan, $event)"><Icon name="edit" size="sm" /></button>
               <button class="btn sm ghost icon-only" type="button" :aria-label="m.copy" :title="m.copy" data-test="copy" :disabled="busy" @click="copy(plan)"><Icon name="copy" size="sm" /></button>
-              <button class="btn sm ghost icon-only" type="button" :aria-label="m.delete" :title="m.delete" data-test="delete" :disabled="busy" @click="askDelete(plan, $event)"><Icon name="trash" size="sm" /></button>
+              <button class="btn sm ghost icon-only remove" type="button" :aria-label="m.delete" :title="m.delete" data-test="delete" :disabled="busy" @click="askDelete(plan, $event)"><Icon name="trash" size="sm" /></button>
             </div>
           </div>
         </li>
