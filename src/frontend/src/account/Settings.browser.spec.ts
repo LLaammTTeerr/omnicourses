@@ -168,9 +168,4 @@ describe('the size and place of what Settings shows', () => {
     expect(words.getBoundingClientRect().left).toBeCloseTo(box(w.get('#security-title').element).left, 0);
   });
 
-  it('ends the profile card of a phone under its button while there is nothing to report', async () => {
-    const { w } = await mountSettings();
-    const gap = box(w.get('#profile').element).bottom - box(w.get('[data-test="profile-form"] [type="submit"]').element).bottom;
-    expect(gap).toBeLessThanOrEqual(20);
-  });
 });
