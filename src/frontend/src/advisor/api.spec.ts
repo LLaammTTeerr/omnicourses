@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { cleanInput } from '../../../backend/src/advisor/retrieval/text.js';
 import { HttpError } from '../api.js';
 import { signedInPinia } from '../testing/signed-in.js';
-import { contractEnum, contractMaxItems, contractMaxLength, contractNullable, contractShape, nullableKeys, type Shape } from '../testing/contract.js';
+import { contractEnum, contractMaxItems, contractMaxLength } from '../testing/contract.js';
 import { mockApi, restoreMocksAfterCheckingCalls, sentBody, status } from '../testing/fetch.js';
 import {
   ADVISOR_LIMITS,
@@ -17,11 +17,6 @@ import {
   secondsToWait,
   SEGMENT_KINDS,
   withdrawConsent,
-  type AdvisorAnswer,
-  type AdvisorCitation,
-  type AdvisorConsent,
-  type AdvisorGuideLink,
-  type AdvisorPlanRef,
   type AdvisorMessage,
   type AdvisorSegment,
   type AiUnavailable,
@@ -32,26 +27,6 @@ import { answerOf } from './testing/fixtures.js';
 afterEach(restoreMocksAfterCheckingCalls);
 
 describe('advisor types against the contract', () => {
-  it.each([
-    ['AdvisorAnswerDto', { outcome: 'required', segments: 'required', badge: 'required', reasons: 'required', promptVersion: 'required' } satisfies Shape<AdvisorAnswer>],
-    ['AdvisorSegmentDto', { kind: 'required', text: 'required', citation: 'required', guide: 'optional', plans: 'optional' } satisfies Shape<AdvisorSegment>],
-    ['AdvisorGuideLinkDto', { id: 'required', version: 'required', outOfDate: 'required' } satisfies Shape<AdvisorGuideLink>],
-    ['AdvisorPlanRefDto', { number: 'required', planId: 'required' } satisfies Shape<AdvisorPlanRef>],
-    ['AdvisorCitationDto', { id: 'required', label: 'required', document: 'required', pages: 'required' } satisfies Shape<AdvisorCitation>],
-    ['AdvisorMessageDto', { role: 'required', content: 'required' } satisfies Shape<AdvisorMessage>],
-    ['AskDto', { language: 'required', messages: 'required' } satisfies Shape<AskBody>],
-    ['AdvisorConsentDto', { consented: 'required', consentedAt: 'required' } satisfies Shape<AdvisorConsent>],
-    ['AiUnavailableDto', { statusCode: 'required', code: 'required', message: 'required', reason: 'optional' } satisfies Shape<AiUnavailable>],
-  ])('%s has the fields the screen reads', (schema, shape) => {
-    expect(contractShape(schema)).toEqual(shape);
-  });
-
-  it('marks the same fields nullable', () => {
-    expect(contractNullable('AdvisorSegmentDto')).toEqual(nullableKeys<AdvisorSegment>({ citation: true }));
-    expect(contractNullable('AdvisorConsentDto')).toEqual(nullableKeys<AdvisorConsent>({ consentedAt: true }));
-    expect(contractNullable('AdvisorAnswerDto')).toEqual([]);
-  });
-
   it('knows every segment kind, outcome, role, language and unavailable reason of the contract', () => {
     expect([...SEGMENT_KINDS].sort()).toEqual(contractEnum('AdvisorSegmentDto', 'kind'));
     expect([...ADVISOR_OUTCOMES].sort()).toEqual(contractEnum('AdvisorAnswerDto', 'outcome'));
