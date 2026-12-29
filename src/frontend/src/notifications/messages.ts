@@ -73,7 +73,7 @@ export const NOTIFICATION_MESSAGES: Record<Lang, NotificationMessages> = {
     },
     opensOn: (day) => `Opens ${day}`,
     closesOn: (day) => `Closes ${day}`,
-    links: { calendar: 'Open the calendar', planner: 'Open your plans', audit: 'Open the degree audit' },
+    links: { calendar: 'Open the calendar', planner: 'Open plans', audit: 'Open the degree audit' },
     unread: 'Unread',
     markRead: 'Mark as read',
     markReadOf: (title) => `Mark as read: ${title}`,

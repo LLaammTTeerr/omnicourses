@@ -163,7 +163,7 @@ export const DASHBOARD_MESSAGES: Record<Lang, DashboardMessages> = {
     cumulativeGpa: 'Cumulative GPA',
     targetGraduation: 'Target graduation',
     targetTerm: (term, kind) => `${kind === 'summer' ? 'Summer' : `T${term.number}`} ${years(term)}`,
-    termGpa: 'Term GPA',
+    termGpa: 'Term average',
     inProgressCredits: (n) => `${n} cr in progress`,
     comparedWith: (term) => `Compared with the end of ${term}`,
     groupsTitle: 'Requirement groups',

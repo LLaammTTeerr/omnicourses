@@ -571,7 +571,7 @@ export const PLANNER_MESSAGES: Record<Lang, PlannerMessages> = {
     addCoursesTo: (term) => `Add courses to ${term}`,
     emptyTerm: 'No courses',
     removeHere: 'Drop to remove',
-    current: 'Now',
+    current: 'Current',
     summerShort: 'Summer',
     closePanel: 'Close',
     earned: (n) => `${n} earned`,

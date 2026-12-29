@@ -242,7 +242,7 @@ export const AUDIT_MESSAGES: Record<Lang, AuditMessages> = {
     accumulated: 'Credits earned',
     gradesAllTerms: 'All terms',
     gradesSearch: 'Find a course',
-    gradesNoResults: 'No courses found',
+    gradesNoResults: 'No course matches.',
     gradesAttempts: (n) => `${n} attempts`,
     attemptsOf: (code) => `Attempts at ${code}`,
     whatIf: 'Try grades',
