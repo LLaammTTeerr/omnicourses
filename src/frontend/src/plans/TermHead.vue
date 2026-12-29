@@ -63,8 +63,8 @@ h3 { grid-area: name; min-width: 0; font-size: var(--fs-body); font-weight: 600;
 .mark { grid-area: mark; display: flex; }
 .status-word { grid-area: status; min-width: 0; display: flex; justify-content: flex-end; font-size: var(--fs-sm); font-weight: 600; }
 .icon-label { min-width: 0; max-width: 100%; color: var(--ink-2); }
-.icon-label.bad { color: color-mix(in oklab, var(--bad) 80%, var(--ink)); }
-.icon-label.warn { color: color-mix(in oklab, var(--warn) 72%, var(--ink)); }
+.icon-label.bad { color: var(--bad-text); }
+.icon-label.warn { color: var(--warn-text); }
 .icon-label .icon { flex: none; }
 .word { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .load { grid-area: load; display: flex; flex-direction: row-reverse; gap: 8px; margin: 0; font-size: var(--fs-sm); color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }

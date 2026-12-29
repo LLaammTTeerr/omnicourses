@@ -127,7 +127,7 @@ async function send(): Promise<void> {
           <td class="bar-cell"><ScoreBar class="component-bar" :label="line.name" :grade="line.score ?? 0" :studying="false" :colour="colour" @pointermove="emit('tip', tipOf(line), $event)" @pointerleave="emit('tip', null, $event)" /></td>
           <td class="num"><input v-if="line.draft" v-model="line.draft.score" class="input sm" inputmode="decimal" :aria-label="m.fieldLabel(m.score, String(i + 1))" :aria-invalid="invalid(line.draft.score, parseScore(line.draft.score) === null)" :disabled="saving" data-test="score" /><template v-else>{{ shownScore(line.score) }}</template></td>
           <td class="num">{{ shownPoints(pointsOf(line)) }}</td>
-          <td v-if="line.draft" class="remove"><button class="btn sm ghost icon-only" type="button" :aria-label="m.removeRow(line.name || String(i + 1))" :title="m.removeRow(line.name || String(i + 1))" :disabled="saving" data-test="remove-component" @click="removeLine(line.key)"><Icon name="x" size="sm" /></button></td>
+          <td v-if="line.draft" class="remove"><button class="btn sm ghost icon-only remove" type="button" :aria-label="m.removeRow(line.name || String(i + 1))" :title="m.removeRow(line.name || String(i + 1))" :disabled="saving" data-test="remove-component" @click="removeLine(line.key)"><Icon name="x" size="sm" /></button></td>
         </tr>
       </tbody>
       <tfoot>
@@ -145,7 +145,7 @@ async function send(): Promise<void> {
     <div v-if="drafts" class="panel-foot">
       <button class="link" type="button" :disabled="saving || drafts.length >= MAX_COMPONENTS" data-test="add-component" @click="addLine">{{ m.addComponent }}</button>
       <div class="head-actions">
-        <button class="btn sm ghost" type="button" :disabled="saving" data-test="cancel-components" @click="close">{{ m.cancel }}</button>
+        <button class="btn sm" type="button" :disabled="saving" data-test="cancel-components" @click="close">{{ m.cancel }}</button>
         <button class="btn sm primary" type="submit" :disabled="!sendable" :aria-disabled="saving || undefined" data-test="save-components">{{ m.saveComponents }}</button>
       </div>
     </div>
@@ -165,7 +165,7 @@ async function send(): Promise<void> {
 .sum { margin-left: 8px; color: var(--bad); font-variant-numeric: tabular-nums; }
 .sum.whole { color: var(--ok); }
 .bar-cell { width: 34%; }
-.remove { width: 56px; }
+:is(th, td).remove { width: 56px; }
 .amount { font-variant-numeric: tabular-nums; }
 .component-bar { padding-block: 8px; }
 .num .input { text-align: right; }
@@ -173,12 +173,11 @@ async function send(): Promise<void> {
 .start { padding: 12px; }
 .detail > .callout { margin: 0 12px 12px; }
 .head-actions { align-items: center; }
-.panel-foot .link:disabled { opacity: 0.5; cursor: not-allowed; }
 @media (max-width: 760px) {
   .bar-cell { display: none; }
   .weight { width: 78px; }
   .weight .sum { display: block; margin-left: 0; }
-  .remove { width: 48px; }
+  :is(th, td).remove { width: 48px; }
   .detail:has(tbody .input) .points, .detail:has(tbody .input) td:nth-child(5) { display: none; }
 }
 </style>

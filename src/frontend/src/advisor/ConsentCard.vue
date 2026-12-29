@@ -44,10 +44,8 @@ const m = useMessages(ADVISOR_MESSAGES);
 
 <style scoped>
 .consent-sheet {
-  --ai: #fff4e8; --ai-line: #f5d9b8; --ai-ink: #7a4510;
   width: 100%; max-width: 760px; margin-inline: auto; background: var(--ai); border: 1px solid var(--ai-line); border-radius: var(--r); min-width: 0;
 }
-@media screen { :root[data-theme='dark'] .consent-sheet { --ai: #2a1f14; --ai-line: #4d3620; --ai-ink: #f3c797; } }
 .consent-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 28px; }
 .consent-body > p { max-width: 76ch; }
 .ai-pill { justify-self: start; padding: 1px 10px; border: 1px solid var(--ai-line); border-radius: var(--r-pill); font-size: var(--fs-sm); font-weight: 600; color: var(--ai-ink); }

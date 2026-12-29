@@ -144,8 +144,7 @@ const outcomeLine = computed(() => {
 </template>
 
 <style scoped>
-.reply-card { --ai: #fff4e8; --ai-line: #f5d9b8; --ai-ink: #7a4510; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; }
-@media screen { :root[data-theme='dark'] .reply-card { --ai: #2a1f14; --ai-line: #4d3620; --ai-ink: #f3c797; } }
+.reply-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; }
 .status { display: flex; align-items: center; gap: 7px; font-size: var(--fs-sm); color: var(--ink-2); }
 .status .icon { color: var(--ok); }
 .answer { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 18px 20px; background: var(--ai); border: 1px solid var(--ai-line); border-radius: var(--r); }
@@ -185,7 +184,7 @@ figcaption .link { display: inline-flex; align-items: center; gap: 6px; }
 cite { font-style: normal; }
 
 .outcome { display: flex; align-items: flex-start; gap: 8px; font-weight: 600; }
-.outcome .icon { flex: none; margin-top: 4px; color: color-mix(in oklab, var(--warn) 72%, var(--ink)); }
+.outcome .icon { flex: none; margin-top: 4px; color: var(--warn-text); }
 .badge { display: flex; gap: 8px; align-items: flex-start; font-size: var(--fs-sm); color: var(--ink-2); }
 .badge .icon { margin-top: 2px; }
 </style>

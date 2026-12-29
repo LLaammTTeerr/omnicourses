@@ -39,7 +39,7 @@ const article = computed(() => clause(props.issue.citation));
 <style scoped>
 .vitem { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; padding: 16px 0; border-top: 1px solid var(--line); break-inside: avoid; }
 .vitem .ic { display: grid; place-items: center; width: 24px; height: 24px; color: var(--bad); }
-.vitem.flag .ic { color: color-mix(in oklab, var(--warn) 72%, var(--ink)); }
+.vitem.flag .ic { color: var(--warn-text); }
 .vitem.gone .ic { color: var(--ok); }
 .vitem b { display: block; font-size: var(--fs-md); font-weight: 600; line-height: 24px; }
 .vitem.gone b { color: var(--ink-2); text-decoration: line-through; }

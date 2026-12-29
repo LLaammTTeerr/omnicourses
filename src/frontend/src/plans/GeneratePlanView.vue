@@ -10,6 +10,7 @@ import { useAuth } from '../auth/store.js';
 import { formatDate, useLocale, useMessages } from '../locale.js';
 import GoalFields from '../onboarding/GoalFields.vue';
 import { usePageTitle } from '../page-title.js';
+import LoadFailed from '../components/LoadFailed.vue';
 import LoadSwap from '../components/LoadSwap.vue';
 import ModalDialog from '../components/ModalDialog.vue';
 import Skeleton from '../components/Skeleton.vue';
@@ -171,12 +172,8 @@ async function fill(): Promise<void> {
     <LoadSwap v-if="answers.status.value === 'loading'" status="loading" :failed-text="m.loadFailed">
       <template #skeleton><div class="form-skeleton"><Skeleton shape="block" height="320px" /></div></template>
     </LoadSwap>
-    <div v-else-if="answers.status.value === 'failed'" ref="errorNotice" class="callout bad" role="alert" tabindex="-1" data-test="generator-load-failed">
-      <Icon name="alert" />
-      <div>
-        <p>{{ m.loadFailed }}</p>
-        <button type="button" class="btn sm" @click="retryAnswers">{{ m.retry }}</button>
-      </div>
+    <div v-else-if="answers.status.value === 'failed'" ref="errorNotice" tabindex="-1" data-test="generator-load-failed">
+      <LoadFailed :text="m.loadFailed" @retry="retryAnswers" />
     </div>
     <div v-else-if="unavailable" ref="errorNotice" class="callout warn" role="alert" tabindex="-1" :data-test="unavailable">
       <Icon name="info" />
@@ -243,7 +240,5 @@ async function fill(): Promise<void> {
 .generator-form { display: grid; gap: 22px; padding: 22px; }
 .generator-form fieldset { border: 0; margin: 0; padding: 0; min-inline-size: 0; }
 .form-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
-.back-link { display: inline-flex; align-items: center; gap: 4px; margin-bottom: 4px; font-weight: 600; font-size: var(--fs-sm); color: var(--ink-2); text-decoration: none; }
-@media (hover: hover) { .back-link:hover { color: var(--ink); } }
 .callout .btn { margin-top: 12px; }
 </style>

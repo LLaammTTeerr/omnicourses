@@ -103,7 +103,7 @@ onBeforeUnmount(() => document.removeEventListener('click', onOutside));
 <style scoped>
 .db-scrub { position: relative; display: flex; align-items: center; gap: 4px; padding: 4px; border-radius: var(--r-sm); background: var(--surface-2); border: 1px solid var(--edge); }
 .db-scrub > button { width: 32px; height: 32px; border: 0; border-radius: var(--r-xs); background: none; color: var(--ink-2); display: grid; place-items: center; cursor: pointer; }
-.db-scrub > button:disabled { opacity: 0.35; cursor: default; }
+.db-scrub > button:disabled { opacity: 0.5; cursor: not-allowed; }
 .db-scrub > .lb { width: 148px; padding: 0 8px; font: 600 var(--fs-md)/1.1 var(--font); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .db-scrub > .lb[aria-expanded='true'] { background: var(--surface); box-shadow: var(--shadow-sm); }
 @media (hover: hover) { .db-scrub > button:hover:not(:disabled) { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-sm); } }

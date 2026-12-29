@@ -135,6 +135,7 @@ describe('GeneratePlanView (F6, UC-07)', () => {
     const { w } = await render({ 'GET /users/me/onboarding': answers });
     const notice = w.get('[data-test="generator-load-failed"]');
     expect(notice.text()).toContain(labels.loadFailed);
+    expect(notice.find('.load-failed button').exists()).toBe(true);
     expect(document.activeElement).toBe(notice.element);
     await click(w, labels.retry);
     expect(w.find(FORM).exists()).toBe(true);

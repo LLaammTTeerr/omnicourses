@@ -68,7 +68,7 @@ test('a student can reload the inbox after a temporary connection failure', asyn
   await triggerNotification(page);
   await page.route(/\/api\/notifications\?limit=/, (route) => route.abort(), { times: 1 });
   await page.goto('/notifications');
-  await expect(page.getByRole('alert')).toContainText('Notifications could not be loaded.');
+  await expect(page.getByRole('alert')).toContainText('Could not load notifications.');
   await page.getByRole('button', { name: 'Try again' }).click();
   await expect(page.getByRole('heading', { name: 'Your transcript changed' })).toBeVisible();
 });
