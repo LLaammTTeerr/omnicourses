@@ -1,10 +1,13 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
 import { HOME_SIGNED_IN } from '../auth/redirect.js';
 import { useAdminAccess } from '../admin/access.js';
 import { useAuth } from '../auth/store.js';
+import { vGlide } from '../components/glide.js';
 import ModalDialog from '../components/ModalDialog.vue';
+import { HELP_MESSAGES } from '../help/messages.js';
+import { useHelp } from '../help/store.js';
 import { useLocale, useMessages } from '../locale.js';
 import NotificationPreview from '../notifications/NotificationPreview.vue';
 import UnreadBadge from '../notifications/UnreadBadge.vue';
@@ -22,6 +25,8 @@ import { useTopBarHeight } from './top-bar.js';
 const props = defineProps<{ part: 'top' | 'tabs' }>();
 const auth = useAuth();
 const access = useAdminAccess();
+const help = useHelp();
+const helpWords = useMessages(HELP_MESSAGES);
 const locale = useLocale();
 const route = useRoute();
 const m = useMessages(SHELL_MESSAGES);
@@ -37,6 +42,12 @@ watch(() => route.fullPath, () => (moreOpen.value = false));
 function openMore(button: HTMLButtonElement): void {
   button.focus({ preventScroll: true });
   moreOpen.value = true;
+}
+
+async function openHelp(): Promise<void> {
+  moreOpen.value = false;
+  await nextTick();
+  help.show();
 }
 
 function reachesTabBarReserve(control: Element): boolean {
@@ -71,7 +82,7 @@ onBeforeUnmount(() => document.removeEventListener('keyup', liftTabbedControl));
     </div>
   </header>
   <template v-else>
-    <nav class="tabbar" :aria-label="m.tabs" :style="{ '--tabs': PHONE_TABS.length + 1 }">
+    <nav v-glide class="tabbar" :aria-label="m.tabs" :style="{ '--tabs': PHONE_TABS.length + 1 }">
       <RouterLink v-for="item in PHONE_TABS" :key="item.route" :to="{ name: item.route }" active-class="" :aria-current="currentNav === item.route ? 'page' : undefined">
         <Icon :name="item.icon" /><span>{{ (item.tab ?? item.label)[locale.lang] }}</span>
       </RouterLink>
@@ -94,6 +105,7 @@ onBeforeUnmount(() => document.removeEventListener('keyup', liftTabbedControl));
             <Icon :name="item.icon" /><span>{{ item.label[locale.lang] }}</span><UnreadBadge v-if="item.unreadBadge" />
           </RouterLink>
         </li>
+        <li><button type="button" data-test="more-help" @click="openHelp"><Icon name="help" /><span>{{ helpWords.open }}</span></button></li>
       </ul>
     </ModalDialog>
   </template>
@@ -115,6 +127,7 @@ onBeforeUnmount(() => document.removeEventListener('keyup', liftTabbedControl));
     background: var(--surface-3); color: var(--ink); font-weight: 600; font-size: var(--fs-sm); text-decoration: none;
   }
   .tabbar {
+    --glide-paint: var(--acc-bg);
     container-type: inline-size; display: grid; grid-template-columns: repeat(var(--tabs), auto); position: fixed; left: max(10px, var(--safe-left)); right: max(10px, var(--safe-right));
     bottom: var(--tabbar-offset); z-index: 50;
     background: var(--surface); border: 1px solid var(--edge); border-radius: var(--r); box-shadow: var(--shadow-lg); padding: 6px;
@@ -122,6 +135,7 @@ onBeforeUnmount(() => document.removeEventListener('keyup', liftTabbedControl));
   .tabbar a, .tabbar button {
     display: grid; align-content: start; justify-items: center; gap: 2px; padding: 6px 4px; border: 0; border-radius: var(--r-sm); background: none; cursor: pointer;
     text-decoration: none; text-align: center; font: inherit; font-size: var(--fs-xs); font-weight: 600; line-height: 1.45; color: var(--ink-3);
+    transition: color var(--dur-small) var(--ease-out);
   }
   .tabbar [aria-current='page'] { background: var(--acc-bg); color: var(--acc-ink); }
 }
@@ -134,8 +148,8 @@ onBeforeUnmount(() => document.removeEventListener('keyup', liftTabbedControl));
   .tabbar :not([aria-current='page']) > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 .more-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
-.more-list a { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: var(--r-sm); text-decoration: none; color: var(--ink); font-weight: 600; line-height: var(--label-line); }
-.more-list a .icon { color: var(--ink-3); }
+.more-list :is(a, button) { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px; border: 0; border-radius: var(--r-sm); background: none; text-align: left; text-decoration: none; cursor: pointer; color: var(--ink); font-weight: 600; line-height: var(--label-line); }
+.more-list :is(a, button) .icon { color: var(--ink-3); }
 .more-list a .badge { margin-left: auto; }
 .more-list a[aria-current='page'] { background: var(--acc-bg); color: var(--acc-ink); }
 .more-list a[aria-current='page'] .icon { color: inherit; }

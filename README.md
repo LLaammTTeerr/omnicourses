@@ -33,7 +33,7 @@ This table is the one place that says what is built. It describes `main` as of 2
 | F11 Quicklinks and guides | `guides`, `guides/:id` (public) | Guide list and guide pages, open without signing in; on the course registration guide, the next term's course codes from a saved plan, ready to copy | Program values from the rule engine, problem reports. All nine guides are published; seven of them still say that nobody has checked them on the school portals |
 | F12 Curriculum administration | `admin/*`: programs, cohorts, requirement groups, graduation options, course links, prerequisites, registration rules, offering terms, catalog courses, CSV import, access grants | `/admin`: curriculum, catalog, CSV import, access | Screens that enter credit totals or a training type (the API accepts them), the change-history log |
 
-Two screens belong to no single feature: the home page `/`, which shows the app at work, and the search dialog (Ctrl+K, ⌘K or `/`), which finds screens, courses and guides.
+Three parts belong to no single feature: the home page `/`, which shows the app at work; the search dialog (Ctrl+K, ⌘K or `/`), which finds screens, courses and guides; and the Help panel (`?`), which says what each page is for, its steps and its keyboard shortcuts.
 
 The exact routes and their fields are in the OpenAPI contract, [`src/backend/openapi.json`](src/backend/openapi.json).
 

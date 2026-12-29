@@ -44,6 +44,7 @@ interface SettingsMessages {
   theme: string;
   light: string;
   dark: string;
+  system: string;
   export: string;
   exported: (file: string) => string;
   exportFailed: string;
@@ -105,6 +106,7 @@ export const SETTINGS_MESSAGES: Record<Lang, SettingsMessages> = {
     theme: 'Giao diện',
     light: 'Sáng',
     dark: 'Tối',
+    system: 'Theo máy',
     export: 'Xuất dữ liệu',
     exported: (file) => `Đã tải về ${file}.`,
     exportFailed: 'Chưa xuất được dữ liệu. Thử lại sau ít phút.',
@@ -169,6 +171,7 @@ export const SETTINGS_MESSAGES: Record<Lang, SettingsMessages> = {
     theme: 'Theme',
     light: 'Light',
     dark: 'Dark',
+    system: 'System',
     export: 'Export data',
     exported: (file) => `Downloaded ${file}.`,
     exportFailed: 'Could not export your data. Try again in a moment.',

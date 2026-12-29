@@ -3,12 +3,14 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { focusOnceRendered, runThenFocus } from '../focus.js';
 import { RouterLink } from 'vue-router';
 import { useAsyncLoad } from '../async-load.js';
+import { vGlide } from '../components/glide.js';
 import EmptyState from '../components/EmptyState.vue';
 import ExternalLink from '../components/ExternalLink.vue';
 import LoadSwap from '../components/LoadSwap.vue';
 import ModalDialog from '../components/ModalDialog.vue';
 import Skeleton from '../components/Skeleton.vue';
 import { useLocale, useMessages, writeDate } from '../locale.js';
+import { stepIn } from '../motion.js';
 import { usePageTitle } from '../page-title.js';
 import { saveFile } from '../save-file.js';
 import Icon from '../shell/Icon.vue';
@@ -100,15 +102,22 @@ const subtitle = computed(() => {
 });
 const atHome = computed(() => (mode.value === 'week' ? week.value === homeWeek.value : month.value === homeMonth.value));
 
+function turnTo(next: string): void {
+  const shown = mode.value === 'week' ? week : month;
+  const before = shown.value;
+  shown.value = next;
+  void nextTick(() => {
+    showToday();
+    if (next !== before) stepIn(scroller.value, next > before);
+  });
+}
 function go(n: number): void {
-  if (mode.value === 'week') week.value = addDays(week.value, DAYS_IN_WEEK * n);
-  else month.value = monthStart(month.value, n);
-  void nextTick(showToday);
+  turnTo(mode.value === 'week' ? addDays(week.value, DAYS_IN_WEEK * n) : monthStart(month.value, n));
 }
 function goHome(): void {
+  turnTo(mode.value === 'week' ? homeWeek.value : homeMonth.value);
   week.value = homeWeek.value;
   month.value = homeMonth.value;
-  void nextTick(showToday);
 }
 const weekTouches = (monday: string, first: string) => sameMonth(monday, first) || sameMonth(sundayOf(monday), first);
 function showWeekOfMonth(monday: string): void {
@@ -218,8 +227,7 @@ function onPickerKey(e: KeyboardEvent): void {
   }
 }
 function pick(key: string): void {
-  if (mode.value === 'week') week.value = key;
-  else month.value = key;
+  turnTo(key);
   closePicker(true);
 }
 
@@ -303,7 +311,7 @@ usePageTitle(() => m.value.title);
     <header class="page-head">
       <h1 ref="heading" tabindex="-1">{{ m.title }}</h1>
       <div v-if="program" class="head-actions">
-        <div class="seg" role="group" :aria-label="m.view">
+        <div v-glide class="seg" role="group" :aria-label="m.view">
           <button type="button" :aria-pressed="mode === 'week'" data-test="tab-week" @click="setMode('week')">{{ m.week }}</button>
           <button type="button" :aria-pressed="mode === 'month'" data-test="tab-month" @click="setMode('month')">{{ m.month }}</button>
         </div>

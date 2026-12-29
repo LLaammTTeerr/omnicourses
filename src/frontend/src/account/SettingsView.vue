@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue';
+import { vGlide } from '../components/glide.js';
 import { vBusy } from '../components/busy.js';
 import { chordHint } from '../components/key-hint.js';
 import { focusDialogOpener, runThenFocus } from '../focus.js';
@@ -274,14 +275,15 @@ usePageTitle(() => m.value.title);
           <div class="card-head"><h2 id="look-title">{{ m.look }}</h2></div>
           <div class="srow">
             <span id="theme-label" class="label">{{ m.theme }}</span>
-            <div class="seg" role="group" aria-labelledby="theme-label">
-              <button type="button" :aria-pressed="theme.theme === 'light'" @click="theme.set('light')"><Icon name="sun" size="sm" />{{ m.light }}</button>
-              <button type="button" :aria-pressed="theme.theme === 'dark'" @click="theme.set('dark')"><Icon name="moon" size="sm" />{{ m.dark }}</button>
+            <div v-glide class="seg" role="group" aria-labelledby="theme-label">
+              <button type="button" :aria-pressed="theme.choice === 'light'" @click="theme.set('light')"><Icon name="sun" size="sm" />{{ m.light }}</button>
+              <button type="button" :aria-pressed="theme.choice === 'dark'" @click="theme.set('dark')"><Icon name="moon" size="sm" />{{ m.dark }}</button>
+              <button type="button" :aria-pressed="theme.choice === 'system'" data-test="theme-system" @click="theme.set('system')"><Icon name="device" size="sm" />{{ m.system }}</button>
             </div>
           </div>
           <div class="srow">
             <span id="language-label" class="label">{{ m.language }}</span>
-            <div class="seg" role="group" aria-labelledby="language-label">
+            <div v-glide class="seg" role="group" aria-labelledby="language-label">
               <button v-for="lang in languages" :key="lang" type="button" :lang="lang" :aria-pressed="locale.lang === lang" @click="locale.set(lang)">
                 {{ LANGUAGES[lang].name }}
               </button>

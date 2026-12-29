@@ -8,6 +8,7 @@ import { fetchCourse, type Course } from '../curriculum/api.js';
 import { localGroupName } from '../curriculum/present.js';
 import { runThenFocus } from '../focus.js';
 import { formatDate, useLocale, useMessages } from '../locale.js';
+import { stepIn } from '../motion.js';
 import { fetchNotifications, type Notification } from '../notifications/api.js';
 import { NOTIFICATION_MESSAGES } from '../notifications/messages.js';
 import type { Onboarding } from '../onboarding/api.js';
@@ -169,6 +170,10 @@ const pickerTerms = computed<PickerTerm[]>(() => [
 ]);
 const pickerLabel = computed(() => (snap.value ? short(snap.value.term) + (snap.value.live ? m.value.now : '') : ''));
 
+const termCourses = ref<HTMLElement | null>(null);
+watch(() => snap.value?.index, (index, before) => {
+  if (index !== undefined && before !== undefined) stepIn(termCourses.value, index > before);
+}, { flush: 'post' });
 const lastGraded = computed(() => (snap.value?.live ? nowIndex.value - 1 : selected.value));
 const gpa = computed<GpaFigure>(() => {
   const change = snap.value && dash.value?.gpaChange(snap.value.index);
@@ -315,7 +320,7 @@ onMounted(loadExtras);
                 <span v-else-if="termCredits > 0" class="meta" data-test="credits-in-progress">{{ m.inProgressCredits(termCredits) }}</span>
                 <span v-else class="meta" aria-hidden="true"></span>
               </div>
-              <div class="card-rows db-cur" :style="{ '--slots': coursesInLongestTerm }">
+              <div ref="termCourses" class="card-rows db-cur" :style="{ '--slots': coursesInLongestTerm }">
                 <RouterLink v-for="(c, i) in snap.courses" :key="`${c.code}-${i}`" class="row" :to="{ name: 'explorer', query: { course: c.code } }">
                   <span class="name" :title="c.name">{{ c.name }}</span>
                   <span><span :class="['code', 'c', colourClass(c.colour), codeLook(statusOf(c))]">{{ c.code }}</span></span>

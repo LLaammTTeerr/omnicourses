@@ -49,7 +49,7 @@ onBeforeUnmount(() => clearTimeout(timer));
       <span class="copy-faces">
         <span v-for="face in faces" :key="face.icon" class="copy-size" :data-label="face.label" aria-hidden="true"></span>
         <Transition name="swap-blur">
-          <span :key="outcome" class="copy-face"><Icon :name="faces[outcome].icon" size="sm" />{{ faces[outcome].label }}</span>
+          <span :key="outcome" class="copy-face"><Icon :name="faces[outcome].icon" size="sm" :class="{ drawn: outcome === 'copied' }" />{{ faces[outcome].label }}</span>
         </Transition>
       </span>
     </button>
