@@ -83,6 +83,16 @@ describe('a part of an admin screen has one size in all its states', () => {
     expect(boxOf(long!)[3]).toBe(boxOf(short!)[3]);
   });
 
+  it('starts the facts of a group under its name', async () => {
+    await open('/admin/curriculum', at('course-row'));
+    const row = document.querySelector(at('group-row'))!;
+    const words = document.createRange();
+    words.selectNodeContents(row.querySelector('.group-name')!.lastChild!);
+    const fact = document.createRange();
+    fact.selectNodeContents(row.querySelector(at('group-credits'))!);
+    expect(fact.getBoundingClientRect().left).toBeCloseTo(words.getBoundingClientRect().left, 0);
+  });
+
   it('keeps what is recorded inside its column', async () => {
     await open('/admin/curriculum', at('course-row'));
     for (const value of all('.rule-value > *')) expect(value.getBoundingClientRect().right, value.textContent ?? '').toBeLessThanOrEqual(value.closest('td')!.getBoundingClientRect().right);
