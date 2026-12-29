@@ -956,7 +956,6 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
 .empty-term { display: grid; place-items: center; font-size: var(--fs-sm); color: var(--ink-2); }
 
 .pcourse, .ptile { position: relative; min-width: 0; border-radius: var(--r-sm); user-select: none; -webkit-user-select: none; cursor: grab; transition: opacity var(--dur-small) var(--ease-out), transform var(--dur-small) var(--ease-spring); }
-.ptile:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; }
 .ptile.locked, .is-locked .ptile, .is-locked .pcourse { cursor: default; }
 .ptile.lifted { z-index: 1; }
 @media (hover: hover) {

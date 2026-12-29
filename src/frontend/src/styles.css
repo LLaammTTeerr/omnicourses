@@ -386,9 +386,9 @@ label:is(.check, .radio, .switch):has(:disabled) { cursor: not-allowed; }
 }
 
 .seg { display: inline-flex; padding: 4px; gap: 4px; background: var(--surface-3); border-radius: var(--r); flex-wrap: wrap; }
-.seg button { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; min-height: var(--control-row); padding: 0 14px; border-radius: var(--r-sm); font-weight: 600; font-size: var(--fs-md); line-height: var(--label-line); cursor: pointer; color: var(--ink-2); }
-.seg button[aria-pressed='true'] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-sm); outline: 1px solid var(--edge); }
-.seg button:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; }
+.seg :is(button, a) { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; min-height: var(--control-row); padding: 0 14px; border-radius: var(--r-sm); font-weight: 600; font-size: var(--fs-md); line-height: var(--label-line); cursor: pointer; color: var(--ink-2); text-decoration: none; }
+.seg :is(button, a):is([aria-pressed='true'], [aria-selected='true'], .router-link-active) { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-sm); outline: 1px solid var(--edge); }
+.seg :is(button, a):focus-visible { outline: 2px solid var(--info); outline-offset: 2px; }
 .meter { height: 8px; border-radius: var(--r-pill); background: var(--surface-3); overflow: hidden; }
 .meter > i { display: block; height: 100%; transition: width var(--dur-fill) var(--ease-fill) calc(var(--delay-fill) + min(var(--stagger-index, 0), 8) * var(--stagger-step)); }
 

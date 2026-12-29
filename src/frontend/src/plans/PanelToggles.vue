@@ -41,7 +41,6 @@ function toggle(event: Event, panel: 'courses' | 'check'): void {
   color: var(--ink-2); font: inherit; font-size: var(--fs-md); font-weight: 600; white-space: nowrap; cursor: pointer;
 }
 .panel-toggles button[aria-expanded='true'] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-sm); }
-.panel-toggles button:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; }
 .count { display: inline-flex; align-items: center; min-width: calc(20px + 2ch); font-variant-numeric: tabular-nums; color: var(--ink-3); }
 .count .icon-label { gap: 4px; }
 .count.bad { color: var(--bad-text); }
