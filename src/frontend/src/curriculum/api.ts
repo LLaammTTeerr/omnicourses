@@ -1,119 +1,50 @@
+import type {
+  CourseDetailDto,
+  CourseDto,
+  CourseMembershipDto,
+  CourseStandingDto,
+  CurriculumCourseDto,
+  CurriculumDto,
+  CurriculumStandingDto,
+  ProgramDto,
+  ProgramListDto,
+  ProgramSummaryDto,
+  RegistrationCreditMinimumDto,
+  RegistrationRuleDto,
+  RequirementGroupDto,
+  StudyTermDto,
+} from '../api-contract.generated.js';
 import { segment } from '../api.js';
 import { requestAsUser } from '../auth/store.js';
-import type { Term } from '../terms.js';
 
-export const TRAINING_TYPES = ['advanced', 'joint', 'high_quality', 'standard'] as const;
-export type TrainingType = (typeof TRAINING_TYPES)[number];
+export const TRAINING_TYPES = ['advanced', 'joint', 'high_quality', 'standard'] as const satisfies readonly TrainingType[];
+export type TrainingType = NonNullable<ProgramSummary['trainingType']>;
 
-export interface ProgramSummary {
-  code: string;
-  nameVi: string;
-  nameEn: string | null;
-  faculty: string | null;
-  trainingType: TrainingType | null;
-}
+export type ProgramSummary = ProgramSummaryDto;
+export type Program = ProgramDto;
+export type ProgramList = ProgramListDto;
+export type Course = CourseDto;
+export type StudyTerm = StudyTermDto;
+export type RegistrationCreditMinimum = RegistrationCreditMinimumDto;
+export type RegistrationRule = RegistrationRuleDto;
+export type CurriculumCourse = CurriculumCourseDto;
 
-export interface Program extends ProgramSummary {
-  cohortYears: number[];
-  offeredCohortYears: number[];
-}
+export const REQUIREMENT_GROUP_KINDS = ['compulsory', 'elective'] as const satisfies readonly RequirementGroupKind[];
+export type RequirementGroupKind = RequirementGroup['kind'];
 
-export interface ProgramList {
-  programs: Program[];
-}
+export type RequirementGroup = RequirementGroupDto;
+export type Curriculum = CurriculumDto;
+export type CourseMembership = CourseMembershipDto;
+export type CourseDetail = CourseDetailDto;
 
-export interface Course {
-  code: string;
-  nameVi: string;
-  nameEn: string | null;
-  credits: number;
-  theoryPeriods: number | null;
-  labPeriods: number | null;
-  exercisePeriods: number | null;
-  projectPeriods: number | null;
-}
+export const TRANSCRIPT_COURSE_STATUSES = ['passed', 'in_progress', 'failed'] as const satisfies readonly TranscriptCourseStatus[];
+export type TranscriptCourseStatus = NonNullable<CourseStanding['transcriptStatus']>;
 
-export interface StudyTerm {
-  yearOfStudy: number;
-  number: Term['number'];
-}
+export const COURSE_READINESS_STATES = ['available', 'locked'] as const satisfies readonly CourseReadiness[];
+export type CourseReadiness = NonNullable<CourseStanding['readiness']>;
 
-export interface RegistrationCreditMinimum {
-  credits: number;
-  from: Term;
-}
-
-export interface RegistrationRule {
-  earliest: StudyTerm | null;
-  creditMinimum: RegistrationCreditMinimum | null;
-  isInternship: boolean;
-  directlyAfter: string | null;
-}
-
-export interface CurriculumCourse extends Course {
-  prerequisites: string[] | null;
-  offeringTerms: number[] | null;
-  registrationRule: RegistrationRule | null;
-}
-
-export const REQUIREMENT_GROUP_KINDS = ['compulsory', 'elective'] as const;
-export type RequirementGroupKind = (typeof REQUIREMENT_GROUP_KINDS)[number];
-
-export interface RequirementGroup {
-  id: string;
-  name: string;
-  nameEn: string | null;
-  kind: RequirementGroupKind;
-  creditsTotal: number | null;
-  creditsTotalMin: number | null;
-  officialNotes: string | null;
-  officialNotesEn: string | null;
-  options: string[][];
-  courses: CurriculumCourse[];
-}
-
-export interface Curriculum {
-  id: string;
-  code: string;
-  program: ProgramSummary;
-  cohortYear: number;
-  nameVi: string;
-  nameEn: string | null;
-  language: string | null;
-  totalCreditsMin: number | null;
-  requirementGroups: RequirementGroup[];
-}
-
-export interface CourseMembership {
-  programCode: string;
-  cohortYear: number;
-  curriculumCode: string;
-  requirementGroupId: string;
-  requirementGroupName: string;
-  requirementGroupNameEn: string | null;
-  kind: RequirementGroupKind;
-}
-
-export interface CourseDetail extends Course {
-  memberships: CourseMembership[];
-}
-
-export const TRANSCRIPT_COURSE_STATUSES = ['passed', 'in_progress', 'failed'] as const;
-export type TranscriptCourseStatus = (typeof TRANSCRIPT_COURSE_STATUSES)[number];
-
-export const COURSE_READINESS_STATES = ['available', 'locked'] as const;
-export type CourseReadiness = (typeof COURSE_READINESS_STATES)[number];
-
-export interface CourseStanding {
-  code: string;
-  transcriptStatus: TranscriptCourseStatus | null;
-  readiness: CourseReadiness | null;
-  missingPrerequisites: string[];
-}
-
-export interface CurriculumStanding {
-  courses: CourseStanding[];
-}
+export type CourseStanding = CourseStandingDto;
+export type CurriculumStanding = CurriculumStandingDto;
 
 export const fetchPrograms = () => requestAsUser<ProgramList>('GET', '/programs');
 

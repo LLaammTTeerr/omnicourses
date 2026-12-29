@@ -350,7 +350,7 @@ textarea.input { min-height: 76px; line-height: inherit; resize: vertical; }
 .form-msg > .callout { padding: 12px 14px; transition: opacity var(--dur-small) var(--ease-out); }
 @starting-style { .form-msg > .callout { opacity: 0; } }
 .form-foot { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px 22px; }
-.form-foot > .form-msg { align-content: center; min-height: 48px; }
+.form-foot > .form-msg { align-content: center; min-height: 50px; }
 
 label:is(.check, .radio, .switch) { display: flex; gap: 10px; align-items: flex-start; font-size: var(--fs-md); cursor: pointer; }
 label:is(.check, .radio, .switch):has(:disabled) { cursor: not-allowed; }
@@ -557,7 +557,6 @@ html:has(.frame-public) {
   .card-head { padding-top: 16px; }
   .form-foot { grid-template-columns: minmax(0, 1fr); }
   .form-foot > .form-msg { order: 1; }
-  .form-foot > .form-msg:not(:has(.callout)) { min-height: 0; }
   .form-foot > .btn { justify-self: end; }
 }
 .pop-enter-active { transition: opacity var(--dur-small) var(--ease-out), transform var(--dur-small) var(--ease-spring); }
