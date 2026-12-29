@@ -189,7 +189,7 @@ const hideTip = (): void => void (tipKey.value = null);
   .au-terms tbody tr > * { display: block; padding: 0; border: 0; text-align: left; min-width: 0; background: none; }
   .au-terms tbody tr:is(:hover, :focus-visible) { background: var(--surface-2); }
   .au-terms tbody tr:is(:hover, :focus-visible) > * { background: none; }
-  .au-terms td[data-label]::before { content: attr(data-label); display: block; color: var(--ink-2); font-size: var(--fs-sm); }
+  .au-terms td[data-label]::before { content: attr(data-label); display: block; color: var(--ink-3); font-size: var(--fs-xs); font-weight: 600; }
   .au-terms tbody th.au-term-name, .au-terms td.au-credits-cell { grid-column: 1 / -1; }
   .au-score { justify-items: start; }
 }
