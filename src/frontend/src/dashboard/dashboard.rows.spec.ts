@@ -1,13 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { DegreeAudit } from '../audit/api.js';
-import type { Placement } from '../plans/api.js';
 import { course as planned, plan } from '../plans/testing/fixtures.js';
 import { COMBINED, course, degreeAudit, GROUP_A, GROUP_C, GROUP_MATH } from '../audit/testing/fixtures.js';
 import { Dashboard } from './dashboard.js';
 
 const t = (year: number, number: 1 | 2 | 3) => ({ year, number });
 const TODAY = t(2025, 1);
-const slot = (groupId: string, credits: number): Placement => ({ kind: 'slot', courseCode: null, requirementGroupId: groupId, credits });
 const FAILED_ZZ202 = { code: 'ZZ202', name: 'Học phần thử ZZ202', credits: 4, result: 'graded' as const, grade: 4.5, passed: false, inProgress: false, requirementGroupId: GROUP_A };
 const OUTSIDE = { code: 'ZZ999', name: 'Môn ngoài chương trình thử', credits: 3, result: 'graded' as const, grade: 9, passed: true, inProgress: false, requirementGroupId: null };
 
@@ -26,18 +24,20 @@ describe('the requirement rows of the dashboard', () => {
     expect(dashboard(audit()).rows.map((row) => [row.key, row.hash, row.required, row.colour])).toEqual([
       [GROUP_A, `#group-${GROUP_A}`, 8, 'core'],
       [GROUP_MATH, `#group-${GROUP_MATH}`, 4, 'math'],
-      [COMBINED, `#combined-${COMBINED}`, 12, 'elec'],
+      [GROUP_C, `#group-${GROUP_C}`, null, 'elec'],
+      [COMBINED, `#combined-${COMBINED}`, 12, 'none'],
     ]);
   });
 
-  it('puts a combined minimum beside the colour of its groups, and gives one with no group shown the elective colour', () => {
+  it('puts a combined minimum right under the groups it spans, in no hue of its own, and one that spans no known group last', () => {
     const lost = '00000000-0000-4000-8000-00000000dead';
     const twoCombined = audit((base) => ({ combinedMinimums: [{ ...base.combinedMinimums[0]!, groupIds: [lost] }, { ...base.combinedMinimums[0]!, id: GROUP_A + '-and', groupIds: [GROUP_A] }] }));
-    expect(dashboard(twoCombined).rows.map((row) => [row.key, row.colour])).toEqual([
-      [GROUP_A, 'core'],
-      [GROUP_A + '-and', 'core'],
-      [GROUP_MATH, 'math'],
-      [COMBINED, 'elec'],
+    expect(dashboard(twoCombined).rows.map((row) => [row.key, row.colour, row.kind])).toEqual([
+      [GROUP_A, 'core', 'group'],
+      [GROUP_A + '-and', 'none', 'together'],
+      [GROUP_MATH, 'math', 'group'],
+      [GROUP_C, 'elec', 'group'],
+      [COMBINED, 'none', 'together'],
     ]);
   });
 
@@ -46,10 +46,11 @@ describe('the requirement rows of the dashboard', () => {
       groups: base.groups.map((g) => (g.id === GROUP_A ? { ...g, overflowInCredits: 2, inProgressCredits: 3, remainingCredits: 2 } : g)),
       combinedMinimums: [{ ...base.combinedMinimums[0]!, credits: 3, inProgressCredits: 6, remainingCredits: 5 }],
     }));
-    expect(rowsNow(dashboard(busy)).map((state) => [state.row.key, state.d, state.c, state.left, state.unplaced])).toEqual([
-      [GROUP_A, 6, 3, 2, 2],
-      [GROUP_MATH, 4, 0, 0, 0],
-      [COMBINED, 3, 6, 5, 5],
+    expect(rowsNow(dashboard(busy)).map((state) => [state.row.key, state.d, state.c, state.left])).toEqual([
+      [GROUP_A, 6, 3, 2],
+      [GROUP_MATH, 4, 0, 0],
+      [GROUP_C, 0, 4, null],
+      [COMBINED, 3, 6, 5],
     ]);
   });
 
@@ -59,28 +60,9 @@ describe('the requirement rows of the dashboard', () => {
     expect([d.rows.find((row) => row.key === GROUP_A)!.codes, codes(rowOf(d, GROUP_MATH).done)]).toEqual([['ZZ201', 'ZZ202'], ['ZZ101', 'ZZ090']]);
   });
 
-  it('lists what the plan holds for a row by term, in order, and the credits left outside the plan', () => {
-    const open = audit((base) => ({ groups: base.groups.map((g) => (g.id === GROUP_A ? { ...g, remainingCredits: 13, courses: [...g.courses, course('ZZ203'), course('ZZ204')] } : g)) }));
-    const d = dashboard(open, [
-      { term: t(2026, 1), placements: [planned('ZZ202'), planned('ZZ203')] },
-      { term: t(2025, 2), placements: [slot(GROUP_A, 3), slot(GROUP_C, 4)] },
-    ]);
-    const todo = (key: string) => rowOf(d, key).todo.map((term) => [term.term, term.credits, term.lines.map((line) => ('code' in line ? line.code : `slot ${line.credits}`))]);
-    expect([todo(GROUP_A), rowOf(d, GROUP_A).unplaced]).toEqual([
-      [
-        [t(2025, 2), 3, ['slot 3']],
-        [t(2026, 1), 8, ['ZZ203', 'ZZ202']],
-      ],
-      2,
-    ]);
-    expect([todo(COMBINED), rowOf(d, COMBINED).unplaced]).toEqual([[[t(2025, 2), 4, ['slot 4']]], 4]);
-  });
-
-  it('moves a failed course the plan takes again from failed to planned, only from now on', () => {
+  it('keeps a failed course as failed when the plan takes it again, and knows the plan holds it', () => {
     const again = dashboard(audit(), [{ term: t(2025, 2), placements: [planned('ZZ202')] }]);
-    expect([codes(rowOf(again, GROUP_A).fail), rowOf(again, GROUP_A).todo.flatMap((todo) => todo.lines.map((line) => ('code' in line ? line.code : 'slot')))]).toEqual([[], ['ZZ202']]);
-    expect([codes(rowOf(again, GROUP_A, 0).fail), rowOf(again, GROUP_A, 0).todo]).toEqual([['ZZ202'], []]);
-    expect(codes(rowOf(dashboard(audit()), GROUP_A).fail)).toEqual(['ZZ202']);
+    expect([codes(rowOf(again, GROUP_A).fail), again.isPlaced('ZZ202'), again.isPlaced('ZZ201')]).toEqual([['ZZ202'], true, false]);
   });
 
   it('marks a course as taken again only when that very course has a failed attempt', () => {

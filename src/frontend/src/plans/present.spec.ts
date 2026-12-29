@@ -6,7 +6,6 @@ import type { TermSummary } from '../audit/api.js';
 import { course as auditCourse, degreeAudit, group as auditGroup } from '../audit/testing/fixtures.js';
 import type { Curriculum } from '../curriculum/api.js';
 import { groupColour } from '../curriculum/present.js';
-import { groupClass } from '../groups.js';
 import { termKey, termName, type Term } from '../terms.js';
 import { mockApi, restoreMocksAfterCheckingCalls, status } from '../testing/fetch.js';
 import { signedInPinia } from '../testing/signed-in.js';
@@ -57,9 +56,10 @@ interface ViewOptions {
   report?: PlanIssues;
   grades?: [string, number][];
   inProgress?: string[];
+  passed?: string[];
 }
 
-function planView(board: Row[], { report: checked, grades = [], inProgress = [] }: ViewOptions = {}) {
+function planView(board: Row[], { report: checked, grades = [], inProgress = [], passed = [] }: ViewOptions = {}) {
   const groups = CURRICULUM.requirementGroups;
   const sources = {
     board: ref<Board>(board),
@@ -68,6 +68,7 @@ function planView(board: Row[], { report: checked, grades = [], inProgress = [] 
       catalog: computed(() => courseMap(groups)),
       groupNames: computed(() => new Map(groups.map((g) => [g.id, g]))),
       gradeOf: computed(() => new Map(grades)),
+      passedCodes: computed(() => new Set(passed)),
       inProgressNow: computed(() => inProgress.map((code) => ({ code, name: null, credits: null, colour: 'core' as const }))),
     },
     moving: shallowRef<Moving | null>(null),
@@ -95,18 +96,25 @@ describe('usePlanView', () => {
 
     it('shows a slot with its reserved credits and its group colour, apart from a course', () => {
       const [course, slot] = planView([{ term: T1, tiles: [courseTile(1, 'ZZ101'), slotTile(2, ELECTIVE_GROUP)] }]).rowAt(T1).tiles;
-      expect(course).toMatchObject({ credits: 4, colour: 'core', slot: false, classes: ['ptile', groupClass('core'), '', ''] });
-      expect(slot).toMatchObject({ credits: SLOT_CREDITS, colour: ELECTIVE_COLOUR, slot: true, classes: ['ptile', groupClass(ELECTIVE_COLOUR), 'slot', ''] });
+      expect(course).toMatchObject({ credits: 4, colour: 'core', slot: false, classes: ['ptile', '', ''] });
+      expect(slot).toMatchObject({ credits: SLOT_CREDITS, colour: ELECTIVE_COLOUR, slot: true, classes: ['ptile', 'slot', ''] });
     });
 
     it('shows a course outside the curriculum with no colour, credits or group', () => {
       const [tile] = planView([{ term: T1, tiles: [courseTile(1, MISSING_CODE)] }]).rowAt(T1).tiles;
-      expect(tile).toMatchObject({ credits: null, colour: null, group: null, classes: ['ptile', 'g-none', '', ''] });
+      expect(tile).toMatchObject({ credits: null, colour: null, group: null, classes: ['ptile', '', ''] });
     });
 
     it('writes a grade taken before with one decimal', () => {
       const [tile] = planView([{ term: T1, tiles: [courseTile(1, 'ZZ101')] }], { grades: [['ZZ101', 8.25]] }).rowAt(T1).tiles;
       expect(tile!.taken).toBe(m.takenBefore('8,3'));
+    });
+
+    it('shows a failed course placed again as a retake with its last grade, and a passed one as planned', () => {
+      const tiles = [courseTile(1, 'ZZ101'), courseTile(2, 'ZZ102')];
+      const [failed, passed] = planView([{ term: T1, tiles }], { grades: [['ZZ101', 3.5], ['ZZ102', 8]], passed: ['ZZ102'] }).rowAt(T1).tiles;
+      expect(failed!.state).toEqual({ kind: 'retake', grade: 3.5 });
+      expect(passed!.state).toEqual({ kind: 'planned' });
     });
 
     it('lists a tile’s issues in its tip, one per line, with what is not recorded last', () => {
@@ -133,7 +141,7 @@ describe('usePlanView', () => {
     it('names the group or the combined minimum an issue is about, from the checked report', () => {
       const { ctx } = planView([{ term: T1, tiles: [] }], { report: report({ coverage }) });
       expect(ctx.value.requirementName(issue({ code: 'requirement_not_covered', kind: 'violation', requirementGroupId: ELECTIVE_GROUP }))).toBe('Nhóm tự chọn thử');
-      expect(ctx.value.requirementName(issue({ code: 'requirement_not_covered', kind: 'violation', combinedMinimumId: 'zz-combined' }))).toBe('Khối tự chọn thử');
+      expect(ctx.value.requirementName(issue({ code: 'requirement_not_covered', kind: 'violation', combinedMinimumId: 'zz-combined' }))).toBe(m.together);
       expect(ctx.value.requirementName(issue({ code: 'requirement_not_covered', kind: 'violation', requirementGroupId: UNKNOWN_GROUP }))).toBeNull();
       expect(ctx.value.requirementName(issue({ code: 'requirement_not_covered', kind: 'violation', combinedMinimumId: UNKNOWN_GROUP }))).toBeNull();
       expect(ctx.value.requirementName(issue({ code: 'requirement_not_covered', kind: 'violation' }))).toBeNull();
@@ -334,10 +342,11 @@ describe('usePlanCourses', () => {
     expect(past.value).toEqual({
       span: m.pastTerms(3, termName(first, 'vi'), termName(last, 'vi')),
       accumulated: 12,
+      towardTotal: 8,
       courses: [
-        { code: 'ZZ101', name: 'Học phần thử ZZ101', colour: 'core' },
-        { code: 'ZZ414', name: 'Học phần thử ZZ414', colour: ELECTIVE_COLOUR },
-        { code: 'ZZ777', name: 'Học phần thử ZZ777', colour: 'core' },
+        { code: 'ZZ101', name: 'Học phần thử ZZ101', colour: 'core', grade: 8 },
+        { code: 'ZZ414', name: 'Học phần thử ZZ414', colour: ELECTIVE_COLOUR, grade: 8 },
+        { code: 'ZZ777', name: 'Học phần thử ZZ777', colour: null, grade: 8 },
       ],
     });
     expect([...passedCodes.value]).toEqual(['ZZ101', 'ZZ414', 'ZZ777', 'ZZ102']);

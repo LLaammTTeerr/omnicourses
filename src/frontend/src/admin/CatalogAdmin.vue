@@ -5,7 +5,9 @@ import { newestOnly, reportFailure } from '../async-load.js';
 import { isCourseCode } from '../course-code.js';
 import { fetchCourse, type Course, type CourseDetail } from '../curriculum/api.js';
 import { useMessages } from '../locale.js';
-import LoadFailed from '../components/LoadFailed.vue';
+import EmptyState from '../components/EmptyState.vue';
+import LoadSwap from '../components/LoadSwap.vue';
+import Skeleton from '../components/Skeleton.vue';
 import StatusRegion from '../components/StatusRegion.vue';
 import Icon from '../shell/Icon.vue';
 import { focusOnceRendered, runThenFocus } from '../focus.js';
@@ -197,6 +199,13 @@ const recheck = () =>
   });
 
 const problem = computed(() => describeProblem(writes.problem.value, m.value, COURSE_FIELDS, m.value.catalog.fields));
+const removal = computed(() => {
+  const words = text.value;
+  if (!course.value) return { title: '', body: '', confirm: null };
+  const { code: of, memberships } = course.value;
+  if (memberships.length) return { title: words.unlinkFirst(memberships.length), body: words.unlinkFirstBody(of), confirm: null };
+  return { title: words.deleteTitle(of), body: words.deleteBody, confirm: words.deleteConfirm };
+});
 const details = computed(() => (course.value ? EDITABLE_COURSE_FIELDS.filter((field) => field !== 'nameVi' && field !== 'nameEn').map((field) => ({ field, value: course.value![field] })) : []));
 </script>
 
@@ -205,19 +214,17 @@ const details = computed(() => (course.value ? EDITABLE_COURSE_FIELDS.filter((fi
     <div class="card flush">
       <div class="card-head">
         <h2 id="catalog-admin-title" ref="heading" tabindex="-1">{{ text.heading }}</h2>
-        <span class="meta">{{ text.shared }}</span>
         <RouterLink class="btn sm" :to="{ name: 'admin-import', query: { type: 'catalog_courses' } }" data-test="open-import">{{ text.importLink }}</RouterLink>
       </div>
       <div class="admin-tools">
         <form class="link-form" novalidate @submit.prevent="find">
           <div class="field">
             <label for="catalog-code">{{ text.fields.code }}</label>
-            <input id="catalog-code" v-model="typed" class="input mono" autocomplete="off" spellcheck="false" aria-describedby="catalog-hint" data-test="catalog-code" />
+            <input id="catalog-code" placeholder="CS101" v-model="typed" class="input mono" autocomplete="off" spellcheck="false" data-test="catalog-code" />
           </div>
           <button class="btn" type="submit" :disabled="!typed.trim() || status === 'loading'" data-test="catalog-find"><Icon name="search" size="sm" />{{ text.find }}</button>
-          <button class="btn" type="button" :disabled="stale !== null" data-test="catalog-add" @click="open({ type: 'create' }, $event)"><Icon name="plus" size="sm" />{{ text.add }}</button>
+          <button v-if="!creatable" class="btn action" type="button" :disabled="stale !== null" data-test="catalog-add" @click="open({ type: 'create' }, $event)"><Icon name="plus" size="sm" />{{ text.add }}</button>
         </form>
-        <p id="catalog-hint" class="hint">{{ text.lookupHint }}</p>
 
         <StatusRegion>
           <p v-if="notice" class="callout ok" data-test="admin-notice"><Icon name="check" /><span>{{ m.problem.confirmed }}</span></p>
@@ -225,23 +232,24 @@ const details = computed(() => (course.value ? EDITABLE_COURSE_FIELDS.filter((fi
         <p v-if="stale" class="callout warn" role="alert" data-test="catalog-stale">
           <Icon name="alert" /><span>{{ m.stale }} <button id="catalog-reload" class="btn sm" type="button" data-test="catalog-reload" @click="reloadStale">{{ m.reload }}</button></span>
         </p>
-        <p v-if="status === 'loading'" class="t3" role="status">{{ m.loading }}</p>
-        <LoadFailed v-else-if="status === 'failed'" :text="text.lookupFailed" data-test="catalog-failed" @retry="retryFind" />
-        <p v-else-if="status === 'missing'" class="callout" role="status" data-test="catalog-not-found">
-          <Icon name="info" /><span>{{ text.notFound(code) }} {{ creatable ? text.notFoundAdd : text.notACode }}</span>
-        </p>
       </div>
 
+      <LoadSwap v-if="status !== 'idle'" :status="status === 'loading' || status === 'failed' ? status : 'loaded'" :failed-text="text.lookupFailed" :data-test="status === 'failed' ? 'catalog-failed' : undefined" @retry="retryFind">
+        <template #skeleton><div class="catalog-course"><Skeleton :lines="3" /><Skeleton shape="block" height="64px" /></div></template>
+        <EmptyState v-if="status === 'missing'" icon="search" :title="text.notFound(code)" data-test="catalog-not-found">
+          <button v-if="creatable" class="btn primary" type="button" :disabled="stale !== null" data-main-action data-test="catalog-add" @click="open({ type: 'create' }, $event)"><Icon name="plus" size="sm" />{{ text.add }}</button>
+          <p v-else class="small t2">{{ text.notACode }}</p>
+        </EmptyState>
       <div v-if="course" class="catalog-course" data-test="catalog-course" :data-course="course.code">
         <div class="catalog-head">
           <div>
             <p><span class="code">{{ course.code }}</span></p>
-            <h3 data-test="catalog-name">{{ course.nameVi }}</h3>
+            <h3 data-test="catalog-name" lang="vi">{{ course.nameVi }}</h3>
             <p class="small t3" lang="en" data-test="catalog-name-en">{{ course.nameEn ?? '' }}</p>
           </div>
           <div class="head-actions">
-            <button class="btn sm" type="button" :disabled="stale !== null" :aria-label="text.editLabel(course.code)" data-test="catalog-edit" @click="open({ type: 'edit', course }, $event)"><Icon name="edit" size="sm" />{{ text.edit }}</button>
-            <button class="btn sm" type="button" :disabled="stale !== null" :aria-label="text.deleteLabel(course.code)" data-test="catalog-delete" @click="open({ type: 'delete' }, $event)"><Icon name="trash" size="sm" />{{ text.delete }}</button>
+            <button class="btn sm ghost icon-only" type="button" :disabled="stale !== null" :aria-label="text.editLabel(course.code)" :title="text.editLabel(course.code)" data-test="catalog-edit" @click="open({ type: 'edit', course }, $event)"><Icon name="edit" size="sm" /></button>
+            <button class="btn sm ghost icon-only remove" type="button" :disabled="stale !== null" :aria-label="text.deleteLabel(course.code)" :title="text.deleteLabel(course.code)" data-test="catalog-delete" @click="open({ type: 'delete' }, $event)"><Icon name="trash" size="sm" /></button>
           </div>
         </div>
         <dl class="catalog-facts">
@@ -260,6 +268,7 @@ const details = computed(() => (course.value ? EDITABLE_COURSE_FIELDS.filter((fi
           </ul>
         </div>
       </div>
+      </LoadSwap>
     </div>
 
     <CourseDialog
@@ -277,9 +286,9 @@ const details = computed(() => (course.value ? EDITABLE_COURSE_FIELDS.filter((fi
     />
     <ConfirmDialog
       :open="dialog?.type === 'delete'"
-      :title="course ? text.deleteTitle(course.code) : ''"
-      :body="course ? text.deleteBody(course.code) : ''"
-      :confirm="text.delete"
+      :title="removal.title"
+      :body="removal.body"
+      :confirm="removal.confirm"
       :busy="busy"
       :problem="problem"
       @close="cancel"
@@ -290,16 +299,12 @@ const details = computed(() => (course.value ? EDITABLE_COURSE_FIELDS.filter((fi
 </template>
 
 <style scoped>
-.catalog-course { border-top: 1px solid var(--edge); padding: 18px 22px 22px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.catalog-course { border-top: 1px solid var(--line); padding: 18px var(--inset) var(--inset); display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .catalog-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
-.catalog-head h3 { font-size: 19px; margin-top: 6px; overflow-wrap: anywhere; }
-.catalog-facts { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
-.catalog-facts > div { background: var(--surface-2); border-radius: 12px; padding: 10px 14px; }
-.catalog-facts dt { font-size: 12.5px; font-weight: 650; color: var(--ink-3); }
-.catalog-facts dd { margin: 2px 0 0; font-weight: 650; }
-.catalog-course h4 { font-size: 13.5px; font-weight: 650; margin: 0 0 6px; }
-.catalog-used { margin: 0; padding-left: 18px; display: grid; gap: 2px; font-size: 14px; }
-@media (max-width: 620px) {
-  .catalog-course { padding: 16px; }
-}
+.catalog-head h3 { font-size: var(--fs-xl); margin-top: 6px; overflow-wrap: anywhere; }
+.catalog-facts { margin: 0; max-width: 420px; }
+.catalog-facts > div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); font-size: var(--fs-md); }
+.catalog-facts dd { margin: 0; font-weight: 600; text-align: right; }
+.catalog-course h4 { font-size: var(--fs-md); font-weight: 600; margin: 0 0 6px; }
+.catalog-used { margin: 0; padding-left: 18px; display: grid; gap: 2px; font-size: var(--fs-md); }
 </style>

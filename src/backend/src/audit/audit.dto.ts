@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsIn, IsInt, Max, Min, ValidateIf } from 'class-validator';
+import { IsIn, ValidateIf } from 'class-validator';
 import { REQUIREMENT_GROUP_KINDS, type RequirementGroupKind, TRAINING_TYPES, type TrainingType } from '../curriculum/curriculum-rules.js';
 import {
   AUDIT_UNAVAILABLE_CODES,
@@ -36,9 +36,9 @@ import {
 } from '../rules/types.js';
 import { CAP_RULES, TERM_KINDS, type CapRule, type CapViolation, type TermKind } from '../rules/credit-caps.js';
 import { CLASSIFICATIONS, type Classification, YEAR_LEVELS } from '../rules/grades.js';
-import { TermDto } from '../terms/term.dto.js';
+import { AcademicYear, TermDto } from '../terms/term.dto.js';
 import { CreditCapsDto } from '../plans/plan-issues.dto.js';
-import { MAX_ACADEMIC_YEAR, MIN_ACADEMIC_YEAR, TERM_NUMBERS, type TermNumber } from '../terms/term.js';
+import { TERM_NUMBERS, type TermNumber } from '../terms/term.js';
 import { TRANSCRIPT_RESULTS, type TranscriptResult } from '../transcript/transcript-entry.js';
 
 const asOfSent = (query: AuditQueryDto) => query.asOfYear !== undefined || query.asOfNumber !== undefined;
@@ -52,9 +52,7 @@ export class AuditQueryDto {
   })
   @ValidateIf(asOfSent)
   @Type(() => Number)
-  @IsInt()
-  @Min(MIN_ACADEMIC_YEAR)
-  @Max(MAX_ACADEMIC_YEAR)
+  @AcademicYear()
   asOfYear?: number;
 
   @ApiProperty({ required: false, type: Number, enum: TERM_NUMBERS, example: 1, description: 'With asOfYear: the term of that academic year, 1, 2 or 3' })
@@ -415,7 +413,7 @@ class TermSummaryDto implements TermSummary {
   @ApiProperty({ type: [CapViolationDto] })
   capViolations!: CapViolationDto[];
 
-  @ApiProperty({ type: [TermAttemptDto], description: 'Every transcript row of the term, failed and retaken sittings included, by course code' })
+  @ApiProperty({ type: [TermAttemptDto], description: 'One row for each course of the term, failed and retaken courses included, by course code; of several attempts in one term, the one that counts' })
   attempts!: TermAttemptDto[];
 }
 
@@ -501,7 +499,7 @@ class CourseRegistrationStatusDto implements CourseRegistrationStatus {
   @ApiProperty({ enum: REGISTRATION_CREDIT_STATUSES, nullable: true, description: 'credits against creditMinimum in this audit, not judged against a registration term; null: no minimum.' })
   creditStatus!: RegistrationCreditStatus | null;
 
-  @ApiProperty({ example: 'ADR 0022' })
+  @ApiProperty({ example: 'Chương trình đào tạo: Kế hoạch giảng dạy' })
   citation!: string;
 }
 

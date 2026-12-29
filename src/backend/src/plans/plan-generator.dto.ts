@@ -1,19 +1,20 @@
 import { applyDecorators } from '@nestjs/common';
 import { ApiProperty, getSchemaPath, OmitType } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
-import { ArrayMaxSize, ArrayUnique, IsArray, IsInt, IsObject, IsOptional, Matches, Max, Min, ValidateBy, ValidateIf, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, ArrayUnique, IsArray, IsInt, IsOptional, Matches, Max, Min, ValidateBy, ValidateIf } from 'class-validator';
 import { MAX_INTEGER } from '../common/column-limits.js';
 import { COURSE_CODE_PATTERN } from '../common/course-code.js';
-import { YEARS_AHEAD } from '../onboarding/onboarding-options.js';
-import { NO_INTERNSHIP } from '../onboarding/onboarding.dto.js';
+import { NestedObject } from '../common/field-validators.js';
+import { NO_INTERNSHIP, YEARS_AHEAD } from '../onboarding/onboarding-options.js';
 import { TermDto } from '../terms/term.dto.js';
+import type { BoardTerm } from '../rules/types.js';
+import type { PlanningGoal, Reason, ReasonParameters } from './plan-generator.js';
 import { MAX_BOARD_PLACEMENTS } from './plan-board.js';
 import { PlanIssuesDto } from './plan-issues.dto.js';
 import { PlanPlacementDto } from './plans.dto.js';
 
 export const PLACEMENT_REASON_CODES = ['in_progress', 'compulsory', 'internship', 'chosen_elective', 'group_elective', 'avoided_but_needed', 'group_slot', 'prerequisite'] as const;
 export const LEFT_OUT_REASON_CODES = ['internship_before_earliest_term', 'internship_term_not_allowed', 'internship_not_recorded', 'in_progress_in_earlier_term', 'not_in_curriculum', 'already_passed', 'already_in_progress', 'no_term_found'] as const;
-export const GOAL_NOT_MET_CODES = ['credits_per_term_above_cap', 'credits_per_term_below_minimum', 'target_not_reachable', 'graduation_not_reached'] as const;
+export const GOAL_NOT_MET_CODES = ['credits_per_term_above_cap', 'credits_per_term_below_minimum', 'credits_per_term_underloads_term', 'target_not_reachable', 'graduation_not_reached'] as const;
 export type PlacementReasonCode = (typeof PLACEMENT_REASON_CODES)[number];
 export type LeftOutReasonCode = (typeof LEFT_OUT_REASON_CODES)[number];
 export type GoalNotMetCode = (typeof GOAL_NOT_MET_CODES)[number];
@@ -34,16 +35,14 @@ const CourseCodes = (field: string, extraRule = '') =>
     Matches(COURSE_CODE_PATTERN, { each: true, message: `${field} must hold course codes of 2–20 capital letters or digits` }),
   );
 
-export class GeneratePlanDto {
+export class GeneratePlanDto implements PlanningGoal {
   @ApiProperty({
     type: TermDto,
     nullable: true,
     description: `Target graduation term, from the current term up to ${YEARS_AHEAD} academic years ahead, as onboarding takes it; null: as early as the rules allow. A term outside that range is refused with 400 \`validation_failed\` (rule \`inGoalTermWindow\`), even one onboarding kept once it had passed. A target the plan cannot meet still gives a plan.`,
   })
   @ValidateIf((dto: GeneratePlanDto) => dto.targetGraduationTerm !== null)
-  @IsObject({ message: 'targetGraduationTerm must be a term or null' })
-  @ValidateNested()
-  @Type(() => TermDto)
+  @NestedObject(() => TermDto, 'targetGraduationTerm must be a term or null')
   targetGraduationTerm!: TermDto | null;
 
   @ApiProperty({ type: 'integer', nullable: true, minimum: 1, maximum: MAX_INTEGER, example: 18, description: "Credits per term the student wants; null: the rule engine's credit cap. The planner never places more than the cap (ADR 0012)." })
@@ -61,9 +60,7 @@ export class GeneratePlanDto {
   })
   @IsOptional()
   @ValidateIf((dto: GeneratePlanDto) => dto.internshipTerm !== NO_INTERNSHIP)
-  @IsObject({ message: `internshipTerm must be a term, "${NO_INTERNSHIP}" or null` })
-  @ValidateNested()
-  @Type(() => TermDto)
+  @NestedObject(() => TermDto, `internshipTerm must be a term, "${NO_INTERNSHIP}" or null`)
   internshipTerm?: TermDto | typeof NO_INTERNSHIP | null;
 
   @CourseCodes('coursesToTake')
@@ -83,7 +80,7 @@ export class GeneratePlanDto {
   coursesToAvoid!: string[];
 }
 
-class ReasonParametersDto {
+class ReasonParametersDto implements ReasonParameters {
   @ApiProperty({ type: String, nullable: true, example: 'CSC10002', description: 'A course the reason names, as the prerequisite passed the term before; null when it names none.' })
   courseCode!: string | null;
 
@@ -94,12 +91,12 @@ class ReasonParametersDto {
   requirementGroupId!: string | null;
 }
 
-export class PlacementReasonDto extends ReasonParametersDto {
+export class PlacementReasonDto extends ReasonParametersDto implements Reason<PlacementReasonCode> {
   @ApiProperty({ enum: PLACEMENT_REASON_CODES, description: REASON_DESCRIPTION })
   code!: PlacementReasonCode;
 }
 
-export class LeftOutReasonDto extends ReasonParametersDto {
+export class LeftOutReasonDto extends ReasonParametersDto implements Reason<LeftOutReasonCode> {
   @ApiProperty({ enum: LEFT_OUT_REASON_CODES, description: REASON_DESCRIPTION })
   code!: LeftOutReasonCode;
 }
@@ -109,7 +106,7 @@ export class GeneratedPlacementDto extends PlanPlacementDto {
   reason!: PlacementReasonDto;
 }
 
-export class GeneratedPlanTermDto {
+export class GeneratedPlanTermDto implements BoardTerm {
   @ApiProperty({ type: TermDto })
   term!: TermDto;
 
@@ -132,11 +129,11 @@ export class GoalNotMetDto {
   @ApiProperty({
     enum: GOAL_NOT_MET_CODES,
     description:
-      'The part of the goal the plan does not meet, a code the UI words. `credits_per_term_above_cap`: creditsPerTerm is above the credit cap of `term` (`limit`, `citation`), so the plan keeps to the cap (UC-07 A4). `credits_per_term_below_minimum`: creditsPerTerm is below the minimum load of `term` (`limit`, `citation`); the plan keeps to creditsPerTerm (UC-07 A4). `target_not_reachable`: the plan does not graduate by the target `term`; `limit` is the credits per term the plan keeps to, `citation` the credit cap when that load is the cap, and `courseCodes` are the courses placed after the target (UC-07 A5). `graduation_not_reached`: with the plan completed, the rule engine still reports a requirement not covered; `limit` is the most terms a plan holds (`citation`), and `courseCodes` are the courses no term took.',
+      'The part of the goal the plan does not meet, a code the UI words. `credits_per_term_above_cap`: creditsPerTerm is above the credit cap of `term` (`limit`, `citation`), so the plan keeps to the cap (UC-07 A4). `credits_per_term_below_minimum`: creditsPerTerm is below the minimum load of `term` (`limit`, `citation`); the plan keeps to creditsPerTerm (UC-07 A4). `credits_per_term_underloads_term`: creditsPerTerm meets the minimum load of `term` (`limit`, `citation`), but the courses the plan places there under that ceiling do not; `check.terms` holds the load. Only a term that the plan without creditsPerTerm does not leave under its minimum too is named, and never the last planned term, which takes what is left. `target_not_reachable`: the plan does not graduate by the target `term`; `limit` is the credits per term the plan keeps to, `citation` the credit cap when that load is the cap, and `courseCodes` are the courses placed after the target (UC-07 A5). `graduation_not_reached`: with the plan completed, the rule engine still reports a requirement not covered; `limit` is the most terms a plan holds (`citation`), and `courseCodes` are the courses no term took.',
   })
   code!: GoalNotMetCode;
 
-  @ApiProperty({ type: TermDto, nullable: true, description: 'The term the code names: the first planned term whose cap is below the goal or whose minimum is above it, or the target; null for `graduation_not_reached`.' })
+  @ApiProperty({ type: TermDto, nullable: true, description: 'The term the code names: the first planned term whose cap is below the goal or whose minimum is above it, the first planned term creditsPerTerm leaves under its minimum, or the target; null for `graduation_not_reached`.' })
   term!: TermDto | null;
 
   @ApiProperty({ type: 'integer', nullable: true, example: 22, description: "The number the code names: the rule engine's cap or minimum for the credits-per-term codes, the load kept to for `target_not_reachable`, the most terms of a plan for `graduation_not_reached`." })

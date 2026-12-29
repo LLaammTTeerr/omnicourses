@@ -1,18 +1,21 @@
 import { Injectable } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
 import { conflict, type FieldErrorDto, fieldProblem, fieldProblemFailed, notFound } from '../common/api-errors.js';
+import { byText } from '../common/collections.js';
 import { isRefusal, SQLSTATE } from '../common/failure-kind.js';
-import { sentFields, trimmedOrNull } from '../common/field-validators.js';
+import { composed, fieldsOf, sentFields, trimmedOrNull } from '../common/field-validators.js';
 import { type GroupTotalField, totalFieldOf } from '../curriculum/curriculum-rules.js';
 import { COMBINED_MINIMUM_GROUP_KEY } from '../curriculum/combined-minimum.entity.js';
 import { OVERFLOW_FROM_GROUP_KEY, OVERFLOW_TO_GROUP_KEY, RequirementGroup } from '../curriculum/requirement-group.entity.js';
 import { CURRICULUM_ADMIN_ERROR_CODES } from './admin-error-codes.js';
 import { prerequisiteCycle, referencedItem } from './admin-errors.js';
-import { assertCurriculumCourse, catalogHas, cohortIn, courseCodeOr400, coursesOf, groupIn, noCatalogCourse, notCurriculumCourse } from './admin-lookups.js';
+import { catalogHas, cohortIn, courseCodeOr400, coursesWith, groupIn, noCatalogCourse } from './admin-lookups.js';
 import { AdminWriteService } from '../admin-access/admin-write.service.js';
 import {
   AdminProgramDto,
   CreateRequirementGroupDto,
+  ExpectedPrerequisitesDto,
+  ExpectedTermsDto,
   OfferingTermsDto,
   PrerequisitesDto,
   RequirementGroupAdminDto,
@@ -24,10 +27,9 @@ import { UserGrantsDto } from './access-admin.dto.js';
 import { userGrants } from './user-grants.js';
 import { findPrerequisiteCycle } from './prerequisite-cycle.js';
 import { REFERENCES } from './references.js';
+import { assertNotChanged, storedPrerequisites, storedTerms } from './stored-lists.js';
 
-const byText = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
-
-const GROUP_FIELDS = ['name', 'kind', 'officialNotes', 'creditsTotal', 'creditsTotalMin'] as const;
+const GROUP_FIELDS = fieldsOf<UpdateRequirementGroupDto>({ name: true, kind: true, officialNotes: true, creditsTotal: true, creditsTotalMin: true });
 
 type GroupTotals = Pick<RequirementGroup, 'kind' | 'creditsTotal' | 'creditsTotalMin'>;
 
@@ -48,10 +50,12 @@ function assertTotalsFitKind(group: GroupTotals): void {
   if (mismatch) throw fieldProblemFailed(mismatch);
 }
 
+const rewritten = (sent: string | null | undefined, stored: string | null): boolean => sent !== undefined && sent !== (stored && composed(stored));
+
 function clearedStaleEnglish(group: RequirementGroup, patch: Partial<RequirementGroup>): Partial<RequirementGroup> {
   return {
-    ...(patch.name !== undefined && patch.name !== group.name ? { nameEn: null } : {}),
-    ...(patch.officialNotes !== undefined && patch.officialNotes !== group.officialNotes ? { officialNotesEn: null } : {}),
+    ...(rewritten(patch.name, group.name) ? { nameEn: null } : {}),
+    ...(rewritten(patch.officialNotes, group.officialNotes) ? { officialNotesEn: null } : {}),
   };
 }
 
@@ -92,7 +96,12 @@ export class CurriculumAdminService {
       await assertGroupNameFree(em, curriculumId, dto.name);
       const totals = { kind: dto.kind, creditsTotal: dto.creditsTotal ?? null, creditsTotalMin: dto.creditsTotalMin ?? null };
       assertTotalsFitKind(totals);
-      const saved = await em.getRepository(RequirementGroup).save({ curriculumId, name: dto.name, officialNotes: trimmedOrNull(dto.officialNotes), ...totals });
+      const saved = await em.getRepository(RequirementGroup).save({
+        curriculumId,
+        name: dto.name,
+        officialNotes: trimmedOrNull(dto.officialNotes),
+        ...totals,
+      } satisfies Record<keyof CreateRequirementGroupDto | 'curriculumId', unknown>);
       return groupDto(await em.getRepository(RequirementGroup).findOneByOrFail({ id: saved.id }));
     });
   }
@@ -100,8 +109,8 @@ export class CurriculumAdminService {
   updateGroup(callerId: string, programId: string, curriculumId: string, groupId: string, dto: UpdateRequirementGroupDto): Promise<RequirementGroupAdminDto> {
     return this.writes.run(callerId, { program: programId }, async (em) => {
       const group = await groupIn(em, programId, curriculumId, groupId);
-      if (dto.name !== undefined && dto.name !== group.name) await assertGroupNameFree(em, curriculumId, dto.name);
-      const sent = sentFields(GROUP_FIELDS, dto, { officialNotes: trimmedOrNull }) as Partial<RequirementGroup>;
+      if (dto.name !== undefined && dto.name !== group.name) await assertGroupNameFree(em, curriculumId, dto.name, groupId);
+      const sent = sentFields(GROUP_FIELDS, dto, { officialNotes: trimmedOrNull }) as Partial<Pick<RequirementGroup, keyof UpdateRequirementGroupDto>>;
       const patch = { ...sent, ...clearedStaleEnglish(group, sent) };
       assertTotalsFitKind({ ...group, ...patch });
       if (Object.keys(patch).length) await em.getRepository(RequirementGroup).update({ id: groupId }, patch);
@@ -200,6 +209,7 @@ export class CurriculumAdminService {
     return this.writes.run(callerId, { program: programId }, async (em) => {
       await cohortIn(em, programId, curriculumId);
       await assertCurriculumCourses(em, curriculumId, code, prerequisites);
+      await assertPrerequisitesSeen(em, curriculumId, code, dto);
       const cycle = findPrerequisiteCycle(await prerequisiteGraph(em, curriculumId), code, prerequisites);
       if (cycle) throw prerequisiteCycle(cycle);
       await savePrerequisites(em, curriculumId, code, prerequisites);
@@ -207,10 +217,11 @@ export class CurriculumAdminService {
     });
   }
 
-  clearPrerequisites(callerId: string, programId: string, curriculumId: string, rawCode: string): Promise<PrerequisitesDto> {
+  clearPrerequisites(callerId: string, programId: string, curriculumId: string, rawCode: string, dto: ExpectedPrerequisitesDto = {}): Promise<PrerequisitesDto> {
     const code = courseCodeOr400(rawCode);
     return this.writes.run(callerId, { program: programId }, async (em) => {
       await cohortIn(em, programId, curriculumId);
+      await assertPrerequisitesSeen(em, curriculumId, code, dto);
       await em.query('DELETE FROM "course_prerequisite_lists" WHERE "curriculum_id" = $1 AND "course_code" = $2', [curriculumId, code]);
       return { courseCode: code, prerequisites: null };
     });
@@ -221,7 +232,8 @@ export class CurriculumAdminService {
     const terms = [...dto.terms].sort((a, b) => a - b);
     return this.writes.run(callerId, { program: programId }, async (em) => {
       await cohortIn(em, programId, curriculumId);
-      await assertCurriculumCourse(em, curriculumId, code);
+      await coursesWith(em, curriculumId, code);
+      await assertTermsSeen(em, curriculumId, code, dto);
       await em.query('DELETE FROM "course_offering_terms" WHERE "curriculum_id" = $1 AND "course_code" = $2', [curriculumId, code]);
       await em.query(
         `INSERT INTO "course_offering_terms" ("curriculum_id", "course_code", "term_number") SELECT $1, $2, unnest($3::smallint[])`,
@@ -231,18 +243,25 @@ export class CurriculumAdminService {
     });
   }
 
-  clearOfferingTerms(callerId: string, programId: string, curriculumId: string, rawCode: string): Promise<OfferingTermsDto> {
+  clearOfferingTerms(callerId: string, programId: string, curriculumId: string, rawCode: string, dto: ExpectedTermsDto = {}): Promise<OfferingTermsDto> {
     const code = courseCodeOr400(rawCode);
     return this.writes.run(callerId, { program: programId }, async (em) => {
       await cohortIn(em, programId, curriculumId);
+      await assertTermsSeen(em, curriculumId, code, dto);
       await em.query('DELETE FROM "course_offering_terms" WHERE "curriculum_id" = $1 AND "course_code" = $2', [curriculumId, code]);
       return { courseCode: code, terms: null };
     });
   }
 }
 
-async function assertGroupNameFree(em: EntityManager, curriculumId: string, name: string): Promise<void> {
-  const [taken] = await em.query('SELECT 1 FROM "requirement_groups" WHERE "curriculum_id" = $1 AND "name" = $2', [curriculumId, name]);
+const assertPrerequisitesSeen = (em: EntityManager, curriculumId: string, code: string, { expected }: ExpectedPrerequisitesDto): Promise<void> =>
+  assertNotChanged(expected && [...expected].sort(byText), () => storedPrerequisites(em, curriculumId, code));
+
+const assertTermsSeen = (em: EntityManager, curriculumId: string, code: string, { expected }: ExpectedTermsDto): Promise<void> =>
+  assertNotChanged(expected && [...expected].sort((a, b) => a - b), () => storedTerms(em, curriculumId, code));
+
+async function assertGroupNameFree(em: EntityManager, curriculumId: string, name: string, ownId: string | null = null): Promise<void> {
+  const [taken] = await em.query('SELECT 1 FROM "requirement_groups" WHERE "curriculum_id" = $1 AND normalize("name") = $2 AND "id" IS DISTINCT FROM $3', [curriculumId, name, ownId]);
   if (taken) throw conflict(CURRICULUM_ADMIN_ERROR_CODES.duplicateName, 'This cohort already has a requirement group with this name');
 }
 
@@ -278,8 +297,7 @@ function prerequisiteCodes(sent: string[]): string[] {
 }
 
 async function assertCurriculumCourses(em: EntityManager, curriculumId: string, code: string, prerequisites: string[]): Promise<void> {
-  const courses = await coursesOf(em, curriculumId);
-  if (!courses.has(code)) throw notCurriculumCourse(code);
+  const courses = await coursesWith(em, curriculumId, code);
   const outside = prerequisites.filter((p) => !courses.has(p));
   if (outside.length) throw fieldProblemFailed(fieldProblem('prerequisites', 'prerequisiteOutsideCurriculum', `prerequisites: ${outside.join(', ')} not a course of this curriculum; link it to a group first`, { codes: outside }));
 }

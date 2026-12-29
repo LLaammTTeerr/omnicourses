@@ -1,9 +1,11 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { RouterView } from 'vue-router';
 import { LANG_STORAGE_KEY } from '../locale.js';
 import { useToast } from '../shell/toast.js';
 import { hang, mockApi, status } from '../testing/fetch.js';
 import { setup } from '../testing/signed-in.js';
+import { NOTIFICATION_MESSAGES } from './messages.js';
 import NotificationsView from './NotificationsView.vue';
 import { useUnread } from './store.js';
 import { list, notification, SOON, TERM, TRANSCRIPT } from './testing/fixtures.js';
@@ -11,11 +13,11 @@ import { warmRoutes } from '../testing/routes.js';
 
 let wrapper: VueWrapper | undefined;
 
-async function render(routes: Record<string, unknown>) {
+async function render(routes: Record<string, unknown>, { routed = false } = {}) {
   const fetch = mockApi({ 'GET /notifications/unread-count': { unread: 2 }, ...routes });
   const app = await setup('/notifications');
   await useUnread().refresh();
-  wrapper = mount(NotificationsView, { global: { plugins: [app.pinia, app.router] }, attachTo: document.body });
+  wrapper = mount(routed ? RouterView : NotificationsView, { global: { plugins: [app.pinia, app.router] }, attachTo: document.body });
   await flushPromises();
   return { w: wrapper, fetch, ...app };
 }
@@ -30,40 +32,38 @@ describe('NotificationsView (F10, UC-12)', () => {
   it('words each kind in Vietnamese, with the date it announces, and marks the unread ones', async () => {
     const { w } = await render({ 'GET /notifications': list() });
     const [soon, term, transcript] = items(w);
-    expect(soon!.get('h2').text()).toBe('Chưa đọc: Sắp mở đăng ký học phần');
-    expect(soon!.get('.note-detail').text()).toBe('Đăng ký học phần học kỳ 2 · 09/12/2026 – 20/12/2026');
+    expect(soon!.get('h2').text()).toBe('Chưa đọc: Đăng ký học phần học kỳ 2');
+    expect(soon!.get('.note-due').text()).toBe('Mở ngày 9/12');
     expect(soon!.classes()).toContain('unread');
-    expect(term!.get('h2').text()).toBe('Hôm nay bắt đầu học kỳ');
-    expect(term!.get('.note-detail').text()).toBe('Bắt đầu học kỳ 2 · 04/01/2027');
+    expect(term!.get('h2').text()).toBe('Bắt đầu học kỳ 2');
+    expect(term!.get('.note-due').text()).toBe('4/1');
     expect(term!.classes()).not.toContain('unread');
     expect(transcript!.get('h2').text()).toBe('Chưa đọc: Bảng điểm đã thay đổi');
-    expect(transcript!.get('.note-detail').text()).toBe('Bảng điểm bạn vừa lưu khác bản trước. Xem lại kết quả xét tốt nghiệp.');
+    expect(transcript!.get('.note-due').text()).toBe('');
     expect(soon!.get('time').attributes('datetime')).toBe(SOON.createdAt);
-    expect(w.get('[data-test="subtitle"]').text()).toBe('2 thông báo chưa đọc.');
   });
 
   it('words each kind in English, with the English title when the date has one', async () => {
     localStorage.setItem(LANG_STORAGE_KEY, 'en');
     const { w } = await render({ 'GET /notifications': list([SOON, TERM, notification({ id: 'zz-open', kind: 'registration_open', event: SOON.event }), TRANSCRIPT]) });
     expect(items(w).map((item) => item.get('h2').text())).toEqual([
-      'Unread: Course registration opens soon',
-      'The term starts today',
-      'Unread: Course registration opens today',
+      'Unread: Term 2 course registration',
+      'Bắt đầu học kỳ 2',
+      'Unread: Term 2 course registration',
       'Unread: Your transcript changed',
     ]);
-    expect(items(w)[0]!.get('.note-detail').text()).toBe('Term 2 course registration · 9 Dec 2026 – 20 Dec 2026');
-    expect(items(w)[1]!.get('.note-detail').text()).toBe('Bắt đầu học kỳ 2 · 4 Jan 2027');
+    expect(items(w).map((item) => item.get('.note-due').text())).toEqual(['Opens 9 Dec', '4 Jan', 'Closes 20 Dec', '']);
   });
 
-  it('links each notification to its pages by key, the first as the main action', async () => {
+  it('links each notification to its pages by key, with no loud button on every row', async () => {
     const { w } = await render({ 'GET /notifications': list() });
     const links = (i: number) => items(w)[i]!.findAll('a').map((a) => [a.text(), a.attributes('href'), a.classes().includes('primary')]);
     expect(links(0)).toEqual([
-      ['Xem lịch', '/calendar', true],
+      ['Đăng ký học phần học kỳ 2', '/calendar', false],
       ['Mở lộ trình', '/plans', false],
     ]);
-    expect(links(1)).toEqual([['Xem lịch', '/calendar', true]]);
-    expect(links(2)).toEqual([['Xem xét tốt nghiệp', '/audit', true]]);
+    expect(links(1)).toEqual([['Bắt đầu học kỳ 2', '/calendar', false]]);
+    expect(links(2)).toEqual([['Bảng điểm đã thay đổi', '/audit', false]]);
   });
 
   it('marks one notification read with its own button, and updates the bell', async () => {
@@ -72,7 +72,7 @@ describe('NotificationsView (F10, UC-12)', () => {
       [`POST /notifications/${SOON.id}/read`]: { ...SOON, readAt: '2026-12-02T04:00:00.000Z' },
     });
     const button = items(w)[0]!.get('[data-test="mark-read"]');
-    expect(button.attributes('aria-label')).toBe('Đánh dấu đã đọc: Sắp mở đăng ký học phần');
+    expect(button.attributes('aria-label')).toBe(NOTIFICATION_MESSAGES.vi.markReadOf('Đăng ký học phần học kỳ 2'));
     expect(items(w)[1]!.find('[data-test="mark-read"]').exists()).toBe(false);
     await button.trigger('click');
     await flushPromises();
@@ -159,14 +159,70 @@ describe('NotificationsView (F10, UC-12)', () => {
     expect(router.currentRoute.value.name).toBe('audit');
   });
 
+  it('keeps a newer destination when an earlier notification finishes marking itself read', async () => {
+    let respond!: (response: Response) => void;
+    const { w, router } = await render({
+      'GET /notifications': list(),
+      [`POST /notifications/${TRANSCRIPT.id}/read`]: () => new Promise<Response>((resolve) => (respond = resolve)),
+    });
+    await items(w)[2]!.get('[data-test="link-audit"]').trigger('click');
+    await flushPromises();
+    await router.push('/calendar');
+
+    respond(Response.json({ ...TRANSCRIPT, readAt: TRANSCRIPT.createdAt }));
+    await flushPromises();
+
+    expect(router.currentRoute.value.name).toBe('calendar');
+    expect(useUnread().isUnread(TRANSCRIPT)).toBe(false);
+  });
+
+  it('keeps a newer destination that is still opening when an earlier notification finishes marking itself read', async () => {
+    let respond!: (response: Response) => void;
+    let openCalendar!: () => void;
+    const { w, router } = await render({
+      'GET /notifications': list(),
+      [`POST /notifications/${TRANSCRIPT.id}/read`]: () => new Promise<Response>((resolve) => (respond = resolve)),
+    }, { routed: true });
+    router.beforeResolve((to) => (to.name === 'calendar' ? new Promise<void>((resolve) => (openCalendar = resolve)) : undefined));
+    await items(w)[2]!.get('[data-test="link-audit"]').trigger('click');
+    const opening = router.push('/calendar');
+    await vi.waitFor(() => expect(openCalendar).toBeDefined());
+
+    respond(Response.json({ ...TRANSCRIPT, readAt: TRANSCRIPT.createdAt }));
+    await flushPromises();
+    openCalendar();
+    await opening;
+
+    expect(router.currentRoute.value.name).toBe('calendar');
+  });
+
+  it('follows only the latest notification when two reads finish in click order', async () => {
+    let first!: (response: Response) => void;
+    let second!: (response: Response) => void;
+    const { w, router } = await render({
+      'GET /notifications': list(),
+      [`POST /notifications/${TRANSCRIPT.id}/read`]: () => new Promise<Response>((resolve) => (first = resolve)),
+      [`POST /notifications/${SOON.id}/read`]: () => new Promise<Response>((resolve) => (second = resolve)),
+    });
+    await items(w)[2]!.get('[data-test="link-audit"]').trigger('click');
+    await items(w)[0]!.get('[data-test="link-calendar"]').trigger('click');
+
+    first(Response.json({ ...TRANSCRIPT, readAt: TRANSCRIPT.createdAt }));
+    await flushPromises();
+    expect(router.currentRoute.value.name).toBe('notifications');
+
+    second(Response.json({ ...SOON, readAt: SOON.createdAt }));
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('calendar'));
+  });
+
   it('tells the student when marking one read fails, and keeps it unread', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const { w } = await render({ 'GET /notifications': list(), [`POST /notifications/${SOON.id}/read`]: status(500) });
     await items(w)[0]!.get('[data-test="mark-read"]').trigger('click');
     await flushPromises();
-    expect(useToast().message).toBe('Không đánh dấu được. Hãy thử lại.');
+    expect(useToast().message).toBe(NOTIFICATION_MESSAGES.vi.markFailed);
     expect(items(w)[0]!.classes()).toContain('unread');
-    expect(document.activeElement).not.toBe(items(w)[0]!.get('[data-test="link-calendar"]').element);
+    expect(items(w)[0]!.element.contains(document.activeElement)).toBe(true);
   });
 
   it('marks every notification read, sets the bell to the answer and says so', async () => {
@@ -176,8 +232,7 @@ describe('NotificationsView (F10, UC-12)', () => {
     expect(calls(fetch, 'POST', '/notifications/read-all')).toHaveLength(1);
     expect(w.findAll('.note.unread')).toHaveLength(0);
     expect(useUnread().count).toBe(0);
-    expect(useToast().message).toBe('Đã đánh dấu đã đọc hết.');
-    expect(w.get('[data-test="subtitle"]').text()).toBe('Bạn đã đọc hết thông báo.');
+    expect(useToast().message).toBe(NOTIFICATION_MESSAGES.vi.allRead);
     expect(w.get('[data-test="read-all"]').attributes('disabled')).toBeDefined();
     expect(document.activeElement).toBe(w.get('h1').element);
   });
@@ -196,6 +251,27 @@ describe('NotificationsView (F10, UC-12)', () => {
     answer(Response.json({ unread: 0 }));
     await flushPromises();
     expect(calls(fetch, 'POST', '/notifications/read-all')).toHaveLength(1);
+  });
+
+  it('keeps a notification that arrives during mark all visible in the open unread filter', async () => {
+    const arrived = notification({ id: 'zz-arrived', kind: 'registration_open', event: SOON.event });
+    let marked = false;
+    const { w } = await render({
+      'GET /notifications': () => Response.json(list(marked ? [arrived] : [SOON])),
+      'GET /notifications/unread-count': { unread: 1 },
+      'POST /notifications/read-all': () => {
+        marked = true;
+        return Response.json({ unread: 1 });
+      },
+    });
+    await w.get('[data-test="filter-unread"]').trigger('click');
+    await flushPromises();
+
+    await w.get('[data-test="read-all"]').trigger('click');
+    await flushPromises();
+
+    expect(items(w).map((item) => item.get('h2').attributes('id'))).toEqual([`notification-${arrived.id}`]);
+    expect(useUnread().count).toBe(1);
   });
 
   it('shows a notification that arrived during mark all as unread when the page opens again', async () => {
@@ -219,14 +295,7 @@ describe('NotificationsView (F10, UC-12)', () => {
   it('offers mark all while the bell counts unread ones beyond this page', async () => {
     const { w } = await render({ 'GET /notifications': list([TERM], TERM.id) });
     expect(w.findAll('.note.unread')).toHaveLength(0);
-    expect(w.get('[data-test="subtitle"]').text()).toBe('2 thông báo chưa đọc.');
     expect(w.get('[data-test="read-all"]').attributes('disabled')).toBeUndefined();
-  });
-
-  it('says one unread notification in the singular in English', async () => {
-    localStorage.setItem(LANG_STORAGE_KEY, 'en');
-    const { w } = await render({ 'GET /notifications': list(), 'GET /notifications/unread-count': { unread: 1 } });
-    expect(w.get('[data-test="subtitle"]').text()).toBe('1 unread notification.');
   });
 
   it('puts new notifications on top when the bell count rises', async () => {
@@ -281,7 +350,7 @@ describe('NotificationsView (F10, UC-12)', () => {
     await w.get('[data-test="read-all"]').trigger('click');
     await flushPromises();
     expect(w.findAll('.note.unread')).toHaveLength(2);
-    expect(useToast().message).toBe('Không đánh dấu được. Hãy thử lại.');
+    expect(useToast().message).toBe(NOTIFICATION_MESSAGES.vi.markFailed);
     expect(w.get('[data-test="read-all"]').attributes('disabled')).toBeUndefined();
   });
 
@@ -302,7 +371,7 @@ describe('NotificationsView (F10, UC-12)', () => {
   });
 
   it('shows only unread notifications and moves focus when marking one read removes it', async () => {
-    const pages = [list(), list([SOON])];
+    const pages = [list(), list([SOON]), list([])];
     const { w, fetch } = await render({
       'GET /notifications': () => Response.json(pages.shift()),
       [`POST /notifications/${SOON.id}/read`]: { ...SOON, readAt: '2026-12-02T04:00:00.000Z' },
@@ -317,6 +386,23 @@ describe('NotificationsView (F10, UC-12)', () => {
     expect(document.activeElement).toBe(w.get('[data-test="filter-unread"]').element);
   });
 
+  it('keeps the list on screen while another filter loads, and says so when it fails', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    let answer: (response: Response) => void = () => {};
+    const { w } = await render({
+      'GET /notifications': (_init: RequestInit | undefined, url: string) =>
+        new URL(url, 'http://localhost').searchParams.has('kind') ? new Promise<Response>((resolve) => (answer = resolve)) : Response.json(list([SOON], SOON.id)),
+    });
+    await w.get('[data-test="filter-transcript"]').trigger('click');
+    await flushPromises();
+    expect(items(w)).toHaveLength(1);
+    expect(w.get('[data-test="older"]').attributes('disabled')).toBeDefined();
+    answer(new Response(null, { status: 500 }));
+    await flushPromises();
+    expect(items(w)).toHaveLength(1);
+    expect(w.get('.callout.bad[role="alert"]').text()).toContain(NOTIFICATION_MESSAGES.vi.loadFailed);
+  });
+
   it('announces an empty Term filter through the live region already in the inbox', async () => {
     localStorage.setItem(LANG_STORAGE_KEY, 'en');
     const { w } = await render({
@@ -328,7 +414,7 @@ describe('NotificationsView (F10, UC-12)', () => {
     await flushPromises();
     const message = w.get('[data-test="filter-empty"]');
     expect(message.element.closest('[role="status"]')).toBe(existing);
-    expect(message.text()).toBe('No matching notifications.');
+    expect(message.text()).toBe(NOTIFICATION_MESSAGES.en.filterEmpty);
   });
 
   it('keeps the new selection when an older request for the previous filter finishes last', async () => {
@@ -389,10 +475,19 @@ describe('NotificationsView (F10, UC-12)', () => {
     expect(w.get('[data-test="older"]').attributes('disabled')).toBeUndefined();
   });
 
+  it('shows a notification read as soon as the button is pressed', async () => {
+    const { w } = await render({ 'GET /notifications': list(), [`POST /notifications/${SOON.id}/read`]: () => new Promise<Response>(() => {}) });
+    await items(w)[0]!.get('[data-test="mark-read"]').trigger('click');
+    await flushPromises();
+    expect(items(w)[0]!.classes()).not.toContain('unread');
+    expect(useUnread().count).toBe(1);
+    expect(document.activeElement).toBe(items(w)[0]!.get('[data-test="link-calendar"]').element);
+  });
+
   it('says when there is nothing yet, with nothing to mark', async () => {
     const { w } = await render({ 'GET /notifications': list([]), 'GET /notifications/unread-count': { unread: 0 } });
-    expect(w.get('[data-test="empty"]').text()).toContain('Chưa có thông báo');
-    expect(w.get('[data-test="read-all"]').attributes('disabled')).toBeDefined();
+    expect(w.get('[data-test="empty"]').text()).toBe('Chưa có thông báo');
+    for (const control of ['read-all', 'filter-all']) expect(w.find(`[data-test="${control}"]`).exists()).toBe(false);
   });
 
   it.each([
@@ -409,7 +504,8 @@ describe('NotificationsView (F10, UC-12)', () => {
     const app = await setup('/notifications');
     wrapper = mount(NotificationsView, { global: { plugins: [app.pinia, app.router] } });
     await flushPromises();
-    expect(wrapper.get('[role="status"]').text()).toBe('Đang tải thông báo…');
+    expect(wrapper.find('[data-test="skeleton"]').exists()).toBe(true);
+    await vi.waitFor(() => expect(wrapper!.findAll('[role="status"]').map((region) => region.text())).toContain('Đang tải thông báo…'));
     wrapper.unmount();
     vi.restoreAllMocks();
 

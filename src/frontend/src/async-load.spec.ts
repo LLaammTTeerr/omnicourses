@@ -47,6 +47,16 @@ describe('useAsyncLoad with a key', () => {
     expect(consoleError).not.toHaveBeenCalled();
   });
 
+  it('ignores a load that fails after leaving the page', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const pending = deferred<string>();
+    const page = mount(defineComponent({ setup: () => (useAsyncLoad('the degree audit', () => pending.promise), () => null) }));
+    page.unmount();
+    pending.reject(new TypeError('Cancelled while leaving the page'));
+    await flushPromises();
+    expect(consoleError).not.toHaveBeenCalled();
+  });
+
   async function afterFailure(failure: unknown) {
     let state!: ReturnType<typeof useAsyncLoad<string>>;
     mount(defineComponent({ setup: () => ((state = useAsyncLoad<string>('the item', () => Promise.reject(failure), ref('a'))), () => null) }));
@@ -73,6 +83,98 @@ describe('useAsyncLoad with a key', () => {
   });
 });
 
+describe('useAsyncLoad on a reload', () => {
+  type Options = Parameters<typeof useAsyncLoad<string>>[3];
+
+  function answersInTurn(options?: Options) {
+    const key = ref('a');
+    const calls: ReturnType<typeof deferred<string>>[] = [];
+    let state!: ReturnType<typeof useAsyncLoad<string>>;
+    const load = () => {
+      const call = deferred<string>();
+      calls.push(call);
+      return call.promise;
+    };
+    mount(defineComponent({ setup: () => ((state = useAsyncLoad('the item', load, key, options)), () => null) }));
+    const shown = () => [state.status.value, state.data.value, state.refreshing.value];
+    async function answerNewest(value: string) {
+      calls.at(-1)!.resolve(value);
+      await flushPromises();
+    }
+    return { key, calls, state, shown, answerNewest };
+  }
+
+  it('is loading, not refreshing, the first time', async () => {
+    const { shown, answerNewest } = answersInTurn();
+    expect(shown()).toEqual(['loading', null, false]);
+    await answerNewest('first');
+    expect(shown()).toEqual(['loaded', 'first', false]);
+  });
+
+  it('keeps the old data until the new data arrives', async () => {
+    const { state, shown, answerNewest } = answersInTurn();
+    await answerNewest('first');
+    void state.reload();
+    expect(shown()).toEqual(['loaded', 'first', true]);
+    await answerNewest('second');
+    expect(shown()).toEqual(['loaded', 'second', false]);
+  });
+
+  it('keeps the old data when the reload fails, with the error until the next try', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { calls, state, shown, answerNewest } = answersInTurn();
+    await answerNewest('first');
+    void state.reload();
+    const failure = new HttpError('/item', 500);
+    calls.at(-1)!.reject(failure);
+    await flushPromises();
+    expect(shown()).toEqual(['loaded', 'first', false]);
+    expect(state.error.value).toBe(failure);
+
+    void state.reload();
+    expect(state.error.value).toBeNull();
+  });
+
+  it('stays refreshing until the newest of two reloads answers', async () => {
+    const { calls, state, shown, answerNewest } = answersInTurn();
+    await answerNewest('first');
+    void state.reload();
+    void state.reload();
+    calls[1]!.resolve('late');
+    await flushPromises();
+    expect(shown()).toEqual(['loaded', 'first', true]);
+    await answerNewest('newest');
+    expect(shown()).toEqual(['loaded', 'newest', false]);
+  });
+
+  it('starts over after a first load that failed', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { calls, state, shown } = answersInTurn();
+    calls[0]!.reject(new HttpError('/item', 500));
+    await flushPromises();
+    void state.reload();
+    expect(shown()).toEqual(['loading', null, false]);
+  });
+
+  it.each([
+    [undefined, ['loaded', 'first', true], ['loaded', 'first', true]],
+    ['dropped with its key', ['loading', null, false], ['loaded', 'first', true]],
+    ['dropped', ['loading', null, false], ['loading', null, false]],
+  ] as const)('with old data %s, treats a new key and a reload as told', async (oldData, onNewKey, onReload) => {
+    const options = oldData && { oldData };
+    const keyed = answersInTurn(options);
+    await keyed.answerNewest('first');
+    keyed.key.value = 'b';
+    await flushPromises();
+    expect(keyed.shown()).toEqual(onNewKey);
+
+    const reloaded = answersInTurn(options);
+    await reloaded.answerNewest('first');
+    void reloaded.state.reload();
+    expect(reloaded.shown()).toEqual(onReload);
+  });
+});
+
 describe('awaitedLater', () => {
   const nextTurn = () => new Promise((resolve) => setTimeout(resolve));
 
@@ -88,6 +190,12 @@ describe('reportFailure', () => {
   it('stays silent when the student is signed out', () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
     expect(reportFailure('Loading the thing', new HttpError('/thing', 401))).toBe(false);
+    expect(consoleError).not.toHaveBeenCalled();
+  });
+
+  it('does not log a cancelled fetch', () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(reportFailure('Loading the unread notification count', new DOMException('Cancelled', 'AbortError'))).toBe(false);
     expect(consoleError).not.toHaveBeenCalled();
   });
 

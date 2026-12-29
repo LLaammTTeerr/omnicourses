@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { cleanInput } from '../../../backend/src/advisor/retrieval/text.js';
 import { HttpError } from '../api.js';
 import { signedInPinia } from '../testing/signed-in.js';
-import { contractEnum, contractMaxItems, contractMaxLength, contractNullable, contractShape, nullableKeys, type Shape } from '../testing/contract.js';
+import { contractEnum, contractMaxItems, contractMaxLength } from '../testing/contract.js';
 import { mockApi, restoreMocksAfterCheckingCalls, sentBody, status } from '../testing/fetch.js';
 import {
   ADVISOR_LIMITS,
@@ -16,11 +17,6 @@ import {
   secondsToWait,
   SEGMENT_KINDS,
   withdrawConsent,
-  type AdvisorAnswer,
-  type AdvisorCitation,
-  type AdvisorConsent,
-  type AdvisorGuideLink,
-  type AdvisorPlanRef,
   type AdvisorMessage,
   type AdvisorSegment,
   type AiUnavailable,
@@ -31,26 +27,6 @@ import { answerOf } from './testing/fixtures.js';
 afterEach(restoreMocksAfterCheckingCalls);
 
 describe('advisor types against the contract', () => {
-  it.each([
-    ['AdvisorAnswerDto', { outcome: 'required', segments: 'required', badge: 'required', reasons: 'required', promptVersion: 'required' } satisfies Shape<AdvisorAnswer>],
-    ['AdvisorSegmentDto', { kind: 'required', text: 'required', citation: 'required', guide: 'optional', plans: 'optional' } satisfies Shape<AdvisorSegment>],
-    ['AdvisorGuideLinkDto', { id: 'required', version: 'required', outOfDate: 'required' } satisfies Shape<AdvisorGuideLink>],
-    ['AdvisorPlanRefDto', { number: 'required', planId: 'required' } satisfies Shape<AdvisorPlanRef>],
-    ['AdvisorCitationDto', { id: 'required', label: 'required', document: 'required', pages: 'required' } satisfies Shape<AdvisorCitation>],
-    ['AdvisorMessageDto', { role: 'required', content: 'required' } satisfies Shape<AdvisorMessage>],
-    ['AskDto', { language: 'required', messages: 'required' } satisfies Shape<AskBody>],
-    ['AdvisorConsentDto', { consented: 'required', consentedAt: 'required' } satisfies Shape<AdvisorConsent>],
-    ['AiUnavailableDto', { statusCode: 'required', code: 'required', message: 'required', reason: 'optional' } satisfies Shape<AiUnavailable>],
-  ])('%s has the fields the screen reads', (schema, shape) => {
-    expect(contractShape(schema)).toEqual(shape);
-  });
-
-  it('marks the same fields nullable', () => {
-    expect(contractNullable('AdvisorSegmentDto')).toEqual(nullableKeys<AdvisorSegment>({ citation: true }));
-    expect(contractNullable('AdvisorConsentDto')).toEqual(nullableKeys<AdvisorConsent>({ consentedAt: true }));
-    expect(contractNullable('AdvisorAnswerDto')).toEqual([]);
-  });
-
   it('knows every segment kind, outcome, role, language and unavailable reason of the contract', () => {
     expect([...SEGMENT_KINDS].sort()).toEqual(contractEnum('AdvisorSegmentDto', 'kind'));
     expect([...ADVISOR_OUTCOMES].sort()).toEqual(contractEnum('AdvisorAnswerDto', 'outcome'));
@@ -89,6 +65,23 @@ describe('conversation', () => {
   it('cuts an earlier answer to the longest one the server takes', () => {
     const [, assistant] = conversation([turn('q', 'x'.repeat(ADVISOR_LIMITS.answerLength + 10))], 'next');
     expect(assistant!.content).toHaveLength(ADVISOR_LIMITS.answerLength);
+  });
+
+  const serverLength = (messages: AdvisorMessage[]) => messages.reduce((sum, m) => sum + cleanInput(m.content).length, 0);
+
+  it('sends an earlier answer the server takes when its ellipses grow under NFKC', () => {
+    const [, assistant] = conversation([turn('q', '…'.repeat(ADVISOR_LIMITS.answerLength))], 'next');
+    expect(serverLength([assistant!])).toBeLessThanOrEqual(ADVISOR_LIMITS.answerLength);
+  });
+
+  it('cuts an earlier answer between characters, never inside one', () => {
+    const [, assistant] = conversation([turn('q', `x${'😀'.repeat(ADVISOR_LIMITS.answerLength)}`)], 'next');
+    expect(assistant!.content).toBe(`x${'😀'.repeat(ADVISOR_LIMITS.answerLength / 2 - 1)}`);
+  });
+
+  it('measures the whole conversation as the server does, questions included', () => {
+    const turns = Array.from({ length: 8 }, () => turn('…'.repeat(600), 'y'.repeat(ADVISOR_LIMITS.answerLength)));
+    expect(serverLength(conversation(turns, 'now'))).toBeLessThanOrEqual(ADVISOR_LIMITS.totalLength);
   });
 
   it('drops the oldest turns past the message limit, keeping the question last', () => {

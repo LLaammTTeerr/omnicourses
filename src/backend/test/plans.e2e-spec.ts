@@ -188,6 +188,39 @@ describe('Plans API against PostgreSQL (e2e)', () => {
     expect(after.terms).toEqual(next);
   });
 
+  it.each([
+    ['an empty list as a board term', () => [[]], 'each value in terms must be an object'],
+    ['a list holding a board term', () => [[board()[0]]], 'each value in terms must be an object'],
+    ['an empty list as a term', () => [{ ...board()[0], term: [] }], 'terms.0.term must be an object'],
+    ['a list holding a term', () => [{ ...board()[0], term: [board()[0]!.term] }], 'terms.0.term must be an object'],
+    ['an empty list as a placement', () => [{ ...board()[0], placements: [[]] }], 'terms.0.each value in placements must be an object'],
+    ['a list holding a placement', () => [{ ...board()[0], placements: [[course(code(1))]] }], 'terms.0.each value in placements must be an object'],
+  ])('answers 400 to %s wherever a board is sent, and keeps the saved one', async (_, terms, message) => {
+    const { auth } = await student();
+    const plan = await newPlan(auth, { terms: board() });
+    const placement = course(code(4));
+    const sends = [
+      () => http().post('/api/plans').set(auth).send({ name: 'Second', programCode: program, cohortYear: 2030, terms: terms() }),
+      () => http().put(`/api/plans/${plan.id}/placements`).set(auth).send({ terms: terms() }),
+      () => http().post(`/api/plans/${plan.id}/issues`).set(auth).send({ terms: terms() }),
+      () => http().post(`/api/plans/${plan.id}/issues/drops`).set(auth).send({ terms: terms(), placement, targets: [board()[0]!.term] }),
+    ];
+    for (const send of sends) expect((await send().expect(400)).body.message).toEqual([message]);
+
+    expect((await http().get('/api/plans').set(auth).expect(200)).body.plans).toHaveLength(1);
+    expect((await http().get(`/api/plans/${plan.id}`).set(auth).expect(200)).body.terms).toEqual(board());
+  });
+
+  it.each([
+    ['an empty list as the dropped placement', { placement: [] }, 'placement must be an object'],
+    ['an empty list as a target term', { targets: [[]] }, 'each value in targets must be an object'],
+  ])('answers 400 to a drop preview with %s', async (_, sent, message) => {
+    const { auth } = await student();
+    const plan = await newPlan(auth);
+    const body = { terms: [], placement: course(code(4)), targets: [{ year: 2030, number: 1 }], ...sent };
+    expect((await http().post(`/api/plans/${plan.id}/issues/drops`).set(auth).send(body).expect(400)).body.message).toEqual([message]);
+  });
+
   it('empties a plan with an empty board', async () => {
     const { auth } = await student();
     const plan = await newPlan(auth, { terms: board() });
@@ -276,6 +309,37 @@ describe('Plans API against PostgreSQL (e2e)', () => {
     await app.get(AccountPurgeService, { strict: false }).purge();
     expect(await db.query('SELECT 1 FROM plans WHERE user_id = $1', [userId])).toEqual([]);
     expect(await db.query('SELECT 1 FROM plan_placements WHERE user_id = $1', [userId])).toEqual([]);
+  });
+
+  it('refuses a board built from an older copy of the plan, so two devices never overwrite each other unnoticed (#531)', async () => {
+    const { auth } = await student();
+    const { id } = await newPlan(auth);
+    const loaded = (await http().get(`/api/plans/${id}`).set(auth).expect(200)).body;
+    const put = (placed: string, expectedUpdatedAt?: unknown) =>
+      http().put(`/api/plans/${id}/placements`).set(auth).send({ terms: [{ term: { year: 2030, number: 1 }, placements: [course(placed)] }], expectedUpdatedAt });
+
+    const laptop = (await put(code(1), loaded.updatedAt).expect(200)).body;
+    const phone = await put(code(2), loaded.updatedAt).expect(409);
+    expect(phone.body).toMatchObject({ statusCode: 409, code: 'plan_changed' });
+    expect((await http().get(`/api/plans/${id}`).set(auth).expect(200)).body.terms).toEqual(laptop.terms);
+
+    const again = (await put(code(2), laptop.updatedAt).expect(200)).body;
+    expect(again.updatedAt).not.toBe(laptop.updatedAt);
+    await http().patch(`/api/plans/${id}`).set(auth).send({ name: 'Renamed' }).expect(200);
+    await put(code(1), again.updatedAt).expect(409);
+    for (const unreadable of ['yesterday', { valueOf: 1 }, { toString: 1 }]) await put(code(1), unreadable).expect(400);
+    await put(code(1)).expect(200);
+  });
+
+  it('lets only one of two saves sent together from the same copy through (#531)', async () => {
+    const { auth } = await student();
+    const plan = await newPlan(auth);
+    const put = (placed: string) =>
+      http().put(`/api/plans/${plan.id}/placements`).set(auth).send({ terms: [{ term: { year: 2030, number: 1 }, placements: [course(placed)] }], expectedUpdatedAt: plan.updatedAt });
+    const answers = await Promise.all([put(code(1)), put(code(2))]);
+    expect(answers.map((r) => r.status).sort()).toEqual([200, 409]);
+    const { body } = await http().get(`/api/plans/${plan.id}`).set(auth).expect(200);
+    expect(body.terms).toEqual(answers.find((r) => r.status === 200)!.body.terms);
   });
 
   it('keeps a curriculum and a requirement group that a plan uses from being deleted (ADR 0011)', async () => {

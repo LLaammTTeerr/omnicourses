@@ -1,5 +1,6 @@
-import { reactive, watch } from 'vue';
+import { computed, reactive, ref, watch, type ComputedRef } from 'vue';
 import { TERM_NUMBERS } from '../terms.js';
+import type { RuleWords } from './messages/curriculum.js';
 import type { Course, CurriculumCourse, Curriculum, RegistrationRule, RequirementGroup, RequirementGroupKind } from '../curriculum/api.js';
 import type {
   AffectedCurriculum,
@@ -38,6 +39,15 @@ export function useValuesOnOpen<V extends object>(open: () => boolean, initial: 
     if (opened) Object.assign(values, initial());
   });
   return values;
+}
+
+export function useDirty(open: () => boolean, values: object): ComputedRef<boolean> {
+  const written = () => JSON.stringify(values);
+  const atOpen = ref(written());
+  watch(open, (opened) => {
+    if (opened) atOpen.value = written();
+  });
+  return computed(() => open() && written() !== atOpen.value);
 }
 
 interface TextFields<F extends string> {
@@ -100,6 +110,16 @@ export const storedPrerequisites = (choice: PrerequisiteChoice): string[] | null
 export function sameList<T>(a: readonly T[] | null | undefined, b: readonly T[] | null): boolean {
   if (a == null || b === null) return (a ?? null) === b;
   return a.length === b.length && a.every((item, i) => item === b[i]);
+}
+
+export function ruleChips(rule: RegistrationRule | null, text: RuleWords): string[] {
+  if (!rule) return [];
+  return [
+    ...(rule.earliest ? [text.earliestChip(rule.earliest.yearOfStudy, rule.earliest.number)] : []),
+    ...(rule.creditMinimum ? [text.creditMinimumChip(rule.creditMinimum.credits, rule.creditMinimum.from.year, rule.creditMinimum.from.number)] : []),
+    ...(rule.isInternship ? [text.internshipChip] : []),
+    ...(rule.directlyAfter ? [text.directlyAfterChip(rule.directlyAfter)] : []),
+  ];
 }
 
 export const REGISTRATION_FIELDS = ['earliest', 'creditMinimum', 'isInternship', 'directlyAfter'] as const;
@@ -286,7 +306,7 @@ export const calendarEventValues = (saved: CalendarEvent | null): CalendarEventV
   term: saved?.term ? (String(saved.term) as '1' | '2' | '3') : '',
   kind: saved?.kind ?? '',
   startsOn: saved?.startsOn ?? '',
-  endsOn: saved?.endsOn ?? '',
+  endsOn: saved && saved.endsOn !== saved.startsOn ? saved.endsOn : '',
   title: saved?.title ?? '',
   titleEn: saved?.titleEn ?? '',
   sourceUrl: saved?.sourceUrl ?? '',

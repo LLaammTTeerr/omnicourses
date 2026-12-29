@@ -52,7 +52,7 @@ describe('pointerDrag', () => {
     drag.stop();
   });
 
-  it('keeps the ghost on the pointer every frame, centred under it, leaning into a fast move', () => {
+  it('keeps the ghost on the pointer every frame, held where it was grabbed, leaning into a fast move', () => {
     const frames: FrameRequestCallback[] = [];
     vi.stubGlobal('requestAnimationFrame', (f: FrameRequestCallback) => frames.push(f));
     vi.stubGlobal('cancelAnimationFrame', () => {});
@@ -68,12 +68,12 @@ describe('pointerDrag', () => {
     run(1);
     expect(pos()[2]).not.toBe(0);
     run(40);
-    expect(pos()[0]).toBeCloseTo(200, 0);
-    expect(pos()[1]).toBeCloseTo(250, 0);
+    expect(pos()[0]).toBeCloseTo(290, 0);
+    expect(pos()[1]).toBeCloseTo(290, 0);
     window.dispatchEvent(at('pointermove', 700, 500));
     run(1);
-    expect(pos()[0]).toBeCloseTo(600, 0);
-    expect(pos()[1]).toBeCloseTo(450, 0);
+    expect(pos()[0]).toBeCloseTo(690, 0);
+    expect(pos()[1]).toBeCloseTo(490, 0);
     drag.stop();
     vi.unstubAllGlobals();
   });

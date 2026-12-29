@@ -125,7 +125,7 @@ describe('SelectMenu', () => {
   it('clamps the menu position inside the viewport so right-aligned menus do not clip', async () => {
     vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(360);
     const { trigger, w } = render('a');
-    vi.spyOn(trigger().element, 'getBoundingClientRect').mockReturnValue({
+    vi.spyOn(w.get('.ui-select').element, 'getBoundingClientRect').mockReturnValue({
       x: 300,
       y: 40,
       top: 40,
@@ -138,5 +138,39 @@ describe('SelectMenu', () => {
     });
     await trigger().trigger('click');
     expect((w.get('[role="listbox"]').element as HTMLElement).style.left).toBe('172px');
+  });
+
+  it('stands in for a native select: a label by id, an empty value, a placeholder and numbers', async () => {
+    const w = mount(
+      defineComponent(() => {
+        const kind = ref('');
+        const term = ref(1);
+        const terms = [1, 2, 3].map((value) => ({ value, label: `Học kỳ ${value}` }));
+        return () => [
+          h('label', { for: 'zz-kind' }, 'Loại'),
+          h(SelectMenu<string>, { id: 'zz-kind', modelValue: kind.value, options: OPTIONS, placeholder: 'Chọn loại', 'aria-invalid': 'true', 'onUpdate:modelValue': (value: string) => (kind.value = value) }),
+          h(SelectMenu<number>, { modelValue: term.value, options: terms, 'aria-label': 'Học kỳ', 'onUpdate:modelValue': (value: number) => (term.value = value) }),
+          h(SelectMenu<string>, { modelValue: '', options: [{ value: '', label: 'Mọi học kỳ' }, ...OPTIONS], 'aria-label': 'Lọc' }),
+        ];
+      }),
+      { attachTo: document.body },
+    );
+    const [kind, term, filter] = w.findAll<HTMLButtonElement>('[role="combobox"]');
+    expect(kind!.element.labels[0]!.textContent).toBe('Loại');
+    expect(kind!.attributes('aria-invalid')).toBe('true');
+    expect(kind!.text()).toBe('Chọn loại');
+    await chooseOption(kind!, 'Charlie');
+    expect(kind!.text()).toBe('Charlie');
+    await chooseOption(term!, 'Học kỳ 3');
+    expect(term!.text()).toBe('Học kỳ 3');
+    expect(filter!.text()).toBe('Mọi học kỳ');
+  });
+
+  it('finds a Vietnamese option by its unaccented letters', async () => {
+    const w = mount(SelectMenu, { props: { modelValue: 'a', options: [{ value: 'a', label: 'Toán' }, { value: 'b', label: 'Đại cương' }, { value: 'c', label: 'Đồ án' }] } });
+    const trigger = w.get('[role="combobox"]');
+    for (const key of ['d', 'o']) await trigger.trigger('keydown', { key });
+    await trigger.trigger('keydown', { key: 'Enter' });
+    expect(w.emitted('update:modelValue')).toEqual([['c']]);
   });
 });

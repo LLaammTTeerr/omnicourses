@@ -3,14 +3,16 @@ import { createPinia, setActivePinia } from 'pinia';
 import { describe, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
 import { createMemoryHistory, type Router } from 'vue-router';
-import { CHECKED_ANSWER, CONSENTED } from './advisor/testing/fixtures.js';
+import { CHECKED_ANSWER, CONSENTED, NOT_CONSENTED } from './advisor/testing/fixtures.js';
 import { EVERY_GRANT, NO_GRANTS } from './admin/testing/fixtures.js';
 import App from './App.vue';
 import { degreeAudit } from './audit/testing/fixtures.js';
 import { SESSION_STORAGE_KEY, useAuth } from './auth/store.js';
 import { authResult, session, user } from './auth/testing/fixtures.js';
 import { CURRICULUM, PLAN_ID, plan, report } from './plans/testing/fixtures.js';
+import { SKELETON_DELAY_MS } from './components/load-swap.js';
 import { createAppRouter } from './router.js';
+import { useSearch } from './search/store.js';
 import { useSidebar } from './shell/sidebar.js';
 import { useToast } from './shell/toast.js';
 import { mockApi } from './testing/fetch.js';
@@ -20,7 +22,7 @@ import { setup } from './testing/signed-in.js';
 
 let wrapper: VueWrapper | undefined;
 
-async function render(path: string, signedIn: boolean, routes: Record<string, unknown> = {}) {
+async function render(path: string, signedIn: boolean, routes: Record<string, unknown> = {}, options?: Pick<NonNullable<Parameters<typeof setup>[1]>, 'onboarded'>) {
   mockApi({
     'GET /health': HEALTHY,
     'GET /guides': { guides: [] },
@@ -30,7 +32,7 @@ async function render(path: string, signedIn: boolean, routes: Record<string, un
     'GET /notifications/unread-count': { unread: 0 },
     ...routes,
   });
-  const { pinia, router } = await setup(path, { signedIn });
+  const { pinia, router } = await setup(path, { signedIn, ...options });
   wrapper = mount(App, { global: { plugins: [pinia, router] }, attachTo: document.body });
   await flushPromises();
   return { w: wrapper, router };
@@ -54,13 +56,13 @@ describe('App shell', () => {
     expect(student.w.find('.pub-head').exists()).toBe(false);
     expect(student.w.find('.pub-foot').exists()).toBe(false);
     expect(student.w.find('.tabbar').exists()).toBe(true);
-    expect(student.w.findAll('.side .nav a').map((a) => a.text())).toEqual(['Tổng quan', 'Lịch', 'Thông báo', 'Xét tốt nghiệp', 'Bảng điểm', 'Chương trình', 'Lộ trình', 'Tạo lộ trình', 'Trợ lý học vụ', 'Hướng dẫn', 'Cài đặt']);
+    expect(student.w.findAll('.side .nav a').map((a) => a.text())).toEqual(['Tổng quan', 'Lịch', 'Xét tốt nghiệp', 'Bảng điểm', 'Chương trình', 'Lộ trình', 'Trợ lý học vụ', 'Hướng dẫn']);
     expect(student.w.get('.side .nav a[href="/guides"]').attributes('aria-current')).toBe('page');
     expect(student.w.get('.side .me').text()).toContain('Sinh viên thử');
   });
 
   it.each([
-    ['/plans/generate', 'Tạo lộ trình', 'Thêm', ['Tạo lộ trình']],
+    ['/plans/new', 'Lộ trình', 'Lộ trình', []],
     ['/plans', 'Lộ trình', 'Lộ trình', []],
     ['/plans/all', 'Lộ trình', 'Lộ trình', []],
     [`/plans/${PLAN_ID}`, 'Lộ trình', 'Lộ trình', []],
@@ -84,14 +86,14 @@ describe('App shell', () => {
 
   it('lists Administration in the sidebar only for a user who holds a grant, as the API says (ADR 0011)', async () => {
     const holder = await render('/guides', true, { 'GET /admin/grants': EVERY_GRANT });
-    expect(holder.w.findAll('.side .nav a').map((a) => a.text())).toEqual(['Tổng quan', 'Lịch', 'Thông báo', 'Xét tốt nghiệp', 'Bảng điểm', 'Chương trình', 'Lộ trình', 'Tạo lộ trình', 'Trợ lý học vụ', 'Hướng dẫn', 'Cài đặt', 'Quản trị']);
+    expect(holder.w.findAll('.side .nav a').map((a) => a.text())).toEqual(['Tổng quan', 'Lịch', 'Xét tốt nghiệp', 'Bảng điểm', 'Chương trình', 'Lộ trình', 'Trợ lý học vụ', 'Hướng dẫn', 'Quản trị']);
     expect(holder.w.get('[data-test="nav-admin"]').attributes('href')).toBe('/admin');
     holder.w.unmount();
 
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const unknown = await render('/guides', true, { 'GET /admin/grants': () => new Response(null, { status: 503 }) });
     expect(unknown.w.find('[data-test="nav-admin"]').exists()).toBe(false);
-    expect(unknown.w.findAll('.side .nav a')).toHaveLength(11);
+    expect(unknown.w.findAll('.side .nav a')).toHaveLength(8);
   });
 
   it('frames the privacy notice with the public header for a visitor, and links it from the footer', async () => {
@@ -134,7 +136,7 @@ describe('App shell', () => {
     expect(w.find('.pub-head').exists()).toBe(false);
     expect(w.find('.side').exists()).toBe(false);
     expect(w.find('.pub-foot').exists()).toBe(false);
-    expect(w.get('#main h1').text()).toBe('Chào mừng trở lại.');
+    expect(w.get('#main h1').text()).toBe('Đăng nhập');
   });
 
   it('offers a visitor sign-in and sign-up, and a student the app', async () => {
@@ -155,13 +157,28 @@ describe('App shell', () => {
     expect(useToast().message).toBe('Phiên đăng nhập đã kết thúc. Hãy đăng nhập lại.');
   });
 
+  it('preserves the requested private page when onboarding lookup expires the session', async () => {
+    const { router } = await render('/advisor', true, {
+      'GET /advisor/consent': NOT_CONSENTED,
+      'GET /users/me/onboarding': () => new Response(null, { status: 401 }),
+    }, { onboarded: null });
+    const requested = '/explorer?course=ZZ101';
+
+    await router.push(requested);
+    await flushPromises();
+
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('sign-in'));
+    expect(router.currentRoute.value.query.redirect).toBe(requested);
+    expect(useToast().message).toBe('Phiên đăng nhập đã kết thúc. Hãy đăng nhập lại.');
+  });
+
   it('narrows the sidebar with [ unless the student is typing', async () => {
     const { w } = await render('/settings', true);
     document.body.dispatchEvent(new KeyboardEvent('keydown', { key: '[', bubbles: true }));
     await nextTick();
     expect(useSidebar().mini).toBe(true);
     expect(w.get('.frame').classes()).toContain('side-mini');
-    w.get('.side-toggle[aria-pressed]').element.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    w.get('.collapse-toggle').element.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     await nextTick();
     expect(useSidebar().mini).toBe(false);
 
@@ -170,6 +187,29 @@ describe('App shell', () => {
     input.dispatchEvent(new KeyboardEvent('keydown', { key: '[', bubbles: true }));
     input.remove();
     expect(useSidebar().mini).toBe(false);
+  });
+
+  const pressCtrlK = () => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true, cancelable: true }));
+
+  it('opens search with Ctrl+K for a student only, with Administration only for a user who holds a grant', async () => {
+    const visitor = await render('/guides', false);
+    pressCtrlK();
+    expect(useSearch().open).toBe(false);
+    expect(visitor.w.find('.search-dialog').exists()).toBe(false);
+    visitor.w.unmount();
+
+    const screensFor = async (grants: unknown): Promise<string[]> => {
+      const { w } = await render('/guides', true, { 'GET /admin/grants': grants, 'GET /programs/APCS/curricula/2024': CURRICULUM, 'GET /programs/APCS/curricula/2024/standing': { courses: [] } });
+      pressCtrlK();
+      await vi.waitFor(() => expect(w.find('.search-dialog[open] [role="option"]').exists()).toBe(true));
+      const names = w.findAll('.search-dialog [role="option"]').map((row) => row.text());
+      w.unmount();
+      return names;
+    };
+    const student = await screensFor(NO_GRANTS);
+    expect(student).toContain('Tổng quan');
+    expect(student).not.toContain('Quản trị');
+    expect(await screensFor(EVERY_GRANT)).toEqual([...student, 'Quản trị']);
   });
 
   it('switches the theme from the sidebar, naming the theme it switches to', async () => {
@@ -219,7 +259,7 @@ describe('App shell', () => {
     await router.push('/advisor');
     await flushPromises();
 
-    expect(w.findAll('[data-test="conversation"]')).toHaveLength(1);
+    expect(w.findAll('[data-test="conversation"]')).toHaveLength(0);
     expect(w.findAll('[data-test="turn"]')).toHaveLength(0);
     expect((w.get('[data-test="question"]').element as HTMLTextAreaElement).value).toBe('');
   });
@@ -255,6 +295,34 @@ describe('the frame of the first page while it loads', () => {
     expect(wrapper!.find('.pub-head').exists()).toBe(false);
   });
 
+  it("shows the shape of a page, and no loading sentence, while a student's page is on its way", async () => {
+    vi.useFakeTimers();
+    try {
+      sessionStorage.setItem(SESSION_STORAGE_KEY, 'zz-old');
+      open('/dashboard', unanswered);
+      await flushPromises();
+
+      const main = wrapper!.get('main');
+      expect(main.find('[data-test="route-skeleton"]').classes()).toContain('waiting');
+      await vi.advanceTimersByTimeAsync(SKELETON_DELAY_MS);
+
+      expect(main.find('[data-test="route-skeleton"]').classes()).not.toContain('waiting');
+      expect(main.get('[role="status"]').classes()).toContain('sr-only');
+      expect(main.get('[role="status"]').text()).toBe('Đang tải trang…');
+      const seen = [...main.element.querySelectorAll('*')].filter((el) => !el.closest('.sr-only') && !el.children.length && el.textContent?.trim());
+      expect(seen).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('shows no page shape to a visitor, whose pages have another frame', async () => {
+    open(STILL_LOADING, unanswered);
+    await flushPromises();
+
+    expect(wrapper!.find('[data-test="route-skeleton"]').exists()).toBe(false);
+  });
+
   it('frames a page that follows the session with the app layout while a saved session is restored, and keeps it once the session is back', async () => {
     sessionStorage.setItem(SESSION_STORAGE_KEY, 'zz-old');
     let restore: (answer: Response) => void = () => {};
@@ -280,10 +348,11 @@ describe('the frame of the first page while it loads', () => {
 });
 
 describe('the notification bell (F10)', () => {
-  it('shows the unread count on the Notifications entry, spoken as a count', async () => {
+  it('is the only notifications entry in the sidebar, with the unread count spoken as a count', async () => {
     const { w } = await render('/guides', true, { 'GET /notifications/unread-count': { unread: 3 } });
-    const entry = w.get('[data-test="nav-notifications"]');
-    expect(entry.attributes('href')).toBe('/notifications');
+    expect(w.find('.side .nav a[href="/notifications"]').exists()).toBe(false);
+    const entry = w.get('.side [data-test="bell"]');
+    expect(entry.text()).toContain('Thông báo');
     expect(entry.get('[data-test="unread-badge"]').text()).toBe('33 chưa đọc');
     expect(entry.get('.badge [aria-hidden="true"]').text()).toBe('3');
   });

@@ -8,7 +8,7 @@ describe.each(['vi', 'en'] as const)('generator messages in %s', (lang) => {
   const course = 'ZZ101';
   const term = '2027–2028';
   const reason = { group, course, term, credits: 6 };
-  const goal = { requested: 29, limit: 25, term, courses: ['ZZ204'] };
+  const goal = { requested: 29, limit: 25, load: 21, term, courses: ['ZZ204'] };
 
   it('words every placement reason with its relevant parameters', () => {
     expect(Object.keys(placementReason).sort()).toEqual([...PLACEMENT_REASON_CODES].sort());
@@ -35,7 +35,7 @@ describe.each(['vi', 'en'] as const)('generator messages in %s', (lang) => {
       ? `Bạn có thể học môn thực tập ${course} sớm nhất vào ${term}.`
       : `The earliest you can take the internship course ${course} is ${term}.`);
     expect(leftOut.internship_term_not_allowed(reason)).toBe(lang === 'vi'
-      ? `Không thể xếp ${course} vào ${term}. Hãy chọn một học kỳ sắp tới có trong lộ trình và có mở môn này.`
+      ? `Không thể xếp ${course} vào ${term}. Chọn một học kỳ sắp tới có trong lộ trình và có mở môn này.`
       : `${course} can’t be scheduled for ${term}. Choose a future term in your plan when this course is offered.`);
     expect(leftOut.internship_not_recorded(reason)).toBe(lang === 'vi'
       ? `OmniCourse chưa có thông tin về môn thực tập của chương trình bạn học, nên chưa thể xếp môn này vào ${term}.`
@@ -47,6 +47,7 @@ describe.each(['vi', 'en'] as const)('generator messages in %s', (lang) => {
     for (const code of ['credits_per_term_above_cap', 'credits_per_term_below_minimum'] as const) {
       for (const part of [term, '29', '25']) expect(goalNotMet[code](goal)).toContain(part);
     }
+    for (const part of [term, '29', '25', '21']) expect(goalNotMet.credits_per_term_underloads_term(goal)).toContain(part);
     for (const part of [term, '25', 'ZZ204']) expect(goalNotMet.target_not_reachable(goal)).toContain(part);
     for (const part of ['25', 'ZZ204']) expect(goalNotMet.graduation_not_reached(goal)).toContain(part);
     expect(goalNotMet.target_not_reachable({ ...goal, limit: null, courses: [] })).not.toMatch(/null|undefined|ZZ204/);

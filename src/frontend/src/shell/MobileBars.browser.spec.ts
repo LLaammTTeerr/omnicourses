@@ -152,6 +152,7 @@ it('restores focus to More without scrolling when closed after pointer or keyboa
 
     await userEvent.click(more);
     await expect.poll(() => sheet.open).toBe(true);
+    await Promise.all(sheet.getAnimations().map((slide) => slide.finished));
     await userEvent.click(sheet, { position: { x: BACKDROP_OFFSET_PX, y: -BACKDROP_OFFSET_PX } });
     await expect.poll(() => sheet.open).toBe(false);
     expect(document.activeElement).toBe(more);

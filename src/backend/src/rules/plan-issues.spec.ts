@@ -4,8 +4,9 @@ import type { Term } from '../terms/term.js';
 import type { TranscriptEntry } from '../transcript/transcript-entry.js';
 import { degreeAudit } from './audit.js';
 import { placements } from './coverage.js';
-import { checkPlan, courseCodesOf, placedIssueCounts, projectedTranscript, requirementsShort } from './plan-issues.js';
-import type { BoardTerm, Placement, PlanIssue } from './types.js';
+import { checkPlan, courseCodesOf, placedIssueCounts, requirementsShort } from './plan-issues.js';
+import { projectedTranscript } from './plan-projection.js';
+import { type BoardTerm, type Placement, PLAN_ISSUE_CODES, PLAN_ISSUE_TABLE, type PlanIssue } from './types.js';
 import { course as fixtureCourse, graded, group, term, ungraded, zzCurriculum, zzRegistrationRules } from './testing/fixtures.js';
 
 vi.mock('./audit.js', async (importOriginal) => {
@@ -21,7 +22,7 @@ const CURRICULUM_CITATION = 'QĐ 1175/QĐ-KHTN Điều 15.1';
 const GRADUATION_CITATION = 'QĐ 1175/QĐ-KHTN Điều 17.3.b';
 const PASSING_GRADE_CITATION = 'QĐ 1175/QĐ-KHTN Điều 11.4';
 const EARLIEST_FIXTURE_TERM = term(2024, 1);
-const PLAN_MODEL_CITATION = 'ADR 0014';
+const PLAN_MODEL_CITATION = 'Quy tắc lập kế hoạch của OmniCourse';
 const PETITION_NOTE = 'Allowed by a petition that the faculty supports and the Rector approves (QĐ 1175/QĐ-KHTN Điều 7.2.b).';
 const BELOW_MINIMUM_WARNING = 'Registering below the minimum needs written approval from the school, through a petition that the faculty supports and the Rector approves (QĐ 1175/QĐ-KHTN Điều 7.2.b).';
 
@@ -339,6 +340,11 @@ describe('checkPlan', () => {
       const NOW = term(2025, 1);
       const IN_PROGRESS = [ungraded('ZZA1', 4, 'in_progress', NOW), ungraded('ZZA2', 3, 'in_progress', NOW)];
       const checkNow = (...terms: BoardTerm[]) => check(terms, { transcript: IN_PROGRESS, currentTerm: NOW });
+
+      it('counts the fewer credits of two rows of one course, in either row order (#585)', () => {
+        const twice = [ungraded('ZZA1', 2, 'in_progress', NOW), ungraded('ZZA1', 4, 'in_progress', NOW)];
+        for (const transcript of [twice, [...twice].reverse()]) expect(check([at(NOW)], { transcript, currentTerm: NOW }).terms[0]!.credits).toBe(2);
+      });
 
       it('counts them in the load of the current term beside the planned courses', () => {
         const report = checkNow(at(NOW, course('ZZC1')));
@@ -728,7 +734,7 @@ describe('checkPlan: registration rules (#449, ADR 0022)', () => {
         limit: null,
         requiredTerm: term(2025, 2),
         afterCourseCode: null,
-        citation: 'ADR 0022',
+        citation: 'Chương trình đào tạo: Kế hoạch giảng dạy',
         message: 'ZZT1 is taken no earlier than 2025–2026 term 2 for the 2024 cohort, not in 2025–2026 term 1.',
       },
     ]);
@@ -750,7 +756,7 @@ describe('checkPlan: registration rules (#449, ADR 0022)', () => {
         term: term(2026, 1),
         requiredTerm: term(2025, 3),
         afterCourseCode: 'ZZT2',
-        citation: 'ADR 0022',
+        citation: 'Chương trình đào tạo: Kiến thức tốt nghiệp; thông báo của Bộ phận Giáo vụ',
         message: 'ZZT3 is registered in the term right after ZZT2, 2025–2026 term 3, not in 2026–2027 term 1.',
       },
     ]);
@@ -869,6 +875,12 @@ describe('checkPlan: accumulated credits at registration (#449, ADR 0022)', () =
     expect(creditIssues([at(term(2025, 1), course('ZZB1')), ...capstones], TWELVE, rules).map((i) => i.courseCode)).toEqual(['ZZT2']);
     const passedCapstone1 = [...TWELVE, graded('ZZT2', 5, 8, term(2024, 2))];
     expect(creditIssues([at(term(2025, 1), course('ZZT3'))], passedCapstone1, rules).map((i) => [i.courseCode, i.credits])).toEqual([['ZZT3', 12]]);
+  });
+});
+
+describe('the table of plan issues', () => {
+  it('explains every code to the API reference', () => {
+    expect(PLAN_ISSUE_CODES.map((code) => PLAN_ISSUE_TABLE[code].explanation)).not.toContain('');
   });
 });
 

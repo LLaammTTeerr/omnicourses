@@ -2,11 +2,14 @@ import { Check, Column, CreateDateColumn, Entity, Index, JoinColumn, ManyToOne, 
 import { Plan } from '../plans/plan.entity.js';
 import { User } from '../users/user.entity.js';
 
+export const SHARE_TOKEN_LENGTH = 43;
+export const SHARE_TOKEN = new RegExp(`^[A-Za-z0-9_-]{${SHARE_TOKEN_LENGTH}}$`);
+
 @Entity({ name: 'plan_shares' })
 @Unique('uq_plan_shares_plan_id', ['planId'])
 @Unique('uq_plan_shares_share_token', ['shareToken'])
 @Index('ix_plan_shares_user_id', ['userId'])
-@Check('ck_plan_shares_share_token', `"share_token" ~ '^[A-Za-z0-9_-]{43}$'`)
+@Check('ck_plan_shares_share_token', `"share_token" ~ '${SHARE_TOKEN.source}'`)
 export class PlanShare {
   @PrimaryGeneratedColumn('uuid', { primaryKeyConstraintName: 'plan_shares_pkey' })
   id!: string;
@@ -28,7 +31,7 @@ export class PlanShare {
   @JoinColumn({ name: 'user_id', foreignKeyConstraintName: 'plan_shares_user_id_fkey' })
   user!: User;
 
-  @Column({ name: 'share_token', type: 'varchar', length: 43 })
+  @Column({ name: 'share_token', type: 'varchar', length: SHARE_TOKEN_LENGTH })
   shareToken!: string;
 
   @Column({ name: 'show_name', type: 'boolean', default: false })

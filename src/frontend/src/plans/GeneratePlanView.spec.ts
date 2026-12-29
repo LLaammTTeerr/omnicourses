@@ -13,6 +13,7 @@ import { GENERATOR_UNAVAILABLE_CODES, type GeneratedPlan } from './api.js';
 import { nextTerm } from './board.js';
 import { GENERATOR_MESSAGES } from './generator-messages.js';
 import { PLANNER_MESSAGES } from './messages.js';
+import { setLocked } from './lock.js';
 import { readLastPlan } from './last-plan.js';
 import { CORE_GROUP, CURRICULUM, ELECTIVE_GROUP, PLAN_ID, course, issue, plan, report } from './testing/fixtures.js';
 
@@ -54,10 +55,12 @@ const SAVED_TERMS = [{ term: ESTIMATE, placements: [course('ZZ101'), SLOT] }];
 const FORM = 'form.generator-form';
 const GENERATE = 'POST /plans/generate';
 const CURRICULUM_GET = 'GET /programs/APCS/curricula/2024';
+const PLAN_GET = `GET /plans/${PLAN_ID}`;
+const PLACEMENTS_PUT = `PUT /plans/${PLAN_ID}/placements`;
 const labels = GENERATOR_MESSAGES.vi;
 let wrapper: VueWrapper | undefined;
 
-async function render(routes: Record<string, unknown> = {}) {
+async function render(routes: Record<string, unknown> = {}, path = '/plans/new') {
   const fetch = mockApi({
     'GET /users/me/onboarding': onboarding({ targetGraduationTerm: TARGET }),
     'GET /users/me/audit': degreeAudit({ terms: [] }),
@@ -65,7 +68,7 @@ async function render(routes: Record<string, unknown> = {}) {
     [CURRICULUM_GET]: CURRICULUM,
     ...routes,
   });
-  const { pinia, router } = await setup('/plans/generate', { onboarded: null });
+  const { pinia, router } = await setup(path, { onboarded: null });
   wrapper = mount(RouterView, { global: { plugins: [pinia, router] }, attachTo: document.body });
   await flushPromises();
   return { w: wrapper, fetch, router };
@@ -90,6 +93,17 @@ describe('GeneratePlanView (F6, UC-07)', () => {
     wrapper?.unmount();
     wrapper = undefined;
     restoreMocksAfterCheckingCalls();
+  });
+
+  it('records the Save plan button as the opener even when the browser has not focused it (#408)', async () => {
+    const { w } = await render();
+    await generate(w);
+    const trigger = w.findAll('button').find((button) => button.text() === labels.save)!;
+    expect(document.activeElement).not.toBe(trigger.element);
+    await trigger.trigger('click');
+
+    expect(w.find('dialog[open]').exists()).toBe(true);
+    expect(document.activeElement).toBe(trigger.element);
   });
 
   it('prefills the saved goal, warns about a missing transcript, and sends only the generator fields', async () => {
@@ -121,6 +135,7 @@ describe('GeneratePlanView (F6, UC-07)', () => {
     const { w } = await render({ 'GET /users/me/onboarding': answers });
     const notice = w.get('[data-test="generator-load-failed"]');
     expect(notice.text()).toContain(labels.loadFailed);
+    expect(notice.find('.load-failed button').exists()).toBe(true);
     expect(document.activeElement).toBe(notice.element);
     await click(w, labels.retry);
     expect(w.find(FORM).exists()).toBe(true);
@@ -227,20 +242,42 @@ describe('GeneratePlanView (F6, UC-07)', () => {
     const term = w.get(`[data-test="generated-term-${termKey(ESTIMATE)}"]`);
     expect(w.get('[data-test="estimated-graduation"]').text()).toContain(termName(ESTIMATE, 'vi'));
     expect(w.text()).toContain(labels.afterTarget(2));
-    expect(term.get('.term-header').text()).toContain('7 TC · 14–24 TC');
-    expect(term.get('.cap').text()).toMatch(/14.*24/);
+    expect(term.get('.term-head').text()).toContain('7 / 24 tín chỉ · từ 14 đến 24 tín chỉ');
+    expect(term.get('.cap [role="progressbar"]').attributes('aria-valuemax')).toBe('24');
     expect(term.findAll('[data-test="generated-placement"]').map((entry) => entry.text())).toEqual([
       expect.stringContaining('ZZ101'),
       expect.stringContaining('Dành 3 tín chỉ cho nhóm Nhóm tự chọn thử'),
     ]);
     expect(term.text()).toContain('Nhập môn thử');
-    expect(term.text()).toContain('Sinh viên khoá của bạn phải đạt môn này');
+    expect(term.get('[data-test="generated-placement"]').text()).not.toContain('phải đạt');
+    expect(w.get('.figures').text()).toContain('7 tín chỉ mỗi học kỳ');
     expect(w.get('[data-test="generator-left-out"]').text()).toContain('ZZ102');
     expect(w.get('[data-test="unmet-goal"]').text()).toContain(CITATION);
     expect(w.get('[data-test="unmet-goal"]').text()).toContain('ZZ101');
     expect(w.findAll('[data-test="issue-text"]')).toHaveLength(2);
     expect(w.findAll('[data-test="issue-unknown"]')).toHaveLength(1);
     expect(w.get('[data-test="generator-verdict"]').text()).toContain('Chưa đủ để tốt nghiệp');
+  });
+
+  it('counts what needs attention beside Save, above the board, and takes the student to it', async () => {
+    const { w } = await render();
+    await generate(w);
+    const attention = w.get('[data-test="generator-attention"]');
+    const board = w.get('[data-test^="generated-term-"]').element;
+    const leftOut = w.get('[data-test="generator-left-out"]').element;
+    expect(attention.element.closest('header')?.textContent).toContain(labels.save);
+    expect(attention.text()).toMatch(/^\d+ (cần sửa|nên xem lại)/);
+    for (const above of [attention.element, leftOut]) expect(above.compareDocumentPosition(board) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await attention.trigger('click');
+    expect(document.activeElement).toBe(w.get('[data-test="generator-verdict"]').element.closest('section')!.querySelector('h3'));
+  });
+
+  it('says which term the requested credits leave under the minimum, with the load the engine found there (#738)', async () => {
+    const [load] = check.terms;
+    const { w } = await render({ [GENERATE]: { ...GENERATED, goalNotMet: [{ code: 'credits_per_term_underloads_term', term: load!.term, limit: 9, citation: CITATION, courseCodes: [] }] } });
+    await generate(w);
+    const text = w.get('[data-test="unmet-goal"]').text();
+    for (const part of [termName(load!.term, 'vi'), `chỉ có ${load!.credits} tín chỉ`, '9 tín chỉ', CITATION]) expect(text).toContain(part);
   });
 
   it.each(['vi', 'en'] as const)('shows in %s a main term the plan leaves empty, in its place among the terms, with the engine’s 0-credit load and flag (#739)', async (lang) => {
@@ -264,8 +301,8 @@ describe('GeneratePlanView (F6, UC-07)', () => {
     const rows = w.findAll('[data-test^="generated-term-"]').map((row) => row.attributes('data-test'));
     expect(rows).toEqual([ESTIMATE, EMPTY, LAST].map((term) => `generated-term-${termKey(term)}`));
     const empty = w.get(`[data-test="generated-term-${termKey(EMPTY)}"]`);
-    expect(empty.get('.term-header').text()).toContain(`${PLANNER_MESSAGES[lang].credits(0)} · ${PLANNER_MESSAGES[lang].caps(14, 24)}`);
-    expect(empty.get('[data-test="empty-term"]').text()).toBe(text.emptyTerm);
+    expect(empty.get('.term-head').text()).toContain(PLANNER_MESSAGES[lang].caps(14, 24));
+    expect(empty.get('[data-test="empty-term"]').text()).toBe(PLANNER_MESSAGES[lang].emptyTerm);
     expect(empty.findAll('[data-test="generated-placement"]')).toHaveLength(0);
     expect(w.get('[data-test="empty-terms"]').text()).toBe(text.emptyTerms([termName(EMPTY, lang)]));
     expect(w.findAll('[data-test="issue-text"]').map((entry) => entry.text())).toContain(PLANNER_MESSAGES[lang].issue.load_below_minimum(emptyFlag, { requirementName: () => null }));
@@ -302,7 +339,7 @@ describe('GeneratePlanView (F6, UC-07)', () => {
     const { w, fetch, router } = await render({ 'GET /plans': { plans: [] } });
     await generate(w);
     await router.push('/plans/all');
-    await router.push('/plans/generate');
+    await router.push('/plans/new');
     await flushPromises();
     expect(w.find(FORM).exists()).toBe(true);
     expect(fetch.mock.calls.some(([url, init]) => String(url).endsWith('/plans') && init?.method === 'POST')).toBe(false);
@@ -381,6 +418,80 @@ describe('GeneratePlanView (F6, UC-07)', () => {
     await dialog.get('form').trigger('submit');
     await flushPromises();
     expect(dialog.get('[role="alert"]').text()).toBe(labels.saveFailed);
-    expect(router.currentRoute.value.path).toBe('/plans/generate');
+    expect(router.currentRoute.value.path).toBe('/plans/new');
+  });
+
+  it('still opens at its former address, with the plan it was asked to fill (one Plans entry)', async () => {
+    const { w, router } = await render({ [PLAN_GET]: plan() }, `/plans/generate?plan=${PLAN_ID}`);
+    expect(router.currentRoute.value.fullPath).toBe(`/plans/new?plan=${PLAN_ID}`);
+    expect(w.get('[data-test="generator-back"]').attributes('href')).toBe(`/plans/${PLAN_ID}`);
+  });
+
+  describe('filling a plan the student already has', () => {
+    const INTO = `/plans/new?plan=${PLAN_ID}`;
+    const placed = plan([{ term: TARGET, placements: [course('ZZ201')] }]);
+    const filled = plan(SAVED_TERMS, { updatedAt: '2026-11-03T03:00:00.000Z' });
+
+    async function preview(target: ReturnType<typeof plan>, save: (init: RequestInit) => Response = () => Response.json(filled)) {
+      const rendered = await render({
+        [PLAN_GET]: target,
+        [PLACEMENTS_PUT]: save,
+        'GET /plans': { plans: [target] },
+        [`GET /plans/${PLAN_ID}/issues`]: report(),
+        'GET /users/me/transcript': { rows: [] },
+      }, INTO);
+      await generate(rendered.w);
+      return rendered;
+    }
+
+    it('fills an empty plan at once and opens it', async () => {
+      const sent: unknown[] = [];
+      const { w, router } = await preview(plan(), (init) => {
+        sent.push(sentBody(init));
+        return Response.json(filled);
+      });
+      expect(w.get('[data-test="fill-plan"]').text()).toBe(labels.fill);
+      await w.get('[data-test="fill-plan"]').trigger('click');
+      await vi.waitFor(() => expect(router.currentRoute.value.path).toBe(`/plans/${PLAN_ID}`));
+      await flushPromises();
+      expect(sent).toEqual([{ terms: SAVED_TERMS, expectedUpdatedAt: plan().updatedAt }]);
+    });
+
+    it('asks before it replaces the courses of a plan, and keeps them on request', async () => {
+      const save = vi.fn(() => Response.json(filled));
+      const { w, router } = await preview(placed, save);
+      await w.get('[data-test="fill-plan"]').trigger('click');
+      const dialog = w.get('dialog[open]');
+      expect(dialog.text()).toContain(labels.replaceBody(1));
+      await dialog.findAll('button').find((button) => button.text() === labels.keepPlan)!.trigger('click');
+      expect(save).not.toHaveBeenCalled();
+      await w.get('[data-test="fill-plan"]').trigger('click');
+      await w.get('[data-test="confirm-replace"]').trigger('click');
+      await vi.waitFor(() => expect(router.currentRoute.value.path).toBe(`/plans/${PLAN_ID}`));
+      await flushPromises();
+      expect(save).toHaveBeenCalledTimes(1);
+    });
+
+    it('replaces nothing when the plan changed elsewhere, and says so', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      const { w, router } = await preview(placed, () => new Response(null, { status: 409 }));
+      await w.get('[data-test="fill-plan"]').trigger('click');
+      await w.get('[data-test="confirm-replace"]').trigger('click');
+      await flushPromises();
+      expect(w.get('dialog[open] [role="alert"]').text()).toBe(labels.targetChanged);
+      expect(router.currentRoute.value.path).toBe('/plans/new');
+    });
+
+    it('offers only a new plan when the target is locked or follows another curriculum', async () => {
+      setLocked(PLAN_ID, true);
+      const locked = await preview(placed);
+      expect(locked.w.find('[data-test="save-generated"]').text()).toBe(labels.saveAsNew);
+      expect(locked.w.find('[data-test="fill-plan"]').exists()).toBe(false);
+      locked.w.unmount();
+      localStorage.clear();
+      const other = await preview(plan([], { curriculum: { ...plan().curriculum, cohortYear: 2025 } }));
+      expect(other.w.find('[data-test="save-generated"]').exists()).toBe(true);
+      expect(other.w.find('[data-test="fill-plan"]').exists()).toBe(false);
+    });
   });
 });

@@ -2,6 +2,7 @@ import { mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
+import { useLocale } from '../locale.js';
 import '../styles.css';
 import PasteTranscriptDialog from './PasteTranscriptDialog.vue';
 
@@ -62,9 +63,23 @@ describe('PasteTranscriptDialog scroll regions in a real browser', () => {
 
   it('names both scroll regions, so a screen reader says what the focus is on', async () => {
     const { errors, preview } = await renderWithOverflow();
-    await expect.element(page.getByRole('alert', { name: 'Hãy sửa hoặc bỏ các dòng báo lỗi trước khi đưa vào bảng duyệt.' })).toBeInTheDocument();
-    await expect.element(page.getByRole('region', { name: 'Xem trước các dòng đã đọc' })).toBeInTheDocument();
+    await expect.element(page.getByRole('alert', { name: 'Sửa hoặc xóa các dòng này' })).toBeInTheDocument();
+    await expect.element(page.getByRole('region', { name: 'Các môn đọc được' })).toBeInTheDocument();
     expect(errors.tabIndex).toBe(0);
     expect(preview.tabIndex).toBe(0);
+  });
+
+  it('shows whole lines of the pasted text and a term on one line on a desktop', async () => {
+    const readLines = 4;
+    await page.viewport(DESKTOP, HEIGHT);
+    wrapper = mount(PasteTranscriptDialog, { attachTo: host, props: { open: true, currentCount: 0 }, global: { plugins: [createPinia()] } });
+    useLocale().set('en');
+    await wrapper.find('[data-test="paste-input"]').setValue(Array.from({ length: VALID_LINES }, (_, i) => valid(i)).join('\n'));
+    const box = host.querySelector<HTMLElement>('[data-test="paste-input"]')!;
+    const { lineHeight, paddingTop, paddingBottom } = getComputedStyle(box);
+    expect((box.clientHeight - parseFloat(paddingTop) - parseFloat(paddingBottom)) / parseFloat(lineHeight)).toBeGreaterThanOrEqual(readLines);
+    const term = document.createRange();
+    term.selectNodeContents(host.querySelector('[data-test="paste-preview-row"] .term-cell')!);
+    expect(term.getClientRects()).toHaveLength(1);
   });
 });

@@ -26,9 +26,9 @@ npm run test:browser -w src/frontend -- --browser.headless=false
 
 ## Scope and evidence
 
-`src/frontend/src/App.browser.spec.ts` checks the mount point and module entry declared in `index.html`, then boots the actual `main.ts` at `/`. It asserts that `App.vue` supplies the header and main region containing the home heading and successful API status. Only the health request is mocked; the app, Pinia and router are real. Cleanup unmounts the root, removes the container, restores the original browser URL/state, clears storage and restores the fetch spy.
+`src/frontend/src/App.browser.spec.ts` checks the mount point and module entry declared in `index.html`, then boots the actual `main.ts` at `/`. It asserts that `App.vue` supplies the header and main region containing the home heading and the sign-up link, and that the language button changes the header. Nothing is mocked; the app, Pinia and router are real. Cleanup unmounts the root, removes the container, and restores the original browser URL/state.
 
-`src/frontend/src/views/HomeView.browser.spec.ts` mounts the current home view and exercises its real `ApiStatus` component and `api.ts` health call. Only `fetch` responses are replaced with synthetic data. It checks the visible heading, loading-to-success transition, degraded database response, HTTP 503 and network failure. Each test unmounts the view, removes its container and restores the fetch spy.
+`src/frontend/src/views/HomeView.browser.spec.ts` mounts the home view with the real router and Pinia. In both languages it checks the headings, the links, and the three scenes as the reader scrolls, at 1280 and 360 px. It also checks the still version for reduced motion and for a short screen, that the pictured app is `inert`, that the first buttons leave the tab order once they scroll away, that a signed-in student is sent to the dashboard, and that the page asks the server for nothing.
 
 `src/frontend/src/auth/SignIn.browser.spec.ts` runs the sign-in screen ([issue #13](https://github.com/LLaammTTeerr/omnicourses/issues/13), UC-01) inside the real app, router, auth store and `App.vue`, with synthetic accounts. It checks a valid sign-in, which stores the session and opens the dashboard; a wrong password, where the 401 shows "Email hoặc mật khẩu không đúng." and the student stays signed out with the email kept; and a 401 from a private page, which shows "Phiên đăng nhập đã kết thúc. Hãy đăng nhập lại.", goes to sign-in with the page as the redirect, and comes back after signing in again. `Shell.browser.spec.ts` covers the redirect round trip and signing out.
 
@@ -38,7 +38,7 @@ These are browser tests with mocked HTTP. The HTML entry is checked as source; t
 
 Place browser tests next to the feature as `*.browser.spec.ts`. `vite.config.ts` excludes that suffix from jsdom; `vitest.browser.config.ts` includes only that suffix. Use `page` from `vitest/browser` and awaited `expect.element(...)` assertions for asynchronous visible output. Keep network fixtures synthetic and clean up mounted DOM and spies after each test.
 
-The frontend CI job installs Chromium's headless shell, Firefox, WebKit and their Linux libraries, then runs `npm run test:browser`. Failed assertions fail that required job. Vitest captures failure screenshots under `src/frontend/test-artifacts/browser`; CI uploads available screenshots as `browser-failures`. Startup failures may have no screenshot, so check the command log as well. Generated screenshots are ignored by Git.
+The `browser` job of CI installs Chromium's headless shell, Firefox, WebKit and their Linux libraries, then runs `npm run test:browser`, on every pull request and every push to `main`. A failed assertion fails the required `frontend` check, and a production deploy waits for the job. Vitest captures failure screenshots under `src/frontend/test-artifacts/browser`; CI uploads available screenshots as `browser-failures`. Startup failures may have no screenshot, so check the command log as well. Generated screenshots are ignored by Git.
 
 The provider choice and alternatives are recorded in [ADR 0008](../analysis-and-design/adr/0008-browser-testing.md).
 

@@ -46,17 +46,56 @@ describe('useToast', () => {
     const banner = w.get('[data-test="toast"]');
     expect(banner.attributes('role')).toBe('status');
     expect(banner.attributes('aria-live')).toBe('polite');
-    expect(banner.classes()).not.toContain('show');
+    expect(w.find('.toast').exists()).toBe(false);
 
     useToast().show('Đã hoàn tác.');
     await nextTick();
     expect(banner.text()).toBe('Đã hoàn tác.');
-    expect(banner.classes()).toContain('show');
+    expect(w.find('.toast').exists()).toBe(true);
 
     vi.advanceTimersByTime(TOAST_MS);
     await nextTick();
     expect(banner.text()).toBe('');
-    expect(banner.classes()).not.toContain('show');
+    expect(w.find('.toast').exists()).toBe(false);
+    w.unmount();
+  });
+
+  it('offers an action that runs once and closes the toast', async () => {
+    const w = mount(ToastHost);
+    const run = vi.fn();
+    useToast().show('Không lưu được.', { label: 'Thử lại', run });
+    await nextTick();
+    const button = w.get('[data-test="toast-action"]');
+    expect(button.text()).toBe('Thử lại');
+    await button.trigger('click');
+    expect(run).toHaveBeenCalledOnce();
+    expect(w.find('.toast').exists()).toBe(false);
+
+    useToast().show('Đã lưu.');
+    await nextTick();
+    expect(w.find('[data-test="toast-action"]').exists()).toBe(false);
+    w.unmount();
+  });
+
+  it('keeps the action of a toast that its own action shows', () => {
+    const toast = useToast();
+    const again = { label: 'Thử lại', run: vi.fn() };
+    toast.show('Không lưu được.', { label: 'Thử lại', run: () => toast.show('Vẫn không lưu được.', again) });
+    toast.act();
+    expect([toast.message, toast.action]).toEqual(['Vẫn không lưu được.', again]);
+  });
+
+  it('stays while the pointer or the focus is on it', async () => {
+    const w = mount(ToastHost);
+    const toast = useToast();
+    toast.show('Không lưu được.', { label: 'Thử lại', run: vi.fn() });
+    await nextTick();
+    await w.get('.toast').trigger('pointerenter');
+    vi.advanceTimersByTime(TOAST_MS * 2);
+    expect(toast.message).toBe('Không lưu được.');
+    await w.get('.toast').trigger('pointerleave');
+    vi.advanceTimersByTime(TOAST_MS);
+    expect(toast.message).toBe('');
     w.unmount();
   });
 });

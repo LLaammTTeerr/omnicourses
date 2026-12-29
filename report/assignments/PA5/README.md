@@ -87,13 +87,11 @@ The [7 December decision on #357](https://github.com/LLaammTTeerr/omnicourses/is
 | --- | --- | --- |
 | `advisor/regulations/regulation-document.ts` | The retrieval corpus imports its types. The label parser is used in tests. | `regulation-document.spec.ts` |
 | `advisor/handbook/handbook-document.ts` | The handbook loader and clause index import its types. | `handbook-document.spec.ts` checks the handbook document and its source data. |
-| `advisor/rt77/rt77-cases.ts` | Fixture imported from RT77 specifications. | `rt77.spec.ts`, `faithful.spec.ts` |
-| `advisor/rt77/rt77-round2-cases.ts` | Fixture imported from second-round RT77 specifications. | `rt77-round2.spec.ts`, `faithful.spec.ts` |
-| `advisor/retrieval/labelled-questions.ts` | Labelled questions are test fixtures. | `topic-gate.spec.ts`, `clause-index.spec.ts` |
-| `advisor/red-team/red-team-cases.ts` | Fixture imported from red-team and RT77 specifications. | `red-team.spec.ts`, `rt77.spec.ts` |
 | `guides/validate-guide.ts` | The guide seeder imports it. The launcher runs that seeder before the measured server starts. | `validate-guide.spec.ts`, `guide-fixtures.spec.ts`, `content.spec.ts` |
 | `openapi-document.ts` | Imported by the OpenAPI generation command and its spec. | `openapi-document.spec.ts` |
 | `openapi.ts` | Standalone entry point for `npm run openapi -w src/backend`. | `openapi-document.spec.ts` checks the generated document against the committed contract. |
+
+Test data is left out of both views, because `report.mjs` skips every `testing/` folder. The RT77 cases, the red-team cases and the labelled questions moved into such folders after 19 December, so the wider report of that day still lists them under `advisor/rt77/`, `advisor/red-team/` and `advisor/retrieval/`.
 
 The earlier `regulation.ts` and `handbook.ts` files were replaced by the document modules above. The old `ai/sse.ts` and `advisor/course-descriptions/course-description-files.ts` are absent from the current tree.
 

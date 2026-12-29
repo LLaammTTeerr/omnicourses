@@ -1425,7 +1425,7 @@ The Vue app has no classes of its own apart from `HttpError`; each feature folde
 
 | Folder | Views | Store or composable | API module (functions) | Pure helpers |
 | --- | --- | --- | --- | --- |
-| `/` (root) | `App.vue`, `views/HomeView.vue` | `async-load.ts` (`useAsyncLoad`, `useAttempt`, `reportFailure`), `locale.ts` | `api.ts`: `send`, `request`, `statusOf`, `HttpError` | `router.ts`, `terms.ts` |
+| `/` (root) | `App.vue`, `views/HomeView.vue` with `landing/` | `async-load.ts` (`useAsyncLoad`, `useAttempt`, `reportFailure`), `locale.ts` | `api.ts`: `send`, `request`, `statusOf`, `HttpError` | `router.ts`, `terms.ts` |
 | `auth/` | `SignInView`, `SignUpView` | `store.ts`: `useAuth` (`start`, `signIn`, `signUp`, `signOut`, `authed`, `clear`) | `signUp`, `signIn`, `refresh`, `signOut`, `listSessions`, `revokeSession` | `redirect.ts`, `password-strength.ts` |
 | `onboarding/` | `OnboardingView`, `StudySettings`, `GoalFields` | `store.ts`: `useOnboarding` (`load`, `save`) | `fetchOnboarding`, `saveOnboarding` | `answers.ts` |
 | `transcript/` | `TranscriptView` | `codes.ts`: `useTranscriptCodes` | `fetchTranscript`, `saveTranscript` | `rows.ts` (`DraftRow`, `problems`, `toRow`, `fromRow`, `blankRow`), `paste.ts` (deterministic grades-table parser and diff), `draft.ts` (`useTranscriptDraft`, `autoFill`) |

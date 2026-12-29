@@ -78,9 +78,10 @@ jobs:
           echo "All commits verified."
 
   # The Version Packages PR only bumps versions, rewrites CHANGELOGs and deletes
-  # changesets, so the test jobs skip it (a skipped required check counts as passed).
-  # Any other file in its diff, or any other branch, runs them as usual.
+  # changesets, so the test jobs skip it. Any other file in its diff runs them.
+  # Every other branch skips this job, and its test jobs start at once.
   scope:
+    if: ${{ (github.head_ref || github.ref_name) == 'changeset-release/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -91,12 +92,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       - id: diff
-        env:
-          HEAD_REF: ${{ github.head_ref || github.ref_name }}
         run: |
-          if [ "$HEAD_REF" != "changeset-release/main" ]; then
-            echo "code=true" >> "$GITHUB_OUTPUT"; exit 0
-          fi
           other=$(git diff --name-only origin/main...HEAD | grep -v -E '^(\.changeset/.*\.md|package-lock\.json|src/(backend|frontend)/(package\.json|CHANGELOG\.md))$' || true)
           if [ -n "$other" ]; then
             echo "Version PR touches other files, running the tests:"; echo "$other"
@@ -108,12 +104,56 @@ jobs:
             echo "Version PR changes more than versions, running the tests."
             echo "code=true" >> "$GITHUB_OUTPUT"; exit 0
           fi
-          echo "Version bump only: skipping the backend and frontend jobs."
+          echo "Version bump only: skipping the test jobs."
           echo "code=false" >> "$GITHUB_OUTPUT"
 
-  backend:
+  backend-build:
     needs: scope
-    if: needs.scope.outputs.code == 'true'
+    if: ${{ !cancelled() && (needs.scope.result == 'skipped' || needs.scope.outputs.code == 'true') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm install -g npm@${{ env.NPM_VERSION }}
+      - run: npm ci
+      - run: npm run typecheck -w src/backend
+      - run: npm run build -w src/backend
+      - name: The rule engine's own specs keep its statement coverage
+        run: npm run test -w src/backend -- src/rules
+
+  # The shards run without coverage: a shard sees part of the specs, so its
+  # figures would fail the rule engine's threshold, which backend-build checks.
+  backend-unit:
+    name: backend-unit (${{ matrix.shard }}/${{ strategy.job-total }})
+    needs: scope
+    if: ${{ !cancelled() && (needs.scope.result == 'skipped' || needs.scope.outputs.code == 'true') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm install -g npm@${{ env.NPM_VERSION }}
+      - run: npm ci
+      - run: npm run test -w src/backend -- --shard=${{ matrix.shard }}/${{ strategy.job-total }} --coverage.enabled=false
+
+  e2e:
+    needs: scope
+    if: ${{ !cancelled() && (needs.scope.result == 'skipped' || needs.scope.outputs.code == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     services:
@@ -139,14 +179,12 @@ jobs:
           cache: npm
       - run: npm install -g npm@${{ env.NPM_VERSION }}
       - run: npm ci
-      - run: npm run typecheck -w src/backend
-      - run: npm run test -w src/backend
       - run: npm run build -w src/backend
       - run: npm run test:e2e -w src/backend
 
-  frontend:
+  frontend-build:
     needs: scope
-    if: needs.scope.outputs.code == 'true'
+    if: ${{ !cancelled() && (needs.scope.result == 'skipped' || needs.scope.outputs.code == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -161,7 +199,45 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck -w src/frontend
-      - run: npm run test -w src/frontend
+      - run: npm run build -w src/frontend
+
+  frontend-unit:
+    name: frontend-unit (${{ matrix.shard }}/${{ strategy.job-total }})
+    needs: scope
+    if: ${{ !cancelled() && (needs.scope.result == 'skipped' || needs.scope.outputs.code == 'true') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm install -g npm@${{ env.NPM_VERSION }}
+      - run: npm ci
+      - run: npm run test -w src/frontend -- --shard=${{ matrix.shard }}/${{ strategy.job-total }} --coverage.enabled=false
+
+  browser:
+    needs: scope
+    if: ${{ !cancelled() && (needs.scope.result == 'skipped' || needs.scope.outputs.code == 'true') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm install -g npm@${{ env.NPM_VERSION }}
+      - run: npm ci
       - name: Install Chromium, Firefox and WebKit for browser tests
         run: npm exec -w src/frontend -- playwright install --with-deps --only-shell chromium firefox webkit
       - run: npm run test:browser
@@ -172,4 +248,36 @@ jobs:
           name: browser-failures
           path: src/frontend/test-artifacts/browser
           if-no-files-found: ignore
-      - run: npm run build -w src/frontend
+
+  # The ruleset requires the checks named backend and frontend. Each one passes
+  # when the jobs behind it passed, or when scope found a version bump only.
+  # It runs even after a cancellation, so that a cancelled run cannot pass.
+  required:
+    name: ${{ matrix.check }}
+    needs: [scope, backend-build, backend-unit, e2e, frontend-build, frontend-unit, browser]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - check: backend
+            results: ${{ needs.backend-build.result }} ${{ needs.backend-unit.result }} ${{ needs.e2e.result }}
+          - check: frontend
+            results: ${{ needs.frontend-build.result }} ${{ needs.frontend-unit.result }} ${{ needs.browser.result }}
+    steps:
+      - name: Every job behind this check passed
+        env:
+          RESULTS: ${{ matrix.results }}
+          VERSION_BUMP_ONLY: ${{ needs.scope.outputs.code == 'false' }}
+        run: |
+          if [ "$VERSION_BUMP_ONLY" = "true" ]; then
+            echo "Version bump only: no test job ran."; exit 0
+          fi
+          for result in $RESULTS; do
+            if [ "$result" != "success" ]; then
+              echo "::error::A job behind this check ended as '$result'."; exit 1
+            fi
+          done
+          echo "All passed: $RESULTS"

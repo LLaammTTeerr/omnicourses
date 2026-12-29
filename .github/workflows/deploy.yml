@@ -3,7 +3,8 @@ name: Deploy
 # main → production, once CI has passed on the merged commit.
 # staging → staging, on every push (anyone may merge into staging).
 # A manual run redeploys a branch's head (production from main, staging from staging) and can tag
-# the deployed commit as a build (B0…B3).
+# the deployed commit as a build (B0…B3). A manual production run is refused unless a CI run with
+# the e2e and browser jobs passed on that commit.
 #
 # The server side is deploy/server/omnicourse-deploy, reached with a forced-command SSH key per
 # environment: the key fixes the environment, and the server only deploys commits on its branch.
@@ -33,6 +34,8 @@ jobs:
   target:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      actions: read
     outputs:
       environment: ${{ steps.pick.outputs.environment }}
       sha: ${{ steps.pick.outputs.sha }}
@@ -46,6 +49,8 @@ jobs:
           INPUT_ENVIRONMENT: ${{ inputs.environment }}
           REF: ${{ github.ref }}
           SHA: ${{ github.sha }}
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           case "$EVENT" in
             workflow_run)
@@ -61,6 +66,15 @@ jobs:
                 production:refs/heads/main | staging:refs/heads/staging) ;;
                 *) echo "::error::Run production from main and staging from staging."; exit 1 ;;
               esac
+              if [ "$INPUT_ENVIRONMENT" = production ]; then
+                ci_run=$(gh api "repos/$REPO/actions/workflows/ci.yml/runs?head_sha=$SHA&per_page=100" \
+                  --jq '[.workflow_runs[] | select(.conclusion == "success" and .head_branch == "main" and (.event == "push" or .event == "workflow_dispatch")) | .html_url][0] // empty')
+                if [ -z "$ci_run" ]; then
+                  echo "::error::No CI run on main has passed on $SHA (a pull request run does not count). If one is still running, wait for it. If not, run 'gh workflow run ci.yml --ref main', wait for it to pass, then run this deploy again."
+                  exit 1
+                fi
+                echo "CI passed on $SHA: $ci_run"
+              fi
               environment="$INPUT_ENVIRONMENT"; sha="$SHA" ;;
           esac
           echo "environment=$environment" >> "$GITHUB_OUTPUT"

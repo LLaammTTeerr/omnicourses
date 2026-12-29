@@ -2,7 +2,7 @@
 
 - Use case: UC-10 ([specification](../../requirements/use-cases/UC-10-follow-a-school-task-guide.md)), feature F11
 - Drawn from the code on `main` (15 November 2026): `src/frontend/src/guides/` (`GuidesView.vue`, `GuideView.vue`, `api.ts`, `search.ts`, `pick-text.ts`), `src/backend/src/guides/` ([ADR 0010](../adr/0010-public-pages-and-guide-content.md))
-- Built: browsing, searching and reading a published guide without signing in (steps 1–7, A1, A2, A5, A8). Not built: the parts that use the student's data (A3, A4) and reporting a problem (A6); see [the differences list](../design-differences.md).
+- Built: browsing, searching and reading a published guide without signing in (steps 1–7, A1, A2, A5, A8), and a saved plan's courses for the next term, with codes to copy, on the course registration guide for a signed-in student (A4). Not built: the program's values (A3) and reporting a problem (A6); see [the differences list](../design-differences.md).
 
 Reading a guide needs no account: both routes are `@Public()`, and `guides/api.ts` calls `request` without a token, even when the reader is signed in.
 

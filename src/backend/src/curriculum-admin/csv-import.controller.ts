@@ -1,18 +1,19 @@
 import { applyDecorators, Controller, HttpCode, Post } from '@nestjs/common';
-import { ApiBadRequestResponse, ApiBody, ApiConflictResponse, ApiOkResponse, ApiOperation, ApiPayloadTooLargeResponse, ApiTags, ApiUnsupportedMediaTypeResponse } from '@nestjs/swagger';
+import { ApiBadRequestResponse, ApiConflictResponse, ApiOkResponse, ApiOperation, ApiPayloadTooLargeResponse, ApiTags, ApiUnsupportedMediaTypeResponse } from '@nestjs/swagger';
 import { Authenticated, CurrentUser } from '../auth/auth.decorators.js';
 import { ApiErrorDto } from '../common/api-errors.js';
+import { JSON_BODY_LIMIT_BYTES } from '../common/body-limits.js';
 import { StrictBody, UuidParam } from '../common/api-requests.js';
 import { User } from '../users/user.entity.js';
 import { ImportRejectedDto } from './admin-errors.js';
-import { AdminErrors } from '../admin-access/admin-error-responses.js';
-import { CATALOG_COURSES_HEADER, CSV_MAX_ALL_RECORDS, CSV_MAX_BYTES, CSV_MAX_RECORDS, GROUP_LINKS_HEADER, inMiB } from './csv-file.js';
+import { AdminErrors, AdminNotFound } from '../admin-access/admin-error-responses.js';
+import { CATALOG_COURSES_HEADER, CSV_MAX_ALL_RECORDS, CSV_MAX_BYTES, CSV_MAX_RECORDS, GROUP_LINKS_HEADER, inKiB, inMiB } from './csv-file.js';
 import { CatalogImportPreviewDto, GroupLinkImportPreviewDto, ImportConfirmRequestDto, ImportPreviewRequestDto, ImportResultDto } from './csv-import.dto.js';
 import { CsvImportService } from './csv-import.service.js';
 import { CATALOG_IMPORTS, COHORT_IMPORTS, IMPORT_JSON_LIMIT_BYTES } from './import-body-limit.js';
 
 const REFUSED_FILE = '`validation_failed`: the file is malformed, has another header or (on confirm) has a row error; `errors` says where. Also an unknown body field. Nothing is saved.';
-const TOO_LARGE = `\`payload_too_large\`: the JSON body is over ${inMiB(IMPORT_JSON_LIMIT_BYTES)}, the CSV over ${inMiB(CSV_MAX_BYTES)} of UTF-8, or it has more than ${CSV_MAX_RECORDS.toLocaleString('en')} data records or ${CSV_MAX_ALL_RECORDS.toLocaleString('en')} records in all, empty ones included. A caller without a session or without the grant this route needs is limited to 100 KiB of JSON, like on every other route. Nothing is saved.`;
+const TOO_LARGE = `\`payload_too_large\`: the JSON body is over ${inMiB(IMPORT_JSON_LIMIT_BYTES)}, the CSV over ${inMiB(CSV_MAX_BYTES)} of UTF-8, or it has more than ${CSV_MAX_RECORDS.toLocaleString('en')} data records or ${CSV_MAX_ALL_RECORDS.toLocaleString('en')} records in all, empty ones included. A caller without a session or without the grant this route needs is limited to ${inKiB(JSON_BODY_LIMIT_BYTES)} of JSON, like on every other route. Nothing is saved.`;
 const COMPRESSED = '`unsupported_content_encoding`: the request has a Content-Encoding. These routes never inflate a body.';
 const STALE = '`impact_changed`: the file, the saved values or the references differ from the reviewed preview. Nothing is saved; preview again.';
 const ImportErrors = () =>
@@ -27,7 +28,7 @@ const CONFIRM = 'Saves the whole file in one transaction, or nothing. Rows the f
 
 @ApiTags('curriculum-admin')
 @Authenticated()
-@AdminErrors()
+@AdminErrors({ notFound: false })
 @Controller()
 export class CsvImportController {
   constructor(private readonly imports: CsvImportService) {}
@@ -36,7 +37,6 @@ export class CsvImportController {
   @HttpCode(200)
   @ImportErrors()
   @ApiOperation({ summary: `Preview a catalog courses file. Header: ${CATALOG_COURSES_HEADER.join(',')}`, description: PREVIEW })
-  @ApiBody({ type: ImportPreviewRequestDto })
   @ApiOkResponse({ type: CatalogImportPreviewDto })
   previewCatalog(@CurrentUser() user: User, @StrictBody() dto: ImportPreviewRequestDto): Promise<CatalogImportPreviewDto> {
     return this.imports.previewCatalog(user.id, dto);
@@ -46,7 +46,6 @@ export class CsvImportController {
   @HttpCode(200)
   @ImportErrors()
   @ApiOperation({ summary: 'Save a previewed catalog courses file', description: CONFIRM })
-  @ApiBody({ type: ImportConfirmRequestDto })
   @ApiOkResponse({ type: ImportResultDto })
   @ApiConflictResponse({ type: ApiErrorDto, description: STALE })
   confirmCatalog(@CurrentUser() user: User, @StrictBody() dto: ImportConfirmRequestDto): Promise<ImportResultDto> {
@@ -55,9 +54,9 @@ export class CsvImportController {
 
   @Post(`${COHORT_IMPORTS}/preview`)
   @HttpCode(200)
+  @AdminNotFound()
   @ImportErrors()
   @ApiOperation({ summary: `Preview a group-links file for this cohort. Header: ${GROUP_LINKS_HEADER.join(',')}`, description: PREVIEW })
-  @ApiBody({ type: ImportPreviewRequestDto })
   @ApiOkResponse({ type: GroupLinkImportPreviewDto })
   previewLinks(
     @CurrentUser() user: User,
@@ -70,9 +69,9 @@ export class CsvImportController {
 
   @Post(`${COHORT_IMPORTS}/confirm`)
   @HttpCode(200)
+  @AdminNotFound()
   @ImportErrors()
   @ApiOperation({ summary: 'Save a previewed group-links file for this cohort', description: CONFIRM })
-  @ApiBody({ type: ImportConfirmRequestDto })
   @ApiOkResponse({ type: ImportResultDto })
   @ApiConflictResponse({ type: ApiErrorDto, description: STALE })
   confirmLinks(

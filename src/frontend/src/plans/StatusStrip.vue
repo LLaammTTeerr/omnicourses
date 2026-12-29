@@ -1,94 +1,69 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { groupColour, localGroupName } from '../curriculum/present.js';
-import { groupClass, groupGlyph } from '../groups.js';
-import { useLocale, useMessages } from '../locale.js';
+import { useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
-import type { PlanGroupCoverage } from './api.js';
 import type { AttachedIssues } from './board.js';
+import CreditBar from './CreditBar.vue';
 import { PLANNER_MESSAGES } from './messages.js';
 import type { SaveState } from './session.js';
 
 const props = defineProps<{
   attached: AttachedIssues | null;
-  fresh: boolean;
-  checking: boolean;
-  groupCount: number;
+  checkStatus: 'loading' | 'failed' | 'idle';
+  earned: number | null;
   saveState: SaveState['status'];
 }>();
+const emit = defineEmits<{ retry: [] }>();
 const m = useMessages(PLANNER_MESSAGES);
-const locale = useLocale();
 
 const report = computed(() => props.attached?.report ?? null);
-const placementViolations = computed(() => report.value?.issues.filter((i) => i.kind === 'violation' && i.term !== null).length ?? 0);
+const coverage = computed(() => report.value?.coverage ?? null);
 const unknowns = computed(() => report.value?.issues.filter((i) => i.kind === 'unknown').length ?? 0);
-const graduation = computed(() => report.value?.coverage.graduation ?? null);
-const glyphOf = (group: Pick<PlanGroupCoverage, 'name' | 'kind'>) => {
-  const colour = groupColour(group);
-  return { colour, glyph: groupGlyph(colour) };
-};
+const SAVE_LOOK = {
+  saving: { icon: 'refresh', tone: '' },
+  saved: { icon: 'check', tone: '' },
+  failed: { icon: 'alert', tone: 'bad' },
+  signed_out: { icon: 'alert', tone: 'warn' },
+} as const;
+const ROUTINE: readonly SaveState['status'][] = ['saving', 'saved'];
+const saveText = computed(() => ({ saving: m.value.saving, saved: m.value.saved, failed: m.value.notSaved, signed_out: m.value.signedOutNotSaved })[props.saveState]);
 </script>
 
 <template>
   <section class="card status-strip" :aria-label="m.statusLabel" data-test="status-strip">
-    <div v-if="report && graduation" class="est" :class="{ bad: graduation !== 'done', stale: !fresh }" data-test="estimate">
-      <span class="est-ic" aria-hidden="true"><Icon :name="graduation === 'done' ? 'cap' : 'alert'" /></span>
-      <div>
-        <small>{{ placementViolations ? m.invalid(placementViolations) : unknowns ? m.noViolationUnknown(unknowns) : m.noViolation }}</small>
-        <b>{{ m.graduation[graduation] }}</b>
-      </div>
+    <div v-if="coverage" class="est" data-test="estimate">
+      <b>{{ m.graduation[coverage.graduation] }}</b>
+      <small v-if="checkStatus === 'failed'" data-test="previous-check">{{ m.previousCheck }}</small>
+      <small v-else-if="coverage.graduation === 'done' && unknowns" data-test="estimate-unknown">{{ m.unknownsLeft(unknowns) }}</small>
     </div>
-    <div v-else-if="checking" class="est placeholder" aria-hidden="true" data-test="strip-placeholder">
-      <span class="est-ic" />
-      <div><small><span class="bar" /></small><b><span class="bar" /></b></div>
+    <div v-else-if="checkStatus === 'loading'" class="est" aria-hidden="true" data-test="strip-placeholder"><b><span class="sk line" /></b></div>
+    <div v-else-if="checkStatus === 'failed'" class="est failed" role="alert" data-test="strip-failed">
+      <b>{{ m.checkFailed }}</b>
+      <button class="btn sm" type="button" @click="emit('retry')">{{ m.retry }}</button>
     </div>
-    <ul v-if="report" class="cov" :class="{ stale: !fresh }" data-test="strip-coverage">
-      <li
-        v-for="g in report.coverage.groups"
-        :key="g.id"
-        :class="[groupClass(glyphOf(g).colour), { miss: !g.met }]"
-        :title="m.coverageTitle(localGroupName(g, locale.lang), g.credits, g.requiredCredits)"
-        data-test="strip-group"
-      >
-        <span class="glyph sm" aria-hidden="true">{{ glyphOf(g).glyph }}</span>
-        <span class="sr-only">{{ m.coverageTitle(localGroupName(g, locale.lang), g.credits, g.requiredCredits) }}</span>
-        <span aria-hidden="true"><b class="num">{{ g.credits }}</b><template v-if="g.requiredCredits !== null">/{{ g.requiredCredits }}</template></span>
-      </li>
-    </ul>
-    <ul v-else-if="checking" class="cov placeholder" aria-hidden="true" data-test="strip-placeholder">
-      <li v-for="n in groupCount" :key="n"><span class="glyph sm" /><span class="bar" /></li>
-    </ul>
-    <span
-      class="chip"
-      :class="{ bad: saveState === 'failed', warn: saveState === 'signed_out', ok: saveState === 'saved' }"
-      role="status"
-      data-test="save-state"
-    >
-      <Icon :name="saveState === 'failed' || saveState === 'signed_out' ? 'alert' : saveState === 'saved' ? 'check' : 'info'" size="sm" />
-      {{ saveState === 'saving' ? m.saving : saveState === 'saved' ? m.saved : saveState === 'signed_out' ? m.signedOutNotSaved : m.notSaved }}
+    <span class="save" :class="ROUTINE.includes(saveState) ? 'icon-label' : ['chip', SAVE_LOOK[saveState].tone]" role="status" data-test="save-state">
+      <Icon :name="SAVE_LOOK[saveState].icon" size="sm" />{{ saveText }}
     </span>
+    <CreditBar v-if="coverage" class="credits" :coverage="coverage" :earned="earned" data-test="strip-credits" />
+    <div v-else-if="checkStatus === 'loading'" class="credits" aria-hidden="true" data-test="strip-placeholder">
+      <span class="sk bar" />
+      <p class="legend"><span class="sk line" /></p>
+    </div>
   </section>
 </template>
 
 <style scoped>
-.status-strip { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 18px; align-items: center; padding: 14px 18px; }
-.status-strip .est { display: flex; gap: 12px; align-items: center; }
-.status-strip .est-ic { width: 46px; height: 46px; flex: none; border-radius: 14px; display: grid; place-items: center; background: var(--ok); color: #fff; border: 1px solid var(--edge); transition: background 0.25s; }
-.status-strip .est.bad .est-ic { background: var(--bad); }
-.status-strip .est b { font: 700 20px var(--display); display: block; letter-spacing: -0.02em; }
-.status-strip .est small { font-size: 12.5px; color: var(--ink-3); }
-.status-strip .cov { list-style: none; margin: 0; padding: 0; display: flex; gap: 8px; flex-wrap: wrap; }
-.status-strip .cov li {
-  display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px 4px 4px; border-radius: 10px; background: var(--surface-2);
-  font-size: 12.5px; font-weight: 650; font-variant-numeric: tabular-nums; cursor: default; transition: background 0.2s, color 0.2s;
-}
-.status-strip .cov li.miss { background: color-mix(in oklab, var(--bad) 14%, var(--surface)); color: color-mix(in oklab, var(--bad) 80%, var(--ink)); }
-.status-strip .num { font-weight: 750; }
-.status-strip .stale { opacity: 0.55; }
-.status-strip .placeholder .est-ic, .status-strip .placeholder .glyph, .status-strip .placeholder .bar { background: var(--surface-3); }
-.status-strip .placeholder .bar { display: inline-block; vertical-align: middle; height: 0.75em; border-radius: 999px; }
-.status-strip .est.placeholder small .bar { width: 10em; }
-.status-strip .est.placeholder b .bar { width: 7em; }
-.status-strip .cov.placeholder .bar { width: 4.5ch; }
-@media (max-width: 900px) { .status-strip { grid-template-columns: 1fr; } .status-strip > .chip { justify-self: start; } }
+.status-strip { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px 16px; align-items: center; padding: 16px; }
+.est { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; }
+.est b { font-size: var(--fs-lg); font-weight: 600; line-height: 1.4; }
+.est small { font-size: var(--fs-sm); color: var(--ink-2); }
+.est.failed { align-items: center; }
+.save { justify-self: end; }
+.save.icon-label { min-height: 28px; font-size: var(--fs-sm); font-weight: 600; color: var(--ink-2); }
+.credits { grid-column: 1 / -1; display: grid; gap: 8px; }
+.legend { min-height: 1.5em; margin: 0; font-size: var(--fs-sm); line-height: 1.5; }
+@media (max-width: 620px) { .status-strip { gap: 8px 12px; padding: 12px; } .credits { gap: 4px; } .legend { min-height: 3em; } }
+.sk.line { display: inline-block; width: 200px; max-width: 100%; height: 1em; vertical-align: middle; }
+.sk.bar { display: block; height: 10px; border-radius: var(--r-pill); }
+@media print { .save.icon-label { display: none; } }
 </style>

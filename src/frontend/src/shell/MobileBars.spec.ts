@@ -2,8 +2,11 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Router } from 'vue-router';
 import { useAdminAccess } from '../admin/access.js';
+import { user } from '../auth/testing/fixtures.js';
+import { useAuth } from '../auth/store.js';
 import { PROGRAM_ADMIN } from '../admin/testing/fixtures.js';
 import { useLocale } from '../locale.js';
+import { useSearch } from '../search/store.js';
 import { setup } from '../testing/signed-in.js';
 import { useUnread } from '../notifications/store.js';
 import MobileBars from './MobileBars.vue';
@@ -23,8 +26,24 @@ async function render(path: string, part: 'top' | 'tabs' = 'tabs') {
 const tabs = (w: VueWrapper) => w.findAll('.tabbar > *').map((tab) => tab.text());
 const more = (w: VueWrapper) => w.get('[data-test="more"]');
 const sheet = (w: VueWrapper) => w.get('dialog#more-sheet');
+const INSIDE = { clientX: 0, clientY: 0 };
+const OUTSIDE = { clientX: -1, clientY: -1 };
+async function press(target: Element, at: typeof INSIDE): Promise<void> {
+  target.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, ...at }));
+  target.dispatchEvent(new MouseEvent('click', { bubbles: true, ...at }));
+  await flushPromises();
+}
 
 beforeAll(() => warmRoutes('guides'));
+
+describe('the phone top bar', () => {
+  it.each(['🐱', '🇻🇳'])('draws %s whole for a name that starts with it', async (emoji) => {
+    const app = await setup('/dashboard');
+    useAuth().user = user({ displayName: `${emoji} Minh` });
+    wrapper = mount(MobileBars, { props: { part: 'top' }, global: { plugins: [app.pinia, app.router] }, attachTo: document.body });
+    expect(wrapper.get('.avatar').text()).toBe(emoji);
+  });
+});
 
 describe('the phone tab bar', () => {
   it('shows four pages, then More, in both languages', async () => {
@@ -53,20 +72,20 @@ describe('the phone tab bar', () => {
     expect(sheet(w).attributes('aria-labelledby')).toBe('more-title');
     expect(sheet(w).get('#more-title').text()).toBe('Thêm');
     const links = sheet(w).findAll('a');
-    expect(links.map((a) => a.text())).toEqual(['Lịch', 'Thông báo', 'Bảng điểm', 'Tạo lộ trình', 'Trợ lý học vụ', 'Hướng dẫn', 'Cài đặt']);
-    expect(links.map((a) => a.attributes('href'))).toEqual(['/calendar', '/notifications', '/transcript', '/plans/generate', '/advisor', '/guides', '/settings']);
+    expect(links.map((a) => a.text())).toEqual(['Lịch', 'Thông báo', 'Bảng điểm', 'Trợ lý học vụ', 'Hướng dẫn', 'Cài đặt']);
+    expect(links.map((a) => a.attributes('href'))).toEqual(['/calendar', '/notifications', '/transcript', '/advisor', '/guides', '/settings']);
   });
 
   it('adds Administration under More for a user who holds a grant, and marks More on that page (ADR 0011)', async () => {
     const w = await render('/admin');
     await more(w).trigger('click');
     await flushPromises();
-    expect(sheet(w).findAll('a').map((a) => a.text())).toEqual(['Lịch', 'Thông báo', 'Bảng điểm', 'Tạo lộ trình', 'Trợ lý học vụ', 'Hướng dẫn', 'Cài đặt']);
+    expect(sheet(w).findAll('a').map((a) => a.text())).toEqual(['Lịch', 'Thông báo', 'Bảng điểm', 'Trợ lý học vụ', 'Hướng dẫn', 'Cài đặt']);
     expect(more(w).attributes('aria-current')).toBeUndefined();
     useAdminAccess().seed(PROGRAM_ADMIN.userId, PROGRAM_ADMIN);
     await flushPromises();
     const links = sheet(w).findAll('a');
-    expect(links.map((a) => a.text())).toEqual(['Lịch', 'Thông báo', 'Bảng điểm', 'Tạo lộ trình', 'Trợ lý học vụ', 'Hướng dẫn', 'Cài đặt', 'Quản trị']);
+    expect(links.map((a) => a.text())).toEqual(['Lịch', 'Thông báo', 'Bảng điểm', 'Trợ lý học vụ', 'Hướng dẫn', 'Cài đặt', 'Quản trị']);
     expect(links.at(-1)!.attributes('href')).toBe('/admin');
     expect(more(w).attributes('aria-current')).toBe('page');
   });
@@ -94,13 +113,9 @@ describe('the phone tab bar', () => {
     closed();
 
     await open();
-    await sheet(w).get('#more-title').trigger('mousedown');
-    await sheet(w).get('#more-title').trigger('click');
-    await flushPromises();
+    await press(sheet(w).element, INSIDE);
     expect(sheet(w).attributes('open')).toBeDefined();
-    await sheet(w).trigger('mousedown');
-    await sheet(w).trigger('click');
-    await flushPromises();
+    await press(sheet(w).element, OUTSIDE);
     closed();
   });
 
@@ -108,19 +123,10 @@ describe('the phone tab bar', () => {
     const w = await render('/dashboard');
     await more(w).trigger('click');
     await flushPromises();
-    await sheet(w).get('.more-list').trigger('mousedown');
-    await sheet(w).trigger('click');
+    await sheet(w).get('.more-list').trigger('pointerdown');
+    sheet(w).element.dispatchEvent(new MouseEvent('click', OUTSIDE));
     await flushPromises();
     expect(sheet(w).attributes('open')).toBeDefined();
-  });
-
-  it('fills the sheet with its content, so a tap in its margin lands inside it', async () => {
-    const w = await render('/dashboard');
-    await more(w).trigger('click');
-    await flushPromises();
-    const children = sheet(w).element.children;
-    expect(children).toHaveLength(1);
-    expect(children[0]!.classList.contains('more-body')).toBe(true);
   });
 
   it('closes when the student follows a link in it', async () => {
@@ -148,6 +154,14 @@ describe('the phone tab bar', () => {
 });
 
 describe('the phone top bar', () => {
+  it('opens search from a button with a name', async () => {
+    const w = await render('/dashboard', 'top');
+    const button = w.get('[data-test="search-phone"]');
+    expect(button.attributes('aria-label')).toBe('Tìm kiếm');
+    await button.trigger('click');
+    expect(useSearch().open).toBe(true);
+  });
+
   it('has a bell that controls the preview and says how many are unread', async () => {
     const w = await render('/dashboard', 'top');
     const bell = w.get('[data-test="bell"]');

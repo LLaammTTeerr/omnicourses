@@ -1,28 +1,36 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
-import { RouterLink } from 'vue-router';
+import { computed, nextTick, onScopeDispose, ref, useTemplateRef, watch } from 'vue';
+import { onBeforeRouteLeave, RouterLink, useRouter } from 'vue-router';
 import { newestOnly, useAsyncLoad } from '../async-load.js';
+import EmptyState from '../components/EmptyState.vue';
 import LoadFailed from '../components/LoadFailed.vue';
+import LoadSwap from '../components/LoadSwap.vue';
+import Skeleton from '../components/Skeleton.vue';
 import StatusRegion from '../components/StatusRegion.vue';
 import { runThenFocus } from '../focus.js';
-import { groupClass } from '../groups.js';
 import { formatDateTime, useLocale, useMessages } from '../locale.js';
+import { shake } from '../motion.js';
 import { usePageTitle } from '../page-title.js';
 import Icon from '../shell/Icon.vue';
 import { fetchNotifications, type Notification } from './api.js';
 import { INBOX_FILTERS, type NotificationFilterKey } from './inbox-filters.js';
-import { eventLine, NOTIFICATION_MESSAGES } from './messages.js';
-import { KIND_LOOK, LINK_ROUTES, opensElsewhere } from './present.js';
+import { age, dueLine, headline, NOTIFICATION_MESSAGES } from './messages.js';
+import { KIND_ICONS, LINK_ICONS, LINK_ROUTES, opensElsewhere } from './present.js';
 import { asRead, useUnread } from './store.js';
 
 const PAGE_SIZE = 50;
+const SKELETON_ROWS = 4;
 const locale = useLocale();
 const m = useMessages(NOTIFICATION_MESSAGES);
 const unread = useUnread();
+const { currentRoute } = useRouter();
+const linkClicks = newestOnly();
+onScopeDispose(linkClicks.drop);
+onBeforeRouteLeave(linkClicks.drop);
 usePageTitle(() => m.value.title);
 
 const filter = ref<NotificationFilterKey>('all');
-const { status, data, reload } = useAsyncLoad('the notifications', () => fetchNotifications(PAGE_SIZE, null, INBOX_FILTERS[filter.value]), filter);
+const { status, refreshing, data, error, reload } = useAsyncLoad('the notifications', () => fetchNotifications(PAGE_SIZE, null, INBOX_FILTERS[filter.value]), filter);
 const newerRequests = newestOnly();
 const olderRequests = newestOnly();
 const items = ref<Notification[]>([]);
@@ -42,9 +50,11 @@ watch(data, (list) => {
 
 const unreadShown = computed(() => items.value.filter(unread.isUnread).length);
 const visibleItems = computed(() => (filter.value === 'unread' ? items.value.filter(unread.isUnread) : items.value));
+const answered = computed(() => status.value === 'loaded' && !refreshing.value && !error.value);
 const anyUnread = computed(() => unreadShown.value > 0 || unread.count > 0);
+const inboxEmpty = computed(() => answered.value && filter.value === 'all' && visibleItems.value.length === 0);
 const titleId = (item: Notification) => `notification-${item.id}`;
-const detail = (item: Notification) => (item.event ? eventLine(item.event, locale.lang) : m.value.transcriptDetail);
+const titleOf = (item: Notification) => headline(item, locale.lang);
 
 function selectFilter(value: NotificationFilterKey): void {
   if (value === filter.value) return;
@@ -54,18 +64,18 @@ function selectFilter(value: NotificationFilterKey): void {
 }
 
 watch(() => unread.allRead, () => {
-  if (status.value === 'loading') {
+  olderRequests.drop();
+  newerRequests.drop();
+  if (status.value === 'loading' || refreshing.value || unread.count > 0) {
     void reload();
     return;
   }
-  olderRequests.drop();
-  newerRequests.drop();
   olderStatus.value = 'idle';
   items.value = asRead(items.value);
   if (filter.value === 'unread' && unread.count === 0) nextBefore.value = null;
 });
 
-const readOne = (item: Notification) => !unread.isUnread(item) || unread.readOne(item.id);
+const readOne = (item: Notification) => item.readAt !== null || unread.readOne(item.id);
 
 async function readAndCount(item: Notification): Promise<boolean> {
   const read = await readOne(item);
@@ -73,14 +83,20 @@ async function readAndCount(item: Notification): Promise<boolean> {
   return read;
 }
 
+const articleOf = (item: Notification) => list.value?.querySelector<HTMLElement>(`[aria-labelledby="${titleId(item)}"]`);
+
 async function focusItem(item: Notification): Promise<void> {
   await nextTick();
-  const article = list.value?.querySelector<HTMLElement>(`[aria-labelledby="${titleId(item)}"]`);
+  const article = articleOf(item);
   (article?.querySelector<HTMLElement>('a') ?? article?.querySelector<HTMLElement>('h2') ?? filters.value?.querySelector<HTMLElement>('button[aria-pressed=true]'))?.focus();
 }
 
 async function readWithButton(item: Notification): Promise<void> {
-  if (await readAndCount(item)) await focusItem(item);
+  const saved = readAndCount(item);
+  await focusItem(item);
+  if (await saved) return;
+  await nextTick();
+  shake(articleOf(item));
 }
 
 async function follow(event: MouseEvent, item: Notification, navigate: () => Promise<unknown>): Promise<void> {
@@ -89,14 +105,18 @@ async function follow(event: MouseEvent, item: Notification, navigate: () => Pro
     return;
   }
   event.preventDefault();
-  await readOne(item);
-  await navigate();
+  const origin = currentRoute.value;
+  const isNewest = linkClicks.start();
+  const read = await readOne(item);
+  if (isNewest() && currentRoute.value === origin) await navigate();
+  else if (read) void unread.refresh();
 }
 
 async function readAll(): Promise<void> {
-  if (!(await unread.readAll())) return;
+  const saved = unread.readAll();
   await nextTick();
   heading.value?.focus();
+  await saved;
 }
 
 async function addNewer(): Promise<void> {
@@ -114,12 +134,12 @@ async function addNewer(): Promise<void> {
 watch(
   () => unread.count,
   (now, before) => {
-    if (status.value === 'loaded' && now > before && (filter.value !== 'all' || now > unreadShown.value)) void addNewer();
+    if (status.value === 'loaded' && !refreshing.value && now > before && (filter.value !== 'all' || now > unreadShown.value)) void addNewer();
   },
 );
 
 async function loadOlder(): Promise<void> {
-  if (!nextBefore.value || olderStatus.value === 'loading') return;
+  if (!nextBefore.value || refreshing.value || olderStatus.value === 'loading') return;
   const isNewest = olderRequests.start();
   olderStatus.value = 'loading';
   try {
@@ -141,16 +161,13 @@ async function loadOlder(): Promise<void> {
 <template>
   <div class="page inbox-page">
     <header class="page-head">
-      <div>
-        <h1 ref="heading" tabindex="-1">{{ m.title }}</h1>
-        <p v-if="status === 'loaded'" class="t3" data-test="subtitle">{{ m.subtitle(unread.count) }}</p>
-      </div>
-      <button v-if="status === 'loaded'" class="btn" type="button" :disabled="unread.markingAll || !anyUnread" data-test="read-all" @click="readAll">
-        <Icon name="check" />{{ m.markAllRead }}
+      <h1 ref="heading" tabindex="-1">{{ m.title }}</h1>
+      <button v-if="status === 'loaded' && !inboxEmpty" class="btn action" type="button" :disabled="unread.markingAll || !anyUnread" data-test="read-all" @click="readAll">
+        <Icon name="check" size="sm" />{{ m.markAllRead }}
       </button>
     </header>
 
-    <div ref="filters" class="seg inbox-filters" role="group" :aria-label="m.filter">
+    <div v-if="!inboxEmpty" ref="filters" class="seg inbox-filters" role="group" :aria-label="m.filter">
       <button
         v-for="(_, key) in INBOX_FILTERS"
         :key="key"
@@ -161,78 +178,101 @@ async function loadOlder(): Promise<void> {
       >{{ m.filters[key] }}</button>
     </div>
 
-    <StatusRegion>
-      <p v-if="status === 'loading'" class="t3">{{ m.loading }}</p>
-      <p v-else-if="status === 'loaded' && filter !== 'all' && visibleItems.length === 0" class="card inbox-empty" data-test="filter-empty">{{ m.filterEmpty }}</p>
-    </StatusRegion>
-
-    <LoadFailed v-if="status === 'failed'" :text="m.loadFailed" @retry="retry" />
-    <template v-else-if="status === 'loaded'">
-      <section v-if="visibleItems.length === 0 && filter === 'all'" class="card inbox-empty" data-test="empty">
-        <Icon name="check" size="lg" />
-        <h2>{{ m.empty }}</h2>
-        <p class="t3">{{ m.emptyText }}</p>
-      </section>
-      <ul v-else-if="visibleItems.length > 0" ref="list" class="card flush inbox-list" :aria-label="m.title">
-        <li v-for="item in visibleItems" :key="item.id" :class="['note', { unread: unread.isUnread(item) }]" data-test="notification">
-          <article :aria-labelledby="titleId(item)">
-            <span :class="['glyph', groupClass(KIND_LOOK[item.kind].group)]" aria-hidden="true"><Icon :name="KIND_LOOK[item.kind].icon" /></span>
-            <div class="note-body">
-              <h2 :id="titleId(item)" class="note-title" tabindex="-1">
-                <span v-if="unread.isUnread(item)" class="sr-only">{{ m.unread }}: </span>{{ m.kinds[item.kind] }}
-              </h2>
-              <p class="note-detail">{{ detail(item) }}</p>
-              <div class="note-actions">
-                <RouterLink v-for="(link, i) in item.links" :key="link" v-slot="{ href, navigate }" :to="LINK_ROUTES[link]" custom>
-                  <a :href="href" :class="['btn', 'sm', { primary: i === 0 }]" :data-test="`link-${link}`" @click="follow($event, item, navigate)">
-                    {{ m.links[link] }}<Icon name="right" size="sm" />
-                  </a>
-                </RouterLink>
-                <button
-                  v-if="unread.isUnread(item)"
-                  class="btn sm ghost"
-                  type="button"
-                  :aria-label="m.markReadOf(m.kinds[item.kind])"
-                  data-test="mark-read"
-                  @click="readWithButton(item)"
-                >
-                  <Icon name="check" size="sm" />{{ m.markRead }}
-                </button>
-              </div>
-            </div>
-            <time class="note-time" :datetime="item.createdAt">{{ formatDateTime(item.createdAt, locale.lang) }}</time>
-          </article>
-        </li>
-      </ul>
-      <p v-if="olderStatus === 'failed'" class="callout bad" role="alert"><Icon name="alert" /><span>{{ m.olderFailed }}</span></p>
-      <button v-if="nextBefore" class="btn inbox-older" type="button" :disabled="olderStatus === 'loading'" data-test="older" @click="loadOlder">
-        {{ m.older }}
-      </button>
-    </template>
+    <LoadFailed v-if="status === 'loaded' && error" :text="m.loadFailed" @retry="retry" />
+    <div class="inbox-content">
+      <StatusRegion>
+        <div v-if="answered && filter !== 'all' && visibleItems.length === 0" class="card" data-test="filter-empty"><EmptyState icon="bell" :title="m.filterEmpty" /></div>
+      </StatusRegion>
+      <LoadSwap :status="status" :failed-text="m.loadFailed" :loading-text="m.loading" @retry="retry">
+        <template #skeleton><div class="card"><Skeleton shape="row" :count="SKELETON_ROWS" /></div></template>
+        <div class="inbox-content">
+          <div v-if="inboxEmpty" class="card" data-test="empty"><EmptyState icon="bell" as="h2" :title="m.empty" /></div>
+          <ul v-else-if="visibleItems.length > 0" ref="list" class="card flush inbox-list" :aria-label="m.title">
+            <li v-for="item in visibleItems" :key="item.id" :class="['note', { unread: unread.isUnread(item) }]" data-test="notification">
+              <article :aria-labelledby="titleId(item)">
+                <span class="note-icon" aria-hidden="true"><Icon :name="KIND_ICONS[item.kind]" /></span>
+                <h2 :id="titleId(item)" class="note-title" tabindex="-1">
+                  <span v-if="unread.isUnread(item)" class="sr-only">{{ m.unread }}: </span>
+                  <RouterLink v-if="item.links[0]" v-slot="{ href, navigate }" :to="LINK_ROUTES[item.links[0]]" custom>
+                    <a :href="href" :data-test="`link-${item.links[0]}`" @click="follow($event, item, navigate)">{{ titleOf(item) }}</a>
+                  </RouterLink>
+                  <template v-else>{{ titleOf(item) }}</template>
+                </h2>
+                <p class="note-due">{{ dueLine(item, locale.lang) }}</p>
+                <time class="note-time" :datetime="item.createdAt" :title="formatDateTime(item.createdAt, locale.lang)">{{ age(item.createdAt, locale.lang) }}</time>
+                <div class="note-actions">
+                  <RouterLink v-for="link in item.links.slice(1)" :key="link" v-slot="{ href, navigate }" :to="LINK_ROUTES[link]" custom>
+                    <a :href="href" class="btn action sm" :data-test="`link-${link}`" @click="follow($event, item, navigate)"><Icon :name="LINK_ICONS[link]" size="sm" /><span class="link-label">{{ m.links[link] }}</span></a>
+                  </RouterLink>
+                  <button
+                    v-if="unread.isUnread(item)"
+                    class="btn sm ghost icon-only mark-read"
+                    type="button"
+                    :aria-label="m.markReadOf(titleOf(item))"
+                    :title="m.markRead"
+                    data-test="mark-read"
+                    @click="readWithButton(item)"
+                  ><Icon name="check" size="sm" /></button>
+                </div>
+              </article>
+            </li>
+          </ul>
+          <p v-if="olderStatus === 'failed'" class="callout bad" role="alert"><Icon name="alert" /><span>{{ m.olderFailed }}</span></p>
+          <button v-if="nextBefore" class="btn inbox-older" type="button" :disabled="refreshing || olderStatus === 'loading'" data-test="older" @click="loadOlder">
+            {{ m.older }}
+          </button>
+        </div>
+      </LoadSwap>
+    </div>
   </div>
 </template>
 
 <style scoped>
-.inbox-page { display: grid; gap: 20px; max-width: 860px; }
-.inbox-filters { justify-self: start; display: flex; flex-wrap: wrap; }
-.inbox-list { list-style: none; margin: 0; overflow: hidden; }
-.inbox-list .note + .note { border-top: 1px solid var(--edge); }
-.inbox-list article { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; padding: 16px 20px; align-items: start; }
-.inbox-list .note.unread { background: color-mix(in oklab, var(--acc) 5%, var(--surface)); }
-.inbox-list .note.unread .note-title::before {
-  content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--bad); margin-right: 8px; vertical-align: middle;
+.inbox-content { display: grid; grid-template-columns: minmax(0, 1fr); }
+.inbox-content .inbox-content { gap: 16px; }
+.inbox-filters { justify-self: start; }
+.inbox-list { list-style: none; margin: 0; overflow: hidden; display: grid; grid-template-columns: calc(36px + var(--inset)) minmax(0, 1fr) auto auto auto; column-gap: 16px; }
+.inbox-list .note, .inbox-list article { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
+.inbox-list .note { transition: background-color var(--dur-small) var(--ease-out); }
+.inbox-list .note + .note { border-top: 1px solid var(--line); }
+.inbox-list article {
+  position: relative; row-gap: 2px; align-items: center; min-height: 64px; padding: 12px var(--inset);
 }
-.note-title { font-size: 15px; font-weight: 650; margin: 0; }
-.note .note-detail { margin: 4px 0 0; color: var(--ink-2); font-size: 14px; }
-.note-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-.note-time { font-size: 12.5px; color: var(--ink-3); white-space: nowrap; }
-.inbox-empty { display: grid; justify-items: center; gap: 8px; text-align: center; padding: 40px 24px; }
-.inbox-empty h2 { font-size: 17px; margin: 0; }
+.inbox-list .note.unread { background: color-mix(in oklab, var(--acc) 5%, var(--surface)); }
+.note-icon { position: relative; display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--r-sm); background: var(--surface-3); color: var(--ink-2); }
+.note.unread .note-icon::after {
+  content: ''; position: absolute; top: -4px; right: -4px; width: 12px; height: 12px; border: 2px solid var(--surface); border-radius: var(--r-pill); background: var(--info);
+}
+.note-title { font-size: var(--fs-body); font-weight: 600; line-height: var(--label-line); overflow-wrap: anywhere; }
+.note:not(.unread) .note-title { color: var(--ink-2); }
+.note-title a { text-decoration: none; }
+.note-title a::after { content: ''; position: absolute; inset: 0; }
+.note-title a:focus-visible { outline: none; }
+.note-title a:focus-visible::after { outline: 2px solid var(--info); outline-offset: -3px; border-radius: var(--r-xs); }
+.note-due, .note-time { line-height: var(--label-line); }
+.note-due { font-size: var(--fs-md); color: var(--ink); }
+.note-time { position: relative; font-size: var(--fs-sm); color: var(--ink-3); white-space: nowrap; }
+.note-actions { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 32px; gap: 8px; pointer-events: none; }
+.note-actions > * { pointer-events: auto; }
+.note-actions .btn:not(.mark-read) { justify-self: end; }
+.note-actions .mark-read { grid-column: 2; }
 .inbox-older { justify-self: center; }
 .inbox-page h1:focus, .note-title:focus { outline: none; }
-@media (max-width: 600px) {
-  .inbox-list article { grid-template-columns: auto minmax(0, 1fr); padding: 14px; }
-  .note-time { grid-column: 2; grid-row: 1; justify-self: end; }
-  .note-body { grid-column: 1 / -1; grid-row: 2; }
+@media (forced-colors: active) {
+  .note.unread .note-icon::after { background: CanvasText; }
+}
+@media (hover: hover) { .inbox-list .note:has(.note-title a):hover { background: var(--surface-2); } }
+@media (max-width: 760px) {
+  .inbox-list { grid-template-columns: calc(36px + var(--inset)) minmax(0, 1fr) auto auto; column-gap: 12px; }
+  .inbox-list article { min-height: 72px; }
+  .inbox-filters { max-width: 100%; flex-wrap: nowrap; overflow-x: auto; }
+  .inbox-filters button { flex: none; }
+  .note-icon, .note-actions { grid-row: 1 / span 2; }
+  .note-title { grid-column: 2 / span 2; grid-row: 1; }
+  .note-due { grid-column: 2; grid-row: 2; font-size: var(--fs-sm); }
+  .note-time { grid-column: 3; grid-row: 2; }
+  .note-actions { grid-column: 4; grid-template-columns: auto 32px; gap: 4px; }
+  .note-actions .btn:not(.mark-read) { width: var(--control-row); }
+  .link-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 </style>

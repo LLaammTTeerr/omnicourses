@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AiUnavailableError } from '../ai/ai-unavailable.error.js';
+import { AI_REASONS, AiUnavailableError } from '../ai/ai-unavailable.error.js';
 import { type ChatEvent, LlmService, type StructuredRequest } from '../ai/llm.service.js';
 import { FakeLlmService } from '../ai/testing/fake-llm.service.js';
 import { ADVISOR_BADGE, FIXED_REPLIES, PROMPT_VERSION, REDACTION_NOTICE } from './advisor-prompt.js';
@@ -116,8 +116,18 @@ describe('AdvisorService', () => {
     expect(run.notices).toEqual([FIXED_REPLIES.explanationWithheld.en]);
   });
 
+  it('tells the gateway which final message it can use, so that the model is asked again for any other', async () => {
+    const llm = new FakeLlmService().replyChat(reply({}));
+    const { advisor } = advisorFor({ llm });
+    await ask(advisor, 'en', q(CAP));
+    const { isUsable } = llm.chatCalls[0]!;
+    expect(isUsable!(reply({ passageIds: ['qd-1175-2021/d7/k2/b'], explanation: EXPLAIN }).text)).toBe(true);
+    expect(isUsable!('An Advanced Program student may register at most 22 credits.')).toBe(false);
+  });
+
   it('shows the could-not-check reply and the retrieved passages when the final message is not the JSON answer', async () => {
-    const llm = new FakeLlmService().replyChat({ text: 'An Advanced Program student may register at most 22 credits [[qd-1175-2021/d7/k2/b]].' });
+    const prose = { text: 'An Advanced Program student may register at most 22 credits [[qd-1175-2021/d7/k2/b]].' };
+    const llm = new FakeLlmService().replyChat(prose, prose);
     const { advisor } = advisorFor({ llm });
     const answer = await ask(advisor, 'en', q(CAP));
     const run = summary(answer);
@@ -127,10 +137,10 @@ describe('AdvisorService', () => {
     expect(modelTextOutsideExplanation(answer, 'en')).toEqual([]);
   });
 
-  it('shows the could-not-check reply for an empty answer', async () => {
-    const llm = new FakeLlmService().replyChat({ tool: 'search_regulations', args: { query: 'credit cap' } });
+  it('lets the gateway refuse an empty answer, so the route answers 503 ai_unavailable', async () => {
+    const llm = new FakeLlmService().replyChat({ tool: 'search_regulations', args: { query: 'credit cap' } }, { text: '' }, { text: '' });
     const { advisor } = advisorFor({ llm });
-    expect(summary(await ask(advisor, 'en', q(CAP)))).toMatchObject({ outcome: 'replaced', reasons: ['unparseable'] });
+    await expect(ask(advisor, 'en', q(CAP))).rejects.toThrow(new AiUnavailableError(AI_REASONS.unusableReply));
   });
 
   it('shows the fixed text of a refusal the model picks, never words of its own', async () => {

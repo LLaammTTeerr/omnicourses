@@ -4,13 +4,25 @@ import { IsNull, LessThanOrEqual, MoreThan, Not, QueryFailedError } from 'typeor
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Clock } from '../config/clock.js';
 import { DAY_MS } from '../config/time.js';
+import { OnboardingDto } from '../onboarding/onboarding.dto.js';
+import { OnboardingService } from '../onboarding/onboarding.service.js';
 import { User } from '../users/user.entity.js';
 import { UsersService } from '../users/users.service.js';
 import { ARGON2_OPTIONS, AuthService, hashToken, REFRESH_GRACE_MS } from './auth.service.js';
 import { Session, USER_AGENT_MAX_LENGTH } from './session.entity.js';
 
+vi.mock('@node-rs/argon2', { spy: true });
+
 const THIRTY_DAYS_MS = 30 * DAY_MS;
 const TODAY = new Date('2026-11-27T08:00:00Z');
+const SAVED_ANSWERS: OnboardingDto = {
+  program: 'APCS',
+  cohort: 2024,
+  targetGraduationTerm: null,
+  creditsPerTerm: 18,
+  internshipTerm: null,
+  finished: true,
+};
 
 function makeUser(overrides: Partial<User> = {}): User {
   return {
@@ -58,6 +70,7 @@ describe('AuthService', () => {
     create: ReturnType<typeof vi.fn>;
     cancelDeletion: ReturnType<typeof vi.fn>;
   };
+  let onboarding: { answersFor: ReturnType<typeof vi.fn> };
   let currentNow: Date;
   let clock: Clock;
   let service: AuthService;
@@ -82,10 +95,12 @@ describe('AuthService', () => {
       create: vi.fn(async (f: Partial<User>) => makeUser(f)),
       cancelDeletion: vi.fn(async () => true),
     };
+    onboarding = { answersFor: vi.fn(async () => SAVED_ANSWERS) };
     service = new AuthService(
       sessions as never,
       accountLockout as unknown as never,
       users as unknown as UsersService,
+      onboarding as unknown as OnboardingService,
       clock,
     );
   });
@@ -173,6 +188,7 @@ describe('AuthService', () => {
         sessions as never,
         accountLockout as unknown as never,
         users as unknown as UsersService,
+        onboarding as unknown as OnboardingService,
         { now: () => new Date(issuedAt) } as Clock,
       ).signUp({
         email: 'student@example.com',
@@ -198,7 +214,7 @@ describe('AuthService', () => {
 
     it.each(['abc', '0'])('reads SESSION_TTL_DAYS when it is built, so %j stops the boot and never reaches a sign-in (#28 item 8)', (value) => {
       vi.stubEnv('SESSION_TTL_DAYS', value);
-      expect(() => new AuthService(sessions as never, accountLockout as unknown as never, users as unknown as UsersService, clock)).toThrow(/SESSION_TTL_DAYS/);
+      expect(() => new AuthService(sessions as never, accountLockout as unknown as never, users as unknown as UsersService, onboarding as unknown as OnboardingService, clock)).toThrow(/SESSION_TTL_DAYS/);
     });
   });
 
@@ -267,6 +283,36 @@ describe('AuthService', () => {
     });
   });
 
+  describe('onboarding answers in the result', () => {
+    it('come with sign-up, sign-in and refresh, read for the user of the session', async () => {
+      const signedUp = await service.signUp({ email: 'student@example.com', password: 'correct horse battery', displayName: 'X', acceptedTerms: true });
+      expect(signedUp.onboarding).toEqual(SAVED_ANSWERS);
+
+      const passwordHash = await hash('correct horse battery');
+      users.findByEmailForAuth.mockResolvedValueOnce(makeUser({ passwordHash }));
+      const signedIn = await service.signIn({ email: 'student@example.com', password: 'correct horse battery' });
+      expect(signedIn.onboarding).toEqual(SAVED_ANSWERS);
+
+      const session = makeSession();
+      const refreshed = await service.refresh(session, 'Bearer token');
+      expect(refreshed.onboarding).toEqual(SAVED_ANSWERS);
+      expect(onboarding.answersFor.mock.calls).toEqual([[makeUser().id], [makeUser().id], [session.user.id]]);
+    });
+
+    it('are read before the token is rotated, so a read that fails leaves the session as it was', async () => {
+      onboarding.answersFor.mockRejectedValueOnce(new Error('the database is away'));
+      await expect(service.refresh(makeSession(), 'Bearer token')).rejects.toThrow('the database is away');
+      expect(sessions.update).not.toHaveBeenCalled();
+    });
+
+    it('are read before a session is created at sign-in, so a read that fails creates none', async () => {
+      users.findByEmailForAuth.mockResolvedValueOnce(makeUser({ passwordHash: await hash('correct horse battery') }));
+      onboarding.answersFor.mockRejectedValueOnce(new Error('the database is away'));
+      await expect(service.signIn({ email: 'student@example.com', password: 'correct horse battery' })).rejects.toThrow('the database is away');
+      expect(sessions.save).not.toHaveBeenCalled();
+    });
+  });
+
   describe('verifyPassword', () => {
     it('accepts the right password and rejects a wrong one or a password-less account', async () => {
       const user = makeUser({ passwordHash: await hash('correct horse battery') });
@@ -275,6 +321,46 @@ describe('AuthService', () => {
       await expect(service.verifyPassword(user, 'wrong password!')).resolves.toBe(false);
       users.findByEmailForAuth.mockResolvedValue(makeUser({ passwordHash: null }));
       await expect(service.verifyPassword(makeUser({ passwordHash: null }), 'anything')).resolves.toBe(false);
+    });
+
+    describe('for a password with Vietnamese letters', () => {
+      const composed = 'mật khẩu của tôi'.normalize('NFC');
+      const decomposed = composed.normalize('NFD');
+
+      it.each([
+        ['decomposed letters after a sign-up with composed ones', composed, decomposed],
+        ['composed letters after a sign-up with decomposed ones', decomposed, composed],
+        ['decomposed letters both times', decomposed, decomposed],
+      ])('accepts %s', async (_, signedUpWith, typed) => {
+        await service.signUp({ email: 'student@example.com', password: signedUpWith, displayName: 'Synthetic Student', acceptedTerms: true });
+        const { passwordHash } = users.create.mock.calls[0]![0] as User;
+        const user = makeUser({ passwordHash });
+        users.findByEmailForAuth.mockResolvedValue(user);
+        await expect(service.verifyPassword(user, typed)).resolves.toBe(true);
+      });
+
+      it('still accepts what was typed at a sign-up from before passwords were composed', async () => {
+        const user = makeUser({ passwordHash: await hash(decomposed, ARGON2_OPTIONS) });
+        users.findByEmailForAuth.mockResolvedValue(user);
+        await expect(service.verifyPassword(user, decomposed)).resolves.toBe(true);
+      });
+
+      it('checks an unknown email as often as a wrong password, so the time does not tell which emails have an account', async () => {
+        const checksFor = async (user: User | null) => {
+          users.findByEmailForAuth.mockResolvedValue(user);
+          vi.mocked(verify).mockClear();
+          await expect(service.signIn({ email: 'student@example.com', password: `không phải ${decomposed}` })).rejects.toBeInstanceOf(UnauthorizedException);
+          return vi.mocked(verify).mock.calls.length;
+        };
+        const known = makeUser({ passwordHash: await hash(composed, ARGON2_OPTIONS) });
+        expect(await checksFor(null)).toBe(await checksFor(known));
+      });
+
+      it('refuses the same letters without their marks', async () => {
+        const user = makeUser({ passwordHash: await hash(composed, ARGON2_OPTIONS) });
+        users.findByEmailForAuth.mockResolvedValue(user);
+        await expect(service.verifyPassword(user, 'mat khau cua toi')).resolves.toBe(false);
+      });
     });
 
     it('reads the stored hash, which the signed-in user of a request does not carry', async () => {
@@ -317,7 +403,7 @@ describe('AuthService', () => {
 
     beforeEach(() => {
       vi.stubEnv('SESSION_TTL_DAYS', '45');
-      service = new AuthService(sessions as never, accountLockout as unknown as never, users as unknown as UsersService, clock);
+      service = new AuthService(sessions as never, accountLockout as unknown as never, users as unknown as UsersService, onboarding as unknown as OnboardingService, clock);
     });
     afterEach(() => vi.unstubAllEnvs());
 

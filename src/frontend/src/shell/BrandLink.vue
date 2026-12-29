@@ -18,6 +18,6 @@ defineProps<{ to: RouteLocationRaw }>();
 
 <style scoped>
 .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; min-width: 0; }
-.name { font-weight: 700; font-size: 17px; letter-spacing: -0.02em; white-space: nowrap; }
+.name { font-weight: 700; font-size: var(--fs-lg); letter-spacing: -0.02em; white-space: nowrap; }
 .logo { width: 28px; height: 28px; flex: none; }
 </style>

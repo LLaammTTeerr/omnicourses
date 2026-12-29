@@ -3,37 +3,13 @@ import { z } from 'zod';
 import { Clock } from '../config/clock.js';
 import { MAX_AI_CALL_MS } from './ai-cost-guard.service.js';
 import { AI_REASONS, AiUnavailableError } from './ai-unavailable.error.js';
-import { type CostGuard, GatewayLlmService } from './gateway-llm.service.js';
+import { ASK_AGAIN, type CostGuard, GatewayLlmService } from './gateway-llm.service.js';
 import type { ChatEvent, ChatRequest } from './llm.service.js';
-import { ModelClient, ModelMessage, ModelStreamEvent, ModelTool, ModelToolCall } from './model-client.js';
+import type { ModelClient } from './model-client.js';
+import { ScriptedModelClient } from './testing/scripted-model-client.js';
 
 const context = { userId: '00000000-0000-4000-8000-000000000001', feature: 'test' };
 const usage = { inputTokens: 10, outputTokens: 5 };
-
-class ScriptedModel extends ModelClient {
-  completions: Array<string | Error> = [];
-  turns: Array<{ text?: string; toolCalls?: ModelToolCall[] } | Error> = [];
-  completeCalls: Array<Parameters<ModelClient['complete']>[0]> = [];
-  streamCalls: Array<{ messages: ModelMessage[]; tools: ModelTool[]; toolChoice?: 'auto' | 'none' | undefined; signal?: AbortSignal | undefined }> = [];
-
-  async complete(request: Parameters<ModelClient['complete']>[0]) {
-    this.completeCalls.push(request);
-    const reply = this.completions.shift() ?? '';
-    if (reply instanceof Error) throw reply;
-    return { content: reply, usage };
-  }
-
-  async *stream(request: Parameters<ModelClient['stream']>[0]): AsyncIterable<ModelStreamEvent> {
-    this.streamCalls.push({ messages: [...request.messages], tools: request.tools, toolChoice: request.toolChoice, signal: request.signal });
-    const turn = this.turns.shift() ?? { text: '' };
-    if (turn instanceof Error) {
-      yield { type: 'text', delta: 'partial ' };
-      throw turn;
-    }
-    if (turn.text) yield { type: 'text', delta: turn.text };
-    yield { type: 'end', content: turn.text ?? '', toolCalls: turn.toolCalls ?? [], usage };
-  }
-}
 
 const untilAborted = (signal?: AbortSignal) =>
   new Promise<never>((_, reject) => signal?.addEventListener('abort', () => reject(new AiUnavailableError(AI_REASONS.streamEndedEarly)), { once: true }));
@@ -45,14 +21,14 @@ async function collect(events: AsyncIterable<ChatEvent>): Promise<ChatEvent[]> {
 }
 
 describe('GatewayLlmService', () => {
-  let model: ScriptedModel;
+  let model: ScriptedModelClient;
   let guard: { [K in keyof CostGuard]: Mock<CostGuard[K]> };
   let llm: GatewayLlmService;
 
   const config = { structuredModel: 'small-model', chatModel: 'chat-model', dailyCallsPerUser: 20 };
 
   beforeEach(() => {
-    model = new ScriptedModel();
+    model = new ScriptedModelClient(usage);
     guard = { reserve: vi.fn(async () => 'row-1'), finish: vi.fn(async () => undefined), release: vi.fn(async () => undefined) };
     llm = new GatewayLlmService(model, guard, config, new Clock());
   });
@@ -232,6 +208,19 @@ describe('GatewayLlmService', () => {
       expect(JSON.parse(fed.content).error).toMatch(/^Invalid arguments/);
     });
 
+    it('reports a call to an unknown tool or with rejected arguments as a failed tool result, without running the handler', async () => {
+      const strictSearch = { ...search, schema: z.strictObject({ query: z.string() }) };
+      const withExtraKey = { id: 'call-1', name: 'search_regulations', arguments: '{"query":"x","userId":"someone-else"}' };
+      const unknownTool = { id: 'call-2', name: 'delete_everything', arguments: '{}' };
+      model.turns = [{ toolCalls: [withExtraKey, unknownTool] }, { text: 'ok' }];
+      const events = await collect(llm.chat({ ...request, tools: [strictSearch] }));
+      expect(handler).not.toHaveBeenCalled();
+      expect(events.filter((e) => e.type === 'tool_result')).toEqual([
+        { type: 'tool_result', name: 'search_regulations', ok: false },
+        { type: 'tool_result', name: 'delete_everything', ok: false },
+      ]);
+    });
+
     it('reports a throwing handler as a tool error and keeps going', async () => {
       handler.mockRejectedValueOnce(new Error('database down'));
       model.turns = [{ toolCalls: [{ id: 'call-1', name: 'search_regulations', arguments: '{"query":"x"}' }] }, { text: 'I could not check.' }];
@@ -252,7 +241,7 @@ describe('GatewayLlmService', () => {
     });
 
     it('throws ai_unavailable mid-stream after the text already sent', async () => {
-      model.turns = [new AiUnavailableError('The AI provider timed out')];
+      model.turns = [{ text: 'partial ', failure: new AiUnavailableError('The AI provider timed out') }];
       const seen: ChatEvent[] = [];
       await expect(async () => {
         for await (const event of llm.chat(request)) seen.push(event);
@@ -262,7 +251,7 @@ describe('GatewayLlmService', () => {
     });
 
     it('wraps an unexpected error as a generic ai_unavailable', async () => {
-      model.turns = [new TypeError('prompt text could be in here')];
+      model.turns = [{ failure: new TypeError('prompt text could be in here') }];
       await expect(collect(llm.chat(request))).rejects.toThrow(new AiUnavailableError('AI is unavailable'));
     });
 
@@ -274,7 +263,7 @@ describe('GatewayLlmService', () => {
     });
 
     it('releases the reserved call when the provider refuses the first turn without billing', async () => {
-      model.turns = [new AiUnavailableError('The AI provider is busy, try again shortly', { billed: false })];
+      model.turns = [{ failure: new AiUnavailableError('The AI provider is busy, try again shortly', { billed: false }) }];
       await expect(collect(llm.chat(request))).rejects.toThrow(new AiUnavailableError('The AI provider is busy, try again shortly', { billed: false }));
       expect(guard.release).toHaveBeenCalledWith('row-1');
       expect(guard.finish).not.toHaveBeenCalled();
@@ -282,7 +271,7 @@ describe('GatewayLlmService', () => {
 
     it('keeps the call when a later turn is refused, since the earlier turn was billed', async () => {
       const call = { id: 'c', name: 'search_regulations', arguments: '{"query":"x"}' };
-      model.turns = [{ toolCalls: [call] }, new AiUnavailableError('AI credit is used up', { billed: false })];
+      model.turns = [{ toolCalls: [call] }, { failure: new AiUnavailableError('AI credit is used up', { billed: false }) }];
       await expect(collect(llm.chat({ ...request, maxSteps: 3 }))).rejects.toThrow(new AiUnavailableError('AI credit is used up', { billed: false }));
       expect(guard.release).not.toHaveBeenCalled();
       expect(guard.finish).toHaveBeenCalledWith('row-1', expect.objectContaining({ inputTokens: 10, succeeded: false }));
@@ -290,13 +279,73 @@ describe('GatewayLlmService', () => {
 
     it('fails with ai_unavailable instead of a blank answer when the last turn has no text', async () => {
       const call = { id: 'c', name: 'search_regulations', arguments: '{"query":"x"}' };
-      model.turns = [{ toolCalls: [call] }, { toolCalls: [call] }];
+      model.turns = [{ toolCalls: [call] }, { toolCalls: [call] }, { text: '' }];
       const seen: ChatEvent[] = [];
       await expect(async () => {
         for await (const event of llm.chat({ ...request, maxSteps: 2 })) seen.push(event);
       }).rejects.toThrow(new AiUnavailableError('The model returned an unusable reply'));
       expect(seen.some((e) => e.type === 'done')).toBe(false);
       expect(guard.finish).toHaveBeenCalledWith('row-1', expect.objectContaining({ succeeded: false }));
+    });
+
+    describe('a final reply that cannot be used', () => {
+      const JSON_ONLY = { ...request, isUsable: (reply: string) => reply.startsWith('{') };
+      const search = { id: 'c', name: 'search_regulations', arguments: '{"query":"x"}' };
+      const done = async (chat: ChatRequest) => (await collect(llm.chat(chat))).at(-1);
+      const REFUSED = new AiUnavailableError(AI_REASONS.busy, { billed: false });
+
+      it('asks once more, with the tools closed, and meters both replies as one call', async () => {
+        model.turns = [{ text: 'It is 25.' }, { text: '{"cap":25}' }];
+        expect(await done(JSON_ONLY)).toEqual({ type: 'done', text: '{"cap":25}' });
+        expect(model.streamCalls.map((c) => c.toolChoice)).toEqual(['auto', 'none']);
+        expect(model.streamCalls[1]!.messages.slice(-2)).toEqual([
+          { role: 'assistant', content: 'It is 25.' },
+          { role: 'user', content: ASK_AGAIN },
+        ]);
+        expect(guard.reserve).toHaveBeenCalledTimes(1);
+        expect(guard.finish).toHaveBeenCalledWith('row-1', expect.objectContaining({ inputTokens: 20, outputTokens: 10, succeeded: true }));
+      });
+
+      it('asks once more after a reply with no text, and sends no empty message back', async () => {
+        model.turns = [{ toolCalls: [search] }, { text: ' ' }, { text: 'Up to 25.' }];
+        expect(await done(request)).toEqual({ type: 'done', text: 'Up to 25.' });
+        expect(model.streamCalls[2]!.messages.slice(-2).map((m) => m.role)).toEqual(['tool', 'user']);
+      });
+
+      it.each([
+        ['is not usable either', { text: 'Still 25.' }],
+        ['has no text', { text: '' }],
+        ['fails', { failure: REFUSED }],
+      ])('keeps the first reply when the second %s', async (_, second) => {
+        model.turns = [{ text: 'It is 25.' }, second, { text: '{"cap":25}' }];
+        expect(await done(JSON_ONLY)).toEqual({ type: 'done', text: 'It is 25.' });
+        expect(model.streamCalls).toHaveLength(2);
+        expect(guard.finish).toHaveBeenCalledWith('row-1', expect.objectContaining({ succeeded: true }));
+      });
+
+      it.each([
+        ['has no text either', { text: '' }],
+        ['fails', { failure: REFUSED }],
+      ])('answers ai_unavailable when the first has no text and the second %s', async (_, second) => {
+        model.turns = [{ text: '' }, second];
+        await expect(collect(llm.chat(request))).rejects.toThrow(new AiUnavailableError(AI_REASONS.unusableReply));
+        expect(guard.finish).toHaveBeenCalledWith('row-1', expect.objectContaining({ inputTokens: expect.any(Number), succeeded: false }));
+      });
+
+      it('bills the usage a failed second reply reports', async () => {
+        model.turns = [{ text: 'It is 25.' }, { failure: new AiUnavailableError(AI_REASONS.unusableReply, { usage }) }];
+        await done(JSON_ONLY);
+        expect(guard.finish).toHaveBeenCalledWith('row-1', expect.objectContaining({ inputTokens: 20 }));
+      });
+
+      it('does not hide an error that is not the provider’s, or a stop by the caller', async () => {
+        model.turns = [{ text: 'It is 25.' }, { failure: new TypeError('a fault of ours') }];
+        await expect(collect(llm.chat(JSON_ONLY))).rejects.toThrow(new AiUnavailableError(AI_REASONS.unavailable));
+        const caller = new AbortController();
+        model.turns = [{ text: 'It is 25.' }, { failure: new AiUnavailableError(AI_REASONS.streamEndedEarly) }];
+        const stopped = llm.chat({ ...JSON_ONLY, signal: caller.signal, isUsable: () => (caller.abort(), false) });
+        await expect(collect(stopped)).rejects.toThrow(new AiUnavailableError(AI_REASONS.streamEndedEarly));
+      });
     });
 
     it('does not reserve a call or reach the model when AI_DAILY_CALLS_PER_USER is 0', async () => {
@@ -378,6 +427,13 @@ describe('GatewayLlmService', () => {
       controller.abort();
       expect(model.streamCalls.map((call) => call.signal?.aborted)).toEqual([true, true]);
     });
+  });
+
+  it('ends a call its caller had already stopped as a stream that ended early', async () => {
+    const stopped = { context, instructions: '', signal: AbortSignal.abort() };
+    const endedEarly = new AiUnavailableError(AI_REASONS.streamEndedEarly);
+    await expect(llm.structured({ ...stopped, input: '', schema: z.object({}) })).rejects.toThrow(endedEarly);
+    await expect(collect(llm.chat({ ...stopped, messages: [] }))).rejects.toThrow(endedEarly);
   });
 
   describe('whole-call deadline (MAX_AI_CALL_MS)', () => {

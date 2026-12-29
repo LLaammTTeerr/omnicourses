@@ -530,6 +530,21 @@ describe('degree audit', () => {
     });
   });
 
+  it('gives the same audit in either row order of two equally bad attempts in one term, counting the fewer credits (#585)', () => {
+    const rules = zzCurriculum({ groups: [group('e', 'elective', 4, [course('ZZA1', 4)])], combinedMinimums: [], totalCreditsMin: 4 });
+    const pairs = [
+      [ungraded('ZZA1', 2, 'pass'), ungraded('ZZA1', 4, 'pass')],
+      [graded('ZZA1', 2, 7), graded('ZZA1', 4, 7)],
+      [ungraded('ZZA1', 2, 'in_progress'), ungraded('ZZA1', 4, 'in_progress')],
+    ];
+    for (const rows of pairs) {
+      const audit = degreeAudit(rules, rows);
+      expect(degreeAudit(rules, [...rows].reverse())).toEqual(audit);
+      expect(audit.terms[0]!.credits).toBe(2);
+      expect(audit.graduation.status).toBe('not_yet');
+    }
+  });
+
   it('checks no cap and no total when the curriculum does not record them', () => {
     const audit = degreeAudit(zzCurriculum({ trainingType: null, totalCreditsMin: null }), [graded('ZZA1', 4, 8)]);
     expect(audit.terms[0]).toMatchObject({ kind: null, caps: null, capViolations: [] });
@@ -672,10 +687,10 @@ describe('degree audit: registration rules (#449, ADR 0022)', () => {
 
   it('lists each course with a rule, by code, with its earliest term turned into a term of the cohort', () => {
     expect(degreeAudit(zzCurriculum({ registrationRules: zzRegistrationRules() }), []).registration).toEqual([
-      { courseCode: 'ZZB2', isInternship: true, earliestTerm: term(2024, 3), directlyAfterCourseCode: null, ...NO_MINIMUM, citation: 'ADR 0022' },
-      { courseCode: 'ZZT1', isInternship: false, earliestTerm: term(2025, 2), directlyAfterCourseCode: null, ...NO_MINIMUM, citation: 'ADR 0022' },
-      { courseCode: 'ZZT2', isInternship: false, earliestTerm: term(2025, 2), directlyAfterCourseCode: null, ...NO_MINIMUM, citation: 'ADR 0022' },
-      { courseCode: 'ZZT3', isInternship: false, earliestTerm: null, directlyAfterCourseCode: 'ZZT2', ...NO_MINIMUM, citation: 'ADR 0022' },
+      { courseCode: 'ZZB2', isInternship: true, earliestTerm: term(2024, 3), directlyAfterCourseCode: null, ...NO_MINIMUM, citation: 'Chương trình đào tạo: Kế hoạch giảng dạy' },
+      { courseCode: 'ZZT1', isInternship: false, earliestTerm: term(2025, 2), directlyAfterCourseCode: null, ...NO_MINIMUM, citation: 'Chương trình đào tạo: Kế hoạch giảng dạy' },
+      { courseCode: 'ZZT2', isInternship: false, earliestTerm: term(2025, 2), directlyAfterCourseCode: null, ...NO_MINIMUM, citation: 'Chương trình đào tạo: Kế hoạch giảng dạy' },
+      { courseCode: 'ZZT3', isInternship: false, earliestTerm: null, directlyAfterCourseCode: 'ZZT2', ...NO_MINIMUM, citation: 'Chương trình đào tạo: Kiến thức tốt nghiệp; thông báo của Bộ phận Giáo vụ' },
     ]);
   });
 
@@ -694,7 +709,7 @@ describe('degree audit: registration rules (#449, ADR 0022)', () => {
       creditMinimumFrom: term(2026, 1),
       credits: graduating.credits.towardTotal,
       creditStatus: 'met',
-      citation: 'ADR 0022',
+      citation: 'Chương trình đào tạo: Kế hoạch giảng dạy',
     });
     expect(graduating.credits.towardTotal).toBe(38);
     const short = zzGraduatingTranscript().filter((e) => e.courseCode !== 'ZZC2');

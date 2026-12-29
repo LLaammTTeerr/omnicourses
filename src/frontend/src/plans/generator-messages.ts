@@ -13,28 +13,23 @@ interface GoalWords {
   requested: number | null;
   term: string | null;
   limit: number | null;
+  load: number | null;
   courses: string[];
 }
 
 export interface GeneratorMessages {
-  menu: string;
   heading: string;
-  lead: string;
-  loading: string;
   loadFailed: string;
   retry: string;
   plan: string;
   planning: string;
   cancel: string;
   changeGoal: string;
-  preview: string;
   graduation: (term: string) => string;
   noGraduation: string;
   afterTarget: (terms: number) => string;
   goals: string;
-  terms: string;
   noPlacements: string;
-  emptyTerm: string;
   emptyTerms: (terms: string[]) => string;
   leftOutHeading: string;
   checkHeading: string;
@@ -55,7 +50,18 @@ export interface GeneratorMessages {
   openSaved: string;
   name: (date: string) => string;
   saveFailed: string;
+  saveAsNew: string;
+  replace: string;
+  fill: string;
+  replaceTitle: (name: string) => string;
+  replaceBody: (courses: number) => string;
+  replaceConfirm: string;
+  keepPlan: string;
+  targetChanged: string;
+  allPlans: string;
   planLimit: string;
+  termsLeft: (terms: number) => string;
+  creditsPerTerm: (least: number, most: number) => string;
   placementReason: Record<PlacementReasonCode, (words: ReasonWords) => string>;
   leftOut: Record<LeftOutReasonCode, (words: ReasonWords) => string>;
   goalNotMet: Record<GoalNotMetCode, (words: GoalWords) => string>;
@@ -63,52 +69,57 @@ export interface GeneratorMessages {
 
 export const GENERATOR_MESSAGES: Record<Lang, GeneratorMessages> = {
   vi: {
-    menu: 'Tạo lộ trình',
-    heading: 'Tạo lộ trình học tập',
-    lead: 'Chọn mục tiêu để xem lộ trình dự kiến. Bạn có thể chỉnh sửa lộ trình sau khi lưu.',
-    loading: 'Đang tải mục tiêu đã lưu…',
-    loadFailed: 'Không tải được mục tiêu đã lưu.',
+    heading: 'Tạo lộ trình tự động',
+    loadFailed: 'Chưa tải được mục tiêu đã lưu.',
     retry: 'Thử lại',
     plan: 'Tạo lộ trình',
     planning: 'Đang tạo lộ trình…',
-    cancel: 'Huỷ',
+    cancel: 'Hủy',
     changeGoal: 'Đổi mục tiêu',
-    preview: 'Lộ trình dự kiến',
-    graduation: (term) => `Dự kiến tốt nghiệp vào ${term}`,
-    noGraduation: 'Lộ trình này chưa đủ điều kiện tốt nghiệp.',
-    afterTarget: (terms) => `Muộn hơn mục tiêu ${terms} học kỳ.`,
+    graduation: (term) => `Tốt nghiệp ${term}`,
+    noGraduation: 'Chưa đủ để tốt nghiệp',
+    afterTarget: (terms) => `muộn hơn mục tiêu ${terms} học kỳ`,
     goals: 'Mục tiêu chưa đạt',
-    terms: 'Các học kỳ',
-    noPlacements: 'Không có môn học hoặc ô tín chỉ nào được xếp vào lộ trình.',
-    emptyTerm: 'Không có môn nào được xếp vào học kỳ này.',
-    emptyTerms: (terms) => `Không có môn nào được xếp vào ${terms.join(', ')}.`,
-    leftOutHeading: 'Không xếp vào lộ trình',
-    checkHeading: 'Kết quả kiểm tra lộ trình',
+    noPlacements: 'Không có môn nào để xếp.',
+    emptyTerms: (terms) => `Học kỳ trống: ${terms.join(', ')}`,
+    leftOutHeading: 'Môn chưa xếp',
+    checkHeading: 'Kiểm tra',
     finishOnboarding: 'Hoàn tất thiết lập',
-    noTranscript: 'Bạn chưa có bảng điểm. Lộ trình giả định bạn chưa đạt môn nào.',
+    noTranscript: 'Chưa có bảng điểm, nên lộ trình tính như chưa đạt môn nào.',
     enterTranscript: 'Nhập bảng điểm',
-    failed: 'Không tạo được lộ trình. Bạn có thể thử lại.',
-    invalid: 'Hãy kiểm tra lại mục tiêu học tập.',
-    targetCleared: (term) => `Mục tiêu tốt nghiệp đã lưu (${term}) nằm ngoài khoảng cho phép. Hãy chọn học kỳ khác hoặc để trống để tốt nghiệp sớm nhất có thể.`,
+    failed: 'Chưa tạo được lộ trình.',
+    invalid: 'Kiểm tra lại mục tiêu.',
+    targetCleared: (term) => `Mục tiêu đã lưu (${term}) không còn chọn được. Để trống thì lộ trình sẽ tốt nghiệp sớm nhất có thể.`,
     invalidTerm: { graduation: 'Chọn học kỳ tốt nghiệp hợp lệ hoặc để trống.', internship: 'Chọn học kỳ thực tập hợp lệ, chọn không thực tập hoặc để trống.' },
     creditsProblems: GOAL_MESSAGES.vi.creditsProblems,
     termWindow: 'Chọn học kỳ từ học kỳ hiện tại trở đi trong danh sách.',
     overlappingCourses: 'Một môn không thể có trong cả danh sách muốn học và muốn tránh.',
-    unknownCourse: 'Danh mục môn học có thể đã thay đổi. Hãy tải lại trang và thử lại.',
+    unknownCourse: 'Danh sách môn vừa thay đổi. Tải lại trang rồi thử lại.',
     unavailable: {
-      onboarding_required: 'Hoàn tất thiết lập chương trình và khoá tuyển trước khi tạo lộ trình.',
-      curriculum_not_found: 'Chưa có dữ liệu chương trình đào tạo cho khoá của bạn.',
+      onboarding_required: 'Hoàn tất thiết lập chương trình và khóa tuyển trước khi tạo lộ trình.',
+      curriculum_not_found: 'Chưa có dữ liệu chương trình đào tạo cho khóa của bạn.',
       program_not_supported: 'Hiện chỉ hỗ trợ tạo lộ trình cho sinh viên APCS.',
     },
     saveTitle: 'Đặt tên lộ trình',
     save: 'Lưu lộ trình',
     openSaved: 'Mở lộ trình đã lưu',
     name: (date) => `Lộ trình dự kiến ${date}`,
-    saveFailed: 'Không lưu được lộ trình. Hãy thử lại.',
-    planLimit: 'Bạn đã lưu số lộ trình tối đa. Hãy xoá một lộ trình để có thể lưu thêm.',
+    saveFailed: 'Chưa lưu được. Thử lại.',
+    saveAsNew: 'Lưu thành lộ trình mới',
+    replace: 'Thay lộ trình cũ',
+    fill: 'Xếp vào lộ trình',
+    replaceTitle: (name) => `Thay các môn trong ${name}?`,
+    replaceBody: (courses) => `${courses} môn đang xếp sẽ được thay bằng lộ trình vừa tạo. Không khôi phục được.`,
+    replaceConfirm: 'Thay các môn',
+    keepPlan: 'Giữ lộ trình cũ',
+    targetChanged: 'Lộ trình vừa được sửa ở nơi khác. Xem lại rồi thử lần nữa.',
+    allPlans: 'Mọi lộ trình',
+    planLimit: 'Đã đủ số lộ trình tối đa. Xóa một lộ trình rồi lưu lại.',
+    termsLeft: (terms) => `${terms} học kỳ`,
+    creditsPerTerm: (least, most) => `${least === most ? most : `${least} đến ${most}`} tín chỉ mỗi học kỳ`,
     placementReason: {
       in_progress: () => 'Bạn đang học môn này. Lộ trình giả định bạn sẽ đạt.',
-      compulsory: ({ group }) => `Sinh viên khoá của bạn phải đạt môn này trong nhóm ${group}.`,
+      compulsory: ({ group }) => `Sinh viên khóa của bạn phải đạt môn này trong nhóm ${group}.`,
       internship: ({ term }) => `Đây là môn thực tập của chương trình, xếp vào ${term} theo học kỳ thực tập bạn chọn.`,
       chosen_elective: ({ group }) => `Bạn muốn học môn này. Môn được tính vào nhóm ${group}.`,
       group_elective: ({ group }) => `Môn này bổ sung tín chỉ cần thiết và được tính vào nhóm ${group}.`,
@@ -118,9 +129,9 @@ export const GENERATOR_MESSAGES: Record<Lang, GeneratorMessages> = {
     },
     leftOut: {
       internship_before_earliest_term: ({ course, term }) => `Bạn có thể học môn thực tập ${course} sớm nhất vào ${term}.`,
-      internship_term_not_allowed: ({ course, term }) => `Không thể xếp ${course} vào ${term}. Hãy chọn một học kỳ sắp tới có trong lộ trình và có mở môn này.`,
+      internship_term_not_allowed: ({ course, term }) => `Không thể xếp ${course} vào ${term}. Chọn một học kỳ sắp tới có trong lộ trình và có mở môn này.`,
       internship_not_recorded: ({ term }) => `OmniCourse chưa có thông tin về môn thực tập của chương trình bạn học, nên chưa thể xếp môn này vào ${term}.`,
-      in_progress_in_earlier_term: ({ course, term }) => `Bảng điểm vẫn ghi ${course} đang học vào ${term}. Lộ trình giả định bạn đã đạt môn này. Hãy cập nhật bảng điểm.`,
+      in_progress_in_earlier_term: ({ course, term }) => `Bảng điểm vẫn ghi ${course} đang học vào ${term}. Lộ trình giả định bạn đã đạt môn này. Cập nhật bảng điểm để kiểm tra đúng.`,
       not_in_curriculum: ({ course }) => `${course} không được tính vào yêu cầu nào của chương trình đào tạo của bạn.`,
       already_passed: ({ course }) => `Bạn đã đạt ${course}.`,
       already_in_progress: ({ course }) => `Bạn đang học ${course}.`,
@@ -129,6 +140,7 @@ export const GENERATOR_MESSAGES: Record<Lang, GeneratorMessages> = {
     goalNotMet: {
       credits_per_term_above_cap: ({ requested, limit, term }) => `Mục tiêu ${requested} tín chỉ vượt mức tối đa ${limit} tín chỉ của ${term}. Lộ trình áp dụng mức tối đa này.`,
       credits_per_term_below_minimum: ({ requested, limit, term }) => `Mục tiêu ${requested} tín chỉ thấp hơn mức tối thiểu ${limit} tín chỉ của ${term}. Lộ trình giữ mức bạn chọn.`,
+      credits_per_term_underloads_term: ({ requested, limit, load, term }) => `Với mục tiêu ${requested} tín chỉ, ${term} chỉ có ${load} tín chỉ, dưới mức tối thiểu ${limit} tín chỉ.`,
       target_not_reachable: ({ term, limit, courses }) => [
         limit === null ? `Không thể tốt nghiệp vào ${term}.` : `Không thể tốt nghiệp vào ${term} với mức ${limit} tín chỉ mỗi học kỳ.`,
         courses.length ? `Môn xếp sau mục tiêu: ${courses.join(', ')}.` : '',
@@ -140,38 +152,32 @@ export const GENERATOR_MESSAGES: Record<Lang, GeneratorMessages> = {
     },
   },
   en: {
-    menu: 'Generate a plan',
     heading: 'Generate a plan',
-    lead: 'Set your goals to preview a plan. You can edit it after saving.',
-    loading: 'Loading your saved goals…',
     loadFailed: 'Could not load your saved goals.',
-    retry: 'Retry',
+    retry: 'Try again',
     plan: 'Generate plan',
     planning: 'Generating your plan…',
     cancel: 'Cancel',
     changeGoal: 'Change goal',
-    preview: 'Generated plan',
-    graduation: (term) => `Estimated graduation: ${term}`,
-    noGraduation: 'This plan falls short of the graduation requirements.',
-    afterTarget: (terms) => `${terms} ${terms === 1 ? 'term' : 'terms'} after your target.`,
+    graduation: (term) => `Graduate in ${term}`,
+    noGraduation: 'Not enough to graduate yet',
+    afterTarget: (terms) => `${terms} ${terms === 1 ? 'term' : 'terms'} after your goal`,
     goals: 'Goals not met',
-    terms: 'Terms',
-    noPlacements: 'There are no courses or reserved credits in this plan.',
-    emptyTerm: 'Nothing is planned in this term.',
-    emptyTerms: (terms) => `Nothing is planned in ${terms.join(', ')}.`,
-    leftOutHeading: 'Left out of the plan',
+    noPlacements: 'There are no courses to place.',
+    emptyTerms: (terms) => `Empty ${terms.length === 1 ? 'term' : 'terms'}: ${terms.join(', ')}`,
+    leftOutHeading: 'Courses left out',
     checkHeading: 'Plan check',
     finishOnboarding: 'Finish setup',
-    noTranscript: 'You have no transcript yet. The plan assumes you have passed no courses.',
-    enterTranscript: 'Import a transcript',
-    failed: 'Could not generate a plan. You can try again.',
-    invalid: 'Check your planning goals.',
-    targetCleared: (term) => `Your saved graduation target (${term}) is outside the available terms. Choose a different term or leave it blank to plan for the earliest possible graduation.`,
+    noTranscript: 'No transcript yet, so the plan counts no course as passed.',
+    enterTranscript: 'Add transcript',
+    failed: 'The plan was not generated.',
+    invalid: 'Check your goals.',
+    targetCleared: (term) => `Your saved goal (${term}) can no longer be chosen. Left blank, the plan aims for the earliest graduation.`,
     invalidTerm: { graduation: 'Choose a valid graduation term or leave it blank.', internship: 'Choose a valid internship term, select no internship, or leave it blank.' },
     creditsProblems: GOAL_MESSAGES.en.creditsProblems,
     termWindow: 'Choose the current term or a later term from the list.',
     overlappingCourses: 'A course cannot be on both your take and avoid lists.',
-    unknownCourse: 'The course catalog may have changed. Reload the page and try again.',
+    unknownCourse: 'The course list has changed. Reload the page and try again.',
     unavailable: {
       onboarding_required: 'Finish setting up your program and cohort before generating a plan.',
       curriculum_not_found: 'Curriculum data is unavailable for your cohort.',
@@ -181,8 +187,19 @@ export const GENERATOR_MESSAGES: Record<Lang, GeneratorMessages> = {
     save: 'Save plan',
     openSaved: 'Open saved plan',
     name: (date) => `Generated plan ${date}`,
-    saveFailed: 'Could not save your plan. Please try again.',
-    planLimit: 'You have reached the limit for saved plans. Delete an existing plan to save another.',
+    saveFailed: 'The plan was not saved. Try again.',
+    saveAsNew: 'Save as a new plan',
+    replace: 'Replace old plan',
+    fill: 'Fill my plan',
+    replaceTitle: (name) => `Replace the courses in ${name}?`,
+    replaceBody: (courses) => `The generated plan takes the place of its ${courses} ${courses === 1 ? 'course' : 'courses'}. This cannot be undone.`,
+    replaceConfirm: 'Replace courses',
+    keepPlan: 'Keep old plan',
+    targetChanged: 'This plan was changed somewhere else. Check it, then try again.',
+    allPlans: 'All plans',
+    planLimit: 'You have the most plans allowed. Delete one, then save again.',
+    termsLeft: (terms) => `${terms} ${terms === 1 ? 'term' : 'terms'}`,
+    creditsPerTerm: (least, most) => `${least === most ? most : `${least} to ${most}`} credits per term`,
     placementReason: {
       in_progress: () => 'You are taking this course now. The plan assumes you will pass it.',
       compulsory: ({ group }) => `Students in your cohort must pass this course for ${group}.`,
@@ -206,6 +223,7 @@ export const GENERATOR_MESSAGES: Record<Lang, GeneratorMessages> = {
     goalNotMet: {
       credits_per_term_above_cap: ({ requested, limit, term }) => `Your goal of ${requested} credits exceeds the ${limit}-credit cap for ${term}. The plan uses that cap.`,
       credits_per_term_below_minimum: ({ requested, limit, term }) => `Your goal of ${requested} credits is below the ${limit}-credit minimum for ${term}. The plan keeps your requested load.`,
+      credits_per_term_underloads_term: ({ requested, limit, load, term }) => `With your goal of ${requested} credits, ${term} holds only ${load} credits, below the ${limit}-credit minimum.`,
       target_not_reachable: ({ term, limit, courses }) => [
         limit === null ? `Graduating by ${term} is out of reach.` : `Graduating by ${term} is out of reach at ${limit} credits per term.`,
         courses.length ? `Courses placed after your target: ${courses.join(', ')}.` : '',

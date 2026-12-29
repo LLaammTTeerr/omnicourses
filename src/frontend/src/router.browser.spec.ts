@@ -63,15 +63,17 @@ it('goes back to the same place in the guide list after reading a guide', async 
   expect(scrollYAtClick).toBeGreaterThan(0);
   await expect.element(page.getByRole('heading', { level: 1, name: 'Hướng dẫn thử 20' })).toBeVisible();
   await expect.poll(() => window.scrollY).toBe(0);
-  await page.getByRole('button', { name: 'EN', exact: true }).click();
+  await page.getByRole('button', { name: 'Trình đơn', exact: true }).click();
+  await page.getByRole('button', { name: 'English', exact: true }).click();
   await expect.element(page.getByRole('link', { name: 'Guides', exact: true }).first()).toBeVisible();
   expect(document.title).toBe('Hướng dẫn thử 20 · OmniCourse');
 
+  window.scrollTo(0, 0);
   window.history.back();
   await expect.element(last).toBeInTheDocument();
   await expect.poll(() => window.scrollY).toBe(scrollYAtClick);
   await expect.element(search).toHaveValue('Hướng dẫn');
-  expect(document.title).toBe('School task guides · OmniCourse');
+  expect(document.title).toBe('Guides · OmniCourse');
 });
 
 it('scrolls to the element a #main address names, as the skip link uses', async () => {

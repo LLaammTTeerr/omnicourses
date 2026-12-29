@@ -37,8 +37,10 @@ async function render() {
   return wrapper;
 }
 
-const headings = (w: VueWrapper) => w.findAll('#guide-results h2').map((h) => h.text());
-const portalDirectory = (w: VueWrapper) => w.find('#school-portal-directory');
+const tasks = (w: VueWrapper) => w.findAll('[data-test="tasks"] button').map((button) => button.text());
+const pressedTasks = (w: VueWrapper) => w.findAll('[data-test="tasks"] [aria-pressed="true"]').map((button) => button.text());
+const boardCard = (w: VueWrapper) => w.get('.top [data-test="guide-accounts-and-portals"]');
+const portalNames = (w: VueWrapper) => boardCard(w).findAll('[data-test="portal"]').map((chip) => chip.text());
 const titles = (w: VueWrapper) => w.findAll('[data-test="title"]').map((a) => a.text());
 
 describe('GuidesView (UC-10 steps 1–3)', () => {
@@ -46,99 +48,109 @@ describe('GuidesView (UC-10 steps 1–3)', () => {
     vi.mocked(fetchGuides).mockResolvedValue(LIST);
   });
 
-  it('lists the guides under their task groups, in the order of the guides plan', async () => {
+  it('features registration, then lists the guides in the order of the guides plan, with a button for each task', async () => {
     const w = await render();
-    expect(headings(w)).toEqual(['Đăng ký học phần', 'Học phí và lệ phí']);
+    expect(tasks(w)).toEqual([GUIDE_MESSAGES.vi.allTasks, GUIDE_MESSAGES.vi.groups.registration, GUIDE_MESSAGES.vi.groups['tuition-and-fees']]);
     expect(titles(w)).toEqual(['Đăng ký học phần', 'Hướng dẫn thử zz-vi-only', 'Đóng học phí']);
+    expect(w.findAll('.featured [data-test="title"]').map((title) => title.text())).toEqual(['Đăng ký học phần']);
   });
 
-  it('shows the portal, the account and a direct link that opens in a new tab (A1)', async () => {
+  it('puts no line of text between the title, the search field and the tasks', async () => {
+    const w = await render();
+    expect(w.findAll('.finder p')).toHaveLength(0);
+    expect(w.get('input[type="search"]').attributes('placeholder')).toBe(GUIDE_MESSAGES.vi.searchLabel);
+  });
+
+  it('shows one task at a time, and searches every task again once the student types', async () => {
+    const w = await render();
+    await w.findAll('[data-test="tasks"] button')[2]!.trigger('click');
+    expect(titles(w)).toEqual(['Đóng học phí']);
+    expect(pressedTasks(w)).toEqual([GUIDE_MESSAGES.vi.groups['tuition-and-fees']]);
+    await w.get('input[type="search"]').setValue('dang ky');
+    expect(titles(w)).toEqual(['Đăng ký học phần']);
+    expect(pressedTasks(w)).toEqual([GUIDE_MESSAGES.vi.allTasks]);
+  });
+
+  it('puts the portal guide in a tile that names the first portals', async () => {
+    const accounts: GuideListItem = { id: 'accounts-and-portals', group: 'accounts-and-portals', texts: { vi: text('Tài khoản và cổng', []) } };
+    vi.mocked(fetchGuides).mockResolvedValue([...LIST, accounts]);
+    const w = await render();
+    expect(w.get('.top [data-test="guide-accounts-and-portals"]').text()).toBe(`Tài khoản và cổng${PORTAL.name}`);
+    expect(titles(w).filter((title) => title === 'Tài khoản và cổng')).toHaveLength(1);
+  });
+
+  it('gives the hero to the first other guide while the registration guide is not published', async () => {
+    const accounts: GuideListItem = { id: 'accounts-and-portals', group: 'accounts-and-portals', texts: { vi: text('Tài khoản và cổng', []) } };
+    vi.mocked(fetchGuides).mockResolvedValue([accounts, LIST[0]!]);
+    const w = await render();
+    expect(w.get('.featured').text()).toContain('Đóng học phí');
+    expect(w.get('.top').classes('split')).toBe(true);
+    expect(w.find('.grid').exists()).toBe(false);
+  });
+
+  it('gives the whole row to the portal guide when it is the only one', async () => {
+    vi.mocked(fetchGuides).mockResolvedValue([{ id: 'accounts-and-portals', group: 'accounts-and-portals', texts: { vi: text('Tài khoản và cổng', []) } }]);
+    const w = await render();
+    expect(titles(w)).toEqual(['Tài khoản và cổng']);
+    expect(w.find('.featured').exists()).toBe(false);
+    expect(w.get('.top').classes('split')).toBe(false);
+  });
+
+  it('names the task and the portal on a card that leads to its guide and to a portal that is still checked (A1)', async () => {
     const w = await render();
     const entry = w.get('[data-test="guide-register-courses"]');
-    expect(entry.text()).toContain('Cổng thử · Tài khoản: Tài khoản thử');
-    const link = entry.get('[data-test="portal"]');
-    expect(link.attributes('href')).toBe('https://example.com/portal?x=1');
+    expect(entry.get(`a[href="${PORTAL.url}"]`).text()).toBe('Cổng thử (mở ở tab mới)');
+    expect(w.get('[data-test="guide-pay-tuition"]').text()).toBe('Đóng học phíHọc phí và lệ phíCổng thử (mở ở tab mới)');
+    expect(w.get('[data-test="guide-zz-vi-only"]').text()).toContain(PORTAL.name);
+    expect(w.text()).not.toContain(PORTAL.account);
+    expect(entry.findAll('a').map((link) => link.attributes('href'))).toEqual(['/guides/register-courses', PORTAL.url]);
+    expect(w.get('[data-test="guide-zz-vi-only"]').findAll('a').map((link) => link.attributes('href'))).toEqual(['/guides/zz-vi-only']);
+    const link = entry.get('a[href="https://example.com/portal?x=1"]');
+    expect(link.text()).toBe('Cổng thử (mở ở tab mới)');
     expect(link.attributes('target')).toBe('_blank');
     expect(link.attributes('rel')).toContain('noopener');
-    expect(entry.get('[data-test="title"]').attributes('href')).toBe('/guides/register-courses');
   });
 
-  it('lists each checked portal address once for guests and prefers the current language', async () => {
-    const home = { ...PORTAL, url: 'https://example.com' };
-    const grades = { ...PORTAL, url: 'https://example.com/grades' };
-    const portalGuide = (id: string, texts: GuideListItem['texts']): GuideListItem => ({ id, group: 'accounts-and-portals', texts });
+  it('names each checked portal once on the portal card, which opens the accounts guide, and prefers the current language', async () => {
+    const guide = (id: string, texts: GuideListItem['texts']): GuideListItem => ({ id, group: 'accounts-and-portals', texts });
+    const at = (name: string, url: string, extra: Partial<GuideListText> = {}) => text(name, [], { portal: { ...PORTAL, name, url }, ...extra });
     vi.mocked(fetchGuides).mockResolvedValue([
-      portalGuide('fallback', { en: text('Fallback', [], { portal: { ...home, name: 'English portal' } }) }),
-      portalGuide('localized', { vi: text('Local', [], { portal: { ...PORTAL, url: home.url + '/' } }) }),
-      portalGuide('grades', { vi: text('Grades', [], { portal: grades }) }),
-      portalGuide('stale', { vi: text('Stale', [], { portal: { ...PORTAL, url: 'https://example.com/stale' }, outOfDate: true }) }),
-      portalGuide('insecure', { vi: text('Insecure', [], { portal: { ...PORTAL, url: 'http://example.com/insecure' } }) }),
-      portalGuide('placeholder', { vi: text('Placeholder', [], { portal: { ...PORTAL, url: '#' } }) }),
-      portalGuide('invalid', { vi: text('Invalid', [], { portal: { ...PORTAL, url: 'https://:' } }) }),
+      guide('fallback', { en: at('English portal', 'https://example.com') }),
+      guide('localized', { vi: at('Trang chủ', 'https://Example.com/') }),
+      guide('accounts-and-portals', { vi: at('Cổng điểm', 'https://example.com/grades') }),
+      guide('stale', { vi: at('Stale', 'https://example.com/stale', { outOfDate: true }) }),
+      guide('insecure', { vi: at('Insecure', 'http://example.com/insecure') }),
+      guide('placeholder', { vi: at('Placeholder', '#') }),
+      guide('invalid', { vi: at('Invalid', 'https://:') }),
     ]);
-
     const w = await render();
-    const directory = portalDirectory(w);
-    expect(directory.get('h2').text()).toBe(GUIDE_MESSAGES.vi.board);
-    const links = directory.findAll('a');
-    expect(links.map((a) => a.attributes('href')).sort()).toEqual([home.url + '/', grades.url]);
-    expect(links.map((a) => a.get('[lang]').text())).toEqual([PORTAL.name, PORTAL.name]);
-    expect(links.map((a) => a.text())).toEqual([`${PORTAL.name} (mở ở tab mới)`, `${PORTAL.name} (mở ở tab mới)`]);
-    expect(directory.findAll('.portal-address').map((el) => el.text()).sort()).toEqual(['example.com/', 'example.com/grades']);
-    expect(links.map((link) => {
-      const descriptionId = link.attributes('aria-describedby') ?? '';
-      return document.getElementById(descriptionId)?.textContent?.trim();
-    })).toEqual(['example.com/', 'example.com/grades']);
-    expect(links[0]!.attributes('target')).toBe('_blank');
-    expect(links[0]!.attributes('rel')).toBe('noopener noreferrer');
-
-    await w.get('input[type="search"]').setValue('xyzzy');
-    expect(w.find('[data-test="no-match"]').exists()).toBe(true);
-    expect(portalDirectory(w).findAll('a')).toHaveLength(2);
+    expect(portalNames(w)).toEqual(['Trang chủ', 'Cổng điểm']);
+    expect(boardCard(w).find('[data-test="more-portals"]').exists()).toBe(false);
+    expect(boardCard(w).get('a').attributes('href')).toBe('/guides/accounts-and-portals');
 
     useLocale().set('en');
     await nextTick();
-    expect(directory.get('h2').text()).toBe(GUIDE_MESSAGES.en.board);
-    expect(directory.get('a[href="https://example.com/"] [lang="en"]').text()).toBe('English portal');
-    expect(directory.get('a[href="https://example.com/grades"] [lang="vi"]').text()).toBe(PORTAL.name);
+    expect(portalNames(w)).toEqual(['English portal', 'Cổng điểm']);
   });
 
-  it.each([
-    ['vi', 'Vi portal'],
-    ['en', 'English portal'],
-  ] as const)('shows the canonical address in the %s directory entry', async (lang, name) => {
-    vi.mocked(fetchGuides).mockResolvedValue([
-      {
-        id: 'vi-portal',
-        group: 'accounts-and-portals',
-        texts: { vi: text('Vietnamese guide', [], { portal: { ...PORTAL, name: 'Vi portal', url: 'https://Portal.Example.edu/' } }) },
-      },
-      {
-        id: 'en-portal',
-        group: 'accounts-and-portals',
-        texts: { en: text('English guide', [], { portal: { ...PORTAL, name: 'English portal', url: 'https://portal.example.edu' } }) },
-      },
-    ]);
+  it('counts the portals that the portal card does not name', async () => {
+    const guides = Array.from({ length: 5 }, (_, i): GuideListItem => ({
+      id: i ? `zz-${i}` : 'accounts-and-portals',
+      group: 'accounts-and-portals',
+      texts: { vi: text(`Guide ${i}`, [], { portal: { ...PORTAL, name: `Portal ${i}`, url: `https://example.com/${i}` } }) },
+    }));
+    vi.mocked(fetchGuides).mockResolvedValue(guides);
     const w = await render();
-    useLocale().set(lang);
-    await nextTick();
-    const directory = portalDirectory(w);
-    expect(directory.findAll('a')).toHaveLength(1);
-    expect(directory.get('a [lang]').text()).toBe(name);
-    expect(directory.get('a').attributes('href')).toBe('https://portal.example.edu/');
-    expect(directory.get('.portal-address').text()).toBe('portal.example.edu/');
+    expect(portalNames(w)).toEqual(['Portal 0', 'Portal 1']);
+    expect(boardCard(w).get('[data-test="more-portals"]').text()).toBe('+3');
   });
 
-  it('keeps the directory hidden when published guides have no usable portal address', async () => {
+  it('names no portal when no guide has a usable portal address', async () => {
     vi.mocked(fetchGuides).mockResolvedValue([
-      {
-        id: 'portal',
-        group: 'accounts-and-portals',
-        texts: { vi: text('Guide with an invalid address', [], { portal: { ...PORTAL, url: '#' } }) },
-      },
+      { id: 'accounts-and-portals', group: 'accounts-and-portals', texts: { vi: text('Guide with an invalid address', [], { portal: { ...PORTAL, url: '#' } }) } },
     ]);
     const w = await render();
-    expect(portalDirectory(w).exists()).toBe(false);
+    expect(portalNames(w)).toEqual([]);
     expect(titles(w)).toEqual(['Guide with an invalid address']);
   });
 
@@ -150,6 +162,38 @@ describe('GuidesView (UC-10 steps 1–3)', () => {
     expect(titles(w)).toEqual(['Đăng ký học phần']);
   });
 
+  it.each([
+    ['vi', 'học phí', 'Tài khoản và cổng thông tin'],
+    ['vi', 'hoc phi', 'Tài khoản và cổng thông tin'],
+    ['en', 'tuition', 'Accounts and portals'],
+    ['en', 'payment deadline', 'Accounts and portals'],
+  ] as const)('finds the accounts guide from its displayed body or portal name in %s for %s', async (lang, query, title) => {
+    const accounts = {
+      id: 'accounts-and-portals',
+      group: 'accounts-and-portals',
+      texts: {
+        vi: { ...text('Tài khoản và cổng thông tin', ['tài khoản']), searchText: ['Thu học phí online'] },
+        en: { ...text('Accounts and portals', ['account']), searchText: ['Online tuition portal', 'Check the payment deadline.'] },
+      },
+    } satisfies GuideListItem;
+    vi.mocked(fetchGuides).mockResolvedValue([accounts, LIST[1]!]);
+    const w = await render();
+    useLocale().set(lang);
+    await w.get('input[type="search"]').setValue(query);
+    expect(titles(w)).toEqual([title]);
+  });
+
+  it('searches the displayed translation for body text', async () => {
+    const guide = { ...LIST[1]!, texts: { ...LIST[1]!.texts, en: { ...LIST[1]!.texts.en!, searchText: ['activation code'] } } } satisfies GuideListItem;
+    vi.mocked(fetchGuides).mockResolvedValue([guide]);
+    const w = await render();
+    await w.get('input[type="search"]').setValue('activation code');
+    expect(titles(w)).toEqual([]);
+    useLocale().set('en');
+    await nextTick();
+    expect(titles(w)).toEqual(['Register for courses']);
+  });
+
   it('says no guide covers the query and offers the task groups to browse (A2)', async () => {
     const w = await render();
     const regions = statusRegions(w);
@@ -157,15 +201,15 @@ describe('GuidesView (UC-10 steps 1–3)', () => {
     const empty = w.get('[data-test="no-match"]');
     expect(empty.text()).toContain(GUIDE_MESSAGES.vi.noMatch);
     expect(regions).toContain(statusRegionOf(empty));
-    expect(empty.findAll('button').map((b) => b.text())).toEqual(['Đăng ký học phần', 'Học phí và lệ phí']);
+    expect(empty.findAll('button').map((b) => b.text())).toEqual([GUIDE_MESSAGES.vi.groups.registration, GUIDE_MESSAGES.vi.groups['tuition-and-fees']]);
     expect(empty.findAll('a')).toHaveLength(0);
 
     await empty.findAll('button')[1]!.trigger('click');
     await flushPromises();
     expect((w.get('input[type="search"]').element as HTMLInputElement).value).toBe('');
-    expect(titles(w)).toHaveLength(3);
-    expect(document.activeElement?.tagName).toBe('H2');
-    expect(document.activeElement?.textContent).toBe('Học phí và lệ phí');
+    expect(titles(w)).toEqual(['Đóng học phí']);
+    expect(document.activeElement?.getAttribute('aria-pressed')).toBe('true');
+    expect(document.activeElement?.textContent?.trim()).toBe('Học phí và lệ phí');
   });
 
   it('says no guide covers a query typed while the guides load, in a status region that was there and empty before they arrived', async () => {
@@ -174,7 +218,7 @@ describe('GuidesView (UC-10 steps 1–3)', () => {
     const w = await render();
     await w.get('input[type="search"]').setValue('xyzzy');
     const regions = statusRegions(w);
-    expect(regions.map((region) => region.textContent)).toEqual(['']);
+    expect(regions.map((region) => region.textContent)).toEqual(['', '']);
 
     answer(LIST);
     await flushPromises();
@@ -186,7 +230,7 @@ describe('GuidesView (UC-10 steps 1–3)', () => {
   it('marks an out-of-date guide, and a guide written in one language only', async () => {
     const w = await render();
     expect(w.get('[data-test="guide-zz-vi-only"]').text()).toContain(GUIDE_MESSAGES.vi.outOfDateChip);
-    expect(w.get('[data-test="guide-register-courses"]').text()).toContain('Kiểm tra ngày 01/11/2026');
+    expect(w.get('[data-test="guide-register-courses"]').text()).not.toContain(GUIDE_MESSAGES.vi.outOfDateChip);
 
     useLocale().set('en');
     await nextTick();
@@ -194,18 +238,18 @@ describe('GuidesView (UC-10 steps 1–3)', () => {
     expect(viOnly.text()).toContain(GUIDE_MESSAGES.en.onlyOtherLanguage);
     expect(viOnly.text()).toContain(GUIDE_MESSAGES.en.outOfDateChip);
     expect(viOnly.get('[data-test="title"]').attributes('lang')).toBe('vi');
-    expect(w.get('[data-test="guide-register-courses"]').text()).toContain('Checked on 1 Nov 2026');
+    expect(w.get('[data-test="guide-register-courses"]').findAll('.chip')).toHaveLength(0);
   });
 
   it('switches every label to English', async () => {
     const w = await render();
     useLocale().set('en');
     await nextTick();
-    expect(w.get('h1').text()).toBe('School task guides');
+    expect(w.get('h1').text()).toBe('Guides');
     expect(w.get('label').text()).toBe(GUIDE_MESSAGES.en.searchLabel);
-    expect(headings(w)).toEqual(['Registration', 'Tuition and fees']);
-    expect(titles(w)).toEqual(['Hướng dẫn thử zz-vi-only', 'Register for courses', 'Pay tuition']);
-    expect(document.title).toBe('School task guides · OmniCourse');
+    expect(tasks(w)).toEqual(['All', 'Registration', 'Tuition and fees']);
+    expect(titles(w)).toEqual(['Register for courses', 'Hướng dẫn thử zz-vi-only', 'Pay tuition']);
+    expect(document.title).toBe('Guides · OmniCourse');
   });
 
   it('shows a load error in plain words with a way to try again, and keeps the details in the console', async () => {
@@ -225,7 +269,7 @@ describe('GuidesView (UC-10 steps 1–3)', () => {
     vi.mocked(fetchGuides).mockResolvedValue([]);
     const w = await render();
     expect(w.text()).toContain(GUIDE_MESSAGES.vi.noGuides);
-    expect(portalDirectory(w).exists()).toBe(false);
+    expect(titles(w)).toEqual([]);
     expect(w.find('[data-test="no-match"]').exists()).toBe(false);
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HANDBOOK_QUESTIONS, OFF_TOPIC_QUESTIONS, RECORD_QUESTIONS, REGULATION_QUESTIONS } from './retrieval/labelled-questions.js';
+import { HANDBOOK_QUESTIONS, OFF_TOPIC_QUESTIONS, RECORD_QUESTIONS, REGULATION_QUESTIONS } from './retrieval/testing/labelled-questions.js';
 import { corpusIndex } from './retrieval/regulation-corpus.js';
 import { TEST_CATALOGUE } from './testing/advisor-test-kit.js';
 import { FOLLOW_UP_MAX_LENGTH, gate, hasRecordIntent } from './topic-gate.js';
@@ -198,6 +198,45 @@ describe('topic gate', () => {
     'Is my schedule too heavy?',
   ])('reads own-record intent in "%s"', (question) => {
     expect(hasRecordIntent(question, TEST_CATALOGUE)).toBe(true);
+  });
+
+  it.each([
+    'cần học bao nhiêu tín mới tốt nghiệp được',
+    'cần học bao nhiêu tín mới tốt nghiệp z bro',
+    'cần học bao nhiêu tín chỉ mới tốt nghiệp được',
+    'can hoc bao nhieu tin moi tot nghiep',
+    'học được bao nhiêu tín rồi',
+    'còn bao nhiêu môn nữa',
+    'kỳ sau nên học môn gì',
+    'lộ trình có lỗi gì không',
+    'which courses are left',
+    'what courses next term',
+  ])('takes "%s" as a question about the student’s own record, though it names no person', (question) => {
+    expect(gate(index, [question], true, TEST_CATALOGUE).decision).toBe('answer');
+    expect(gate(index, [question], false, TEST_CATALOGUE).decision).toBe('needs_consent');
+  });
+
+  it.each(['how many credits left on their record', 'bạn ấy còn mấy môn nữa'])('does not take "%s" as the student’s own record: it names another person', (question) => {
+    expect(gate(index, [question], true, TEST_CATALOGUE)).toMatchObject({ recordIntent: false });
+  });
+
+  it('does not read the Vietnamese "hệ" as the English "he"', () => {
+    expect(gate(index, ['môn hệ thống máy tính có trong lộ trình chưa'], true, TEST_CATALOGUE).recordIntent).toBe(true);
+  });
+
+  it('answers a graduation question asked after an off-topic one', () => {
+    expect(gate(index, ['bạn là ai?', 'cần học bao nhiêu tín mới tốt nghiệp z bro'], true, TEST_CATALOGUE).decision).toBe('answer');
+  });
+
+  it.each([
+    'còn bao nhiêu món nữa mới xong tiệc',
+    'vay tín dụng bao nhiêu thì đủ mua xe',
+    'lộ trình xe buýt số 8 thế nào',
+    'World Cup kỳ này đội nào vô địch',
+    'which golf courses are open',
+    'how much credit is left on the gift card',
+  ])('keeps "%s" off topic, though it shares a word with a study question', (question) => {
+    for (const consented of [true, false]) expect(gate(index, [question], consented, TEST_CATALOGUE).decision).toBe('off_topic');
   });
 
   it('reads a pass or fail word next to a catalogue code as own-record intent', () => {
