@@ -8,7 +8,7 @@ mixin address(intro)
   p.note
     = intro
     br
-    a.address(href=link)= link
+    a.address(href=link)!= breakableLink
 
 doctype html
 html(lang='vi')
@@ -22,6 +22,7 @@ html(lang='vi')
     table.page(role='presentation' cellpadding='0' cellspacing='0' width='100%')
       tr
         td.around(align='center')
+          <!--[if mso]><table role="presentation" align="center" width="400" cellpadding="0" cellspacing="0"><tr><td width="400"><![endif]-->
           table.column(role='presentation' cellpadding='0' cellspacing='0' width='400')
             tr
               td.part.brand
@@ -42,3 +43,4 @@ html(lang='vi')
             tr
               td
                 img.skyline(src='cid:skyline' alt='' width='400' height='189')
+          <!--[if mso]></td></tr></table><![endif]-->
