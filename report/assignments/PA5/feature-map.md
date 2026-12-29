@@ -21,6 +21,8 @@ Each Playwright scenario in `src/frontend/system/*.scenario.ts` maps to the use 
 | `transcript-import.scenario.ts` › a student replaces saved rows with a revised grades table | UC-02 Import transcript | F2 |
 | `transcript-import.scenario.ts` › a student can review a pasted table with separate term, result and grade columns | UC-02 Import transcript | F2 |
 | `transcript-import.scenario.ts` › a student chooses a transcript result with the keyboard and can back out of another selection | UC-02 Import transcript | F2 |
+| `component-scores.scenario.ts` › a student records the component scores of a course and finds them after a reload | UC-02 Import transcript | F2 |
+| `component-scores.scenario.ts` › a student cannot save component weights that do not add up to 100 | UC-02 Import transcript | F2 |
 | `degree-audit.scenario.ts` › a student with no transcript opens the degree audit and sees what is still missing | UC-03 View degree audit | F3 |
 | `degree-audit.scenario.ts` › a student sees passed credits from the saved transcript count toward their degree | UC-03 View degree audit, UC-19 Evaluate academic rules | F3 |
 | `degree-audit.scenario.ts` › a student sees how much is left to graduate after passing one course | UC-03 View degree audit, UC-19 Evaluate academic rules | F3 |
@@ -36,10 +38,12 @@ Each Playwright scenario in `src/frontend/system/*.scenario.ts` maps to the use 
 | `curriculum-explorer.scenario.ts` › a student closes a course drawer by clicking outside it | UC-04 Explore curriculum | F4 |
 | `curriculum-explorer.scenario.ts` › a student opens a course of any requirement group without opening the group first | UC-04 Explore curriculum | F4 |
 | `curriculum-explorer.scenario.ts` › a student filters to the courses they passed, leaves, and finds the filter again with Back | UC-04 Explore curriculum | F4 |
+| `curriculum-explorer.scenario.ts` › a student follows the capstone prerequisite on the prerequisite graph and opens the course | UC-04 Explore curriculum | F4 |
 | `search.scenario.ts` › a student presses Ctrl+K, types a course code, presses Enter and lands on that course | UC-04 Explore curriculum | F4 |
 | `session-restore.scenario.ts` › a reload shows the dashboard from the saved session, then renews the session | UC-13 Sign in | F1 |
 | `session-restore.scenario.ts` › signing in opens the dashboard without asking for the onboarding answers again | UC-13 Sign in | F1 |
 | `session-restore.scenario.ts` › a student whose saved session has ended is sent to sign-in after a reload | UC-13 Sign in | F1 |
+| `session-restore.scenario.ts` › a student who opens another page while the session is being renewed stays signed in | UC-13 Sign in | F1 |
 | `planner.scenario.ts` › a student gets one default plan on their first visit | UC-05 Build and edit a plan | F5 |
 | `planner.scenario.ts` › a student adds two courses and sees both after reopening the plan | UC-05 Build and edit a plan | F5 |
 | `planner.scenario.ts` › a student moves a course into a later term | UC-05 Build and edit a plan | F5 |
@@ -69,6 +73,8 @@ Each Playwright scenario in `src/frontend/system/*.scenario.ts` maps to the use 
 | `school-guides.scenario.ts` › a visitor opens a guide and reads its steps in order | UC-10 Follow a school-task guide | F11 |
 | `school-guides.scenario.ts` › a visitor sees the guide portal link is set to open in a new tab | UC-10 Follow a school-task guide | F11 |
 | `school-guides.scenario.ts` › a visitor sees the out-of-date note on a stale guide | UC-10 Follow a school-task guide | F11 |
+| `school-guides.scenario.ts` › a visitor is invited to sign in for their course codes on the registration guide | UC-10 Follow a school-task guide | F11 |
+| `school-guides.scenario.ts` › a student copies the course codes of next term from the registration guide | UC-10 Follow a school-task guide | F11 |
 | `admin-curriculum.scenario.ts` › a program administrator opens their curriculum and sees requirement groups | UC-11 Maintain curriculum | F12 |
 | `admin-curriculum.scenario.ts` › a program administrator adds and renames a synthetic requirement group | UC-11 Maintain curriculum | F12 |
 | `admin-curriculum.scenario.ts` › a program administrator sees validation for an unnamed group | UC-11 Maintain curriculum | F12 |

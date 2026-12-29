@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HERE, '../../../..');
-const RUN_DATE = '2026-12-19';
+const RUN_DATE = '2026-12-29';
 const RUN_DIR = path.join(HERE, `c4-${RUN_DATE}`);
 const REPORT_FILE = path.join(REPO_ROOT, 'report/assignments/PA5/AutomatedTestReport.tex');
 const FEATURE_MAP_FILE = path.join(REPO_ROOT, 'report/assignments/PA5/feature-map.md');

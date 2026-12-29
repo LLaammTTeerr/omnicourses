@@ -66,7 +66,7 @@ The system tests boot their own backend and frontend on two ports that belong to
 
 To run only the system tests and their reports: `npm run build -w src/backend && npm run test:system && npm run coverage:system -w src/frontend`.
 
-Every scenario runs in five projects, for the Vision's compatibility requirement, which names desktop and mobile browsers ([#400](https://github.com/LLaammTTeerr/omnicourses/issues/400)): three desktop browsers, `chromium` (Playwright's Chromium with the Desktop Chrome device, which also covers Edge's engine), `firefox` (Playwright's Firefox) and `webkit` (Playwright's WebKit with the Desktop Safari device: Safari's engine, not Safari itself), and two phones, `phone-chromium` (Chromium with the Pixel 7 device) and `phone-webkit` (WebKit with the iPhone 15 device). The phones run in Chromium and WebKit, so the install command above covers them. Playwright cannot emulate a phone in Firefox. The suite lists 144 scenarios and 720 runs. On 14 December 2026, `npm run test:all` took 41.8 minutes on a 10-core Linux machine, against 26.5 with the three desktop projects ([ADR 0021](../../../docs/analysis-and-design/adr/0021-system-tests-and-coverage-of-the-running-app.md), note of 2026-12-14). For a quick pass in one browser, run `npm run test:system -w src/frontend -- --project=chromium`.
+Every scenario runs in five projects, for the Vision's compatibility requirement, which names desktop and mobile browsers ([#400](https://github.com/LLaammTTeerr/omnicourses/issues/400)): three desktop browsers, `chromium` (Playwright's Chromium with the Desktop Chrome device, which also covers Edge's engine), `firefox` (Playwright's Firefox) and `webkit` (Playwright's WebKit with the Desktop Safari device: Safari's engine, not Safari itself), and two phones, `phone-chromium` (Chromium with the Pixel 7 device) and `phone-webkit` (WebKit with the iPhone 15 device). The phones run in Chromium and WebKit, so the install command above covers them. Playwright cannot emulate a phone in Firefox. The suite lists 150 scenarios and 750 runs. On 29 December 2026 the system tests alone took 70 minutes on a shared 10-core Linux machine. On 14 December, with fewer scenarios, the whole of `npm run test:all` took 41.8 minutes there, against 26.5 with the three desktop projects ([ADR 0021](../../../docs/analysis-and-design/adr/0021-system-tests-and-coverage-of-the-running-app.md), note of 2026-12-14). For a quick pass in one browser, run `npm run test:system -w src/frontend -- --project=chromium`.
 
 `accessibility.scenario.ts` scans every screen and dialog with axe-core against the WCAG 2.0 and 2.1 A and AA rules and eight best-practice rules on headings, roles and landmarks, in the two Chromium projects only (`chromium` and `phone-chromium`), and fails on any violation ([ADR 0024](../../../docs/analysis-and-design/adr/0024-accessibility-checks-in-the-system-scenarios.md)).
 
@@ -88,30 +88,30 @@ npm run test:mutation -w src/backend
 
 Equivalent mutants (a change no input can tell apart) count against the score, so it never reaches 100 %. On 19 December 2026 (`main` at `1741f79a` merged into this change) it was 95.33 %: 1,724 mutants, 1,632 killed, 80 survived, every one reached by a test, and 12 runtime errors left out of the score. The first run, on 11 December (`aca27e5`, before the gap tests of #543), was 92.26 %. Why it is built this way: [ADR 0023](../../../docs/analysis-and-design/adr/0023-mutation-testing-of-the-rule-engine.md).
 
-## 2. Verified figures (4 December 2026, Chromium only)
+## 2. Verified figures
 
-On a clean Linux checkout and a fresh system database, `npm run test:all` passed all 105 Playwright scenarios in Chromium, the only browser project at the time. The coverage figures below are from that run; later `test:all` figures are the union of every project: three browsers, and two phones since 14 December 2026. Each of the 15 use cases has at least five passing scenarios. See the [scenario-to-feature map](feature-map.md).
+The submission's figures come from one run on 29 December 2026 at `ee9d7015`, the head of [#878](https://github.com/LLaammTTeerr/omnicourses/pull/878): all 716 system runs passed in the five projects (34 are skipped by design), and none of the 7,431 unit cases and 2,364 browser-mode runs failed. The app's code is the same as on `main` at `7086167d`. The table shows how the figures grew. The [scenario-to-feature map](feature-map.md) lists the 150 scenarios; each of the 17 built use cases has at least five.
 
 Figures are statements / branches / functions, in percent.
 
-| Report | Two-scenario baseline | 105-scenario run |
-| --- | --- | --- |
-| Unit, backend | 82.16 / 81.34 / 77.27 | 82.16 / 81.34 / 77.24 |
-| Unit, frontend | 94.64 / 87.01 / 95.91 | 94.64 / 87.03 / 95.91 |
-| System, backend | 38.50 / 60.91 / 31.45 | 50.08 / 72.32 / 63.11 |
-| System, frontend | 66.82 / 42.03 / 56.39 | 80.03 / 59.31 / 72.76 |
+| Report | Two scenarios, Chromium | 4 December: 105 scenarios, Chromium | 29 December: 150 scenarios, five projects |
+| --- | --- | --- | --- |
+| Unit, backend | 82.16 / 81.34 / 77.27 | 82.16 / 81.34 / 77.24 | 97.61 / 94.94 / 97.13 |
+| Unit, frontend | 94.64 / 87.01 / 95.91 | 94.64 / 87.03 / 95.91 | 94.19 / 88.79 / 94.19 |
+| System, backend | 38.50 / 60.91 / 31.45 | 50.08 / 72.32 / 63.11 | **82.08** / 77.52 / 75.48 |
+| System, frontend | 66.82 / 42.03 / 56.39 | 80.03 / 59.31 / 72.76 | **81.28** / 63.45 / 74.41 |
 
 How to read them:
 
 - The frontend system figure counts only the code that the scenarios loaded. The default backend report uses the scope in [section 3](#3-backend-system-coverage-scope), which also explains how to generate the wider report.
 - c8 counts a backend "statement" as a line, so the backend system statement figure is a line figure and does not compare one to one with Vitest's unit statement figure.
-- The backend report leaves out the seed code (`SEED_CODE` in `src/frontend/system/report.mjs`): the seed routines (`database/seed.ts`, `database/seed-options.ts`, `common/seeder.ts`, `curriculum/seed-curricula.ts`, `guides/seed-guides.ts`), the curriculum seed data (`curriculum/seeds/**`) and the guide content (`guides/content/**`). This code ships: every deploy runs `node dist/database/seed.js` (`deploy/server/omnicourse-deploy`). The system tests cannot measure it, because the launcher runs the seeder as a separate child process without `NODE_V8_COVERAGE`, before the measured server starts (`src/frontend/system/backend-server.mjs`). Its tests are the unit tests (`curriculum-seeds.spec.ts`, `clc-2025-courses.spec.ts`, `seed-options.spec.ts`, `seed-guides.spec.ts`, `content.spec.ts`), whose report still counts it, and the backend e2e tests that seed a real database (`curriculum-seed.e2e-spec.ts`, `guide-seed.e2e-spec.ts`). The figures in the table above still include it. One local run by Thắng on 7 December 2026 (CachyOS Linux, kernel 6.18, Node 22.23.4, PostgreSQL 18.6 from `npm run db:up`), with the 106 scenarios in Chromium only (`npx playwright test --project=chromium`), reported both ways:
+- The backend report leaves out the seed code (`SEED_CODE` in `src/frontend/system/report.mjs`): the seed routines (`database/seed.ts`, `database/seed-options.ts`, `common/seeder.ts`, `curriculum/seed-curricula.ts`, `guides/seed-guides.ts`), the curriculum seed data (`curriculum/seeds/**`) and the guide content (`guides/content/**`). This code ships: every deploy runs `node dist/database/seed.js` (`deploy/server/omnicourse-deploy`). The system tests cannot measure it, because the launcher runs the seeder as a separate child process without `NODE_V8_COVERAGE`, before the measured server starts (`src/frontend/system/backend-server.mjs`). Its tests are the unit tests (`curriculum-seeds.spec.ts`, `clc-2025-courses.spec.ts`, `seed-options.spec.ts`, `seed-guides.spec.ts`, `content.spec.ts`), whose report still counts it, and the backend e2e tests that seed a real database (`curriculum-seed.e2e-spec.ts`, `guide-seed.e2e-spec.ts`). The figures of the first two columns above still include it; those of 29 December do not. One local run by Thắng on 7 December 2026 (CachyOS Linux, kernel 6.18, Node 22.23.4, PostgreSQL 18.6 from `npm run db:up`), with the 106 scenarios in Chromium only (`npx playwright test --project=chromium`), reported both ways:
 
   | Report | Seed code counted | Seed code left out |
   | --- | --- | --- |
   | System, backend | 49.90 / 72.30 / 62.05 (21,208 lines) | 63.50 / 73.64 / 63.85 (16,665 lines) |
 
-  An earlier run on 6 December gave 73.47 % branch coverage with the same statement and function figures. The single-run verification in [section 3](#single-run-verification) reaches the 80 % backend statement target under the agreed scope.
+  An earlier run on 6 December gave 73.47 % branch coverage with the same statement and function figures. The single-run verification in [section 3](#single-run-verification) was the first to reach the 80 % backend statement target under the agreed scope.
 - The fixture waits for the network to go quiet before the final capture. Coverage can vary slightly with browser timing.
 - The backend writes its coverage when the tests end, before Playwright stops the servers: a teardown step asks a loopback-only endpoint in the test server to call `v8.takeCoverage()`. This works the same on Windows, where Playwright stops servers without a signal. If no coverage was written, the backend line says "skipped" and why, never a figure.
 
@@ -127,7 +127,7 @@ The [7 December decision on #357](https://github.com/LLaammTTeerr/omnicourses/is
 | `openapi-document.ts` | Imported by the OpenAPI generation command and its spec. | `openapi-document.spec.ts` |
 | `openapi.ts` | Standalone entry point for `npm run openapi -w src/backend`. | `openapi-document.spec.ts` checks the generated document against the committed contract. |
 
-Test data is left out of both views, because `report.mjs` skips every `testing/` folder. The RT77 cases, the red-team cases and the labelled questions moved into such folders after 19 December, so the wider report of that day still lists them under `advisor/rt77/`, `advisor/red-team/` and `advisor/retrieval/`.
+Test data is left out of both views, because `report.mjs` skips every `testing/` folder.
 
 The earlier `regulation.ts` and `handbook.ts` files were replaced by the document modules above. The old `ai/sse.ts` and `advisor/course-descriptions/course-description-files.ts` are absent from the current tree.
 
@@ -165,13 +165,13 @@ During the #607 review, all 135 scenarios passed in one Linux Chromium run again
 
 ## 6. Automated test report (c.4, #361)
 
-- [AutomatedTestReport.tex](AutomatedTestReport.tex): the testing agents, every unit, browser-mode and system test case with its result, the feature and use-case map with functional coverage, and the coverage screenshots ([shots/](shots/)), from one run on 19 December 2026.
-- Each case with its script and result: [unit-results-2026-12-19.csv](../../../docs/test/evidence/pa5/unit-results-2026-12-19.csv), [browser-results-2026-12-19.csv](../../../docs/test/evidence/pa5/browser-results-2026-12-19.csv) and [system-results-2026-12-19.csv](../../../docs/test/evidence/pa5/system-results-2026-12-19.csv).
-- No figure in the report's result tables is typed by hand; the test setup and testing agents tables are. [c4-vitest-reporter.mjs](../../../docs/test/evidence/pa5/c4-vitest-reporter.mjs) records each Vitest case, [c4-tables.mjs](../../../docs/test/evidence/pa5/c4-tables.mjs) turns the run's records in [c4-2026-12-19/](../../../docs/test/evidence/pa5/c4-2026-12-19/) into the three CSV files and those result tables: `node docs/test/evidence/pa5/c4-tables.mjs`. To record a new run, see that folder's [README](../../../docs/test/evidence/pa5/c4-2026-12-19/README.md).
+- [AutomatedTestReport.tex](AutomatedTestReport.tex): the testing agents, every unit, browser-mode and system test case with its result, the feature and use-case map with functional coverage, and the coverage screenshots ([shots/](shots/)), from one run on 29 December 2026.
+- Each case with its script and result: [unit-results-2026-12-29.csv](../../../docs/test/evidence/pa5/unit-results-2026-12-29.csv), [browser-results-2026-12-29.csv](../../../docs/test/evidence/pa5/browser-results-2026-12-29.csv) and [system-results-2026-12-29.csv](../../../docs/test/evidence/pa5/system-results-2026-12-29.csv).
+- No figure in the report's result tables is typed by hand; the test setup and testing agents tables are. [c4-vitest-reporter.mjs](../../../docs/test/evidence/pa5/c4-vitest-reporter.mjs) records each Vitest case, [c4-tables.mjs](../../../docs/test/evidence/pa5/c4-tables.mjs) turns the run's records in [c4-2026-12-29/](../../../docs/test/evidence/pa5/c4-2026-12-29/) into the three CSV files and those result tables: `node docs/test/evidence/pa5/c4-tables.mjs`. To record a new run, see that folder's [README](../../../docs/test/evidence/pa5/c4-2026-12-29/README.md).
 
 ## 7. Presentation evidence
 
-- The 19 December report records 137 scenarios with at least five for each of the 17 built use cases. It reports 91.7% functional coverage across the Vision and 80.46% scoped backend and 80.06% frontend system statement coverage.
-- The report preserves four original phone failures in the notification scenarios and records the successful five-project notification rerun after [#719](https://github.com/LLaammTTeerr/omnicourses/pull/719). On 21 December, all seven notification scenarios passed again in each phone project on `d2b6dc85`. Reproduce with `npm run test:system -w src/frontend -- notifications.scenario.ts --project=phone-chromium --project=phone-webkit` after building the backend.
+- The 29 December report records 150 scenarios with at least five for each of the 17 built use cases. It reports 91.7% functional coverage across the Vision, and 82.08% scoped backend and 81.28% frontend system statement coverage.
+- Two earlier runs had failures, and the report says what fixed them: four phone runs on 19 December ([#719](https://github.com/LLaammTTeerr/omnicourses/pull/719)) and four WebKit runs in the first run of 29 December ([#878](https://github.com/LLaammTTeerr/omnicourses/pull/878)).
 - [The planner prerequisite scenario](../../../src/frontend/system/planner.scenario.ts) gives the demo a reproducible starting point. Onboard a synthetic APCS 2024 student, place CS470 without CS469, and show the rule engine's prerequisite issue in Plan check.
 - The presentation was given on 29 December 2026 ([#361](https://github.com/LLaammTTeerr/omnicourses/issues/361), closed).
