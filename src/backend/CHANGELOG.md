@@ -1,5 +1,25 @@
 # @omnicourse/backend
 
+## 0.15.0
+
+### Minor Changes
+
+- [#862](https://github.com/LLaammTTeerr/omnicourses/pull/862) [`922ce7d`](https://github.com/LLaammTTeerr/omnicourses/commit/922ce7d89288345b1472cf45eb2cc6a675ff4028) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - A student can save the component scores of a course they took (midterm, final, lab and so on), each with a weight. They are the student's own notes: no grade, average or degree check uses them.
+
+- [#862](https://github.com/LLaammTTeerr/omnicourses/pull/862) [`922ce7d`](https://github.com/LLaammTTeerr/omnicourses/commit/922ce7d89288345b1472cf45eb2cc6a675ff4028) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - Publish nine guides, with those nobody has checked yet marked as possibly out of date.
+
+- [#815](https://github.com/LLaammTTeerr/omnicourses/pull/815) [`2178e0a`](https://github.com/LLaammTTeerr/omnicourses/commit/2178e0a2dbbd2f9a293f3ca2fc621db4d8292dde) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - On Grades, students can try a grade for each course in progress and see what it does to the term average, the accumulated average and the classification. The rule engine works out every number, and nothing is saved.
+
+### Patch Changes
+
+- [#858](https://github.com/LLaammTTeerr/omnicourses/pull/858) [`6cbecc8`](https://github.com/LLaammTTeerr/omnicourses/commit/6cbecc8cdaecac0eb6f90efbadc58d6018d584c7) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - The advisor answers a study question that names no person, such as "cần học bao nhiêu tín mới tốt nghiệp được". It refused them as outside its scope unless the student wrote "mình", "em" or "tôi".
+
+- [#829](https://github.com/LLaammTTeerr/omnicourses/pull/829) [`264f494`](https://github.com/LLaammTTeerr/omnicourses/commit/264f494a50c370be12c95f632c9f85bf8a410c20) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - The advisor asks every student for consent again, because the consent card now names everything the AI provider receives.
+
+- [#854](https://github.com/LLaammTTeerr/omnicourses/pull/854) [`36b3111`](https://github.com/LLaammTTeerr/omnicourses/commit/36b31113b784038c76e0b06cbfe12daf9a041640) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - Pages open sooner after a reload or a sign-in. The app shows the page from the session it saved and confirms the session with the server afterwards, the sign-in answer brings the onboarding answers, the dashboard asks for the last plan together with the plan list, and the sign-in form loads the next page while the student types.
+
+- [#829](https://github.com/LLaammTTeerr/omnicourses/pull/829) [`264f494`](https://github.com/LLaammTTeerr/omnicourses/commit/264f494a50c370be12c95f632c9f85bf8a410c20) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - The privacy notice and the advisor's consent card name everything OmniCourse stores about you and everything the AI provider receives. The notice also says that nightly backups run and how long they last, and names Cloudflare.
+
 ## 0.14.1
 
 ### Patch Changes

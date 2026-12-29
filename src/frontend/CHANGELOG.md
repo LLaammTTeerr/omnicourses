@@ -1,5 +1,113 @@
 # @omnicourse/frontend
 
+## 0.15.0
+
+### Minor Changes
+
+- [#884](https://github.com/LLaammTTeerr/omnicourses/pull/884) [`d8a8e05`](https://github.com/LLaammTTeerr/omnicourses/commit/d8a8e0529eee2c551ffab3bcb97534bf8fd79189) Thanks [@rakun68](https://github.com/rakun68)! - The degree audit has a search: type a course name or code, with or without accents, to see only that course in its requirement group. Credits and progress stay those of the whole group.
+
+- [#820](https://github.com/LLaammTTeerr/omnicourses/pull/820) [`ac05473`](https://github.com/LLaammTTeerr/omnicourses/commit/ac05473415d4168d84c8078d89242702b88ec777) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - The calendar page can save the school's dates that are still running or belong to this academic year or later to your own calendar as an `.ics` file.
+
+- [#861](https://github.com/LLaammTTeerr/omnicourses/pull/861) [`a3abc2d`](https://github.com/LLaammTTeerr/omnicourses/commit/a3abc2d1d6db45650fe5b1f893ba62e9441e7b41) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - The curriculum can be filtered by status, by compulsory or elective, and by group. The address keeps the filters. Every group stays open, and all course tiles have one height. The school's rule for a group is now in the drawer of its courses.
+
+- [#812](https://github.com/LLaammTTeerr/omnicourses/pull/812) [`659e937`](https://github.com/LLaammTTeerr/omnicourses/commit/659e9370e0469b3d29c00471ef6c6de8f04a0878) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - The Needs attention card on the dashboard now links to your notifications.
+
+- [#863](https://github.com/LLaammTTeerr/omnicourses/pull/863) [`20e3c1c`](https://github.com/LLaammTTeerr/omnicourses/commit/20e3c1cfa8f2f59b5286390e6b9be0559513742e) Thanks [@rakun68](https://github.com/rakun68)! - The app fits phones, tablets and computers better: it clears notches and home bars, grows with the browser's text size, no longer zooms in when a field is tapped on an iPhone, installs with its own icon, and names the right undo key on a Mac. Closing a panel in Safari returns focus to the button that opened it. A button keeps focus while it works. Credits are always written in full, and phone tables give the course name the room it needs.
+
+- [#864](https://github.com/LLaammTTeerr/omnicourses/pull/864) [`402515d`](https://github.com/LLaammTTeerr/omnicourses/commit/402515df7e68dd26e8de179d0815472458c00ad3) Thanks [@rakun68](https://github.com/rakun68)! - Every page has a Help panel (press ?) with its steps, its keyboard shortcuts and, for the dashboard, the transcript and the planner, a short example that plays once. The chosen tab, menu item and term slide to their new place, the theme fades and can follow the device, and the app says when the network is gone.
+
+- [#855](https://github.com/LLaammTTeerr/omnicourses/pull/855) [`bcd9c91`](https://github.com/LLaammTTeerr/omnicourses/commit/bcd9c9142d864dfec8de438f60066616f2b225da) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - The home page now shows OmniCourse at work. As you scroll, one example student's dashboard opens a group, a plan reports a missing prerequisite and clears it, and the advisor quotes the clause. The header fits one row on a phone, with Guides, theme and language in a menu.
+
+- [#862](https://github.com/LLaammTTeerr/omnicourses/pull/862) [`922ce7d`](https://github.com/LLaammTTeerr/omnicourses/commit/922ce7d89288345b1472cf45eb2cc6a675ff4028) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - The dashboard, transcript, guides and advisor chat take the layout of the first mock again, with its colour palette. Numbers and bars fill more slowly, bars and the credit ring explain themselves on hover, requirement groups are marked by colour, and the plan check shows one short row for each term.
+
+- [#861](https://github.com/LLaammTTeerr/omnicourses/pull/861) [`a3abc2d`](https://github.com/LLaammTTeerr/omnicourses/commit/a3abc2d1d6db45650fe5b1f893ba62e9441e7b41) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - Every signed-in screen, the sign-in and sign-up pages and the admin area share one design. Nothing moves when an error appears, pages show their shape while they load, the plan board is the first thing on its page, and the degree audit opens with one bar for each requirement group. The sidebar collapses from the top, and a click outside a dialog closes it.
+
+- [#861](https://github.com/LLaammTTeerr/omnicourses/pull/861) [`a3abc2d`](https://github.com/LLaammTTeerr/omnicourses/commit/a3abc2d1d6db45650fe5b1f893ba62e9441e7b41) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - Buttons come in one size with one colour for each kind of action, and every label sits level with its icon. On the dashboard, an opened requirement group is a table with a header, and the credit figures line up in one column.
+
+- [#861](https://github.com/LLaammTTeerr/omnicourses/pull/861) [`a3abc2d`](https://github.com/LLaammTTeerr/omnicourses/commit/a3abc2d1d6db45650fe5b1f893ba62e9441e7b41) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - One search for the whole app. Press Ctrl+K, ⌘K or /, or choose Search in the sidebar or the phone's top bar, and type a screen, a course code or name, or a guide. Accents are optional: "giai tich" finds "Giải tích".
+
+- [#861](https://github.com/LLaammTTeerr/omnicourses/pull/861) [`a3abc2d`](https://github.com/LLaammTTeerr/omnicourses/commit/a3abc2d1d6db45650fe5b1f893ba62e9441e7b41) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - Plans and the plan generator are one place. The menu has one entry, Plans; a student can generate where a plan starts (New plan, or an empty plan) and inside the editor, into the open plan or as a new one. Dragging a course no longer moves the rest of the board: every tile and every term header keeps one size, and the course lands in the gap that was drawn for it.
+
+- [#817](https://github.com/LLaammTTeerr/omnicourses/pull/817) [`03a6b0c`](https://github.com/LLaammTTeerr/omnicourses/commit/03a6b0c774ca11fbae53735c5f727c50b68ab356) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - The audit, the dashboard and plans now print cleanly on paper or to PDF from either theme: no menus or buttons, the passed, in-progress and failed marks kept, and a new "Print / Save as PDF" button on the audit page.
+
+- [#875](https://github.com/LLaammTTeerr/omnicourses/pull/875) [`c7b9074`](https://github.com/LLaammTTeerr/omnicourses/commit/c7b907424c823e7e4dfedab1803c413b4cd379cc) Thanks [@rakun68](https://github.com/rakun68)! - Screens say the same in fewer words, course names and requirement names show whole, and a course not taken yet no longer carries a label. On a phone a panel closes with a drag down. A notification folds away when it is read, projected grades roll from the last ones, a tick draws when a plan is saved or a requirement is met, and the Undo message shows the time left.
+
+- [#825](https://github.com/LLaammTTeerr/omnicourses/pull/825) [`82f6a78`](https://github.com/LLaammTTeerr/omnicourses/commit/82f6a7807d114d0732d05f91c2d626f6320b32b4) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - The planner lists the course codes of the next term from the column of that term, with a button to copy each one or all of them. The course registration guide, once published, lists the same codes.
+
+- [#861](https://github.com/LLaammTTeerr/omnicourses/pull/861) [`a3abc2d`](https://github.com/LLaammTTeerr/omnicourses/commit/a3abc2d1d6db45650fe5b1f893ba62e9441e7b41) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - Every screen lies on ruled exercise paper, and each page ends with a drawing of the Saigon skyline.
+
+- [#815](https://github.com/LLaammTTeerr/omnicourses/pull/815) [`2178e0a`](https://github.com/LLaammTTeerr/omnicourses/commit/2178e0a2dbbd2f9a293f3ca2fc621db4d8292dde) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - On Grades, students can try a grade for each course in progress and see what it does to the term average, the accumulated average and the classification. The rule engine works out every number, and nothing is saved.
+
+### Patch Changes
+
+- [#804](https://github.com/LLaammTTeerr/omnicourses/pull/804) [`6e1e17a`](https://github.com/LLaammTTeerr/omnicourses/commit/6e1e17a783aba49c9cb4adc4de43139a95d8f5ff) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - Error messages on sign-up and sign-in now change language together with the rest of the page.
+
+- [#804](https://github.com/LLaammTTeerr/omnicourses/pull/804) [`6e1e17a`](https://github.com/LLaammTTeerr/omnicourses/commit/6e1e17a783aba49c9cb4adc4de43139a95d8f5ff) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - When the server does not accept an email address at sign-up or sign-in, the email field is now marked.
+
+- [#803](https://github.com/LLaammTTeerr/omnicourses/pull/803) [`c15a5c4`](https://github.com/LLaammTTeerr/omnicourses/commit/c15a5c454226c7ae9fe232f01c221261426641a6) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - Course search finds a name whatever dashes or apostrophes you type.
+
+- [#812](https://github.com/LLaammTTeerr/omnicourses/pull/812) [`659e937`](https://github.com/LLaammTTeerr/omnicourses/commit/659e9370e0469b3d29c00471ef6c6de8f04a0878) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - The change beside the average on the dashboard now describes that average.
+
+- [#812](https://github.com/LLaammTTeerr/omnicourses/pull/812) [`659e937`](https://github.com/LLaammTTeerr/omnicourses/commit/659e9370e0469b3d29c00471ef6c6de8f04a0878) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - The dashboard now counts plan problems the same way the planner does.
+
+- [#812](https://github.com/LLaammTTeerr/omnicourses/pull/812) [`659e937`](https://github.com/LLaammTTeerr/omnicourses/commit/659e9370e0469b3d29c00471ef6c6de8f04a0878) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - The dashboard's credit figure now says it counts the credits left to reach the total.
+
+- [#812](https://github.com/LLaammTTeerr/omnicourses/pull/812) [`659e937`](https://github.com/LLaammTTeerr/omnicourses/commit/659e9370e0469b3d29c00471ef6c6de8f04a0878) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - The dashboard no longer shows notices about dates that are over, or says that registration opens soon or today after it has opened. The others show their date.
+
+- [#812](https://github.com/LLaammTTeerr/omnicourses/pull/812) [`659e937`](https://github.com/LLaammTTeerr/omnicourses/commit/659e9370e0469b3d29c00471ef6c6de8f04a0878) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - A cohort without credit totals no longer shows an empty card on the dashboard.
+
+- [#812](https://github.com/LLaammTTeerr/omnicourses/pull/812) [`659e937`](https://github.com/LLaammTTeerr/omnicourses/commit/659e9370e0469b3d29c00471ef6c6de8f04a0878) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - Choosing a past term on the dashboard shows that term instead of opening the planner. The current term and the terms ahead still open the planner.
+
+- [#812](https://github.com/LLaammTTeerr/omnicourses/pull/812) [`659e937`](https://github.com/LLaammTTeerr/omnicourses/commit/659e9370e0469b3d29c00471ef6c6de8f04a0878) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - On a phone, the By term strip on the dashboard now opens at the current term.
+
+- [#812](https://github.com/LLaammTTeerr/omnicourses/pull/812) [`659e937`](https://github.com/LLaammTTeerr/omnicourses/commit/659e9370e0469b3d29c00471ef6c6de8f04a0878) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - The term list on the dashboard now closes when you tab away from it.
+
+- [#812](https://github.com/LLaammTTeerr/omnicourses/pull/812) [`659e937`](https://github.com/LLaammTTeerr/omnicourses/commit/659e9370e0469b3d29c00471ef6c6de8f04a0878) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - The progress ring on the dashboard now draws each credit once.
+
+- [#812](https://github.com/LLaammTTeerr/omnicourses/pull/812) [`659e937`](https://github.com/LLaammTTeerr/omnicourses/commit/659e9370e0469b3d29c00471ef6c6de8f04a0878) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - The dashboard's term strip shows courses in progress again.
+
+- [#862](https://github.com/LLaammTTeerr/omnicourses/pull/862) [`922ce7d`](https://github.com/LLaammTTeerr/omnicourses/commit/922ce7d89288345b1472cf45eb2cc6a675ff4028) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - A requirement group on the dashboard lists only the courses you failed, are taking or passed. In-progress credits are striped in the bar's colour on every bar.
+
+- [#803](https://github.com/LLaammTTeerr/omnicourses/pull/803) [`c15a5c4`](https://github.com/LLaammTTeerr/omnicourses/commit/c15a5c454226c7ae9fe232f01c221261426641a6) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - The course explorer keeps the chosen program and cohort on reload and on Back.
+
+- [#803](https://github.com/LLaammTTeerr/omnicourses/pull/803) [`c15a5c4`](https://github.com/LLaammTTeerr/omnicourses/commit/c15a5c454226c7ae9fe232f01c221261426641a6) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - The course explorer says when the programs cannot be loaded and offers Retry.
+
+- [#803](https://github.com/LLaammTTeerr/omnicourses/pull/803) [`c15a5c4`](https://github.com/LLaammTTeerr/omnicourses/commit/c15a5c454226c7ae9fe232f01c221261426641a6) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - The course explorer says "Prerequisites met" instead of "Available" and shows each course's registration rule.
+
+- [#861](https://github.com/LLaammTTeerr/omnicourses/pull/861) [`a3abc2d`](https://github.com/LLaammTTeerr/omnicourses/commit/a3abc2d1d6db45650fe5b1f893ba62e9441e7b41) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - Guides are easier to scan and to follow: one list by task group, and in a guide the portal link and what to prepare stay beside the numbered steps.
+
+- [#804](https://github.com/LLaammTTeerr/omnicourses/pull/804) [`6e1e17a`](https://github.com/LLaammTTeerr/omnicourses/commit/6e1e17a783aba49c9cb4adc4de43139a95d8f5ff) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - A name that starts with an emoji shows it whole in the avatar, and a long name without spaces no longer makes the dashboard scroll sideways.
+
+- [#812](https://github.com/LLaammTTeerr/omnicourses/pull/812) [`659e937`](https://github.com/LLaammTTeerr/omnicourses/commit/659e9370e0469b3d29c00471ef6c6de8f04a0878) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - The degree audit and the dashboard now say which courses complete a group that has options, such as Graduation: the thesis, or both capstone courses.
+
+- [#804](https://github.com/LLaammTTeerr/omnicourses/pull/804) [`6e1e17a`](https://github.com/LLaammTTeerr/omnicourses/commit/6e1e17a783aba49c9cb4adc4de43139a95d8f5ff) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - The internship question now says that your plan puts the internship course in the term you choose, instead of saying that the term stays free.
+
+- [#804](https://github.com/LLaammTTeerr/omnicourses/pull/804) [`6e1e17a`](https://github.com/LLaammTTeerr/omnicourses/commit/6e1e17a783aba49c9cb4adc4de43139a95d8f5ff) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - Setup that you finished in another tab or on another device stays finished: pressing Next in an old setup screen now opens your page and saves nothing.
+
+- [#804](https://github.com/LLaammTTeerr/omnicourses/pull/804) [`6e1e17a`](https://github.com/LLaammTTeerr/omnicourses/commit/6e1e17a783aba49c9cb4adc4de43139a95d8f5ff) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - If your cohort is not listed, setup now says so and offers the same ways out as for a program that is not listed.
+
+- [#854](https://github.com/LLaammTTeerr/omnicourses/pull/854) [`36b3111`](https://github.com/LLaammTTeerr/omnicourses/commit/36b31113b784038c76e0b06cbfe12daf9a041640) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - Pages open sooner after a reload or a sign-in. The app shows the page from the session it saved and confirms the session with the server afterwards, the sign-in answer brings the onboarding answers, the dashboard asks for the last plan together with the plan list, and the sign-in form loads the next page while the student types.
+
+- [#813](https://github.com/LLaammTTeerr/omnicourses/pull/813) [`4229fe1`](https://github.com/LLaammTTeerr/omnicourses/commit/4229fe1ce802dd4d402aec93cf397b2c0c19f79f) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - "Find a term" now finds one for courses with no recorded offering terms. The planner no longer leaves dead ends: a plan deleted elsewhere, the 50-plan limit, Undo, the delete key on a Mac and long or invisible plan names. "+" in the course list says which term it added to, and a long course name no longer hides the line under it.
+
+- [#829](https://github.com/LLaammTTeerr/omnicourses/pull/829) [`264f494`](https://github.com/LLaammTTeerr/omnicourses/commit/264f494a50c370be12c95f632c9f85bf8a410c20) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - The privacy notice and the advisor's consent card name everything OmniCourse stores about you and everything the AI provider receives. The notice also says that nightly backups run and how long they last, and names Cloudflare.
+
+- [#804](https://github.com/LLaammTTeerr/omnicourses/pull/804) [`6e1e17a`](https://github.com/LLaammTTeerr/omnicourses/commit/6e1e17a783aba49c9cb4adc4de43139a95d8f5ff) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - When the server does not accept a student ID or class name, Settings marks that field instead of saying the save could not be done.
+
+- [#804](https://github.com/LLaammTTeerr/omnicourses/pull/804) [`6e1e17a`](https://github.com/LLaammTTeerr/omnicourses/commit/6e1e17a783aba49c9cb4adc4de43139a95d8f5ff) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - Saving your student ID or class in Settings no longer undoes a change to the other one that you made on another device.
+
+- [#804](https://github.com/LLaammTTeerr/omnicourses/pull/804) [`6e1e17a`](https://github.com/LLaammTTeerr/omnicourses/commit/6e1e17a783aba49c9cb4adc4de43139a95d8f5ff) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - Saving "Program and goal" in Settings keeps what you changed on another device, and Settings opens with the current answers.
+
+- [#802](https://github.com/LLaammTTeerr/omnicourses/pull/802) [`83412a3`](https://github.com/LLaammTTeerr/omnicourses/commit/83412a38e44cf5b1303dd31ccf841bbda3e4b91d) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - Sharing a plan: Close and Save stay in view on every screen, and the privacy warning scrolls into view when you tick its choice. Going back with unsaved choices asks first
+
+- [#802](https://github.com/LLaammTTeerr/omnicourses/pull/802) [`83412a3`](https://github.com/LLaammTTeerr/omnicourses/commit/83412a38e44cf5b1303dd31ccf841bbda3e4b91d) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - Sharing a plan: the link cannot be copied or opened while privacy choices are unsaved, and closing asks first. Saving sends only what you changed, long names no longer widen a phone screen, and a deleted plan says so. Reloading or closing the tab with unsaved choices now asks first.
+
+- [#812](https://github.com/LLaammTTeerr/omnicourses/pull/812) [`659e937`](https://github.com/LLaammTTeerr/omnicourses/commit/659e9370e0469b3d29c00471ef6c6de8f04a0878) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - A shared plan no longer shows every course in the colour of the core group.
+
+- [#867](https://github.com/LLaammTTeerr/omnicourses/pull/867) [`62d4537`](https://github.com/LLaammTTeerr/omnicourses/commit/62d45379be6f1af75c7b6a7579cc118eb47eeda7) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - Text that was cut off, controls of unequal height in one row and rows that did not line up are fixed on the planner, transcript, audit, admin, calendar, settings and guides screens, on desktop and phone.
+
+- [#866](https://github.com/LLaammTTeerr/omnicourses/pull/866) [`6f296c5`](https://github.com/LLaammTTeerr/omnicourses/commit/6f296c5403b514b3eb05dea9b1c4e48f0ddc230d) Thanks [@LLaammTTeerr](https://github.com/LLaammTTeerr)! - The same part now looks and reads the same on every screen: one failed icon, one cancel button, one load error, one back link, one wording for the same thing, and colours and gutters taken from the shared tokens.
+
 ## 0.14.1
 
 ### Patch Changes
