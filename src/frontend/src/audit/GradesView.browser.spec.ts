@@ -217,3 +217,13 @@ it('gives the progress bars of a phone the whole width of the group', async () =
   expect(screen.querySelector('.au-head .progress-track')!.getBoundingClientRect().width).toBeGreaterThan(head.width * 0.75);
 });
 
+it.each([DESKTOP_WIDTH, PHONE_WIDTH])('ends the Credits heading over its figures at %i px', async (width) => {
+  localStorage.setItem(LANG_STORAGE_KEY, 'en');
+  const screen = await openWithEveryResult('/grades', width, '[data-test="grade-course"]');
+  const right = (cell: Element) => {
+    const words = document.createRange();
+    words.selectNodeContents(cell);
+    return words.getBoundingClientRect().right;
+  };
+  expect(right(screen.querySelector('[data-test="sort-credits"] span')!)).toBeCloseTo(right(screen.querySelector('[data-test="grade-course"] td:nth-child(3)')!), 0);
+});

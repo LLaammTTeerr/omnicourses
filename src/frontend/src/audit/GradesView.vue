@@ -226,7 +226,7 @@ const termLabel = (term: Term) => termName(term, locale.lang);
 .filters { display: grid; grid-template-columns: minmax(0, 1fr) minmax(180px, 240px); gap: 12px; padding: 18px var(--inset) 12px; }
 .grades { table-layout: fixed; }
 .col.bar { width: 28%; }
-.col.credits { width: 92px; }
+.col.credits { width: 104px; }
 .col.grade { width: 140px; }
 .col.more { width: 58px; }
 .grades thead :is(th, td) { border-bottom: 0; }
@@ -259,7 +259,7 @@ const termLabel = (term: Term) => termName(term, locale.lang);
   .filters { grid-template-columns: minmax(0, 1fr); }
   .grades .bar { display: none; }
   .grades :is(th, td) { padding-inline: 4px; }
-  .col.credits { width: 60px; }
+  .col.credits { width: 80px; }
   .col.grade { width: 92px; }
   .col.more { width: 42px; }
   .grades tr > :last-child { padding-inline: 0 8px; }
