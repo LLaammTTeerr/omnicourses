@@ -550,7 +550,7 @@ const courseAskedAbout = (question: string): string | undefined => COURSE_CODE.e
 @media (max-width: 960px) {
   .advisor { --head-height: 48px; --above: calc(var(--topbar-height, 55px) + 20px); --below: max(110px, var(--tabbar-reserve, 0px)); }
   .advisor:has(:focus-visible) .composer:not(:focus-within) { position: static; }
-  .chat .btn, .mode .link { min-height: var(--tap-height); }
+  .chat .btn, .chat :deep(.answer > p > .btn), .mode .link { min-height: var(--tap-height); }
 }
 @media (max-width: 620px) {
   .advisor:not(:has(.consent-stage)) { --head-height: 100px; }
