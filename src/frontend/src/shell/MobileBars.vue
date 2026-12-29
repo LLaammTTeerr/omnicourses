@@ -120,7 +120,7 @@ onBeforeUnmount(() => document.removeEventListener('keyup', liftTabbedControl));
   }
   .tabbar a, .tabbar button {
     display: grid; align-content: start; justify-items: center; gap: 2px; padding: 6px 0; border: 0; border-radius: var(--r-sm); background: none; cursor: pointer;
-    text-decoration: none; text-align: center; font: inherit; font-size: var(--fs-xs); font-weight: 600; line-height: 1.45; white-space: nowrap; color: var(--ink-3);
+    text-decoration: none; text-align: center; font: inherit; font-size: var(--fs-xs); font-weight: 600; line-height: 1.45; color: var(--ink-3);
   }
   .tabbar [aria-current='page'] { background: var(--acc-bg); color: var(--acc-ink); }
 }
