@@ -289,7 +289,7 @@ async function focusOnceShown(target: () => HTMLElement | null): Promise<void> {
 </template>
 
 <style scoped>
-.share-modal { --side: 22px; width: min(560px, calc(100vw - 24px)); scroll-padding: 80px 0 104px; }
+.share-modal { width: min(560px, calc(100vw - 24px)); scroll-padding: 80px 0 104px; }
 .share-modal :deep(.dialog-body) { display: flex; flex-direction: column; }
 .share-modal:has(.share-acts) :deep(.dialog-body) { padding-bottom: 0; }
 .share-skeleton { display: grid; gap: 16px; min-height: 180px; }
@@ -301,10 +301,9 @@ async function focusOnceShown(target: () => HTMLElement | null): Promise<void> {
 .choices { display: grid; gap: 12px; }
 .choices .check span { min-width: 0; overflow-wrap: anywhere; }
 .under-check { margin: 4px 0 0 28px; }
-.share-acts { position: sticky; bottom: 0; z-index: 1; margin: 0 calc(-1 * var(--side)); padding: 12px var(--side) 32px; border-top: 1px solid var(--line); background: var(--surface); }
+.share-acts { position: sticky; bottom: 0; z-index: 1; margin: 0 calc(-1 * var(--inset)); padding: 12px var(--inset) 32px; border-top: 1px solid var(--line); background: var(--surface); }
 .share-acts.asking { gap: 6px 10px; padding-block: 6px 12px; }
 .asking > p { flex: 1 1 100%; margin: 0; font-size: var(--fs-sm); font-weight: 600; line-height: 20px; }
 .asking > .btn { flex: 1 1 0; }
-@media (max-width: 620px) { .share-modal { --side: 16px; } }
 @media (max-width: 520px) { .url-row { flex-direction: column; } }
 </style>
