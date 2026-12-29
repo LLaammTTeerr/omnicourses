@@ -16,6 +16,7 @@ const TEMPLATES = { verifyEmail: 'verify-email' };
 const PLACEHOLDERS = { link: '{{link}}', breakableLink: '{{link:breakable}}', hours: '{{hours}}' };
 const EXAMPLE_LINK = `https://omnicourses.example/verify-email#${'Example'.repeat(6)}x`;
 const EXAMPLE = { link: EXAMPLE_LINK, breakableLink: EXAMPLE_LINK, hours: 24 };
+const PIXELS_PER_REM = 16;
 const ELEMENTS_WITH_COLOUR_ATTRIBUTES = ['TABLE', 'TD'];
 
 function lightTokens(styles) {
@@ -30,7 +31,9 @@ export function withTokens(css, tokens) {
   });
 }
 
-const emailCss = () => withTokens(fs.readFileSync(path.join(EMAILS_DIR, 'email.css'), 'utf8'), lightTokens(fs.readFileSync(APP_STYLES_FILE, 'utf8')));
+export const inPixels = (css) => css.replace(/([\d.]+)rem\b/g, (_, size) => `${size * PIXELS_PER_REM}px`);
+
+const emailCss = () => inPixels(withTokens(fs.readFileSync(path.join(EMAILS_DIR, 'email.css'), 'utf8'), lightTokens(fs.readFileSync(APP_STYLES_FILE, 'utf8'))));
 
 const renderer = (options) =>
   new Email({ views: { root: EMAILS_DIR }, juiceResources: { applyStyleTags: true, removeStyleTags: true, applyHeightAttributes: false }, juiceSettings: { tableElements: ELEMENTS_WITH_COLOUR_ATTRIBUTES }, send: false, preview: false, ...options });
