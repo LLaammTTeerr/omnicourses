@@ -108,7 +108,7 @@ function openRow(to: RouteLocationRaw, event: MouseEvent): void {
 @media (max-width: 760px) {
   .overview-table, .overview-table tbody { display: block; }
   .overview-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .overview-table tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 24px; gap: 8px 12px; align-items: center; padding: 12px 16px; border-top: 1px solid var(--line); }
+  .overview-table tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 24px; gap: 8px 12px; align-items: center; padding: 12px var(--inset); border-top: 1px solid var(--line); }
   .overview-table tr > :is(th[scope='row'], td) { width: auto; height: auto; padding: 0; border: 0; text-align: left; }
   .overview-table th[scope='row'] { grid-column: 1 / 3; grid-row: 1; }
   .overview-table .go { grid-column: 3; grid-row: 1; }

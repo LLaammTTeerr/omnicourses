@@ -226,7 +226,7 @@ const termLabel = (term: Term) => termName(term, locale.lang);
 .filters { display: grid; grid-template-columns: minmax(0, 1fr) minmax(180px, 240px); gap: 12px; padding: 18px var(--inset) 12px; }
 .grades { table-layout: fixed; }
 .col.bar { width: 28%; }
-.col.credits { width: 92px; }
+.col.credits { width: 104px; }
 .col.grade { width: 140px; }
 .col.more { width: 58px; }
 .grades thead :is(th, td) { border-bottom: 0; }
@@ -239,11 +239,11 @@ const termLabel = (term: Term) => termName(term, locale.lang);
 .grades :is(th, td).more, .grades tr > :last-child { padding-inline: 0 14px; text-align: right; }
 .grades tbody td { height: 64px; padding-block: 8px; vertical-align: middle; font-variant-numeric: tabular-nums; }
 .grades tbody .term :is(th, td) { height: 40px; padding-block: 8px; background: var(--surface-2); color: var(--ink); font-weight: 600; font-size: var(--fs-md); white-space: nowrap; }
-.course { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px 12px; }
+.course { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
 .course h3 { display: contents; }
-.name { grid-column: 1 / -1; font-size: var(--fs-md); font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
-.badge { grid-area: 2 / 1; display: flex; }
-.about { grid-area: 2 / 2; display: flex; flex-wrap: wrap; gap: 0 12px; line-height: 1.35; }
+.name { flex-basis: 100%; font-size: var(--fs-md); font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.badge { display: flex; }
+.about { display: flex; flex-wrap: wrap; gap: 0 12px; line-height: 1.35; }
 .about > span { display: inline-flex; align-items: center; }
 .grades :deep(.outcome b) { font-size: var(--fs-lg); }
 .retaken { cursor: pointer; }
@@ -259,7 +259,7 @@ const termLabel = (term: Term) => termName(term, locale.lang);
   .filters { grid-template-columns: minmax(0, 1fr); }
   .grades .bar { display: none; }
   .grades :is(th, td) { padding-inline: 4px; }
-  .col.credits { width: 60px; }
+  .col.credits { width: 80px; }
   .col.grade { width: 92px; }
   .col.more { width: 42px; }
   .grades tr > :last-child { padding-inline: 0 8px; }

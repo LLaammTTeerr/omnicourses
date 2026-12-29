@@ -65,7 +65,7 @@ function remove(): void {
 
 <style scoped>
 .file-drop {
-  position: relative; display: flex; align-items: center; justify-content: center; gap: 12px; min-width: 0; min-height: 88px; padding: 16px 22px; border-radius: var(--r);
+  position: relative; display: flex; align-items: center; justify-content: center; gap: 12px; min-width: 0; min-height: 88px; padding: 16px var(--inset); border-radius: var(--r);
   border: 1.5px dashed var(--field-edge); background: var(--surface); color: var(--ink-2); font-size: var(--fs-md);
   transition: border-color var(--dur-small) var(--ease-out), background-color var(--dur-small) var(--ease-out);
 }
