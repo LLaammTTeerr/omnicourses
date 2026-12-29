@@ -142,7 +142,7 @@ it('retries a failed preview and updates the open unread inbox after marking eve
   const bell = page.getByRole('button', { name: 'Notifications 1 unread', exact: true });
   const preview = page.getByRole('dialog', { name: 'Recent notifications' });
   await bell.click();
-  await expect.element(preview.getByRole('alert')).toHaveTextContent('Notifications could not be loaded.Try again');
+  await expect.element(preview.getByRole('alert')).toHaveTextContent('Could not load notifications.Try again');
   await preview.getByRole('button', { name: 'Try again' }).click();
   await expect.element(preview.getByRole('heading', { name: 'Recent notifications' })).toHaveFocus();
   await expect.element(preview.getByRole('link', { name: /Unread: Term 2 course registration/ })).toBeVisible();

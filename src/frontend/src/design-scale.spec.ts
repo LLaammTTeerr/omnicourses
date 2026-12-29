@@ -11,12 +11,22 @@ const RULES = {
   edgeBar: 'a coloured edge bar',
   nativeControl: 'a native control',
   buttonSize: 'a button height, padding or font size of its own',
+  rawColour: 'a raw hex colour in a component',
 } as const;
 type Rule = keyof typeof RULES;
 
 const STILL_TO_FIX: Readonly<Record<string, readonly Rule[]>> = {
   'advisor/AdvisorView.vue': ['buttonSize'],
   'advisor/ConsentCard.vue': ['buttonSize'],
+};
+
+const KEPT_COLOURS: Readonly<Record<string, readonly string[]>> = {
+  'auth/EntryFrame.vue': ['#000'],
+  'components/CourseTile.vue': ['#000', '#fff'],
+  'dashboard/CreditRing.vue': ['#fff'],
+  'landing/AppWindow.vue': ['#000'],
+  'shell/SkylineEnd.vue': ['#000'],
+  'shell/TooltipHost.vue': ['#fff', '#14161c'],
 };
 
 const BUTTON_SYSTEM_FILE = 'styles.css';
@@ -35,11 +45,12 @@ const NEUTRAL_BORDER = /var\(--(?:edge|edge-strong|line|field-edge|surface[\w-]*
 
 const COMMENT = /\/\*[\s\S]*?\*\//g;
 const STYLE_BLOCK = /<style[^>]*>([\s\S]*?)<\/style>/g;
-const DECLARATION = /(?<=^|[;{\s])([a-z-]+)\s*:\s*([^;{}]+?)\s*(?:!important\s*)?(?=[;}])/g;
+const DECLARATION = /(?<=^|[;{\s])([a-z\d-]+)\s*:\s*([^;{}]+?)\s*(?:!important\s*)?(?=[;}])/g;
 const INNERMOST_RULE = /([^{};]+)\{([^{}]*)\}/g;
 const RAW_TIME = /(?<![\w.-])\d*\.?\d+m?s\b/g;
 const EASING_KEYWORD = /(?<![\w-])(?:ease|ease-in|ease-out|ease-in-out|linear)(?![\w-])|cubic-bezier\(|(?<![\w-])steps?\(/;
 const ENDLESS = /(?<![\w-])infinite(?![\w-])/;
+const HEX_COLOUR = /#(?:[\da-f]{8}|[\da-f]{6}|[\da-f]{3,4})(?![\w-])/gi;
 const NATIVE_CONTROLS = [/<select[\s>]/, /type="date"/, /type="file"/, /(?:window|globalThis)\.confirm\b/];
 const BUTTON_SELECTOR = /\.btn(?![\w-])[^\s>+~]*(?:\s*,|\s*$)/;
 const BUTTON_SIZE = /^(?:(?:min-|max-)?(?:height|block-size)|padding(?:-[a-z]+)*|font-size|font)$/;
@@ -135,6 +146,7 @@ function findingsIn({ file, text, css }: Source): Finding[] {
     ...declarations(css).flatMap(({ property, value }) => rulesBrokenBy(property, value).map((rule) => ({ rule, value: `${property}: ${value}` }))),
     ...[...css.matchAll(INNERMOST_RULE)].filter(([, selector, body]) => isEdgeStrip(selector!, body!)).map(([, selector]) => ({ rule: 'edgeBar' as const, value: selector!.trim() })),
     ...(file === BUTTON_SYSTEM_FILE ? [] : [...css.matchAll(INNERMOST_RULE)]).filter(([, selector, body]) => setsButtonSize(selector!, body!)).map(([, selector]) => ({ rule: 'buttonSize' as const, value: selector!.trim() })),
+    ...(file.endsWith('.vue') ? declarations(css).flatMap(({ value }) => value.match(HEX_COLOUR) ?? []) : []).map((value) => ({ rule: 'rawColour' as const, value })),
     ...(file === FILE_INPUT_HOME ? [] : NATIVE_CONTROLS).flatMap((pattern) => pattern.exec(text)?.[0] ?? []).map((value) => ({ rule: 'nativeControl' as const, value })),
   ];
 }
@@ -148,7 +160,7 @@ describe('the design scale', () => {
   it('is the only source of radii, type and motion, with no edge bars and no native controls', () => {
     const outside = sources.flatMap((source) =>
       findingsIn(source)
-        .filter(({ rule }) => !STILL_TO_FIX[source.file]?.includes(rule))
+        .filter(({ rule, value }) => !STILL_TO_FIX[source.file]?.includes(rule) && !(rule === 'rawColour' && KEPT_COLOURS[source.file]?.includes(value)))
         .map(({ rule, value }) => `${source.file}: ${RULES[rule]}: ${value}`),
     );
     expect(outside).toEqual([]);
@@ -161,6 +173,15 @@ describe('the design scale', () => {
       return rules.filter((rule) => !broken.includes(rule)).map((rule) => `${file}: ${RULES[rule]}`);
     });
     expect(fixed).toEqual([]);
+  });
+
+  it('keeps only the raw colours that are still written', () => {
+    const gone = Object.entries(KEPT_COLOURS).flatMap(([file, colours]) => {
+      const source = sources.find((candidate) => candidate.file === file);
+      const written = source ? findingsIn(source).map(({ value }) => value) : [];
+      return colours.filter((colour) => !written.includes(colour)).map((colour) => `${file}: ${colour}`);
+    });
+    expect(gone).toEqual([]);
   });
 });
 
@@ -183,6 +204,9 @@ describe('what the scale refuses', () => {
     ['buttonSize', '.row .btn { min-height: 44px }'],
     ['buttonSize', '.btn.next { padding: 0 8px; }'],
     ['buttonSize', '.row > .btn:hover, .a { padding-inline: 8px; }'],
+    ['rawColour', '.a { color: #fff }'],
+    ['rawColour', '.a { --ink-2: #123456 }'],
+    ['rawColour', '.a { background: color-mix(in oklab, var(--bad) 60%, #000000); }'],
     ['nativeControl', '', '<select class="select"></select>'],
     ['nativeControl', '', '<input type="date" />'],
   ])('%s: %s%s', (rule, css, template) => {

@@ -11,7 +11,6 @@ import StatusRegion from '../components/StatusRegion.vue';
 import { vBusy } from '../components/busy.js';
 import { formatDateTime, useLocale, useMessages } from '../locale.js';
 import Icon from '../shell/Icon.vue';
-import { SHELL_MESSAGES } from '../shell/messages.js';
 import { focusOnceRendered, runThenFocus } from '../focus.js';
 import { useToast } from '../shell/toast.js';
 import {
@@ -43,7 +42,6 @@ const locale = useLocale();
 const toast = useToast();
 const m = useMessages(ADMIN_MESSAGES);
 const text = computed(() => m.value.access);
-const shell = useMessages(SHELL_MESSAGES);
 
 const programs = useAsyncLoad('the programs to grant', async () => (await fetchAccessPrograms()).programs);
 
@@ -332,9 +330,7 @@ async function recheckInline(): Promise<void> {
               </tbody>
             </table>
           </div>
-          <p v-if="programs.error.value" class="callout bad small" role="alert" data-test="access-programs-failed">
-            <Icon name="alert" size="sm" /><span>{{ text.programsFailed }} <button class="btn sm" type="button" @click="retryPrograms">{{ shell.retry }}</button></span>
-          </p>
+          <LoadFailed v-if="programs.error.value" :text="text.programsFailed" data-test="access-programs-failed" @retry="retryPrograms" />
           <form v-if="programs.status.value !== 'failed'" class="link-form" novalidate @submit.prevent="giveProgram">
             <div class="field">
               <span class="label">{{ text.program }}</span>

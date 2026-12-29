@@ -965,6 +965,7 @@ describe('PlanEditorView (F5, UC-05)', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const { w } = await render({ reports: [500, REPORT] });
     expect(w.get('[data-test="issues-failed"]').text()).toContain('Chưa kiểm tra được lộ trình.');
+    expect(w.get('[data-test="issues-failed"]').classes()).toContain('load-failed');
     await w.get('[data-test="issues-failed"] button').trigger('click');
     await flushPromises();
     expect(tile(w, 'ZZ102').classes()).toContain('has-violation');

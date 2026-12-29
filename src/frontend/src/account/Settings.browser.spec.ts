@@ -159,4 +159,16 @@ describe('the size and place of what Settings shows', () => {
       expect(boxes()).toEqual(before);
     }
   });
+
+  it('starts and ends the list of devices on the lines of its card', async () => {
+    const { w } = await mountSettings([CURRENT_SESSION, session()]);
+    await page.viewport(...DESKTOP);
+    const card = box(w.get('#security').element);
+    const row = box(w.get('[data-test="sessions"] thead tr').element);
+    expect([row.left - card.left, card.right - row.right].map(Math.round)).toEqual([1, 1]);
+    const words = document.createRange();
+    words.selectNodeContents(w.get('[data-test="sessions"] th').element);
+    expect(words.getBoundingClientRect().left).toBeCloseTo(box(w.get('#security-title').element).left, 0);
+  });
+
 });

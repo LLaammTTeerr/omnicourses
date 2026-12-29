@@ -186,6 +186,44 @@ if [ "$TARGET" = "package-pa4" ] || [ "$TARGET" = "pa4-package" ]; then
   exit 0
 fi
 
+if [ "$TARGET" = "package-pa5" ] || [ "$TARGET" = "pa5-package" ]; then
+  GROUP_ID="$(get_group_id | sed 's/PA1/PA5/')"
+  echo "=== Packaging PA5 Submission ($GROUP_ID) ==="
+  PA5_DIR="$SCRIPT_DIR/assignments/PA5"
+  PA5_RUN_DATE="2026-12-29"
+  PA5_EVIDENCE="$SCRIPT_DIR/../docs/test/evidence/pa5"
+  PA5_DOCS=(ManualTestCases ManualTestReport AutomatedTestReport)
+  PA5_WEEKS=(WeeklyReport-Week09 WeeklyReport-Week10 WeeklyReport-Week11 WeeklyReport-Week12 WeeklyReport-Week13)
+  PA5_SLIDES=""
+  for slides in "$PA5_DIR/Slides.pdf" "$PA5_DIR/Slides.pptx"; do
+    if [ -f "$slides" ]; then PA5_SLIDES="$slides"; break; fi
+  done
+  if [ -z "$PA5_SLIDES" ]; then
+    echo "Error: put the slides at report/assignments/PA5/Slides.pdf or Slides.pptx first." >&2
+    exit 1
+  fi
+  for doc in "${PA5_DOCS[@]}"; do compile_tex "$PA5_DIR/$doc.tex"; done
+  for week in "${PA5_WEEKS[@]}"; do compile_tex "$SCRIPT_DIR/weekly/$week.tex"; done
+
+  DIST_DIR="$SCRIPT_DIR/dist/$GROUP_ID"
+  rm -rf "$DIST_DIR"
+  mkdir -p "$DIST_DIR"
+  for doc in "${PA5_DOCS[@]}"; do cp "$PA5_DIR/$doc.pdf" "$DIST_DIR/"; done
+  for week in "${PA5_WEEKS[@]}"; do cp "$SCRIPT_DIR/weekly/$week.pdf" "$DIST_DIR/"; done
+  for level in unit browser system; do cp "$PA5_EVIDENCE/$level-results-$PA5_RUN_DATE.csv" "$DIST_DIR/"; done
+  cp "$PA5_DIR/testing-agents.md" "$PA5_SLIDES" "$DIST_DIR/"
+  cp "$SCRIPT_DIR/../README.md" "$DIST_DIR/README.md"
+
+  rm -f "$SCRIPT_DIR/dist/$GROUP_ID.zip"
+  create_zip "$GROUP_ID.zip" "$GROUP_ID"
+  clean_aux
+  if [ "$(wc -c < "$SCRIPT_DIR/dist/$GROUP_ID.zip")" -gt 10000000 ]; then
+    echo "Warning: the zip is over 10 MB: submit a text file with a Google Drive link instead." >&2
+  fi
+  echo "PA5 packaged into $SCRIPT_DIR/dist/$GROUP_ID.zip"
+  exit 0
+fi
+
 # Target files selection
 FILES=()
 case "$TARGET" in
@@ -208,6 +246,9 @@ case "$TARGET" in
   pa4)
     while IFS= read -r f; do FILES+=("$f"); done < <(find "$SCRIPT_DIR/assignments/PA4" -maxdepth 1 -name "*.tex" ! -name "_*")
     ;;
+  pa5)
+    while IFS= read -r f; do FILES+=("$f"); done < <(find "$SCRIPT_DIR/assignments/PA5" -maxdepth 1 -name "*.tex" ! -name "_*")
+    ;;
   week[0-9]|week[0-9][0-9]|week-[0-9]|week-[0-9][0-9])
     NUM=$(echo "$TARGET" | grep -o '[0-9]\+')
     PADDED=$(printf "%02d" "$NUM")
@@ -218,7 +259,7 @@ case "$TARGET" in
       FILES=("$TARGET")
     else
       echo "Unknown target: $TARGET"
-      echo "Options: all, weekly, pa1, pa2, pa3, pa4, week1..week11, pa1-package, pa2-package, pa4-package, clean"
+      echo "Options: all, weekly, pa1, pa2, pa3, pa4, pa5, week1..week13, pa1-package, pa2-package, pa4-package, pa5-package, clean"
       exit 1
     fi
     ;;

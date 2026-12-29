@@ -136,7 +136,7 @@ it('matches names and codes, and exposes every returned attempt including multip
   expect(w.get('[data-test="grade-result"]').text()).toBe('Passed');
   await search.setValue('zz999');
   const empty = w.get('[data-test="grade-empty"]');
-  expect(empty.text()).toBe('No courses found');
+  expect(empty.text()).toBe('No course matches.');
   expect(regions).toContain(statusRegionOf(empty));
   expect(w.find('[data-test="grade-course"]').exists()).toBe(false);
 });

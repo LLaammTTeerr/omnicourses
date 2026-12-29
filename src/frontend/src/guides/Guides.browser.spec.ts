@@ -81,6 +81,21 @@ describe('guide pages in a real browser', () => {
     await expectNoSidewaysScroll('/guides/zz-long');
   });
 
+  it('sets the names of the portals and the number of the others on one line', async () => {
+    await page.viewport(DESKTOP_WIDTH, VIEWPORT_HEIGHT);
+    const portals = ['Cổng một', 'Cổng hai', 'Cổng ba'].map((name, i) => ({ name, url: `https://portal${i}.example.com`, account: 'Tài khoản thử', purpose: 'Thử' }));
+    const guides = [{ id: 'accounts-and-portals', group: 'accounts-and-portals', texts: { vi: listText({ title: 'Tài khoản thử' }) } }, ...portals.map((portal, i) => ({ id: `zz-portal-${i}`, group: 'registration', texts: { vi: listText({ title: portal.name, portal }) } }))];
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json({ guides }));
+    await mountAt('/guides');
+    await expect.poll(() => host!.querySelector('[data-test="more-portals"]')).not.toBeNull();
+    const tops = [...host!.querySelectorAll('[data-test="portal"], [data-test="more-portals"]')].map((chip) => {
+      const words = document.createRange();
+      words.selectNodeContents(chip);
+      return Math.round(words.getBoundingClientRect().top);
+    });
+    expect(new Set(tops).size).toBe(1);
+  });
+
   it('keeps room above and below a portal name that wraps inside the open button', async () => {
     await page.viewport(NARROWEST_SUPPORTED_WIDTH, VIEWPORT_HEIGHT);
     vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json(GUIDE));

@@ -336,7 +336,7 @@ usePageTitle(() => m.value.title);
         </section>
 
         <details class="card flush staff" data-test="staff-access">
-          <summary><h2>{{ m.staff }}</h2><Icon name="chev" size="sm" /></summary>
+          <summary><h2>{{ m.staff }}</h2><Icon name="down" size="sm" /></summary>
           <div class="srow">
             <label class="label" for="user-id">{{ m.userId }}</label>
             <div class="user-id">
@@ -377,28 +377,31 @@ usePageTitle(() => m.value.title);
 @media (hover: hover) { .snav a:hover { background: var(--surface-2); color: var(--ink); } }
 .settings :deep(section) { scroll-margin-top: 20px; }
 
-.identity { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 22px; margin: 0; padding: 8px 22px 16px; }
+.identity { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 22px; margin: 0; padding: 8px var(--inset) 16px; }
 dt { font-size: var(--fs-sm); color: var(--ink-3); }
 dd { margin: 4px 0 0; font-weight: 600; overflow-wrap: anywhere; }
-.profile-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 22px; padding: 16px 22px; border-top: 1px solid var(--line); }
+.profile-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 22px; padding: 16px var(--inset); border-top: 1px solid var(--line); }
 .profile-form .input[readonly] { font-size: inherit; }
 .profile-foot { grid-column: 1 / -1; }
 
-.srow { display: flex; justify-content: space-between; align-items: center; gap: 12px 22px; padding: 16px 22px; border-top: 1px solid var(--line); flex-wrap: wrap; }
+.srow { display: flex; justify-content: space-between; align-items: center; gap: 12px 22px; padding: 16px var(--inset); border-top: 1px solid var(--line); flex-wrap: wrap; }
 .card-head + .srow { border-top: 0; }
 .user-id { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
 .user-id .input { flex: 1 1 calc(36ch + 28px); width: calc(36ch + 28px); min-width: 0; }
 
 .field-msg .icon { margin-right: 6px; vertical-align: text-bottom; }
 
-.staff summary { display: flex; align-items: center; justify-content: space-between; padding: 16px 22px; border-radius: var(--r); cursor: pointer; list-style: none; }
+.staff summary { display: flex; align-items: center; justify-content: space-between; padding: 16px var(--inset); border-radius: var(--r); cursor: pointer; list-style: none; }
 .staff summary::-webkit-details-marker { display: none; }
 .staff h2 { font-size: var(--fs-body); color: var(--ink-2); }
 .staff summary .icon { color: var(--ink-3); transition: transform var(--dur-small) var(--ease-move); }
-.staff[open] summary .icon { transform: rotate(90deg); }
+.staff[open] summary .icon { transform: rotate(180deg); }
 
-.devices { padding: 0 8px; }
-.refresh-failed { margin: 8px 14px; }
+.refresh-failed { margin: 8px var(--inset); }
+@media (min-width: 621px) {
+  .sessions :is(th, td):first-child { padding-left: var(--inset); }
+  .sessions :is(th, td):last-child { padding-right: var(--inset); }
+}
 .sessions td { height: 56px; padding-block: 0; }
 .sessions td.r { width: 1%; white-space: nowrap; }
 .last-used time { display: inline-block; }
@@ -413,9 +416,8 @@ dd { margin: 4px 0 0; font-weight: 600; overflow-wrap: anywhere; }
 @media (max-width: 620px) {
   .identity, .profile-form { grid-template-columns: minmax(0, 1fr); padding-inline: 16px; }
   .srow, .staff summary { padding: 16px; }
-  .devices { padding: 0; }
   .sessions thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .sessions tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 12px; padding: 12px 16px; border-top: 1px solid var(--line); }
+  .sessions tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 12px; padding: 12px var(--inset); border-top: 1px solid var(--line); }
   .sessions tbody tr:first-child { border-top: 0; }
   .sessions td { height: auto; padding: 0; border: 0; }
   .sessions td.b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

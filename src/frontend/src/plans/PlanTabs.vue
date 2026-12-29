@@ -164,7 +164,7 @@ async function confirmDelete(): Promise<void> {
 .plan-switch .switch-trigger { display: none; }
 .plan-tabs { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; min-width: 0; }
 .plan-tabs a, .plan-tabs button {
-  display: inline-flex; align-items: center; gap: 8px; min-height: 38px; max-width: 260px; padding: 0 12px; white-space: nowrap; border: 0; border-radius: var(--r-sm); background: none;
+  display: inline-flex; align-items: center; gap: 8px; min-height: var(--control); max-width: 260px; padding: 0 12px; white-space: nowrap; border: 0; border-radius: var(--r-sm); background: none;
   font: inherit; font-weight: 600; font-size: var(--fs-md); color: var(--ink-2); text-decoration: none; cursor: pointer;
   transition: background-color var(--dur-small) var(--ease-out), color var(--dur-small) var(--ease-out);
 }
@@ -172,7 +172,6 @@ async function confirmDelete(): Promise<void> {
 .plan-tabs a.on { background: var(--surface-3); color: var(--ink); }
 .plan-tabs a.disabled, .plan-tabs button:is(:disabled, [aria-disabled='true']) { opacity: 0.5; cursor: not-allowed; }
 .plan-tabs .del { padding: 0 12px; }
-.plan-tabs a:focus-visible, .plan-tabs button:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; }
 @media (hover: hover) {
   .plan-tabs a:hover:not(.disabled), .plan-tabs button:hover:not(:disabled, [aria-disabled='true']) { background: var(--surface-3); color: var(--ink); }
   .plan-tabs .del:hover:not(:disabled, [aria-disabled='true']) { color: var(--bad); }

@@ -518,7 +518,7 @@ usePageTitle(() => m.value.title);
                     />
                   </td>
                   <td class="remove-cell">
-                    <button :id="`remove-${row.key}`" class="btn sm ghost icon-only" type="button" :aria-label="m.removeRow(label(row, i))" :title="m.removeRow(label(row, i))" @click="removeRow(index, i, $event)">
+                    <button :id="`remove-${row.key}`" class="btn sm ghost icon-only remove" type="button" :aria-label="m.removeRow(label(row, i))" :title="m.removeRow(label(row, i))" @click="removeRow(index, i, $event)">
                       <Icon name="x" size="sm" />
                     </button>
                   </td>
@@ -530,14 +530,14 @@ usePageTitle(() => m.value.title);
           <div class="tools">
             <button id="add-row" ref="addRowButton" :class="rows.length ? 'link' : 'btn'" type="button" :disabled="full" v-busy="saving" @click="addRow">{{ m.addRow }}</button>
             <button v-if="rows.length" class="link" type="button" data-test="open-paste" v-busy="saving" @click="openPaste">{{ m.openPaste }}</button>
-            <RouterLink v-else-if="!dirty" class="btn ghost" :to="{ name: 'dashboard' }">{{ m.cancel }}</RouterLink>
+            <RouterLink v-else-if="!dirty" class="btn" :to="{ name: 'dashboard' }">{{ m.cancel }}</RouterLink>
           </div>
           <div v-if="rows.length || dirty" ref="strip" :class="['status-strip', { dirty }]">
             <p :class="['counts', { incomplete: toFix }]" role="status" data-test="summary">
               <b><CountUp :value="rows.length" />{{ ` ${m.courses(rows.length)}` }}<span :class="{ 'sr-only': !dirty }"> · <template v-if="toFix"><CountUp :value="toFix" />{{ ` ${m.toFix}` }}</template><template v-else>{{ dirty ? m.ready : m.unchanged }}</template></span></b>
             </p>
             <div v-if="dirty" class="head-actions">
-              <button class="btn ghost" type="button" data-test="cancel-edits" :aria-label="m.cancelChanges" v-busy="saving" @click="cancelEdits">{{ m.cancel }}</button>
+              <button class="btn" type="button" data-test="cancel-edits" :aria-label="m.cancelChanges" v-busy="saving" @click="cancelEdits">{{ m.cancel }}</button>
               <button ref="saveButton" class="btn primary save" type="button" :disabled="toFix > 0" :aria-disabled="saving || justRefused || undefined" :aria-describedby="diff ? 'save-replaces' : undefined" @click="save">
                 {{ m.save }}<Icon v-if="saving" name="refresh" size="sm" class="spin" />
               </button>
@@ -570,7 +570,7 @@ usePageTitle(() => m.value.title);
 .score-order { justify-self: start; }
 .head-side { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 .diff { display: flex; flex-wrap: wrap; gap: 6px; font-variant-numeric: tabular-nums; }
-.review-card { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr); --review-columns: 112px minmax(0, 1fr) 62px 142px 78px 196px 32px; }
+.review-card { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr); --review-columns: 112px minmax(0, 1fr) 62px 142px 62px 196px 32px; }
 .review-card > .callout { margin: 0 var(--inset) 18px; }
 .upload-drop {
   display: grid; place-content: center; justify-items: center; gap: 10px; min-height: 260px; margin: var(--inset) var(--inset) 18px; padding: 24px; border: 2px dashed var(--edge-strong); border-radius: var(--r-sm);
@@ -580,7 +580,7 @@ usePageTitle(() => m.value.title);
 .upload-title { font-size: var(--fs-xl); font-weight: 600; }
 .upload-note { font-size: var(--fs-md); color: var(--ink-2); }
 .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; padding: 12px var(--inset); }
-.tools > .link:is(:disabled, [aria-disabled='true']) { opacity: 0.5; cursor: not-allowed; }
+.tools:last-child { padding-bottom: var(--inset); }
 .rows-fieldset { margin: 0; padding: 0; min-width: 0; border: 0; }
 .review { display: block; }
 .review :is(thead, tbody) { display: block; }
@@ -606,7 +606,7 @@ usePageTitle(() => m.value.title);
 .result-cell { grid-area: result; }
 .grade-cell { grid-area: grade; }
 .term-cell { grid-area: term; }
-.remove-cell { grid-area: remove; }
+.remove-cell { grid-area: remove; align-self: start; }
 .review .input { min-width: 0; font-size: var(--fs-md); font-variant-numeric: tabular-nums; text-overflow: ellipsis; scroll-margin-block: 96px; }
 .review :deep(.ui-select-trigger) { font-size: var(--fs-md); }
 .review .code-input { font-weight: 600; }

@@ -153,7 +153,7 @@ export const GENERATOR_MESSAGES: Record<Lang, GeneratorMessages> = {
   },
   en: {
     heading: 'Generate a plan',
-    loadFailed: 'Your saved goals did not load.',
+    loadFailed: 'Could not load your saved goals.',
     retry: 'Try again',
     plan: 'Generate plan',
     planning: 'Generating your plan…',
@@ -169,7 +169,7 @@ export const GENERATOR_MESSAGES: Record<Lang, GeneratorMessages> = {
     checkHeading: 'Plan check',
     finishOnboarding: 'Finish setup',
     noTranscript: 'No transcript yet, so the plan counts no course as passed.',
-    enterTranscript: 'Import transcript',
+    enterTranscript: 'Add transcript',
     failed: 'The plan was not generated.',
     invalid: 'Check your goals.',
     targetCleared: (term) => `Your saved goal (${term}) can no longer be chosen. Leave it blank to graduate as early as possible.`,

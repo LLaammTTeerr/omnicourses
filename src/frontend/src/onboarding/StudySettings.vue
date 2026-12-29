@@ -102,11 +102,10 @@ async function save(): Promise<void> {
 </template>
 
 <style scoped>
-.study-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 8px 22px 16px; }
+.study-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 8px var(--inset) 16px; }
 .study-program { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 22px; align-items: start; }
 .study-form > .study-goals { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 22px; }
 @media (max-width: 620px) {
-  .study-form { padding: 8px 16px 16px; }
   .study-program, .study-form > .study-goals { grid-template-columns: minmax(0, 1fr); }
 }
 </style>

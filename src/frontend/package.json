@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "typecheck": "vue-tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.system.json",
     "test": "vitest run --coverage",
+    "test:changed": "vitest run --changed origin/main --reporter=dot",
     "test:browser": "vitest run --config vitest.browser.config.ts",
     "test:system": "playwright test",
     "coverage:system": "node system/report.mjs"

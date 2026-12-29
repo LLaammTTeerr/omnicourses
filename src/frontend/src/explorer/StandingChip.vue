@@ -10,7 +10,7 @@ type Standing = TranscriptCourseStatus | CourseReadiness;
 const LOOK: Record<Standing, { tone: string; icon: IconName }> = {
   passed: { tone: 'ok', icon: 'check' },
   in_progress: { tone: 'info', icon: 'clock' },
-  failed: { tone: 'bad', icon: 'alert' },
+  failed: { tone: 'bad', icon: 'x' },
   available: { tone: 'ok', icon: 'unlock' },
   locked: { tone: 'warn', icon: 'lock' },
 };

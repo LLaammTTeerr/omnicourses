@@ -158,6 +158,10 @@ describe('existing TypeScript rules', () => {
     const rules = rulesOf({ 'src/frontend/index.html': '<script>var a = 1;</script>' });
     assert.deepEqual(rules, ['csp-script-hash']);
   });
+
+  it('gives the same result while a build rewrites its copy of the page', () => {
+    assert.deepEqual(problems({ 'src/frontend/dist/index.html': '<script>var a = 1;</script>' }), []);
+  });
 });
 
 describe('no-fetch-outside-api', () => {

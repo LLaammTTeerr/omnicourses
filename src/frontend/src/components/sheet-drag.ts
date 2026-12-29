@@ -1,6 +1,7 @@
 const PHONE = '(max-width: 620px)';
 const CLOSE_AT_SHARE = 0.3;
 const FLICK_PX_PER_MS = 0.6;
+const FLICK_ENDS_WITHIN_MS = 80;
 const HELD_BACK_PX = 24;
 const CONTROLS = 'button, a, input, select, textarea';
 
@@ -68,7 +69,8 @@ export function useSheetDrag({ sheet, canClose, close }: SheetDragOptions): Shee
     if (!drag || event.pointerId !== drag.pointer) return;
     const distance = event.clientY - drag.from;
     const far = distance > drag.height * CLOSE_AT_SHARE;
-    const flicked = distance > 0 && drag.speed > FLICK_PX_PER_MS;
+    const stillMoving = event.timeStamp - drag.lastAt < FLICK_ENDS_WITHIN_MS;
+    const flicked = distance > 0 && stillMoving && drag.speed > FLICK_PX_PER_MS;
     const closes = canClose() && (far || flicked);
     letGo();
     if (closes) close();

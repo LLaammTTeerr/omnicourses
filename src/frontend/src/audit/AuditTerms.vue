@@ -105,10 +105,10 @@ const hideTip = (): void => void (tipKey.value = null);
                   <i v-if="minimum !== null" class="minimum" :style="{ left: widthOf(minimum) }" data-test="minimum-tick"></i>
                 </span>
                 <span class="amount">
-                  <span v-if="hasPassedCreditsLeftOut(t)" class="mark" :title="m.passedHint"><Icon name="info" size="sm" /><span class="sr-only" data-test="term-passed-note">{{ m.passedHint }}</span></span>
                   <b data-test="term-passed">{{ t.passedCredits }}</b>
                   <span class="t3"> / </span>
                   <span data-test="term-credits">{{ t.loadCredits }}</span>
+                  <span v-if="hasPassedCreditsLeftOut(t)" class="mark after" :title="m.passedHint"><Icon name="info" size="sm" /><span class="sr-only" data-test="term-passed-note">{{ m.passedHint }}</span></span>
                   <span v-if="hasCreditsLeftOutOfLoad(t)" class="mark after" :title="m.exemptNotCounted"><Icon name="info" size="sm" /><span class="sr-only" data-test="term-exempt-note">{{ m.exemptNotCounted }}</span></span>
                 </span>
               </span>
@@ -157,19 +157,19 @@ const hideTip = (): void => void (tipKey.value = null);
 .short .load-bar .done { background: var(--warn); }
 .short .load-bar .rest { background: color-mix(in oklab, var(--warn) 30%, var(--surface)); }
 .load-bar .minimum { position: absolute; top: -5px; bottom: -5px; height: auto; width: 2px; margin-left: -1px; background: repeating-linear-gradient(var(--ink) 0 4px, transparent 4px 7px); }
-.amount { flex: none; min-width: 64px; white-space: nowrap; }
+.amount { flex: none; min-width: 80px; white-space: nowrap; }
 .au-score { display: grid; gap: 6px; justify-items: end; }
 .value { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
 .change { display: inline-flex; align-items: center; justify-content: flex-end; gap: 2px; min-width: 60px; font-size: var(--fs-xs); font-weight: 600; color: var(--ink-2); }
 .change.rise { color: color-mix(in oklab, var(--ok) 80%, var(--ink)); }
-.change.fall { color: color-mix(in oklab, var(--bad) 80%, var(--ink)); }
+.change.fall { color: var(--bad-text); }
 .value b { min-width: 4ch; text-align: right; }
 .scale { position: relative; width: 88px; height: 4px; border-radius: var(--r-pill); background: var(--surface-3); }
 .scale i { position: absolute; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: var(--ink); }
 .mark { display: inline-flex; margin-right: 8px; vertical-align: middle; color: var(--ink-3); }
 .mark.after { margin: 0 0 0 8px; }
 .au-term-name .mark { margin: 0 0 0 8px; }
-.mark.warn, .au-violations .icon { color: color-mix(in oklab, var(--warn) 72%, var(--ink)); }
+.mark.warn, .au-violations .icon { color: var(--warn-text); }
 .au-violations { list-style: none; margin: 0; padding: 12px var(--inset); display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: var(--fs-md); }
 .au-violations li { display: flex; align-items: center; gap: 8px; }
 .au-route { padding: 0 var(--inset) 12px; }
@@ -178,18 +178,18 @@ const hideTip = (): void => void (tipKey.value = null);
 .au-tip p span:last-child { font-weight: 600; font-variant-numeric: tabular-nums; }
 .au-tip .why { display: block; margin-top: 8px; }
 @media (min-width: 681px) {
-  .au-terms :is(th, td):first-child { padding-left: 22px; }
-  .au-terms :is(th, td):last-child { padding-right: 22px; }
+  .au-terms :is(th, td):first-child { padding-left: var(--inset); }
+  .au-terms :is(th, td):last-child { padding-right: var(--inset); }
 }
 @media (max-width: 680px) {
   .au-terms thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .au-terms, .au-terms tbody { display: block; }
-  .au-terms tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; padding: 12px 16px; border-top: 1px solid var(--line); }
+  .au-terms tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; padding: 12px var(--inset); border-top: 1px solid var(--line); }
   .au-terms tbody tr:first-child { border-top: 0; }
   .au-terms tbody tr > * { display: block; padding: 0; border: 0; text-align: left; min-width: 0; background: none; }
   .au-terms tbody tr:is(:hover, :focus-visible) { background: var(--surface-2); }
   .au-terms tbody tr:is(:hover, :focus-visible) > * { background: none; }
-  .au-terms td[data-label]::before { content: attr(data-label); display: block; color: var(--ink-2); font-size: var(--fs-sm); }
+  .au-terms td[data-label]::before { content: attr(data-label); display: block; color: var(--ink-2); font-size: var(--fs-xs); font-weight: 600; }
   .au-terms tbody th.au-term-name, .au-terms td.au-credits-cell { grid-column: 1 / -1; }
   .au-score { justify-items: start; }
 }

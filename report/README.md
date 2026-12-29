@@ -14,7 +14,7 @@ report/
 │   └── meta.tex                # Real names, student IDs, group ID (git-ignored, local only)
 ├── weekly/
 │   ├── README.md               # Week, sprint and milestone schedule
-│   └── WeeklyReport-WeekNN.tex # One file per week (Week01 to Week10)
+│   └── WeeklyReport-WeekNN.tex # One file per week (Week01 to Week13)
 ├── assignments/
 │   ├── PA1/                    # Inception, due 18/10/2026: ProjectPlan.tex, Vision.tex (v1.0)
 │   ├── PA2/                    # Elaboration, due 01/11/2026: ProjectPlan.tex, Vision.tex (v2.0), UseCase-Specification.tex

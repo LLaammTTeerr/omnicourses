@@ -9,6 +9,8 @@ const PHONE = [390, 780] as const;
 const DESKTOP = [1280, 800] as const;
 const CONTENT = '<p style="height: 400px">Nội dung</p>';
 const SLOW_MS = 400;
+const FLICK_MS = 50;
+const FLICK_PX = 90;
 
 let wrapper: VueWrapper | undefined;
 afterEach(() => {
@@ -24,8 +26,10 @@ async function openSheet(size: readonly [number, number], props: Record<string, 
   const head = wrapper.get('.dialog-head').element as HTMLElement;
   head.setPointerCapture = () => undefined;
   const top = head.getBoundingClientRect().top;
-  const send = (type: string, dy: number, target: Element = head) => target.dispatchEvent(new PointerEvent(type, { bubbles: true, isPrimary: true, pointerId: 1, button: 0, clientX: 40, clientY: top + 10 + dy }));
-  return { w: wrapper, sheet, top, send, topNow: () => Math.round(head.getBoundingClientRect().top) };
+  const pointer = (type: string, dy: number) => new PointerEvent(type, { bubbles: true, isPrimary: true, pointerId: 1, button: 0, clientX: 40, clientY: top + 10 + dy });
+  const send = (type: string, dy: number, target: Element = head) => target.dispatchEvent(pointer(type, dy));
+  const sendAt = (timeStamp: number, type: string, dy: number) => head.dispatchEvent(Object.defineProperty(pointer(type, dy), 'timeStamp', { value: timeStamp }));
+  return { w: wrapper, sheet, top, send, sendAt, topNow: () => Math.round(head.getBoundingClientRect().top) };
 }
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -50,6 +54,17 @@ describe('a bottom sheet on a phone, dragged by its head', () => {
     send('pointerup', 41);
     expect(w.emitted('close')).toBeUndefined();
     await expect.poll(topNow).toBe(Math.round(top));
+  });
+
+  it.each([
+    { let: 'closes on a quick flick', restMs: 0, closed: [[]] },
+    { let: 'stays open when the finger rests before it lets go', restMs: SLOW_MS, closed: undefined },
+  ])('$let', async ({ restMs, closed }) => {
+    const { w, sendAt } = await openSheet(PHONE);
+    sendAt(0, 'pointerdown', 0);
+    sendAt(FLICK_MS, 'pointermove', FLICK_PX);
+    sendAt(FLICK_MS + restMs, 'pointerup', FLICK_PX);
+    expect(w.emitted('close')).toEqual(closed);
   });
 
   it.each(['busy', 'dirty'])('holds back and stays open while it is %s', async (state) => {

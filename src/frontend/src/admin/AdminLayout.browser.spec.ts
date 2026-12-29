@@ -17,7 +17,8 @@ const FILLED = course('ZZ102', { prerequisites: [], offeringTerms: [1, 3] });
 const RULED = course('ZZ103', { prerequisites: ['ZZ101'], offeringTerms: [1], registrationRule: RULE });
 const LONG_NAME = 'Học phần thử có một cái tên rất dài để không vừa một dòng của bảng';
 const LONG = course('ZZ104', { nameVi: LONG_NAME });
-const SAVED = curriculum([group(GROUP_BASE_ID, 'Nhóm thử một', { courses: [BARE, FILLED, RULED, LONG] }), group(GROUP_ELECTIVE_ID, 'Nhóm thử hai', { courses: [FILLED] })]);
+const LONG_CODE = course('ZZZ00101');
+const SAVED = curriculum([group(GROUP_BASE_ID, 'Nhóm thử một', { courses: [BARE, FILLED, RULED, LONG, LONG_CODE] }), group(GROUP_ELECTIVE_ID, 'Nhóm thử hai', { courses: [FILLED] })]);
 const SETTLED_MS = 700;
 
 let unmount = (): void => {};
@@ -75,6 +76,22 @@ describe('a part of an admin screen has one size in all its states', () => {
     const name = document.querySelector<HTMLElement>('[data-course="ZZ104"] .name [title]')!;
     expect(name.scrollWidth).toBeGreaterThan(name.clientWidth);
     expect(name.title).toBe(LONG_NAME);
+  });
+
+  it('keeps a long course code on one line', async () => {
+    await open('/admin/curriculum', at('course-row'));
+    const [short, long] = ['ZZ101', 'ZZZ00101'].map((code) => document.querySelector(`[data-course="${code}"] ${at('course-open')}`)!);
+    expect(boxOf(long!)[3]).toBe(boxOf(short!)[3]);
+  });
+
+  it('starts the facts of a group under its name', async () => {
+    await open('/admin/curriculum', at('course-row'));
+    const row = document.querySelector(at('group-row'))!;
+    const words = document.createRange();
+    words.selectNodeContents(row.querySelector('.group-name')!.lastChild!);
+    const fact = document.createRange();
+    fact.selectNodeContents(row.querySelector(at('group-credits'))!);
+    expect(fact.getBoundingClientRect().left).toBeCloseTo(words.getBoundingClientRect().left, 0);
   });
 
   it('keeps what is recorded inside its column', async () => {

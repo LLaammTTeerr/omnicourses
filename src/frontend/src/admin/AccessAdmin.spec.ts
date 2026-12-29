@@ -435,6 +435,7 @@ describe('AccessAdmin (F12, UC-11 section 8): grants and revocations of an acces
     await flushPromises();
     expect(has(w, 'access-user')).toBe(true);
     expect(get(w, 'access-programs-failed').text()).toContain(ADMIN_MESSAGES.vi.access.programsFailed);
+    expect(get(w, 'access-programs-failed').classes()).toContain('load-failed');
     await get(w, 'access-programs-failed').get('button').trigger('click');
     await flushPromises();
     expect(optionsOf(get(w, 'access-program'))).toHaveLength(2);

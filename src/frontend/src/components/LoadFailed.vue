@@ -18,10 +18,10 @@ const shell = useMessages(SHELL_MESSAGES);
 
 <style scoped>
 .load-failed { align-items: center; flex-wrap: wrap; }
-.card.flush > .load-failed, .card.flush > .load-swap > .load-failed { margin: 8px 22px 22px; }
+.card.flush > .load-failed, .card.flush > .load-swap > .load-failed { margin: 8px var(--inset) 22px; }
 .load-failed > .icon { margin-top: 0; color: var(--bad); }
 .load-failed-text { flex: 1 1 180px; min-width: 0; overflow-wrap: anywhere; }
 @media (max-width: 620px) {
-  .card.flush > .load-failed, .card.flush > .load-swap > .load-failed { margin: 8px 16px 16px; }
+  .card.flush > .load-failed, .card.flush > .load-swap > .load-failed { margin-bottom: 16px; }
 }
 </style>
