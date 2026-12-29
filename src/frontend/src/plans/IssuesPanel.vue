@@ -129,7 +129,7 @@ function fact(issue: PlanIssue): string {
 .live { position: relative; display: flex; align-items: center; gap: 8px; min-height: 24px; margin: 0; font-size: var(--fs-sm); color: var(--ink-2); }
 .live.quiet { position: absolute; min-height: 0; }
 .block { --tone: var(--bad); min-width: 0; }
-.block.flag { --tone: color-mix(in oklab, var(--warn) 72%, var(--ink)); }
+.block.flag { --tone: var(--warn-text); }
 .block.gone { --tone: var(--ok); }
 .vhead { display: flex; align-items: center; gap: 8px; min-height: 28px; }
 .mark { flex: none; color: var(--tone); }

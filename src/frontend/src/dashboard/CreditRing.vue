@@ -104,6 +104,6 @@ svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .hit { fill: transparent; cursor: pointer; }
 .focus .arc:not(.on) { opacity: 0.25; }
 .db-center { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; pointer-events: none; }
-.db-center b { font: 700 var(--fs-caption)/1 var(--display); letter-spacing: -0.03em; color: color-mix(in oklab, var(--info) 78%, var(--ink)); font-variant-numeric: proportional-nums; }
+.db-center b { font: 700 var(--fs-caption)/1 var(--display); letter-spacing: -0.03em; color: var(--info-text); font-variant-numeric: proportional-nums; }
 .db-center > span { margin-top: 4px; font-size: var(--fs-sm); color: var(--ink-3); }
 </style>

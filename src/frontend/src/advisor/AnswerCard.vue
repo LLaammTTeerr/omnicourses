@@ -184,7 +184,7 @@ figcaption .link { display: inline-flex; align-items: center; gap: 6px; }
 cite { font-style: normal; }
 
 .outcome { display: flex; align-items: flex-start; gap: 8px; font-weight: 600; }
-.outcome .icon { flex: none; margin-top: 4px; color: color-mix(in oklab, var(--warn) 72%, var(--ink)); }
+.outcome .icon { flex: none; margin-top: 4px; color: var(--warn-text); }
 .badge { display: flex; gap: 8px; align-items: flex-start; font-size: var(--fs-sm); color: var(--ink-2); }
 .badge .icon { margin-top: 2px; }
 </style>

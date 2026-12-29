@@ -44,7 +44,7 @@ function toggle(event: Event, panel: 'courses' | 'check'): void {
 .panel-toggles button:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; }
 .count { display: inline-flex; align-items: center; min-width: calc(20px + 2ch); font-variant-numeric: tabular-nums; color: var(--ink-3); }
 .count .icon-label { gap: 4px; }
-.count.bad { color: color-mix(in oklab, var(--bad) 80%, var(--ink)); }
+.count.bad { color: var(--bad-text); }
 @media (hover: hover) { .panel-toggles button:hover { color: var(--ink); } }
 @media (max-width: 620px) {
   .panel-toggles { flex: 1; }

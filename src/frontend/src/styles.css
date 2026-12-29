@@ -22,6 +22,10 @@
   --bad: #c02c1c;
   --info: var(--acc);
   --hi: #e9edff;
+  --ok-text: color-mix(in oklab, var(--ok) 75%, var(--ink));
+  --warn-text: color-mix(in oklab, var(--warn) 72%, var(--ink));
+  --bad-text: color-mix(in oklab, var(--bad) 80%, var(--ink));
+  --info-text: color-mix(in oklab, var(--info) 78%, var(--ink));
   --ai: #fff4e8;
   --ai-line: #f5d9b8;
   --ai-ink: #7a4510;
@@ -229,7 +233,7 @@ input, select, textarea { font: inherit; color: inherit; }
 .code.c.tinted::before { background: repeating-linear-gradient(135deg, var(--c) 0 2px, color-mix(in oklab, var(--c) 24%, var(--surface)) 2px 4.5px); }
 .code.c.hollow { color: var(--ink-2); }
 .code.c.hollow::before { background: transparent; box-shadow: inset 0 0 0 1.5px var(--c-ink); }
-.code.c.hollow.failed { color: color-mix(in oklab, var(--bad) 80%, var(--ink)); }
+.code.c.hollow.failed { color: var(--bad-text); }
 .code.c.hollow.failed::before { box-shadow: inset 0 0 0 1.5px currentColor; }
 .band-mark { flex: none; width: 12px; height: 12px; border-radius: var(--r-pill); background: var(--c); }
 .band-mark.tinted { background: repeating-linear-gradient(135deg, var(--c) 0 2px, color-mix(in oklab, var(--c) 24%, var(--surface)) 2px 4.5px); }
@@ -259,11 +263,11 @@ button.link { background: none; border: 0; padding: 0; cursor: pointer; }
 .btn.danger { background: var(--bad); color: var(--bad-ink); border-color: transparent; }
 .btn.action {
   background: color-mix(in oklab, var(--info) 10%, var(--surface)); border-color: color-mix(in oklab, var(--info) 35%, var(--edge));
-  color: color-mix(in oklab, var(--info) 78%, var(--ink)); box-shadow: none;
+  color: var(--info-text); box-shadow: none;
 }
 .btn.leave {
   background: color-mix(in oklab, var(--bad) 9%, var(--surface)); border-color: color-mix(in oklab, var(--bad) 40%, var(--edge));
-  color: color-mix(in oklab, var(--bad) 80%, var(--ink)); box-shadow: none;
+  color: var(--bad-text); box-shadow: none;
 }
 .btn.ghost { border-color: transparent; box-shadow: none; background: transparent; }
 @media (hover: hover) {
@@ -277,10 +281,10 @@ button.link { background: none; border: 0; padding: 0; cursor: pointer; }
 .btn[aria-pressed='true'] { background: var(--acc-bg); color: var(--acc-ink); border-color: transparent; }
 .btn:not(.ghost)[aria-expanded='true'] { background: var(--surface-3); border-color: transparent; box-shadow: none; }
 @media (hover: hover) {
-  .btn.remove:hover:not(:disabled) { color: color-mix(in oklab, var(--bad) 80%, var(--ink)); }
+  .btn.remove:hover:not(:disabled) { color: var(--bad-text); }
   .btn.remove:not(.ghost):hover:not(:disabled) { background: color-mix(in oklab, var(--bad) 9%, var(--surface)); border-color: color-mix(in oklab, var(--bad) 40%, var(--edge)); }
 }
-.btn.remove:focus-visible { color: color-mix(in oklab, var(--bad) 80%, var(--ink)); }
+.btn.remove:focus-visible { color: var(--bad-text); }
 .btn.sm { min-height: var(--control-row); padding: 0 12px; font-size: var(--fs-sm); }
 .btn.icon-only { width: var(--control); padding: 0; }
 .btn.sm.icon-only { width: var(--control-row); }
@@ -302,10 +306,10 @@ button.link { background: none; border: 0; padding: 0; cursor: pointer; }
 }
 .chip.c { background: var(--c); color: var(--on); }
 .chip.soft { background: var(--c-soft); color: var(--c-ink); }
-.chip.ok { background: color-mix(in oklab, var(--ok) 15%, var(--surface)); color: color-mix(in oklab, var(--ok) 75%, var(--ink)); }
-.chip.warn { background: color-mix(in oklab, var(--warn) 17%, var(--surface)); color: color-mix(in oklab, var(--warn) 72%, var(--ink)); }
-.chip.bad { background: color-mix(in oklab, var(--bad) 14%, var(--surface)); color: color-mix(in oklab, var(--bad) 80%, var(--ink)); }
-.chip.info { background: color-mix(in oklab, var(--info) 14%, var(--surface)); color: color-mix(in oklab, var(--info) 78%, var(--ink)); }
+.chip.ok { background: color-mix(in oklab, var(--ok) 15%, var(--surface)); color: var(--ok-text); }
+.chip.warn { background: color-mix(in oklab, var(--warn) 17%, var(--surface)); color: var(--warn-text); }
+.chip.bad { background: color-mix(in oklab, var(--bad) 14%, var(--surface)); color: var(--bad-text); }
+.chip.info { background: color-mix(in oklab, var(--info) 14%, var(--surface)); color: var(--info-text); }
 .chip.ink { background: var(--acc-bg); color: var(--acc-ink); }
 button.chip { font-family: inherit; cursor: pointer; }
 button.chip[aria-pressed='true'] { background: var(--acc-bg); color: var(--acc-ink); }
