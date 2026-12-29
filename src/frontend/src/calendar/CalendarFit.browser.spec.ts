@@ -60,4 +60,16 @@ describe('the week grid in the app', () => {
     expect(titles.length).toBeGreaterThan(1);
     expect(titles.flatMap(({ element }) => brokenWords(element))).toEqual([]);
   });
+
+  it('leaves room beside the week of a phone for the outline of the open event', async () => {
+    const view = await openAt(PHONE);
+    await view.get('[data-test="event"]').trigger('click');
+    await expect.poll(() => view.find('.cal-ev.on').exists()).toBe(true);
+    const outlined = view.get('.cal-ev.on').element;
+    const { outlineWidth, outlineOffset } = getComputedStyle(outlined);
+    const reach = parseFloat(outlineWidth) + parseFloat(outlineOffset);
+    const frame = view.get('.cal-scroll').element.getBoundingClientRect();
+    expect(outlined.getBoundingClientRect().left - reach).toBeGreaterThanOrEqual(frame.left);
+    expect(outlined.getBoundingClientRect().right + reach).toBeLessThanOrEqual(frame.right);
+  });
 });

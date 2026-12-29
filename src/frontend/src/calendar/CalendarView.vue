@@ -490,7 +490,7 @@ usePageTitle(() => m.value.title);
 .cal-picker span { font-variant-numeric: tabular-nums; }
 .cal-picker em { font-style: normal; font-size: var(--fs-xs); font-weight: 600; padding: 1px 7px; border-radius: var(--r-pill); background: var(--acc-bg); color: var(--acc-ink); }
 .cal-nav { margin-left: auto; display: flex; align-items: center; gap: 4px; }
-.cal-scroll { position: relative; overflow-x: auto; container-type: inline-size; }
+.cal-scroll { position: relative; margin: -4px; padding: 4px; overflow-x: auto; container-type: inline-size; }
 
 .cal-week {
   --week-gap: 6px;
