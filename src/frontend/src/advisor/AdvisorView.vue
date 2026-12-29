@@ -483,7 +483,7 @@ const courseAskedAbout = (question: string): string | undefined => COURSE_CODE.e
 }
 .mode span { min-width: 0; overflow-wrap: anywhere; }
 .mode .link { min-height: 24px; }
-.mode .link:disabled { opacity: 0.5; cursor: not-allowed; }
+.mode .link:is(:disabled, [aria-disabled='true']) { opacity: 0.5; cursor: not-allowed; }
 
 .head-actions { flex: none; flex-wrap: nowrap; margin-left: auto; }
 .new-short { display: none; }
@@ -498,8 +498,8 @@ const courseAskedAbout = (question: string): string | undefined => COURSE_CODE.e
   font: inherit; font-size: var(--fs-md); text-align: left; cursor: pointer;
 }
 .conversation-list button:focus-visible { outline: 2px solid var(--info); outline-offset: -2px; }
-.conversation-list button:disabled { opacity: 0.5; cursor: not-allowed; }
-@media (hover: hover) { .conversation-list button:hover:not(:disabled) { background: var(--surface-2); } }
+.conversation-list button:is(:disabled, [aria-disabled='true']) { opacity: 0.5; cursor: not-allowed; }
+@media (hover: hover) { .conversation-list button:hover:not(:disabled, [aria-disabled='true']) { background: var(--surface-2); } }
 .conversation-list button span {
   min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere;
 }
@@ -512,8 +512,8 @@ const courseAskedAbout = (question: string): string | undefined => COURSE_CODE.e
   display: flex; flex-direction: column; align-items: flex-start; gap: 8px; width: 100%; height: 100%; min-height: 96px; padding: 14px;
   border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); color: var(--ink); font: inherit; text-align: left; cursor: pointer;
 }
-.ask-card:disabled { opacity: 0.5; cursor: not-allowed; }
-@media (hover: hover) { .ask-card:hover:not(:disabled) { border-color: var(--acc); box-shadow: inset 0 0 0 1px var(--acc); } }
+.ask-card:is(:disabled, [aria-disabled='true']) { opacity: 0.5; cursor: not-allowed; }
+@media (hover: hover) { .ask-card:hover:not(:disabled, [aria-disabled='true']) { border-color: var(--acc); box-shadow: inset 0 0 0 1px var(--acc); } }
 .ask-tag { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-sm); font-weight: 600; color: var(--ink-3); }
 .ask-text { font-size: var(--fs-md); font-weight: 500; line-height: 1.35; }
 .blank :is(.opening, .examples) { animation: page-fade-in var(--dur-medium) var(--ease-out); }

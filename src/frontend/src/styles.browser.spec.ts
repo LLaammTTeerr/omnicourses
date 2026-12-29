@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { page } from 'vitest/browser';
 import './fonts.css';
 import './styles.css';
 
@@ -6,6 +7,7 @@ const DIGITS = [...'0123456789'];
 const WEIGHTS = [400, 500, 600, 700];
 const DIGITS_IN_A_ROW = 20;
 const WIDTH_TOLERANCE_PX = 0.1;
+const PHONE = [360, 740] as const;
 
 let host: HTMLDivElement | undefined;
 
@@ -40,6 +42,14 @@ describe('space kept for messages', () => {
     expect(button.getBoundingClientRect().top).toBe(before);
     await finish(form);
     expect(getComputedStyle(form.querySelector('.callout')!).opacity).toBe('1');
+  });
+
+  it('keeps the room for a failed save under the form on a phone', async () => {
+    await page.viewport(...PHONE);
+    const form = draw('<div class="form-foot"><div class="form-msg"></div><button class="btn" type="button">Lưu</button></div>');
+    const before = form.getBoundingClientRect().height;
+    form.querySelector('.form-msg')!.innerHTML = '<p class="callout bad">Chưa lưu được.</p>';
+    expect(form.getBoundingClientRect().height).toBe(before);
   });
 });
 
