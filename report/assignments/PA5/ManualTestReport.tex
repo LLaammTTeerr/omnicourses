@@ -10,7 +10,7 @@
 
 \begin{document}
 
-\makecover{Manual Test Report}{1.1}{27 December 2026}{ESE-PA5-MTR-1.1}{Project Assignment 5 (PA5)}
+\makecover{Manual Test Report}{1.2}{29 December 2026}{ESE-PA5-MTR-1.2}{Project Assignment 5 (PA5)}
 
 \pagenumbering{roman}
 \thispagestyle{empty}
@@ -23,6 +23,7 @@
 \endhead
 04/12/2026 & 1.0 & Summary sheet, environment, defect list and screenshots of the PA5 manual test run on staging (\#359). & Nguyễn Anh Dũng\\
 27/12/2026 & 1.1 & The failed case and the four blocked cases run again; all five passed. & Nguyễn Hữu Quốc Thắng\\
+29/12/2026 & 1.2 & 18 cases added for the plan generator (UC-07) and the advisor's screen (UC-08); all passed. & Nguyễn Anh Dũng\\
 \end{xltabular}}
 
 \par\vspace{0.6cm}
@@ -33,23 +34,23 @@
 \pagestyle{fancy}
 
 \section{Summary sheet}
-The 99 manual test cases of the companion document \emph{Manual Test Cases and Results} were run on staging on
+The companion document \emph{Manual Test Cases and Results} holds 117 manual test cases. The first 99 were run on staging on
 4 December 2026. They are manual in the sense of black-box system tests written by a person from the use cases, not
 unit tests: each case was executed by a runner script, which sends the requests a screen sends or drives the app in
 Chrome, and records the actual result. In that run one case failed and four could not run; the failure and one more
 defect found on the way were filed as GitHub issues (section~\ref{sec:defects}). These five cases were run again on 26
-and 27 December 2026, and all five passed.
+and 27 December 2026, and all five passed. The plan generator (UC-07) and the advisor's screen (UC-08) were built after
+4 December; 18 cases for them were added and run on 29 December 2026, and all 18 passed.
 
 \begin{center}
-\begin{tabular}{@{}lrr@{}}
-\hcell{Measure} & \hcell{4 December} & \hcell{After the reruns}\\\hdrline
-Built use cases tested & 15 of 15 & 15 of 15\\
-Not-built use case tested through its API & 1 (UC-08) & 1 (UC-08)\\
-Test cases & 99 & 99\\
-Passed & 94 & 99\\
-Failed & 1 & 0\\
-Blocked & 4 & 0\\
-Defects filed & 2 (\#375, \#376) & 3 (and \#845)\\
+\begin{tabular}{@{}lrrr@{}}
+\hcell{Measure} & \hcell{4 December} & \hcell{27 December} & \hcell{29 December}\\\hdrline
+Built use cases tested & 15 of 15 & 15 of 17 & 17 of 17\\
+Test cases & 99 & 99 & 117\\
+Passed & 94 & 99 & 117\\
+Failed & 1 & 0 & 0\\
+Blocked & 4 & 0 & 0\\
+Defects filed & 2 (\#375, \#376) & 3 (and \#845) & 3\\
 \end{tabular}
 \end{center}
 
@@ -64,7 +65,8 @@ UC-02 Import transcript & 6 & 6 & 0 & 0 & --\\
 UC-03 View degree audit & 5 & 5 & 0 & 0 & --\\
 UC-04 Explore curriculum & 5 & 5 & 0 & 0 & \#375 (fixed)\\
 UC-05 Build and edit a plan & 5 & 5 & 0 & 0 & --\\
-UC-08 Ask the advisor chat (API only) & 9 & 9 & 0 & 0 & \#376 (fixed), \#845\\
+UC-07 Generate a plan & 10 & 10 & 0 & 0 & --\\
+UC-08 Ask the advisor chat & 17 & 17 & 0 & 0 & \#376 (fixed), \#845\\
 UC-09 Share or export a plan & 4 & 4 & 0 & 0 & --\\
 UC-10 Follow a school-task guide & 5 & 5 & 0 & 0 & --\\
 UC-11 Maintain curriculum & 7 & 7 & 0 & 0 & --\\
@@ -75,19 +77,24 @@ UC-16 View a shared plan & 4 & 4 & 0 & 0 & --\\
 UC-17 Maintain the course catalog & 8 & 8 & 0 & 0 & --\\
 UC-18 Manage administration access & 6 & 6 & 0 & 0 & --\\
 UC-19 Evaluate academic rules & 5 & 5 & 0 & 0 & --\\\hline
-\textbf{Total} & \textbf{99} & \textbf{99} & \textbf{0} & \textbf{0} & \textbf{3}\\
+\textbf{Total} & \textbf{117} & \textbf{117} & \textbf{0} & \textbf{0} & \textbf{3}\\
 \end{xltabular}}
 
-\paragraph{Which use cases count as built.} This describes the app on 4 December 2026. The use-case index (\path{docs/requirements/use-cases/README.md}) lists
-19 use cases and marks 15 of them built: UC-01 to UC-05, UC-09 to UC-14 and UC-16 to UC-19. All 15 were tested. UC-08
-(the advisor) has an API and no screen (\#68), so it is not counted as built; its 9 cases call the API and are counted
-among the 99. UC-06 (what-if), UC-07 (plan generator) and UC-15 (grades, formally deferred) are not built and have no
-case. Inside the tested use cases, the alternative flows that are not built either
-are named in the case document: Google sign-in (UC-13 A2) and the prerequisite graph (UC-04 A1).
+\paragraph{Which use cases count as built.} The use-case index (\path{docs/requirements/use-cases/README.md}) lists 19
+use cases and marks 17 of them built: UC-01 to UC-05, UC-07 to UC-14 and UC-16 to UC-19. All 17 are tested. On 4 December
+it marked 15: UC-07 was not built, and UC-08 had an API and no screen, so its first 9 cases call the API. On 27 December
+both were built, but UC-07 had no case yet and UC-08 had none for its screen, so the table counts 15 of 17 for that day.
+UC-06 (what-if) and UC-15 (grades) are formally deferred and have no case. The index also names the alternative flows of the
+tested use cases that are not built, such as Google sign-in (UC-13 A2) and the AI goal box (UC-07). The prerequisite graph
+(UC-04 A1) was built after 4 December and has no manual case; the use case's other flows do.
 
 \paragraph{Pass rate.} On 4 December, 94 of the 95 cases that ran passed (98.9\,\%), which is 94 of all 99
-(94.9\,\%). After the reruns, the latest result of all 99 cases is Passed. The other 94 cases were not run again on the
+(94.9\,\%). The latest result of all 117 cases is Passed. The 94 cases that passed on 4 December were not run again on a
 newer build.
+
+\paragraph{AI answers on the screen.} Three added cases (TC-PA5-UC08-15 to 17) ask the AI model one question each and read
+the answer on the screen; four older ones (TC-PA5-UC08-5 to 8) do so through the API. The wording of an AI explanation can
+differ from one run to the next, so the cases check the quoted clause, the facts and the badge, not the wording.
 
 \section{Test environment}
 \begin{itemize}
@@ -108,7 +115,11 @@ newer build.
   \item \textbf{Reruns:} TC-PA5-UC08-5 to 8 on 26 December 2026, 21:49 Vietnam time, commit \texttt{c36f82d}, by the
         team's bot with the same runner script, results confirmed by Thắng. TC-PA4-UC04-1 on 27 December 2026, 12:54
         Vietnam time, commit \texttt{280e90a}, by Thắng by hand. Evidence:
-        \texttt{docs/test/evidence/pa5/results-2026-12-27.md}.
+        \path{docs/test/evidence/pa5/results-2026-12-27.md}.
+  \item \textbf{Added cases:} TC-PA5-UC07-1 to 10 and TC-PA5-UC08-10 to 17 on 29 December 2026, 17:34--17:52 Vietnam time,
+        commit \texttt{1bb3d0c}, by an AI agent (Claude Code) for Dũng, on Dũng's machine, with a runner script. Same
+        browser and window size, five synthetic students (\texttt{pa5-r6-*}, \texttt{pa5-r7-adv3}). Evidence:
+        \path{docs/test/evidence/pa5/results-2026-12-29.md}.
 \end{itemize}
 
 \clearpage
@@ -179,6 +190,30 @@ expected result changed.
 \centering
 \includegraphics[width=0.78\textwidth]{share-01l-reader-r1.png}
 \caption{TC-B2-SHARE-01l: a shared plan, read signed out.}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.78\textwidth]{uc07-1-generated-plan-r6.png}
+\caption{TC-PA5-UC07-1: a generated plan, with the estimated graduation term and the rule engine's check.}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.78\textwidth]{uc08-10-consent-r6.png}
+\caption{TC-PA5-UC08-10: the advisor's consent card, before the first question.}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.78\textwidth]{uc08-14-not-answered-r6.png}
+\caption{TC-PA5-UC08-14: a question that could not be sent stays, with Ask again and links to the guides and the curriculum.}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.78\textwidth]{uc08-16-own-record-r7.png}
+\caption{TC-PA5-UC08-16: a real answer, with the facts checked by OmniCourse above the AI explanation and its badge.}
 \end{figure}
 
 \end{document}

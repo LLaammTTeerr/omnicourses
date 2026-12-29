@@ -1,0 +1,20 @@
+[
+  {
+    "id": "TC-PA5-UC08-15",
+    "status": "Passed",
+    "actual": "outcome answered; source \"Article 7.2.b, page 6\" opens the quoted clause; explanation: \"These passages cover the credit limits for a term by programme type, including the summer term and students in dual programmes.\"",
+    "at": "2026-12-29T10:51:48.854Z"
+  },
+  {
+    "id": "TC-PA5-UC08-16",
+    "status": "Passed",
+    "actual": "outcome answered; facts checked by OmniCourse: \"Your transcript: CS160, 4 credits, term 1 of 2024–2025, graded, grade 8.5. Degree audit (rule engine): 12 of 163 credits count toward the program total; 0 credits in progress. Degree audit (rule engine): not complete, 9 conditions not met: open the degree audit for the list.\"; explanation: \"These facts show the result recorded for the course and the accumulated credits, and the passage covers the pass mark of a course; see your degree audit for you…\"",
+    "at": "2026-12-29T10:51:57.045Z"
+  },
+  {
+    "id": "TC-PA5-UC08-17",
+    "status": "Passed",
+    "actual": "5 messages sent; outcome answered; \"Your transcript: MTH251, 4 credits, term 1 of 2024–2025, graded, grade 7.0. Degree audit (rule engine): 12 of 163 credits count toward the program total; 0 credits in progress. Degree audit (rule engine): not complete, 9 conditions not met: open the degree audit for the list.\"; AI usage rows 3",
+    "at": "2026-12-29T10:52:05.342Z"
+  }
+]

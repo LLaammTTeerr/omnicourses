@@ -1,0 +1,92 @@
+[
+  {
+    "id": "TC-PA5-UC07-1",
+    "status": "Passed",
+    "actual": "\"Graduate in Term 1 2029–2030\"; 42 placements in 9 terms, each with a reason (first: \"Students in your cohort must pass this course for Computer Science (A): compulsory.\"); credits per term 22, 21, 19, 20, 20, 20, 20, 8, 10; rule violations: none; the second run gives the same plan; requests POST /api/plans/generate 200; POST /api/auth/refresh 200; POST /api/plans/generate 200; AI usage rows 0",
+    "at": "2026-12-29T10:34:25.892Z"
+  },
+  {
+    "id": "TC-PA5-UC07-2",
+    "status": "Passed",
+    "actual": "left the preview for /plans/all: 1 plan as before; plan writes: none",
+    "at": "2026-12-29T10:34:27.238Z"
+  },
+  {
+    "id": "TC-PA5-UC07-3",
+    "status": "Passed",
+    "actual": "opened \"PA5 generated plan\" at /plans/…; 42 placements, the same courses in the same terms as the preview; plans 1 → 2",
+    "at": "2026-12-29T10:34:30.687Z"
+  },
+  {
+    "id": "TC-PA5-UC07-5",
+    "status": "Passed",
+    "actual": "\"Your goal of 99 credits exceeds the 22-credit cap for Term 2 2026–2027. The plan uses that cap. QĐ 1175/QĐ-KHTN Điều 7.2\"; credits per term 22, 21, 19, 20, 20, 20, 20, 8, 10; the form still holds 99",
+    "at": "2026-12-29T10:34:32.337Z"
+  },
+  {
+    "id": "TC-PA5-UC07-6",
+    "status": "Passed",
+    "actual": "target Term 1 2026–2027: \"Graduating by Term 1 2026–2027 is out of reach at 22 credits per term. Courses placed after your target: CS163, CS201, CS202, CS250, CS300, BAA00003, CS323, CS333, CS486, ECE341, BAA00004, BAA00021, BAA00022, BAA00030, BAA00101, BAA00102, BAA00103, BAA00104, SC203, WR227, MTH252, MTH261, STAT451, CS251, CS252, CS311, CS320, MTH253, MTH344, PH211, CS404, CS405, CS407, CS408, PH212, CS409, CS411, CS412, CS414, PH213, CS415, CS468. QĐ 1175/QĐ-KHTN Điều 7.2\"; \"Graduate in Term 1 2029–2030\"; rule violations: none",
+    "at": "2026-12-29T10:34:34.288Z"
+  },
+  {
+    "id": "TC-PA5-UC07-7",
+    "status": "Passed",
+    "actual": "Term 1 2026–2027: \"The earliest you can take the internship course CS404 is Term 3 2026–2027.\"; Term 3 2026–2027: CS404 in Term 3 2026–2027, \"This is your curriculum’s internship course, placed in Term 3 2026–2027, the internship term you chose.\"",
+    "at": "2026-12-29T10:34:38.372Z"
+  },
+  {
+    "id": "TC-PA5-UC07-8",
+    "status": "Passed",
+    "actual": "avoid CS163: placed in Term 2 2026–2027, reason compulsory",
+    "at": "2026-12-29T10:34:38.733Z"
+  },
+  {
+    "id": "TC-PA5-UC07-9",
+    "status": "Passed",
+    "actual": "CS469 in Term 1 2029–2030, CS470 in Term 2 2029–2030",
+    "at": "2026-12-29T10:34:38.884Z"
+  },
+  {
+    "id": "TC-PA5-UC07-4",
+    "status": "Passed",
+    "actual": "\"No transcript yet, so the plan counts no course as passed. Add transcript\" → /transcript; the plan still generates, 45 placements",
+    "at": "2026-12-29T10:34:49.523Z"
+  },
+  {
+    "id": "TC-PA5-UC07-10",
+    "status": "Passed",
+    "actual": "on 2026-12-29, CS251 in progress in Term 1 2026–2027: 1 placement, in Term 1 2026–2027, \"You are taking this course now. The plan assumes you will pass it.\"",
+    "at": "2026-12-29T10:35:05.778Z"
+  },
+  {
+    "id": "TC-PA5-UC08-10",
+    "status": "Passed",
+    "actual": "the card lists what is and is never sent; Ask without sharing → \"Your record is not used Share my record\", 4 example questions, the caution shown; consent false",
+    "at": "2026-12-29T10:35:18.927Z"
+  },
+  {
+    "id": "TC-PA5-UC08-11",
+    "status": "Passed",
+    "actual": "outcome needs_consent: \"To answer questions about your own record, the assistant needs your consent to send your pseudonymous record (program, cohort, course codes, credits, results, grades, terms, your degree audit, your plans and the problems in them) to the AI provider. Until you give it, I answer questions about the regulations only. Share my record\"; Share my record → consented true; after a reload \"Using your record, without your name Stop sharing my record\"",
+    "at": "2026-12-29T10:35:20.506Z"
+  },
+  {
+    "id": "TC-PA5-UC08-12",
+    "status": "Passed",
+    "actual": "Stop sharing my record → general mode, consent {\"consented\":false,\"consentedAt\":null}; the GPA question → needs_consent",
+    "at": "2026-12-29T10:35:21.125Z"
+  },
+  {
+    "id": "TC-PA5-UC08-13",
+    "status": "Passed",
+    "actual": "outcome off_topic: \"I only answer questions about the HCMUS regulations and student handbook, and about your own record and study plan. This question is outside that scope.\"",
+    "at": "2026-12-29T10:35:22.454Z"
+  },
+  {
+    "id": "TC-PA5-UC08-14",
+    "status": "Passed",
+    "actual": "request blocked in the browser: \"This question was not answered Ask again, or look it up yourself. Ask again Open guides Open curriculum\", the question kept; Ask again → an answer in the same turn (1 turn); AI usage rows 0",
+    "at": "2026-12-29T10:35:25.752Z"
+  }
+]
