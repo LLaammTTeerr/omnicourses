@@ -9,7 +9,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..');
 const EVIDENCE_DIR = 'docs/test/evidence/pa5';
 const REPORT_DIR = 'report/assignments/PA5';
 const FEATURE_MAP = 'feature-map.md';
-const RUN_DATE = '2026-12-19';
+const RUN_DATE = '2026-12-29';
 
 test('regenerates PA5 results from a feature map checked out with Windows line endings', () => {
   const checkout = mkdtempSync(join(tmpdir(), 'omnicourse-pa5-'));
@@ -23,7 +23,7 @@ test('regenerates PA5 results from a feature map checked out with Windows line e
     writeFileSync(join(report, FEATURE_MAP), featureMap.replace(/\r?\n/g, '\r\n'));
 
     const output = execFileSync(process.execPath, [join(evidence, 'c4-tables.mjs')], { encoding: 'utf8' });
-    expect(JSON.parse(output)).toMatchObject({ scenarios: 137, useCases: 17, featuresCovered: 11 });
+    expect(JSON.parse(output)).toMatchObject({ scenarios: 150, useCases: 17, featuresCovered: 11 });
     for (const kind of ['unit', 'browser', 'system']) {
       const file = `${kind}-results-${RUN_DATE}.csv`;
       const actual = readFileSync(join(evidence, file), 'utf8');

@@ -111,3 +111,20 @@ test('a student finds courses after clearing a no-match search and choosing a co
   await expect(page.getByTestId('match-count')).toContainText('courses');
   await expect(page.getByTestId('course-CS251').first()).toBeVisible();
 });
+
+test('a student follows the capstone prerequisite on the prerequisite graph and opens the course', async ({ page }) => {
+  await signUpAndOnboard(page);
+  await page.goto('/explorer');
+  await page.getByRole('tab', { name: 'Prerequisite graph' }).click();
+  const arrow = page.getByTestId('graph-edge').and(page.locator('[data-from="CS469"][data-to="CS470"]'));
+  await expect(arrow).toHaveCount(1);
+  const first = page.getByTestId('graph-node-CS469');
+  await first.click();
+  await expect(first).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('graph-chain')).toContainText('Opens up: CS470');
+  await page.getByTestId('graph-node-CS470').click();
+  await expect(first).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByTestId('graph-chain')).toContainText('Pass first: CS469');
+  await page.getByRole('button', { name: 'View course' }).click();
+  await expect(page.getByRole('dialog')).toContainText('CS470');
+});

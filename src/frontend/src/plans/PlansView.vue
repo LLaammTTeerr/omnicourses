@@ -9,6 +9,7 @@ import { termName } from '../terms.js';
 import { useOnboarding } from '../onboarding/store.js';
 import { usePageTitle } from '../page-title.js';
 import EmptyState from '../components/EmptyState.vue';
+import LoadFailed from '../components/LoadFailed.vue';
 import LoadSwap from '../components/LoadSwap.vue';
 import Skeleton from '../components/Skeleton.vue';
 import StatusRegion from '../components/StatusRegion.vue';
@@ -153,13 +154,7 @@ usePageTitle(() => m.value.title);
       </div>
     </header>
 
-    <div v-if="answers.status.value === 'failed'" class="callout warn" role="alert" data-test="program-failed">
-      <Icon name="alert" />
-      <div>
-        <p>{{ m.programFailed }}</p>
-        <button class="btn sm" type="button" @click="answers.reload">{{ m.retry }}</button>
-      </div>
-    </div>
+    <LoadFailed v-if="answers.status.value === 'failed'" :text="m.programFailed" data-test="program-failed" @retry="answers.reload" />
     <div v-else-if="answers.status.value === 'loaded' && !program" class="callout info" data-test="no-program">
       <Icon name="info" />
       <div>
@@ -184,7 +179,7 @@ usePageTitle(() => m.value.title);
         <li v-for="plan in shownPlans" :key="plan.id" class="card plan-card" data-test="plan" @click="openCard($event, plan)">
           <div class="plan-card-head">
             <RouterLink class="plan-name" :to="{ name: 'plan', params: { id: plan.id } }" :title="plan.name">{{ plan.name }}</RouterLink>
-            <Icon name="right" size="sm" />
+            <Icon name="chev" size="sm" />
           </div>
           <span v-if="program && !followsProgram(plan)" class="chip" data-test="other-curriculum">{{ m.curriculum(plan.curriculum.code) }}</span>
           <p v-if="previewOf(plan).span" class="plan-span" data-test="plan-span">{{ previewOf(plan).span }}</p>
@@ -195,7 +190,7 @@ usePageTitle(() => m.value.title);
               <button v-if="route.query.share === '1'" class="btn sm" type="button" data-test="share-plan-from-list" @click="openSharing(plan, $event)"><Icon name="globe" size="sm" />{{ m.share }}</button>
               <button class="btn sm ghost icon-only" type="button" :aria-label="m.rename" :title="m.rename" data-test="rename" v-busy="busy" @click="openNaming(plan, $event)"><Icon name="edit" size="sm" /></button>
               <button class="btn sm ghost icon-only" type="button" :aria-label="m.copy" :title="m.copy" data-test="copy" v-busy="busy" @click="copy(plan)"><Icon name="copy" size="sm" /></button>
-              <button class="btn sm ghost icon-only" type="button" :aria-label="m.delete" :title="m.delete" data-test="delete" v-busy="busy" @click="askDelete(plan, $event)"><Icon name="trash" size="sm" /></button>
+              <button class="btn sm ghost icon-only remove" type="button" :aria-label="m.delete" :title="m.delete" data-test="delete" v-busy="busy" @click="askDelete(plan, $event)"><Icon name="trash" size="sm" /></button>
             </div>
           </div>
         </li>
@@ -234,7 +229,7 @@ usePageTitle(() => m.value.title);
 .plan-card-foot small { font-size: var(--fs-sm); color: var(--ink-3); }
 .plan-card-acts { display: flex; gap: 4px; }
 @media (hover: hover) {
-  .plan-card:hover { border-color: var(--edge-strong); box-shadow: var(--shadow); }
+  .plan-card:hover { border-color: var(--info); box-shadow: var(--shadow-raised); }
   .plan-card:hover .plan-card-head .icon { transform: translateX(4px); }
 }
 </style>

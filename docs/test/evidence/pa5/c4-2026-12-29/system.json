@@ -1750,6 +1750,76 @@
   "error": ""
  },
  {
+  "script": "src/frontend/system/component-scores.scenario.ts",
+  "scenario": "a student records the component scores of a course and finds them after a reload",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/component-scores.scenario.ts",
+  "scenario": "a student cannot save component weights that do not add up to 100",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/component-scores.scenario.ts",
+  "scenario": "a student records the component scores of a course and finds them after a reload",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/component-scores.scenario.ts",
+  "scenario": "a student cannot save component weights that do not add up to 100",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/component-scores.scenario.ts",
+  "scenario": "a student records the component scores of a course and finds them after a reload",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/component-scores.scenario.ts",
+  "scenario": "a student cannot save component weights that do not add up to 100",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/component-scores.scenario.ts",
+  "scenario": "a student records the component scores of a course and finds them after a reload",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/component-scores.scenario.ts",
+  "scenario": "a student cannot save component weights that do not add up to 100",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/component-scores.scenario.ts",
+  "scenario": "a student records the component scores of a course and finds them after a reload",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/component-scores.scenario.ts",
+  "scenario": "a student cannot save component weights that do not add up to 100",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
   "script": "src/frontend/system/curriculum-explorer.scenario.ts",
   "scenario": "a student sees the curriculum summary and course cards",
   "project": "chromium",
@@ -1772,7 +1842,28 @@
  },
  {
   "script": "src/frontend/system/curriculum-explorer.scenario.ts",
+  "scenario": "a student closes a course drawer by clicking outside it",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/curriculum-explorer.scenario.ts",
+  "scenario": "a student opens a course of any requirement group without opening the group first",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/curriculum-explorer.scenario.ts",
   "scenario": "a student filters the curriculum to one requirement group",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/curriculum-explorer.scenario.ts",
+  "scenario": "a student filters to the courses they passed, leaves, and finds the filter again with Back",
   "project": "chromium",
   "result": "passed",
   "error": ""
@@ -1787,6 +1878,13 @@
  {
   "script": "src/frontend/system/curriculum-explorer.scenario.ts",
   "scenario": "a student finds courses after clearing a no-match search and choosing a cohort",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/curriculum-explorer.scenario.ts",
+  "scenario": "a student follows the capstone prerequisite on the prerequisite graph and opens the course",
   "project": "chromium",
   "result": "passed",
   "error": ""
@@ -1814,7 +1912,28 @@
  },
  {
   "script": "src/frontend/system/curriculum-explorer.scenario.ts",
+  "scenario": "a student closes a course drawer by clicking outside it",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/curriculum-explorer.scenario.ts",
+  "scenario": "a student opens a course of any requirement group without opening the group first",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/curriculum-explorer.scenario.ts",
   "scenario": "a student filters the curriculum to one requirement group",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/curriculum-explorer.scenario.ts",
+  "scenario": "a student filters to the courses they passed, leaves, and finds the filter again with Back",
   "project": "firefox",
   "result": "passed",
   "error": ""
@@ -1829,6 +1948,13 @@
  {
   "script": "src/frontend/system/curriculum-explorer.scenario.ts",
   "scenario": "a student finds courses after clearing a no-match search and choosing a cohort",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/curriculum-explorer.scenario.ts",
+  "scenario": "a student follows the capstone prerequisite on the prerequisite graph and opens the course",
   "project": "firefox",
   "result": "passed",
   "error": ""
@@ -1856,7 +1982,28 @@
  },
  {
   "script": "src/frontend/system/curriculum-explorer.scenario.ts",
+  "scenario": "a student closes a course drawer by clicking outside it",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/curriculum-explorer.scenario.ts",
+  "scenario": "a student opens a course of any requirement group without opening the group first",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/curriculum-explorer.scenario.ts",
   "scenario": "a student filters the curriculum to one requirement group",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/curriculum-explorer.scenario.ts",
+  "scenario": "a student filters to the courses they passed, leaves, and finds the filter again with Back",
   "project": "webkit",
   "result": "passed",
   "error": ""
@@ -1871,6 +2018,13 @@
  {
   "script": "src/frontend/system/curriculum-explorer.scenario.ts",
   "scenario": "a student finds courses after clearing a no-match search and choosing a cohort",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/curriculum-explorer.scenario.ts",
+  "scenario": "a student follows the capstone prerequisite on the prerequisite graph and opens the course",
   "project": "webkit",
   "result": "passed",
   "error": ""
@@ -1898,7 +2052,28 @@
  },
  {
   "script": "src/frontend/system/curriculum-explorer.scenario.ts",
+  "scenario": "a student closes a course drawer by clicking outside it",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/curriculum-explorer.scenario.ts",
+  "scenario": "a student opens a course of any requirement group without opening the group first",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/curriculum-explorer.scenario.ts",
   "scenario": "a student filters the curriculum to one requirement group",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/curriculum-explorer.scenario.ts",
+  "scenario": "a student filters to the courses they passed, leaves, and finds the filter again with Back",
   "project": "phone-chromium",
   "result": "passed",
   "error": ""
@@ -1913,6 +2088,13 @@
  {
   "script": "src/frontend/system/curriculum-explorer.scenario.ts",
   "scenario": "a student finds courses after clearing a no-match search and choosing a cohort",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/curriculum-explorer.scenario.ts",
+  "scenario": "a student follows the capstone prerequisite on the prerequisite graph and opens the course",
   "project": "phone-chromium",
   "result": "passed",
   "error": ""
@@ -1940,7 +2122,28 @@
  },
  {
   "script": "src/frontend/system/curriculum-explorer.scenario.ts",
+  "scenario": "a student closes a course drawer by clicking outside it",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/curriculum-explorer.scenario.ts",
+  "scenario": "a student opens a course of any requirement group without opening the group first",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/curriculum-explorer.scenario.ts",
   "scenario": "a student filters the curriculum to one requirement group",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/curriculum-explorer.scenario.ts",
+  "scenario": "a student filters to the courses they passed, leaves, and finds the filter again with Back",
   "project": "phone-webkit",
   "result": "passed",
   "error": ""
@@ -1955,6 +2158,13 @@
  {
   "script": "src/frontend/system/curriculum-explorer.scenario.ts",
   "scenario": "a student finds courses after clearing a no-match search and choosing a cohort",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/curriculum-explorer.scenario.ts",
+  "scenario": "a student follows the capstone prerequisite on the prerequisite graph and opens the course",
   "project": "phone-webkit",
   "result": "passed",
   "error": ""
@@ -1975,7 +2185,7 @@
  },
  {
   "script": "src/frontend/system/degree-audit.scenario.ts",
-  "scenario": "a student sees unmet graduation conditions after passing one course",
+  "scenario": "a student sees how much is left to graduate after passing one course",
   "project": "chromium",
   "result": "passed",
   "error": ""
@@ -2017,7 +2227,7 @@
  },
  {
   "script": "src/frontend/system/degree-audit.scenario.ts",
-  "scenario": "a student sees unmet graduation conditions after passing one course",
+  "scenario": "a student sees how much is left to graduate after passing one course",
   "project": "firefox",
   "result": "passed",
   "error": ""
@@ -2059,7 +2269,7 @@
  },
  {
   "script": "src/frontend/system/degree-audit.scenario.ts",
-  "scenario": "a student sees unmet graduation conditions after passing one course",
+  "scenario": "a student sees how much is left to graduate after passing one course",
   "project": "webkit",
   "result": "passed",
   "error": ""
@@ -2101,7 +2311,7 @@
  },
  {
   "script": "src/frontend/system/degree-audit.scenario.ts",
-  "scenario": "a student sees unmet graduation conditions after passing one course",
+  "scenario": "a student sees how much is left to graduate after passing one course",
   "project": "phone-chromium",
   "result": "passed",
   "error": ""
@@ -2143,7 +2353,7 @@
  },
  {
   "script": "src/frontend/system/degree-audit.scenario.ts",
-  "scenario": "a student sees unmet graduation conditions after passing one course",
+  "scenario": "a student sees how much is left to graduate after passing one course",
   "project": "phone-webkit",
   "result": "passed",
   "error": ""
@@ -2530,15 +2740,15 @@
   "script": "src/frontend/system/notifications.scenario.ts",
   "scenario": "a student sees one unread notification after saving a transcript",
   "project": "phone-chromium",
-  "result": "failed",
-  "error": "Error: expect(locator).toBeVisible() failed"
+  "result": "passed",
+  "error": ""
  },
  {
   "script": "src/frontend/system/notifications.scenario.ts",
   "scenario": "a student opens the inbox and reads why they received a notification",
   "project": "phone-chromium",
-  "result": "failed",
-  "error": "Test timeout of 30000ms exceeded."
+  "result": "passed",
+  "error": ""
  },
  {
   "script": "src/frontend/system/notifications.scenario.ts",
@@ -2579,15 +2789,15 @@
   "script": "src/frontend/system/notifications.scenario.ts",
   "scenario": "a student sees one unread notification after saving a transcript",
   "project": "phone-webkit",
-  "result": "failed",
-  "error": "Error: expect(locator).toBeVisible() failed"
+  "result": "passed",
+  "error": ""
  },
  {
   "script": "src/frontend/system/notifications.scenario.ts",
   "scenario": "a student opens the inbox and reads why they received a notification",
   "project": "phone-webkit",
-  "result": "failed",
-  "error": "Test timeout of 90000ms exceeded."
+  "result": "passed",
+  "error": ""
  },
  {
   "script": "src/frontend/system/notifications.scenario.ts",
@@ -2871,35 +3081,35 @@
  },
  {
   "script": "src/frontend/system/plan-generator.scenario.ts",
-  "scenario": "a student generates a plan and opens the saved courses in the planner",
+  "scenario": "a student generates a plan from the plans page and opens the saved courses in the planner",
   "project": "chromium",
   "result": "passed",
   "error": ""
  },
  {
   "script": "src/frontend/system/plan-generator.scenario.ts",
-  "scenario": "a student generates a plan and opens the saved courses in the planner",
+  "scenario": "a student generates a plan from the plans page and opens the saved courses in the planner",
   "project": "firefox",
   "result": "passed",
   "error": ""
  },
  {
   "script": "src/frontend/system/plan-generator.scenario.ts",
-  "scenario": "a student generates a plan and opens the saved courses in the planner",
+  "scenario": "a student generates a plan from the plans page and opens the saved courses in the planner",
   "project": "webkit",
   "result": "passed",
   "error": ""
  },
  {
   "script": "src/frontend/system/plan-generator.scenario.ts",
-  "scenario": "a student generates a plan and opens the saved courses in the planner",
+  "scenario": "a student generates a plan from the plans page and opens the saved courses in the planner",
   "project": "phone-chromium",
   "result": "passed",
   "error": ""
  },
  {
   "script": "src/frontend/system/plan-generator.scenario.ts",
-  "scenario": "a student generates a plan and opens the saved courses in the planner",
+  "scenario": "a student generates a plan from the plans page and opens the saved courses in the planner",
   "project": "phone-webkit",
   "result": "passed",
   "error": ""
@@ -3340,7 +3550,7 @@
  },
  {
   "script": "src/frontend/system/planner.scenario.ts",
-  "scenario": "a student collapses the issue panel and jumps from a prerequisite issue to its course",
+  "scenario": "a student opens the plan check and jumps from a prerequisite issue to its course",
   "project": "chromium",
   "result": "passed",
   "error": ""
@@ -3438,7 +3648,7 @@
  },
  {
   "script": "src/frontend/system/planner.scenario.ts",
-  "scenario": "a student collapses the issue panel and jumps from a prerequisite issue to its course",
+  "scenario": "a student opens the plan check and jumps from a prerequisite issue to its course",
   "project": "firefox",
   "result": "passed",
   "error": ""
@@ -3536,7 +3746,7 @@
  },
  {
   "script": "src/frontend/system/planner.scenario.ts",
-  "scenario": "a student collapses the issue panel and jumps from a prerequisite issue to its course",
+  "scenario": "a student opens the plan check and jumps from a prerequisite issue to its course",
   "project": "webkit",
   "result": "passed",
   "error": ""
@@ -3634,7 +3844,7 @@
  },
  {
   "script": "src/frontend/system/planner.scenario.ts",
-  "scenario": "a student collapses the issue panel and jumps from a prerequisite issue to its course",
+  "scenario": "a student opens the plan check and jumps from a prerequisite issue to its course",
   "project": "phone-chromium",
   "result": "passed",
   "error": ""
@@ -3732,7 +3942,7 @@
  },
  {
   "script": "src/frontend/system/planner.scenario.ts",
-  "scenario": "a student collapses the issue panel and jumps from a prerequisite issue to its course",
+  "scenario": "a student opens the plan check and jumps from a prerequisite issue to its course",
   "project": "phone-webkit",
   "result": "passed",
   "error": ""
@@ -3781,6 +3991,20 @@
  },
  {
   "script": "src/frontend/system/school-guides.scenario.ts",
+  "scenario": "a visitor is invited to sign in for their course codes on the registration guide",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/school-guides.scenario.ts",
+  "scenario": "a student copies the course codes of next term from the registration guide",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/school-guides.scenario.ts",
   "scenario": "a signed-out visitor browses the school task guides",
   "project": "firefox",
   "result": "passed",
@@ -3816,6 +4040,20 @@
  },
  {
   "script": "src/frontend/system/school-guides.scenario.ts",
+  "scenario": "a visitor is invited to sign in for their course codes on the registration guide",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/school-guides.scenario.ts",
+  "scenario": "a student copies the course codes of next term from the registration guide",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/school-guides.scenario.ts",
   "scenario": "a signed-out visitor browses the school task guides",
   "project": "webkit",
   "result": "passed",
@@ -3851,6 +4089,20 @@
  },
  {
   "script": "src/frontend/system/school-guides.scenario.ts",
+  "scenario": "a visitor is invited to sign in for their course codes on the registration guide",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/school-guides.scenario.ts",
+  "scenario": "a student copies the course codes of next term from the registration guide",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/school-guides.scenario.ts",
   "scenario": "a signed-out visitor browses the school task guides",
   "project": "phone-chromium",
   "result": "passed",
@@ -3886,6 +4138,20 @@
  },
  {
   "script": "src/frontend/system/school-guides.scenario.ts",
+  "scenario": "a visitor is invited to sign in for their course codes on the registration guide",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/school-guides.scenario.ts",
+  "scenario": "a student copies the course codes of next term from the registration guide",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/school-guides.scenario.ts",
   "scenario": "a signed-out visitor browses the school task guides",
   "project": "phone-webkit",
   "result": "passed",
@@ -3915,6 +4181,195 @@
  {
   "script": "src/frontend/system/school-guides.scenario.ts",
   "scenario": "a visitor sees the out-of-date note on a stale guide",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/school-guides.scenario.ts",
+  "scenario": "a visitor is invited to sign in for their course codes on the registration guide",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/school-guides.scenario.ts",
+  "scenario": "a student copies the course codes of next term from the registration guide",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/search.scenario.ts",
+  "scenario": "a student presses Ctrl+K, types a course code, presses Enter and lands on that course",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/search.scenario.ts",
+  "scenario": "a student presses Ctrl+K, types a course code, presses Enter and lands on that course",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/search.scenario.ts",
+  "scenario": "a student presses Ctrl+K, types a course code, presses Enter and lands on that course",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/search.scenario.ts",
+  "scenario": "a student presses Ctrl+K, types a course code, presses Enter and lands on that course",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/search.scenario.ts",
+  "scenario": "a student presses Ctrl+K, types a course code, presses Enter and lands on that course",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/session-restore.scenario.ts",
+  "scenario": "a reload shows the dashboard from the saved session, then renews the session",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/session-restore.scenario.ts",
+  "scenario": "signing in opens the dashboard without asking for the onboarding answers again",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/session-restore.scenario.ts",
+  "scenario": "a student whose saved session has ended is sent to sign-in after a reload",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/session-restore.scenario.ts",
+  "scenario": "a student who opens another page while the session is being renewed stays signed in",
+  "project": "chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/session-restore.scenario.ts",
+  "scenario": "a reload shows the dashboard from the saved session, then renews the session",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/session-restore.scenario.ts",
+  "scenario": "signing in opens the dashboard without asking for the onboarding answers again",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/session-restore.scenario.ts",
+  "scenario": "a student whose saved session has ended is sent to sign-in after a reload",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/session-restore.scenario.ts",
+  "scenario": "a student who opens another page while the session is being renewed stays signed in",
+  "project": "firefox",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/session-restore.scenario.ts",
+  "scenario": "a reload shows the dashboard from the saved session, then renews the session",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/session-restore.scenario.ts",
+  "scenario": "signing in opens the dashboard without asking for the onboarding answers again",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/session-restore.scenario.ts",
+  "scenario": "a student whose saved session has ended is sent to sign-in after a reload",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/session-restore.scenario.ts",
+  "scenario": "a student who opens another page while the session is being renewed stays signed in",
+  "project": "webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/session-restore.scenario.ts",
+  "scenario": "a reload shows the dashboard from the saved session, then renews the session",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/session-restore.scenario.ts",
+  "scenario": "signing in opens the dashboard without asking for the onboarding answers again",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/session-restore.scenario.ts",
+  "scenario": "a student whose saved session has ended is sent to sign-in after a reload",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/session-restore.scenario.ts",
+  "scenario": "a student who opens another page while the session is being renewed stays signed in",
+  "project": "phone-chromium",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/session-restore.scenario.ts",
+  "scenario": "a reload shows the dashboard from the saved session, then renews the session",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/session-restore.scenario.ts",
+  "scenario": "signing in opens the dashboard without asking for the onboarding answers again",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/session-restore.scenario.ts",
+  "scenario": "a student whose saved session has ended is sent to sign-in after a reload",
+  "project": "phone-webkit",
+  "result": "passed",
+  "error": ""
+ },
+ {
+  "script": "src/frontend/system/session-restore.scenario.ts",
+  "scenario": "a student who opens another page while the session is being renewed stays signed in",
   "project": "phone-webkit",
   "result": "passed",
   "error": ""

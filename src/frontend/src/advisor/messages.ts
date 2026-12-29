@@ -160,7 +160,7 @@ export const ADVISOR_MESSAGES: Record<Lang, AdvisorMessages> = {
     consentTerms: ['The provider does not train on it, and what you write is not logged.', 'You can stop sharing on this page at any time.'],
     shareRecord: 'Share my record',
     notNow: 'Ask without sharing',
-    consentLoadFailed: 'Your record-sharing choice could not be loaded.',
+    consentLoadFailed: 'Could not load your record-sharing choice.',
     consentSaveFailed: 'Your choice was not saved. Try again.',
     usingRecord: 'Using your record, without your name',
     stopSharing: 'Stop sharing my record',

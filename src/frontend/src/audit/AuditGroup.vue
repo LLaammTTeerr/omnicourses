@@ -116,12 +116,14 @@ h3 button:focus-visible::after { outline: 2px solid var(--info); outline-offset:
 .up { transform: rotate(180deg); }
 .au-options { margin: 4px var(--row-pad) 8px; font-size: var(--fs-md); color: var(--ink-2); overflow-wrap: anywhere; }
 .au-panel { margin: 0 0 4px; }
-.bad { color: color-mix(in oklab, var(--bad) 80%, var(--ink)); }
+.bad { color: var(--bad-text); }
 .result-cell { width: 7rem; }
 .course { cursor: pointer; }
 .name { padding: 0; border: 0; background: none; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
 .excluded { margin-left: 8px; }
 @media (max-width: 760px) {
+  .au-progress { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .state { grid-column: 1; }
   .au-options { margin-inline: 4px; }
   .result-cell { width: 5.25rem; }
   .code-under-name { --result-col: 5.25rem; }

@@ -36,7 +36,7 @@ const CASES: RetryCase[] = [
   { screen: 'the study settings', path: '/settings', failing: 'GET /programs', routes: { 'GET /auth/sessions': hung }, retry: '#study button', target: '#study-title' },
   { screen: 'the guide list', path: '/guides', failing: 'GET /guides', retry: '[role="alert"] button', target: 'h1' },
   { screen: 'a guide', path: '/guides/zz-fresh', failing: 'GET /guides/zz-fresh', retry: '[role="alert"] button', target: '.guide-page' },
-  { screen: 'a shared plan', path: `/shared/${TOKEN}`, failing: `GET /shared-plans/${TOKEN}`, retry: '[data-test="retry"]', target: '.shared-plan-page', signedIn: false },
+  { screen: 'a shared plan', path: `/shared/${TOKEN}`, failing: `GET /shared-plans/${TOKEN}`, retry: '[data-test="shared-failed"] button', target: '.shared-plan-page', signedIn: false },
   { screen: 'the explorer', path: '/explorer', failing: 'GET /programs/APCS/curricula/2024', routes: { 'GET /programs': hung, 'GET /programs/APCS/curricula/2024/standing': hung }, retry: '[role="alert"] button', target: 'h1' },
   { screen: 'the degree audit', path: '/audit', failing: 'GET /users/me/audit', retry: '[role="alert"] button', target: 'h1' },
   {
@@ -122,8 +122,8 @@ describe('Try again in the share dialog, in a real browser', () => {
   it('moves focus to the dialog title, keeping it inside the dialog', async () => {
     mockApi({ [`GET /plans/${PLAN_ID}/share`]: failingFirst() });
     mount(SharePlanDialog, { props: { open: true, planId: PLAN_ID, planName: 'Kế hoạch chính' }, attachTo: document.body, global: { plugins: [signedInPinia()] } });
-    await expect.poll(() => document.querySelector('[data-test="share-retry"]')).not.toBeNull();
-    const retry = document.querySelector('[data-test="share-retry"]')!;
+    await expect.poll(() => document.querySelector('[data-test="share-load-failed"] button')).not.toBeNull();
+    const retry = document.querySelector('[data-test="share-load-failed"] button')!;
     await pressEnterOn(retry);
     await expect.poll(() => retry.isConnected).toBe(false);
     await expect.poll(focused).toBe('share-plan-title');

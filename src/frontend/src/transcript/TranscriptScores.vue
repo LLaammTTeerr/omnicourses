@@ -211,7 +211,7 @@ h3 { font-size: var(--fs-md); line-height: 1.4; }
 .bar { padding-block: 8px; }
 .outcome { grid-column: 3; display: flex; align-items: center; justify-content: flex-end; gap: 4px; font-variant-numeric: tabular-nums; }
 .outcome b { font-size: var(--fs-lg); font-weight: 600; }
-.outcome.failed { color: color-mix(in oklab, var(--bad) 80%, var(--ink)); }
+.outcome.failed { color: var(--bad-text); }
 .chevron { color: var(--ink-3); transition: transform var(--dur-small) var(--ease-spring); }
 .up { transform: rotate(180deg); }
 section { outline: 2px solid transparent; transition: outline-color var(--dur-small) var(--ease-out); }

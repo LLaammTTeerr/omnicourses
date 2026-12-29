@@ -206,6 +206,7 @@ const warnings = computed(() => {
 .au-list > li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; overflow-wrap: anywhere; }
 .outside > li { display: grid; grid-template-columns: minmax(0, 1fr) 92px 88px; }
 .au-list > li + li { border-top: 1px solid var(--line); }
+@media (max-width: 760px) { .au-progress { grid-template-columns: minmax(0, 1fr); gap: 4px; } }
 @media (max-width: 680px) {
   .au-figures { grid-template-columns: minmax(0, 1fr); }
 }

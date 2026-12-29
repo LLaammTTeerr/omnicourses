@@ -178,9 +178,9 @@ function closeWhenFocusLeaves(event: FocusEvent): void {
     <Transition name="pop" :css="!usedKeyboard">
       <div v-if="open" class="date-pop" role="dialog" :aria-label="m.chooseDate" :style="position">
         <div class="date-head">
-          <button class="btn ghost sm icon-only" type="button" :aria-label="m.previousMonth" :disabled="!canGo(-1)" @click="goToMonth(-1)"><Icon name="chev" size="sm" class="back" /></button>
+          <button class="btn ghost sm icon-only" type="button" :aria-label="m.previousMonth" :disabled="!canGo(-1)" @click="goToMonth(-1)"><Icon name="left" size="sm" /></button>
           <span :id="monthTitleId" class="date-month" aria-live="polite">{{ monthTitle }}</span>
-          <button class="btn ghost sm icon-only" type="button" :aria-label="m.nextMonth" :disabled="!canGo(1)" @click="goToMonth(1)"><Icon name="chev" size="sm" /></button>
+          <button class="btn ghost sm icon-only" type="button" :aria-label="m.nextMonth" :disabled="!canGo(1)" @click="goToMonth(1)"><Icon name="right" size="sm" /></button>
         </div>
         <div ref="grid" class="date-grid" role="grid" :aria-labelledby="monthTitleId" @keydown="moveInGrid">
           <div role="row" class="date-week">
@@ -227,7 +227,6 @@ function closeWhenFocusLeaves(event: FocusEvent): void {
 @media screen { :root[data-theme='dark'] .date-pop { background: var(--surface-2); border-color: var(--edge-strong); } }
 .date-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
 .date-month { font-size: var(--fs-md); font-weight: 600; font-variant-numeric: tabular-nums; }
-.back { transform: rotate(180deg); }
 .date-grid { display: grid; align-content: start; min-height: 268px; }
 .date-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); justify-items: center; }
 .date-weekday { display: grid; place-items: center; height: 28px; font-size: var(--fs-xs); font-weight: 600; color: var(--ink-3); }

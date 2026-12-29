@@ -227,10 +227,10 @@ const noteExpanded = ref(false);
 .gap { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 var(--pad) 8px; font-size: var(--fs-md); }
 .table-wrap.long { border-top: 1px solid var(--line); }
 .admin-courses { --cell-pad: 5px; }
-.admin-courses .code-column { width: 68px; }
+.admin-courses .code-column { width: 86px; }
 .admin-courses .credits { width: 44px; }
-.admin-courses .prerequisites { width: 112px; }
-.admin-courses .terms { width: 112px; }
+.admin-courses .prerequisites { width: 108px; }
+.admin-courses .terms { width: 108px; }
 .admin-courses .registration { width: 90px; }
 .admin-courses thead th { white-space: normal; vertical-align: bottom; }
 .admin-courses .pick { width: 46px; padding-right: 0; }

@@ -309,7 +309,7 @@ describe('SharedPlanView (F9, UC-09 & UC-16, ADR 0010)', () => {
 
     const { w } = await renderShared(`/shared/${TOKEN}`, false, true);
     expect(w.get('[data-test="curriculum-meta"]').text()).toBe(
-      'Chương trình Tiên tiến ngành Khoa học máy tính (APCS) · Khóa 2025',
+      'Chương trình Tiên tiến ngành Khoa học máy tính (APCS)\u00a0· Khóa 2025',
     );
     expect(w.find('[data-test="issue-counts"]').exists()).toBe(false);
     expect(w.get('[data-test="no-issues"]').text()).toBe('Không có gì cần sửa');
@@ -348,7 +348,8 @@ describe('SharedPlanView (F9, UC-09 & UC-16, ADR 0010)', () => {
     });
     const second = await renderShared(`/shared/${TOKEN}`);
     expect(second.w.find('[data-test="shared-failed"]').exists()).toBe(true);
-    await second.w.get('[data-test="retry"]').trigger('click');
+    expect(second.w.get('[data-test="shared-failed"]').classes()).toContain('load-failed');
+    await second.w.get('[data-test="shared-failed"] button').trigger('click');
     await flushPromises();
     expect(second.w.get('h1').text()).toBe('Kế hoạch tốt nghiệp đúng hạn');
   });

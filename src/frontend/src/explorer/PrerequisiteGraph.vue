@@ -208,7 +208,6 @@ function openDetails(trigger: HTMLElement): void {
 .arrow.active { fill: var(--info); }
 .graph-node { position: absolute; }
 .graph-node.related .course-tile { border-color: var(--info); }
-.graph-scroll:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; }
 .graph-chain { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; min-height: var(--control); }
 .graph-chain-text:empty { display: none; }
 .graph-chain h2 { font-size: var(--fs-body); }

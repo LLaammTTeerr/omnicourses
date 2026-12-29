@@ -258,7 +258,7 @@ onMounted(loadExtras);
         </p>
       </div>
       <TermPicker v-if="snap && hasTranscript" :terms="pickerTerms" :selected="snap.index" :label="pickerLabel" @pick="selected = $event" />
-      <div v-else-if="status === 'loading'" class="db-scrub-wait" aria-hidden="true"><Skeleton shape="block" height="42px" /></div>
+      <div v-else-if="status === 'loading'" class="db-scrub-wait" aria-hidden="true"><Skeleton shape="block" height="var(--control)" /></div>
     </header>
 
     <AuditGate :status="status" :data="data" transcript-first @retry="retry">

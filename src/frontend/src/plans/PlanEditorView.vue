@@ -927,7 +927,6 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
 
 <style scoped>
 .planner-page { max-width: 1480px; gap: 16px; }
-.back-link { display: inline-flex; align-items: center; gap: 4px; margin-bottom: 4px; font-weight: 600; font-size: var(--fs-sm); color: var(--ink-2); text-decoration: none; }
 .page-head > div:first-child { min-width: 0; flex: 1 1 240px; }
 .page-head h1 { min-width: 0; overflow-wrap: anywhere; }
 .plan-title { display: flex; align-items: center; gap: 12px; min-width: 0; }
@@ -958,11 +957,9 @@ usePageTitle(() => plan.value?.name ?? m.value.title);
 .empty-term { display: grid; place-items: center; font-size: var(--fs-sm); color: var(--ink-2); }
 
 .pcourse, .ptile { position: relative; min-width: 0; border-radius: var(--r-sm); user-select: none; -webkit-user-select: none; cursor: grab; transition: opacity var(--dur-small) var(--ease-out), transform var(--dur-small) var(--ease-spring); }
-.ptile:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; }
 .ptile.locked, .is-locked .ptile, .is-locked .pcourse { cursor: default; }
 .ptile.lifted { z-index: 1; }
 @media (hover: hover) {
-  .back-link:hover { color: var(--ink); }
   .add-here:hover, .add-row:hover:not(:disabled) { background: var(--surface-3); color: var(--ink); }
 }
 .ghost-tile { transition: none !important; position: fixed; left: 0; top: 0; z-index: 95; margin: 0; list-style: none; pointer-events: none; box-shadow: var(--shadow-lg); will-change: transform; transform-origin: 40% 50%; }

@@ -12,7 +12,7 @@ import { mockApi, status } from '../testing/fetch.js';
 import { pressEnterOn } from '../testing/focus.js';
 import { setup } from '../testing/signed-in.js';
 import { expectStillUnderThePointer, movedSince, settledLayout } from '../testing/steady.js';
-import type { DegreeAudit } from './api.js';
+import type { DegreeAudit, TermSummary } from './api.js';
 import { AUDIT_MESSAGES } from './messages.js';
 import { auditWithCourseInProgress, degreeAudit, inProgressRow } from './testing/fixtures.js';
 
@@ -147,13 +147,13 @@ const DESKTOP_WIDTH = 1280;
 const BORDER_PX = 1;
 const column = (selector: string, side: 'left' | 'right') => [...new Set([...document.querySelectorAll(selector)].map((cell) => Math.round(cell.getBoundingClientRect()[side])))];
 
-async function openWithEveryResult(path: string, width: number, ready: string): Promise<HTMLElement> {
+async function openWithEveryResult(path: string, width: number, ready: string, moreTerms: TermSummary[] = []): Promise<HTMLElement> {
   await page.viewport(width, PHONE_HEIGHT);
   const first = degreeAudit().terms[0]!;
   const graded = first.attempts[2]!;
   const failed = { ...graded, code: 'ZZ202', name: 'Học phần thử ZZ202', grade: 4.5, passed: false };
   const terms = [{ ...first, attempts: [...first.attempts, failed] }, { ...first, term: { year: 2024, number: 2 as const }, capViolations: [], loadCredits: first.credits, attempts: [{ ...failed, grade: 3.2 }, { ...graded, code: 'ZZ414', name: 'Học phần thử ZZ414', grade: null, result: 'in_progress' as const, passed: false, inProgress: true }] }];
-  mockApi({ 'GET /admin/grants': NO_GRANTS, 'GET /users/me/audit': degreeAudit({ terms }), 'GET /notifications/unread-count': { unread: 0 }, 'GET /users/me/onboarding': NOT_STARTED });
+  mockApi({ 'GET /admin/grants': NO_GRANTS, 'GET /users/me/audit': degreeAudit({ terms: [...terms, ...moreTerms] }), 'GET /notifications/unread-count': { unread: 0 }, 'GET /users/me/onboarding': NOT_STARTED });
   const { pinia, router } = await setup(path);
   mount(App, { attachTo: document.body, global: { plugins: [pinia, router] } });
   await expect.poll(() => document.querySelectorAll(ready).length).toBeGreaterThan(0);
@@ -197,4 +197,33 @@ it.each([DESKTOP_WIDTH, PHONE_WIDTH])('lines up the figures and chevrons of the 
   const heights = terms.map((row) => row.offsetHeight);
   expect(Math.max(...heights) - Math.min(...heights)).toBeLessThanOrEqual(BORDER_PX);
   await expectStillUnderThePointer(screen, [...screen.querySelectorAll('.au-head, tr.course, [data-test="terms"] tbody tr, .mark')].filter((element) => element.checkVisibility()));
+});
+
+function fullTerm(number: 1 | 2, creditsLeftOut: number): TermSummary {
+  const first = degreeAudit().terms[0]!;
+  return { ...first, term: { year: 2025, number }, capViolations: [], loadCredits: 19, passedCredits: 12, attempts: [{ ...first.attempts[2]!, credits: 12 + creditsLeftOut }] };
+}
+
+it('starts the credit bar of every term at one place, with or without a note beside its credits', async () => {
+  const screen = await openWithEveryResult('/audit', DESKTOP_WIDTH, '[data-test="group"]', [fullTerm(1, 4), fullTerm(2, 0)]);
+  expect(screen.querySelectorAll('[data-test="term-passed-note"]')).toHaveLength(1);
+  expect(column('[data-test="terms"] .load-bar', 'left')).toHaveLength(1);
+  expect(column('[data-test="term-passed"]', 'left')).toHaveLength(1);
+});
+
+it('gives the progress bars of a phone the whole width of the group', async () => {
+  const screen = await openWithEveryResult('/audit', PHONE_WIDTH, '[data-test="group"]');
+  const head = screen.querySelector('.au-head')!.getBoundingClientRect();
+  expect(screen.querySelector('.au-head .progress-track')!.getBoundingClientRect().width).toBeGreaterThan(head.width * 0.75);
+});
+
+it.each([DESKTOP_WIDTH, PHONE_WIDTH])('ends the Credits heading over its figures at %i px', async (width) => {
+  localStorage.setItem(LANG_STORAGE_KEY, 'en');
+  const screen = await openWithEveryResult('/grades', width, '[data-test="grade-course"]');
+  const right = (cell: Element) => {
+    const words = document.createRange();
+    words.selectNodeContents(cell);
+    return words.getBoundingClientRect().right;
+  };
+  expect(right(screen.querySelector('[data-test="sort-credits"] span')!)).toBeCloseTo(right(screen.querySelector('[data-test="grade-course"] td:nth-child(3)')!), 0);
 });

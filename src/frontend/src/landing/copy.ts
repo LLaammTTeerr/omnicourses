@@ -41,7 +41,7 @@ export const LANDING_COPY: Record<Lang, LandingCopy> = {
     ask: 'Ask about a rule and get the exact clause.',
     groups: 'Open a group to see the courses still missing.',
     promises: [
-      { icon: 'shield', title: 'AI never decides a rule.', text: 'Prerequisites, credit limits and graduation are worked out from the school’s regulation.' },
+      { icon: 'shield', title: 'AI never decides a rule.', text: 'Prerequisites, credit caps and graduation are worked out from the school’s regulation.' },
       { icon: 'key', title: 'We never ask for your portal password.' },
       { icon: 'lock', title: 'The record we send to the AI has no name or student ID.', text: 'The advisor gets your program, cohort, courses, terms, grades, audit and plans, and only after you agree.' },
     ],

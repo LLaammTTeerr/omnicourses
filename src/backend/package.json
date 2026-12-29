@@ -8,6 +8,7 @@
     "start:dev": "nest start --watch",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run --coverage",
+    "test:changed": "vitest run --changed origin/main --reporter=dot",
     "test:e2e": "vitest run --config vitest.e2e.config.mts",
     "test:live": "vitest run --config vitest.live.config.mts",
     "test:mutation": "stryker run",
