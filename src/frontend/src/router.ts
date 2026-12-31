@@ -107,6 +107,12 @@ function signInFor(to: RouteLocationNormalized) {
   return { name: 'sign-in', query: { redirect: to.fullPath } };
 }
 
+function redirectBySession(to: RouteLocationNormalized, signedIn: boolean) {
+  if (to.meta.auth === 'required' && !signedIn) return signInFor(to);
+  if (to.meta.auth === 'guest' && signedIn) return afterSignIn(to.query.redirect);
+  return null;
+}
+
 async function waitForPage(page: Promise<unknown> | null, stillAdmitted: () => boolean): Promise<void> {
   try {
     await page;
@@ -210,10 +216,10 @@ export function createAppRouter(
     const page = likely ? awaitedLater(loadPageCode(to)) : null;
     await restoring;
     if (!stillPending()) return true;
-    const requiresAuth = to.meta.auth === 'required';
-    if (requiresAuth && !auth?.signedIn) return signInFor(to);
-    if (to.meta.auth === 'guest' && auth?.signedIn) return afterSignIn(to.query.redirect);
+    const redirect = redirectBySession(to, auth?.signedIn === true);
+    if (redirect !== null) return redirect;
 
+    const requiresAuth = to.meta.auth === 'required';
     const stillAdmitted = () => stillPending() && (!requiresAuth || auth?.signedIn === true);
     const verdict = requiresAuth && to.meta.onboarding !== 'optional' ? await onboardingFirst(to) : true;
     if (verdict === true && stillAdmitted()) await waitForPage(page, stillAdmitted);

@@ -203,3 +203,8 @@ export const frontendFeatureEdges = [
   'transcript -> onboarding',
   'views -> landing',
 ];
+export const complexFunctions = [
+  'src/backend/src/advisor/advisor.service.ts: ask',
+  'src/backend/src/advisor/engine-facts.ts: renderTemplate',
+  'src/frontend/src/dashboard/DashboardView.vue: attention',
+];
